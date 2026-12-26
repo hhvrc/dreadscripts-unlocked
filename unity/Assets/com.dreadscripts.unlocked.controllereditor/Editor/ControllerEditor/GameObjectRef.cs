@@ -67,5 +67,9 @@ namespace DreadScripts.ControllerEditor
         {
             return reference.gameObject;
         }
+
+        public static implicit operator GameObjectRef(GameObject value) => new GameObjectRef(value);
+        public static implicit operator GameObjectRef(Component value) => new GameObjectRef(value);
+        public static implicit operator GameObjectRef(Transform value) => new GameObjectRef(value);
     }
 }

@@ -10,7 +10,6 @@
 //   static CanExtract(AnimatorState)    -> CanExtract,                  line 2257
 //   static ExtractMotion(MenuCommand)   -> ExtractMotion(MenuCommand),  line 2267
 //   static ExtractMotion(AnimatorState) -> ExtractMotion(AnimatorState),line 2272
-//   static RemoveFromAsset(Motion)      -> RemoveFromAsset,             line 2287
 //   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2304
 //   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2315
 //   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2324
@@ -30,30 +29,8 @@
 // as EditorUtils.SanitizeFileName (decompiled EditorUtils.cs `CalculateList`, line 7115), which is
 // already in the package as EditorUtils.Paths.cs. The two call sites here delegate to it instead.
 //
-// ASSET MUTATION — read before calling. This menu moves motions between files on disk:
-//   * NOTHING here registers Undo. Neither Embed nor Extract can be undone with Ctrl+Z; both are
-//     immediate AssetDatabase edits.
-//   * Embed DELETES the motion's original asset file when that file contained nothing else. That
-//     is how the "move" is performed: RemoveFromAsset strips the object, then AssetDatabase.
-//     DeleteAsset removes the now-empty .anim, and AddObjectToAsset re-parents the in-memory
-//     object onto the controller.
-//   * Extract calls AssetDatabase.CreateAsset at a path it composes itself, without uniquifying
-//     it, so it OVERWRITES any asset already sitting at "<controller folder>/<motion name>.anim".
-//   * Neither operation calls AssetDatabase.SaveAssets; the controller is left dirty for Unity's
-//     normal save. Both call EditorSceneManager.MarkAllScenesDirty (see MarkScenesDirty).
-//   * No object is ever destroyed — the Motion instance survives the move; only its owning file
-//     changes.
-//
-// Audit status: VERIFIED -- all fifteen ported members diffed statement for statement against the
-// nested MotionEmbedMenu in export/ControllerEditor.cs (lines 2207-2400 in the current snapshot,
-// which the line numbers above still match; ValidateRename and RenameMotion(MenuCommand) were off
-// by one and have been corrected). Both MenuItem attributes per command verified, including the
-// validate-variant paths. RemoveFromAsset's loop is transcribed literally. RenameMotion(Motion)'s
-// `while (true)` is confirmed to be a linear scan of Resources.FindObjectsOfTypeAll<EditorWindow>
-// for the first non-null window whose type name is "InspectorWindow", with a bare `return` on
-// exhaustion -- the FirstOrDefault + null check here is that, exactly. The NOT PORTED claim above
-// was re-checked: the dropped SanitizeFileName is character-for-character identical to
-// SanitizeFileName in export/EditorUtils.cs (still line 7115), and both call sites delegate to it.
+// Keep shared and imported sources intact. Extract to a unique path and
+// never detach a motion before Unity has accepted its destination.
 
 using System.IO;
 using System.Linq;
@@ -88,63 +65,84 @@ namespace DreadScripts.ControllerEditor
             EmbedMotion(command.context as AnimatorState);
         }
 
-        /// <summary>
-        /// True when <paramref name="state"/> has a motion that is not already a sub-asset of some
-        /// other file.
-        /// </summary>
-        private static bool CanEmbed(AnimatorState state)
+        private static bool CanEdit(AnimatorState state)
         {
-            if (!(state != null) || !(state.motion != null))
-            {
-                return false;
-            }
-
-            return !IsEmbedded(state.motion);
+            if (!state || !state.motion) return false;
+            string path = AssetDatabase.GetAssetPath(state);
+            return path.StartsWith("Assets/", System.StringComparison.Ordinal) &&
+                AssetDatabase.IsOpenForEdit(state) && AssetDatabase.LoadMainAssetAtPath(path) is AnimatorController;
         }
 
-        /// <summary>
-        /// Moves the state's motion into the file that owns the state, deleting the motion's own
-        /// asset file if it held nothing else.
-        /// </summary>
-        /// <remarks>
-        /// Not undoable, and destructive to the source file — see the asset-mutation notes in the
-        /// file header. Nothing happens if the state is not itself saved in the project, since there
-        /// would be no file to embed into.
-        /// <para>
-        /// SHIPPED BUG, preserved: the confirmation dialog below is unreachable. It exists to warn
-        /// that the motion already belongs to another controller, but the method returns early
-        /// unless <see cref="CanEmbed"/> passed, and CanEmbed is precisely the assertion that
-        /// <see cref="IsEmbedded"/> is false — so <c>!IsEmbedded(motion)</c> is always true and the
-        /// dialog is short-circuited away. The guard was presumably written before CanEmbed grew the
-        /// same check. Behaviour is unaffected; only the warning is lost.
-        /// </para>
-        /// </remarks>
-        private static void EmbedMotion(AnimatorState state)
+        private static bool CanEmbed(AnimatorState state) => CanEdit(state) && !AssetDatabase.IsSubAsset(state.motion);
+
+        // Other states and blend trees can reference the same motion. Changing
+        // its GUID or local ID would invalidate those references on reload.
+        private static bool HasOtherReferences(AnimatorState state, string controllerPath, string motionPath)
         {
-            if (!CanEmbed(state))
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(controllerPath))
             {
+                if (!item || item == state || item == state.motion) continue;
+                using var data = new SerializedObject(item);
+                var field = data.GetIterator();
+                while (field.Next(true))
+                    if (field.propertyType == SerializedPropertyType.ObjectReference && field.objectReferenceValue == state.motion)
+                        return true;
+            }
+            var paths = AssetDatabase.GetAllAssetPaths();
+            try
+            {
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    var path = paths[i];
+                    if (i % 128 == 0 && EditorUtility.DisplayCancelableProgressBar(
+                        "Checking motion references", path, (float)i / paths.Length))
+                        throw new System.OperationCanceledException();
+                    if (path == controllerPath || path == motionPath || AssetDatabase.IsValidFolder(path)) continue;
+                    if (!path.StartsWith("Assets/") && !path.StartsWith("Packages/")) continue;
+                    if (!AssetDatabase.GetDependencies(path, false).Contains(motionPath)) continue;
+                    if (controllerPath != motionPath || ControllerAudit.MayContainReference(path, state.motion)) return true;
+                }
+                return false;
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        internal static void EmbedMotion(AnimatorState state)
+        {
+            if (!CanEmbed(state)) return;
+            var source = state.motion;
+            var owner = AssetDatabase.GetAssetPath(state);
+            var path = AssetDatabase.GetAssetPath(source);
+            var extension = Path.GetExtension(path);
+            bool standalone = path.StartsWith("Assets/") && (extension == ".anim" || extension == ".asset") &&
+                AssetDatabase.IsMainAsset(source) &&
+                AssetDatabase.IsOpenForEdit(source) && AssetDatabase.LoadAllAssetsAtPath(path).Length == 1;
+            bool move;
+            try { move = standalone && !HasOtherReferences(state, owner, path); }
+            catch (System.OperationCanceledException) { return; }
+            var embedded = string.IsNullOrEmpty(path) ? source : Object.Instantiate(source);
+            embedded.name = source.name;
+            AssetDatabase.AddObjectToAsset(embedded, owner);
+            if (AssetDatabase.GetAssetPath(embedded) != owner)
+            {
+                if (embedded != source && !AssetDatabase.Contains(embedded)) Object.DestroyImmediate(embedded);
                 return;
             }
+            embedded.hideFlags |= HideFlags.HideInHierarchy;
+            state.motion = embedded;
+            EditorUtility.SetDirty(embedded);
+            EditorUtility.SetDirty(state);
+            if (!move) return;
 
-            Motion motion = state.motion;
-
-            if (!IsEmbedded(motion) || EditorUtility.DisplayDialog("Caution", "The motion is already embedded into another controller. Do you want to move it anyway?", "Continue", "Cancel"))
-            {
-                string assetPath = AssetDatabase.GetAssetPath(state);
-
-                if (!string.IsNullOrEmpty(assetPath))
-                {
-                    RemoveFromAsset(motion);
-                    AssetDatabase.AddObjectToAsset(motion, assetPath);
-
-                    // Sub-assets of a controller are noise in the Project window; the built-in
-                    // animator sub-assets are hidden the same way.
-                    motion.hideFlags |= HideFlags.HideInHierarchy;
-
-                    EditorUtility.SetDirty(motion);
-                    EditorSceneManager.MarkAllScenesDirty();
-                }
-            }
+            // Keep the original until the new owner is saved and no longer
+            // depends on it. A rejected save must never cost the source file.
+            AssetDatabase.SaveAssetIfDirty(state);
+            if (EditorUtility.IsDirty(state) || EditorUtility.IsDirty(embedded) ||
+                AssetDatabase.GetDependencies(owner, false).Contains(path)) return;
+            if (!Application.isBatchMode && EditorUtility.DisplayDialog("Embed Motion",
+                $"The motion is embedded. Delete the original file at {path}? Unsaved references cannot be checked.",
+                "Delete original", "Keep original") && AssetDatabase.LoadMainAssetAtPath(path) == source)
+                AssetDatabase.DeleteAsset(path);
         }
 
         [MenuItem("CONTEXT/AnimatorState/Motion/Extract", true)]
@@ -153,93 +151,55 @@ namespace DreadScripts.ControllerEditor
             return CanExtract(command.context as AnimatorState);
         }
 
-        /// <summary>
-        /// True when <paramref name="state"/> has a motion that is currently a sub-asset of some
-        /// file, and so has something to be extracted from.
-        /// </summary>
-        private static bool CanExtract(AnimatorState state)
-        {
-            if (!(state != null) || !(state.motion != null))
-            {
-                return false;
-            }
-
-            return IsEmbedded(state.motion);
-        }
+        private static bool CanExtract(AnimatorState state) => CanEdit(state) && AssetDatabase.IsSubAsset(state.motion);
 
         [MenuItem("CONTEXT/AnimatorState/Motion/Extract")]
-        private static void ExtractMotion(MenuCommand command)
-        {
-            ExtractMotion(command.context as AnimatorState);
-        }
+        private static void ExtractMotion(MenuCommand command) => ExtractMotion(command.context as AnimatorState);
 
-        /// <summary>
-        /// Detaches the state's motion from its owning file and saves it as its own asset beside
-        /// that file.
-        /// </summary>
-        /// <remarks>
-        /// Not undoable. The destination path is built from the motion's name and is not made
-        /// unique, so an existing asset of that name in the same folder is overwritten.
-        /// <para>
-        /// SHIPPED QUIRK, preserved: the extension is hard-coded to ".anim" even though
-        /// <see cref="Motion"/> also covers <see cref="BlendTree"/>. Extracting an embedded blend
-        /// tree therefore produces a file named "*.anim" that in fact contains a blend tree. Unity
-        /// loads it correctly — the extension is cosmetic here — but it is misleading in the Project
-        /// window.
-        /// </para>
-        /// </remarks>
-        private static void ExtractMotion(AnimatorState state)
+        internal static void ExtractMotion(AnimatorState state)
         {
-            if (CanExtract(state))
+            if (!CanExtract(state)) return;
+            var motion = state.motion;
+            var owner = AssetDatabase.GetAssetPath(state);
+            var source = AssetDatabase.GetAssetPath(motion);
+            var folder = Path.GetDirectoryName(owner).Replace('\\', '/');
+            var extension = motion is AnimationClip ? ".anim" : ".asset";
+            var name = EditorUtils.SanitizeFileName(motion.name);
+            var path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{name}{extension}");
+            if (string.IsNullOrEmpty(path) || File.Exists(path)) return;
+
+            bool shared;
+            try { shared = source != owner || HasOtherReferences(state, owner, source); }
+            catch (System.OperationCanceledException) { return; }
+            if (shared)
             {
-                Motion motion = state.motion;
-                RemoveFromAsset(motion);
-
-                string path = Path.GetDirectoryName(AssetDatabase.GetAssetPath(state)) + "/" + EditorUtils.SanitizeFileName(motion.name) + ".anim";
-                AssetDatabase.CreateAsset(motion, path);
-
-                motion.hideFlags &= ~HideFlags.HideInHierarchy;
-
-                EditorUtility.SetDirty(motion);
-                EditorSceneManager.MarkAllScenesDirty();
-                AssetDatabase.Refresh();
-            }
-        }
-
-        /// <summary>
-        /// Detaches <paramref name="motion"/> from whatever file currently stores it, and deletes
-        /// that file if the motion was the only thing in it.
-        /// </summary>
-        /// <remarks>
-        /// The empty-file deletion is what makes embedding a *move* rather than a copy: leaving the
-        /// stripped .anim behind would litter the project with files that load as nothing.
-        /// <para>
-        /// The loop is in the original and is not a decompiler artifact, but it is not really a
-        /// loop: <c>assetPath</c> is never reassigned, so at most two iterations run. When the
-        /// motion was the file's only asset the first pass deletes the file and repeats; the second
-        /// pass then sees an empty <c>LoadAllAssetsAtPath</c>, calls RemoveObjectFromAsset a second
-        /// time against an object that no longer belongs to any asset, and breaks. That redundant
-        /// second call is harmless but can log a warning. Ported literally rather than collapsed to
-        /// an <c>if</c>, so the observable call sequence is unchanged.
-        /// </para>
-        /// </remarks>
-        private static void RemoveFromAsset(Motion motion)
-        {
-            string assetPath = AssetDatabase.GetAssetPath(motion);
-
-            while (!string.IsNullOrEmpty(assetPath))
-            {
-                bool wasOnlyAsset = AssetDatabase.LoadAllAssetsAtPath(assetPath).Length == 1;
-                AssetDatabase.RemoveObjectFromAsset(motion);
-
-                if (wasOnlyAsset)
+                // A model clip, another controller's sub-asset, or a shared child.
+                var copy = Object.Instantiate(motion);
+                copy.name = motion.name;
+                copy.hideFlags &= ~HideFlags.HideInHierarchy;
+                AssetDatabase.CreateAsset(copy, path);
+                if (AssetDatabase.GetAssetPath(copy) != path)
                 {
-                    AssetDatabase.DeleteAsset(assetPath);
-                    continue;
+                    if (!AssetDatabase.Contains(copy)) Object.DestroyImmediate(copy);
+                    return;
                 }
-
-                break;
+                motion = copy;
             }
+            else
+            {
+                var error = AssetDatabase.ExtractAsset(motion, path);
+                if (!string.IsNullOrEmpty(error))
+                {
+                    Debug.LogError(error, state);
+                    return;
+                }
+                motion = AssetDatabase.LoadAssetAtPath<Motion>(path);
+                if (!motion) return;
+            }
+            motion.hideFlags &= ~HideFlags.HideInHierarchy;
+            state.motion = motion;
+            EditorUtility.SetDirty(motion);
+            EditorUtility.SetDirty(state);
         }
 
         [MenuItem("CONTEXT/AnimatorState/Motion/Rename", true)]

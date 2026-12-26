@@ -3,6 +3,7 @@ kind: fixed
 ---
 Restore Animator graph commands and protect existing animation curves
 
+## Release Note
 Undoing a drop below Add Property keeps the previous Animation window property edit intact.
 
 Undoing a motion drop in the Animator preserves the preceding state edit. A cosmetic-only tag keeps node editing controls hidden even when a later tag changes the displayed size.
@@ -17,7 +18,6 @@ Resizing the driver panel now keeps Unity layout and repaint in sync when switch
 
 Copy rows now distinguish different sources and active conversion ranges. The editor warns about unsupported trigger conversions and exposes Prevent Repeats for integer Random operations.
 
-## Release Note
 Set Type can find components even when an animation target is missing. Set Property Name includes shader properties from secondary material slots.
 
 Animation window rows support direct target drops, Shift-preview and searchable Set Property Name and Set Type commands. Multi-row changes share one Undo and reject conflicting destinations.

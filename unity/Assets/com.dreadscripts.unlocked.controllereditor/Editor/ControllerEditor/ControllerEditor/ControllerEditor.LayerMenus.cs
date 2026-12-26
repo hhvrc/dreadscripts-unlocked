@@ -65,21 +65,31 @@ namespace DreadScripts.ControllerEditor
             Add("Copy", () => LayerCommand(controller, index, "Copy"));
             Add("Paste", () => LayerCommand(controller, index, "Paste"), ClipboardLayer(controller) != null);
 
-            void Tag(string name)
+            menu.AddSeparator("");
+            void Tag(string name, bool create = false)
             {
-                if (string.IsNullOrWhiteSpace(name)) return;
+                if (!controller || !layer.stateMachine || string.IsNullOrWhiteSpace(name)) return;
                 var tag = "_category:" + name.Trim();
+                if (create && layer.HasTag(tag)) return;
                 Undo.RegisterCompleteObjectUndo(layer.stateMachine, "Edit layer category");
                 if (layer.HasTag(tag)) layer.RemoveTag(tag);
                 else layer.AddTag(tag);
                 EditorUtility.SetDirty(controller);
                 RebuildLayerCategories();
             }
-            foreach (string category in controller.layers.Where(l => l.stateMachine).SelectMany(GetCategoryTags).Distinct().OrderBy(n => n))
+            var categories = controller.layers.Where(l => l.stateMachine).SelectMany(GetCategoryTags)
+                .Distinct().OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            foreach (string category in categories)
                 Add("Category Tag/" + category, () => Tag(category), layer.stateMachine, layer.stateMachine && layer.GetTags().Contains("_category:" + category));
-            Add("Category Tag/New category...", () =>
-                QuickInputWindow.Create("New Category", new[] { QuickInputWindow.FieldType.String },
-                    new[] { new GUIContent("Category name") }, values => Tag((string)values[0])).ShowAt(mouse), layer.stateMachine);
+            Add("Category Tag/[New Category]", () =>
+            {
+                var picker = QuickInputWindow.Create("New Category", new[] { QuickInputWindow.FieldType.String },
+                    new[] { new GUIContent("Category Name") }, values => Tag((string)values[0], true),
+                    values => new[] { string.IsNullOrWhiteSpace((string)values[0]) });
+                picker.SetValue(0, EditorUtils.MakeNameUnique("New Category", categories));
+                picker.ShowAt(mouse);
+            }, layer.stateMachine);
+            menu.AddSeparator("");
 
             void Build(bool all, bool fromAnimator)
             {
@@ -91,14 +101,14 @@ namespace DreadScripts.ControllerEditor
                 if (!fromAnimator) Generate(null);
                 else PickMaskAnimator(mouse, Generate);
             }
-            Add("Build Mask/Generic", () => Build(false, false), layer.stateMachine);
-            Add("Build Mask/From Animator", () => Build(false, true), layer.stateMachine);
             if (index == 0)
             {
                 Add("Build Cumulative Mask/From Masks", () => AssignMask(controller, 0, EditorUtils.CreateBaseLayerMask(controller)));
-                Add("Build Cumulative Mask/From Layers/Generic", () => Build(true, false));
                 Add("Build Cumulative Mask/From Layers/From Animator", () => Build(true, true));
+                Add("Build Cumulative Mask/From Layers/Generic", () => Build(true, false));
             }
+            Add("Build Mask/From Animator", () => Build(false, true), layer.stateMachine);
+            Add("Build Mask/Generic", () => Build(false, false), layer.stateMachine);
             menu.ShowAsContext();
         }
 

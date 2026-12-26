@@ -17,3 +17,5 @@ Escape and Enter leave the active PhysBone tool or shape editor without discardi
 Saving during PhysBone preview in Prefab Mode now keeps the prefab active and preserves pending edits until Apply. Stopping restores prior visibility. Closing Prefab Mode ends preview without an extra save prompt.
 
 Apply Changes and Apply All preserve edits to other source fields made while testing, including when Prefab Mode Auto Save is on.
+
+Finishing Ignore Transforms selection removes missing transforms, entries outside the bone hierarchy and redundant descendants. Undo restores the previous list.

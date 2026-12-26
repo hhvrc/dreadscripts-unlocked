@@ -203,6 +203,7 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private void OnUndoRedo()
         {
+            InvalidateInventory();
             RefreshSharedConditions();
             Repaint();
         }
@@ -222,6 +223,7 @@ namespace DreadScripts.ControllerEditor
             redirectTransitionsMode = false;
             replicateTransitionsMode = false;
 
+            EditorApplication.projectChanged -= InvalidateInventory;
             Undo.undoRedoPerformed -= OnUndoRedo;
             EditorApplication.playmodeStateChanged -= ApplyGraphBackground;
         }
@@ -257,7 +259,9 @@ namespace DreadScripts.ControllerEditor
         {
             activeWindow = this;
 
+            EditorApplication.projectChanged -= InvalidateInventory;
             Undo.undoRedoPerformed -= OnUndoRedo;
+            EditorApplication.projectChanged += InvalidateInventory;
             Undo.undoRedoPerformed += OnUndoRedo;
 
             // The graph background is a GUIStyle held in a static field of Unity's own graph code,

@@ -25,6 +25,60 @@ control existed. It does not establish its exact layout, defaults or side effect
 | Dynamics table | Tests sample a clip on a clone, verify source isolation, capture a ghost and transfer two settings through actual Play Mode exit with Undo. | A 30-second Play Mode run captured two identically named targets and checked scalar, curve and vector writeback through Undo, Redo and saved scene reload. It does not measure simulation accuracy or third-party runtime effects. |
 | Avatar export | The export probe invokes the installed SDK’s local builder and checks the reopened bundle for skinned meshes, animators and playable controllers. | In-client playback and SDK upload validation |
 
+## RC36 motion ownership and release validation
+
+The shipped Embed command detached the motion before adding it to the
+controller. Extract reused an existing file name and detached the motion
+before creating a new asset. The restoration embeds a copy of a saved
+motion and offers deletion of an unshared source only after the controller
+is saved. Extract uses a unique path and preserves imported or shared
+sources by copying them. Clips use .anim and blend trees use .asset.
+Dependency checks cannot see unsaved references. The new smoke test uses two
+controllers and the original clip as a same-name sentinel, then reimports
+both controllers. It has only been compiled. Unity testing remains paused.
+
+The release tool rejected animator-graph.md because eight lines appeared
+above the first section. The release note heading now follows the title.
+Validation runs the pinned release-tool status command before packaging.
+The release and listing build were rehearsed in a separate local repository.
+
+## RC35 offline comparison with the regenerated export
+
+Compared the working export in the sibling dreadful-re repository with the
+restored package. The Controller Editor controller section now offers the
+inline Write Defaults columns and six sub-asset tabs. Single-state changes
+use Undo. Bulk changes preserve marked exceptions. Removal and cleanup
+reuse Controller Audit's reference checks. The layer menu follows the
+export's category prompt, separators and mask order. The empty state list
+now reserves the original space without displaying selection actions.
+
+The ADOverhaul 2022 export's RefreshIgnoreTransformStates includes a cleanup
+path. Explicitly leaving ignore selection now prunes nulls, the root itself,
+out-of-tree transforms and descendants of ignored branches. Cleanup uses
+serialized edits per bone so it participates in preview tracking. Repainting
+the overlay or closing the inspector alone does not edit the list.
+
+The regenerated conversion operators for settings, event and object wrappers,
+reflection references and version strings are restored. Standalone Roslyn
+compiled all three packages and the smoke probe against the existing 2022.3
+references. The RC35 archive check passed for 724 entries, four checksums
+and 17 distinct upgrade timestamps. No Unity session ran for these changes.
+Inline controls, layer menu interaction and ignore cleanup still need live
+verification. The preview storage probe now requires cleanup Undo and Redo.
+
+## RC34 layer selection and Yuna
+
+The two-window field probe observed normal and default colors 0 and 5.
+Changing the second controller's X coordinate from 245 to 385 survived
+Undo, Redo and reimport. Only the clicked Animator framed the changed
+layer. Repeating the click or disabling Auto-Frame left framing alone.
+The Inspector selected the correct state machine. Duplicate and Undo
+affected only the second controller. Inserting and removing an earlier
+layer kept its nested path open. The Yuna run passed 22,281 binding round
+trips and preserved 11,534 AssetDatabase paths, 21,270 disk paths and 295
+watched hashes. The full queued live rerun was paused after the two-window
+checks. RC33 remains the source of the paired popup measurements.
+
 ## RC33 two Animator windows
 
 With different controllers in two windows the edge lookup found a clicked
@@ -33,8 +87,7 @@ Reverse Transitions was absent. The state menu also omitted Select Out
 Transitions, and dropping a motion failed to update both selected states.
 Graph context, edge metadata, state and background menus and drop handling
 now use the receiving graph. State coordinates, default-state styling and
-layer framing use that same ownership rule. Those three controls still need
-separate two-window interaction checks.
+layer framing use that same ownership rule. RC34 subsequently exercised all three controls.
 
 The live test sends Unity mouse events to identical graphs backed by distinct
 controller assets. It opens the edge menu, moves focus to the first window,

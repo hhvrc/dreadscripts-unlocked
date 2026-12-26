@@ -187,6 +187,8 @@ namespace DreadScripts.Common
             value = (Vector3)defaultValue;
         }
 
+        public static implicit operator Vector3(VectorSetting setting) => setting.value;
+
         public static implicit operator Vector2(VectorSetting setting)
         {
             return setting.value;
@@ -234,6 +236,8 @@ namespace DreadScripts.Common
                 SettingsPersistence.Save();
             }
         }
+
+        public static implicit operator Color(ColorSetting setting) => setting.value;
 
         internal ColorSetting(float r, float g, float b, float a = 1f, Action onChange = null)
         {

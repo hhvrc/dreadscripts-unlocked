@@ -6,7 +6,7 @@
 // in Common/SphereHandle.cs and ADOverhaul/PhysBoneParameter.cs: nothing ever assigns the field, so
 // the predicate is a constant `true`, and no caller in either build reads either member.
 //
-// Audit status: VERIFIED -- both fields, the constructor, Use() and both implicit operators were
+// Audit status: VERIFIED -- both fields, the constructor, Use() and the implicit operators were
 // diffed statement by statement against export/ and match. The two dropped scaffolding members are
 // recorded above.
 
@@ -54,5 +54,7 @@ namespace DreadScripts.ControllerEditor
         {
             return wrapper.isValid;
         }
+
+        public static implicit operator EventWrapper(Event value) => new EventWrapper(value);
     }
 }

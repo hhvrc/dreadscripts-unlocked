@@ -153,5 +153,7 @@ namespace DreadScripts.Common
         {
             return $"{Major}.{Minor}.{Patch}";
         }
+
+        public static implicit operator SemVer(string version) => new SemVer(version);
     }
 }

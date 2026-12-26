@@ -21,3 +21,5 @@ Layer copies keep shared nested blend trees without duplicating child assets. Re
 Deleting an earlier layer now keeps synced followers attached to the correct source. Copying synced layers preserves nested motion and behaviour overrides through Undo and Redo. Paste follows the source after other layers move.
 
 Transition drags stay with their Animator window and cancel when switching controllers or layers. Auto-Switch Clip works with Animation window root and controller overrides.
+
+Auto-Frame follows the clicked layer in its own Animator window. Duplicating a layer uses that window’s controller, and inserting or removing earlier layers preserves the open state machine. The category picker suggests an unused name.

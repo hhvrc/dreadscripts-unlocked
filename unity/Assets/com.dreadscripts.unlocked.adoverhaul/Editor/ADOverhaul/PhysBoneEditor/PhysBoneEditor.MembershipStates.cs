@@ -1,32 +1,5 @@
-// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//
-// Ported region: MoveSingleton (line 4171) and part of PublishSingleton (line 4209) of the current
-// snapshot, plus the m_QueueIdentifier field (line 2988). Line numbers move with the snapshot; the
-// member names below are the durable reference.
-//
-//   m_QueueIdentifier    -> membershipStates,                line 2988
-//   MoveSingleton()      -> RefreshColliderStates(),         line 4171
-//   PublishSingleton()   -> RefreshIgnoreTransformStates(),  line 4209  (partial, see below)
-//
-// PARTIAL PORT OF PublishSingleton. The decompiled method is two unrelated routines behind one
-// branch on the Ignore Selection tool being armed: the branch ported here recomputes the membership
-// states, and the other branch prunes each PhysBone's ignore list of nulls, of entries that are not
-// under its root, and of entries already covered by an ancestor entry. That pruning branch is left
-// out. It was originally deferred because it reports through ADOverhaul.NewIdentifier (line 7806),
-// which was unported at the time; that reason has expired -- NewIdentifier is now
-// ADOverhaul.Log, ported in ADOverhaul.Logging.cs -- so the branch is simply still unported, not
-// blocked. It also calls EditorUtility.SetDirty on every selected PhysBone, which the membership
-// branch does not.
-//
-// 2019 vs 2022: identical.
-//
-// Audit status: VERIFIED -- membershipStates and both refresh methods diffed statement by statement
-// against the 2022 snapshot (RefreshColliderStates / RefreshIgnoreTransformStates there now),
-// including the absorbing-2 skip, the first-pass baseline flag and the three-way state assignment,
-// which the snapshot writes as a nested if/else and this file as a cast conditional over the same
-// conditions. The unported pruning branch was read in full to confirm the split described above, and
-// its stated blocker was found to be stale and corrected. Line numbers not checked -- located by name.
-
+// Reference: ADOverhaul2022, PhysBoneEditor.RefreshIgnoreTransformStates.
+// Keep cleanup separate from membership refresh, which also runs on repaint.
 using System.Collections.Generic;
 using UnityEngine;
 using VRC.Dynamics;
@@ -97,6 +70,39 @@ namespace DreadScripts.ADOverhaul
 
                 isFirstPhysBone = false;
             }
+        }
+
+        // Ignore lists belong to individual bones, even during multi-edit. A
+        // discarded root or out-of-tree entry must not hide a valid descendant.
+        internal static bool PruneIgnoredTransforms(VRCPhysBone bone)
+        {
+            if (!bone || bone.ignoreTransforms == null || bone.ignoreTransforms.Count == 0) return false;
+            var root = bone.rootTransform ? bone.rootTransform : bone.transform;
+            var ignored = new HashSet<Transform>(bone.ignoreTransforms);
+            var keep = new List<Transform>();
+            foreach (var item in bone.ignoreTransforms)
+            {
+                if (!item || item == root || !item.IsChildOf(root)) continue;
+                var parent = item.parent;
+                while (parent && parent != root && !ignored.Contains(parent)) parent = parent.parent;
+                if (parent == root) keep.Add(item);
+            }
+            if (keep.Count == bone.ignoreTransforms.Count) return false;
+            EditProperty(bone, "ignoreTransforms", list =>
+            {
+                list.arraySize = keep.Count;
+                for (int i = 0; i < keep.Count; i++)
+                    list.GetArrayElementAtIndex(i).objectReferenceValue = keep[i];
+            });
+            return true;
+        }
+
+        private static void FinishIgnoreSelection()
+        {
+            if (selectedPhysBones == null) return;
+            bool changed = false;
+            foreach (var bone in selectedPhysBones) changed |= PruneIgnoredTransforms(bone);
+            if (changed) ADOverhaul.Log("Optimized ignore transforms.");
         }
 
         /// <summary>

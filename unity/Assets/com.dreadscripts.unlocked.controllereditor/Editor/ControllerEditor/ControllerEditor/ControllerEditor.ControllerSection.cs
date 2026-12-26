@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace DreadScripts.ControllerEditor
@@ -190,11 +192,109 @@ namespace DreadScripts.ControllerEditor
                             || (selectedAction == ControllerAction.Copy && copyDestination == MoveDestination.Controller
                                 && !actionTargetController);
                         using (new EditorGUI.DisabledScope(blocked))
-                            if (GUILayout.Button("Apply", GUILayout.Width(100))) ApplyControllerAction();
+                            if (GUILayout.Button("Apply", EditorStyles.miniButton, GUILayout.Width(140))) ApplyControllerAction();
                     }
-                    if (GUILayout.Button("Audit controller and edit Write Defaults"))
+                    EditorGUILayout.Space();
+                    EditorUtils.Separator();
+                    EditorGUILayout.Space();
+                    DrawControllerInventory(ActiveController);
+                    if (GUILayout.Button("Controller Audit"))
                         ControllerAudit.OpenFor(ActiveController);
                 }
+            }
+        }
+
+        private static AnimatorController inventoryOwner;
+
+        private static void InvalidateInventory()
+        {
+            inventoryOwner = null;
+            assetInventory = default;
+        }
+
+        private void DrawControllerInventory(AnimatorController controller)
+        {
+            bool editable = controller && AssetDatabase.IsOpenForEdit(controller);
+            using (new GUILayout.HorizontalScope(EditorStyles.toolbar))
+            {
+                bool defaults = EditorUtils.ToggleButton(writeDefaultsPanelOpen, "Write Defaults", EditorStyles.toolbarButton);
+                if (defaults != writeDefaultsPanelOpen)
+                {
+                    writeDefaultsPanelOpen = defaults;
+                    subAssetPanelOpen = false;
+                    InvalidateInventory();
+                }
+                bool assets = EditorUtils.ToggleButton(subAssetPanelOpen, "Explore Controller Sub-Assets", EditorStyles.toolbarButton);
+                if (assets != subAssetPanelOpen)
+                {
+                    subAssetPanelOpen = assets;
+                    writeDefaultsPanelOpen = false;
+                    InvalidateInventory();
+                }
+                using (new EditorGUI.DisabledScope(!editable))
+                    if (GUILayout.Button("Cleanup unused Sub-Assets", EditorStyles.toolbarButton))
+                        ControllerAudit.Cleanup(this, controller, InvalidateInventory);
+            }
+            if (!controller || !(writeDefaultsPanelOpen || subAssetPanelOpen)) return;
+            if (inventoryOwner != controller)
+            {
+                assetInventory = new ControllerAssetInventory(controller);
+                inventoryOwner = controller;
+            }
+            if (writeDefaultsPanelOpen)
+            {
+                using var disabled = new EditorGUI.DisabledScope(!editable);
+                using var columns = new GUILayout.HorizontalScope();
+                DrawDefaultsColumn(controller, true);
+                DrawDefaultsColumn(controller, false);
+                return;
+            }
+
+            subAssetTabIndex = GUILayout.Toolbar(Mathf.Max(0, subAssetTabIndex),
+                EditorUtils.contents.animatorElementTypes, EditorStyles.toolbarButton);
+            IEnumerable<Object> items = subAssetTabIndex switch
+            {
+                0 => assetInventory.stateMachines,
+                1 => assetInventory.states,
+                2 => assetInventory.transitions,
+                3 => assetInventory.blendTrees,
+                4 => assetInventory.behaviours,
+                _ => assetInventory.others
+            };
+            foreach (var asset in items)
+            {
+                if (!asset) continue;
+                using var row = new GUILayout.HorizontalScope();
+                string label = string.IsNullOrEmpty(asset.name) ? asset.GetType().Name : asset.name;
+                bool selected = Selection.activeObject == asset;
+                if (GUILayout.Button("- " + label, selected ? EditorUtils.styles.linkLabel : GUI.skin.label))
+                    Selection.activeObject = selected ? null : asset;
+                GUILayout.FlexibleSpace();
+                using var disabled = new EditorGUI.DisabledScope(!editable || !AssetDatabase.IsSubAsset(asset));
+                ControllerAudit.DrawAssetActions(this, controller, asset, label, InvalidateInventory, true);
+            }
+        }
+
+        private static void DrawDefaultsColumn(AnimatorController controller, bool enabled)
+        {
+            using var column = new GUILayout.VerticalScope();
+            if (GUILayout.Button(enabled ? "Set All On" : "Set All Off"))
+            {
+                ControllerAudit.SetWriteDefaults(controller, new ControllerAssetInventory(controller).states, enabled);
+                GUIUtility.ExitGUI();
+            }
+            GUILayout.Label(enabled ? "Write Defaults On" : "Write Defaults Off", EditorStyles.boldLabel);
+            foreach (var state in assetInventory.states)
+            {
+                if (!state || state.writeDefaultValues != enabled) continue;
+                using var row = new GUILayout.HorizontalScope();
+                if (enabled) EditorGUILayout.ObjectField(state, typeof(AnimatorState), false);
+                if (GUILayout.Button(enabled ? ">" : "<", GUILayout.Width(22)))
+                {
+                    ControllerAudit.ApplyWriteDefaults(new[] { state }, !enabled);
+                    GUIUtility.ExitGUI();
+                }
+                if (!enabled) EditorGUILayout.ObjectField(state, typeof(AnimatorState), false);
             }
         }
     }

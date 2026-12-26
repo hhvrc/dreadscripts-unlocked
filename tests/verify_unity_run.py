@@ -407,7 +407,8 @@ def main():
     if args.capsule:
         check_collision(*args.capsule, "Capsule")
     if args.preview_storage:
-        check(args.preview_storage, "^Preview selected Apply Undo and Redo restored pending edits$",
+        check(args.preview_storage, "^Ignore cleanup preserved independent branches through Undo and Redo$",
+              "^Preview selected Apply Undo and Redo restored pending edits$",
               "^Preview clone Undo and Redo restored Apply All state$",
               "^Applying a curve preserved a newer source pull through Undo, Redo and reload$",
               "^Concurrent source radius and collider list survived Apply All and reload$",
@@ -597,6 +598,7 @@ def main():
     check(args.batch, "^Temporary standalone template outputs removed$", "^Driver Copy source and active range matching passed",
           "^Driver addition, mixed templates and Undo passed",
           "^Controller cleanup reachability and Write Defaults exceptions passed",
+          "^Shared motion embed and same-name extraction survived reimport$",
           "^Unbound animation type and property discovery passed",
           "^Secondary material animation properties passed",
           "^Animation row commands, collision prevention and grouped Undo passed",

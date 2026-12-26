@@ -286,7 +286,8 @@ namespace DreadScripts.ADOverhaul
                         isSelectingIgnoreTransforms, ADOEditorUtility.contents.select);
                     if (EditorGUI.EndChangeCheck())
                     {
-                        RefreshIgnoreTransformStates();
+                        if (isSelectingIgnoreTransforms) RefreshIgnoreTransformStates();
+                        else FinishIgnoreSelection();
                     }
                 }
 
@@ -776,6 +777,7 @@ namespace DreadScripts.ADOverhaul
                 if (key == KeyCode.Return || key == KeyCode.KeypadEnter || key == KeyCode.Escape)
                 {
                     if (HasActiveTool) ADOverhaul.RecordToolExit(key);
+                    if (isSelectingIgnoreTransforms) FinishIgnoreSelection();
                     ExitTool();
                     current.Use();
                 }

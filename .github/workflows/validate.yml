@@ -15,6 +15,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: true
+          fetch-tags: true
+      - name: Validate pending change files
+        uses: OpenShock/release-tool@fa1f825330760c1a7d28a2b22c44c6f7607606a6 # v1.1.0
+        with:
+          mode: status
       - name: Test package upgrades and rehearse publishing
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Verify the combined Unity archive and individual packages

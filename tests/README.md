@@ -34,11 +34,12 @@ The commands are `gui` for the inspector and preview suite, `handle` for PhysBon
 overrides, `ownership` for two Animation windows and Timeline, `folder` for clip imports, `styles` for rendered Animator nodes and menus,
 `prefab` for saves and stage cleanup (`--prefab-preview LOG`),
 `autosave` for automatic variant saves (`--prefab-autosave LOG`),
-`previewstorage` for concurrent source edits and Undo (`--preview-storage LOG`),
+`previewstorage` for ignore cleanup, concurrent source edits and Undo (`--preview-storage LOG`),
 `collision` and `capsule` for five-phase sphere and offset capsule tests (keep the Scene view in the foreground),
 `opacity` for mixed gizmo values (stage `MixedOpacityProbe.cs` in ADOverhaul and pass `--opacity LOG`),
 `twoanimators` for concurrent Animator windows (stage `AnimatorOwnershipProbe.cs` and
 `NativeMenuObserver.cs` in Controller Editor and pass `--two-animators LOG`),
+`twoanimatorsfields` for layer selection, framing, nested paths, duplicate and coordinate Undo (`--animator-fields LOG`),
 `twoanimatorsnative` on the 100% left display and `twoanimatorsprimary` on the
 150% primary display for native popup placement (`--edge-popups LEFT_LOG PRIMARY_LOG`),
 `sync` for synced layer deletion, clipboard and copy (stage `SyncedLayerProbe.cs` in Controller Editor and pass `--synced-layers LOG`),

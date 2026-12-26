@@ -181,5 +181,7 @@ namespace DreadScripts.ControllerEditor
                 return member;
             }
         }
+
+        public static implicit operator T(ReflectionMemberRef<T> reference) => reference.Member;
     }
 }

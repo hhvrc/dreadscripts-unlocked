@@ -25,9 +25,9 @@ clip switching under overrides. The remaining cases below extend those checks.
 
 | Area | What to test next | Pass criterion |
 | --- | --- | --- |
-| Graph ownership | RC33 verified transition menus, node selection and motion drops. Check coordinates, default node styling and layer framing across two windows. | Only the second controller changes. |
+| Graph ownership | RC33 verified menus and motion drops. RC34 verified coordinates, default node styling, layer framing, duplication and nested selection. Check simultaneous edits to the same controller in two windows. | Only the second controller changes. |
 | Preview lifetime | RC32 verified automatic variant saves and independent source edits. Check deeper nesting and pending edits during mode switches. | The saved root retains its active state and unrelated edits survive. Compare explicit restart and Ctrl+E with pending edits. |
-| Asset ownership | Embed a clip referenced by two controllers. Extract into a folder with a same-name sentinel. Import a template referring to a tree already in the destination. | Record whether existing GUIDs, references or tree parameters change. Separate intentional move semantics from accidental overwrites. |
+| Asset ownership | Run the new shared motion and same-name extraction probe. Import a template referring to a tree already in the destination. | Record whether existing GUIDs, references or tree parameters change. Separate intentional move semantics from accidental overwrites. |
 | Transitions | Merge same-condition edges with distinct destinations, split nested Any State edges and convert a parameter on selected transitions. | Destinations, owning machines and conditions survive Undo and reimport. Verify All, Shared and Focused rows after a deletion. |
 | Animation | Override the root, select another state with auto-switch enabled and add a property whose two roots differ. | Compare active clip and first key with the original. The RC30 Yuna probe checked moved and restored keys on cloned clips. Repeat via UI. |
 | Scene input | Place a transform handle under Apply All and click. Toggle off the final shape tool. Test docked and floating views at different scales. | Only the button reacts. Native tools return to their previous visibility. Check measured anchor positions, not just panel presence. |

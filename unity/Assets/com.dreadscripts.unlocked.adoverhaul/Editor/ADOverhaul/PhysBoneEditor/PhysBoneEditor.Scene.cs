@@ -94,6 +94,7 @@ namespace DreadScripts.ADOverhaul
 
         private static void SelectSceneTool(int mode)
         {
+            if (mode != 2 && isSelectingIgnoreTransforms) FinishIgnoreSelection();
             if (mode == 0) ExitTool();
             else if (mode == 6) SetPropertyEditTarget(0);
             else

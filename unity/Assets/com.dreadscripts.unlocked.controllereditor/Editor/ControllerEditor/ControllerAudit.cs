@@ -117,7 +117,7 @@ namespace DreadScripts.ControllerEditor
             if (showAssets)
             {
                 using (new EditorGUI.DisabledScope(!AssetDatabase.IsOpenForEdit(controller)))
-                    if (GUILayout.Button("Cleanup unused Sub-Assets")) Cleanup();
+                    if (GUILayout.Button("Cleanup unused Sub-Assets")) Cleanup(this, controller, Refresh);
                 assetTab = GUILayout.SelectionGrid(assetTab, AssetTabs, 3, EditorStyles.miniButton);
                 assetSearch = EditorGUILayout.TextField(assetSearch, EditorStyles.toolbarSearchField);
                 IEnumerable<Object> items = assetTab switch
@@ -140,25 +140,7 @@ namespace DreadScripts.ControllerEditor
                         if (GUILayout.Button("Inspect", GUILayout.Width(60))) Selection.activeObject = asset;
                         using (new EditorGUI.DisabledScope(!AssetDatabase.IsSubAsset(asset) || !AssetDatabase.IsOpenForEdit(controller)))
                         {
-                            if (GUILayout.Button((asset.hideFlags & HideFlags.HideInHierarchy) != 0 ? "Show" : "Hide", GUILayout.Width(45)))
-                            {
-                                Undo.RecordObject(asset, "Toggle sub-asset visibility");
-                                asset.hideFlags ^= HideFlags.HideInHierarchy;
-                                EditorUtility.SetDirty(asset);
-                                EditorApplication.RepaintProjectWindow();
-                            }
-                            if (GUILayout.Button("Remove...", GUILayout.Width(70)))
-                            {
-                                if (IsReferenced(controller, asset))
-                                    ShowNotification(new GUIContent("Still referenced by this controller"));
-                                else if (CheckProjectReferences(controller, asset) && EditorUtility.DisplayDialog("Remove sub-asset",
-                                    $"Delete {name}? No saved project references were found. Unsaved edits and runtime lookups cannot be checked.", "Delete", "Cancel"))
-                                {
-                                    Undo.DestroyObjectImmediate(asset);
-                                    Refresh();
-                                    GUIUtility.ExitGUI();
-                                }
-                            }
+                            DrawAssetActions(this, controller, asset, name, Refresh, false);
                         }
                     }
                 }
@@ -187,7 +169,37 @@ namespace DreadScripts.ControllerEditor
             return unused.ToArray();
         }
 
-        private void Cleanup()
+        internal static void DrawAssetActions(EditorWindow window, AnimatorController controller, Object asset,
+            string name, System.Action refresh, bool compact)
+        {
+            bool hidden = (asset.hideFlags & HideFlags.HideInHierarchy) != 0;
+            bool toggle = compact
+                ? EditorUtils.Button(hidden ? EditorUtils.contents.hidden : EditorUtils.contents.visible,
+                    EditorUtils.styles.centeredIcon, GUILayout.Width(14), GUILayout.Height(18))
+                : GUILayout.Button(hidden ? "Show" : "Hide", GUILayout.Width(45));
+            if (toggle)
+            {
+                Undo.RecordObject(asset, "Toggle sub-asset visibility");
+                asset.hideFlags ^= HideFlags.HideInHierarchy;
+                EditorUtility.SetDirty(asset);
+                EditorApplication.RepaintProjectWindow();
+            }
+            bool remove = compact
+                ? EditorUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(18))
+                : GUILayout.Button("Remove...", GUILayout.Width(70));
+            if (!remove) return;
+            if (IsReferenced(controller, asset))
+                window.ShowNotification(new GUIContent("Still referenced by this controller"));
+            else if (CheckProjectReferences(controller, asset) && EditorUtility.DisplayDialog("Remove sub-asset",
+                $"Delete {name}? No saved project references were found. Unsaved edits and runtime lookups cannot be checked.", "Delete", "Cancel"))
+            {
+                Undo.DestroyObjectImmediate(asset);
+                refresh();
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        internal static void Cleanup(EditorWindow window, AnimatorController controller, System.Action refresh)
         {
             var candidates = UnusedAssets(controller, System.Array.Empty<Object>());
             var keep = new HashSet<Object>();
@@ -213,7 +225,7 @@ namespace DreadScripts.ControllerEditor
             var broken = BrokenTransitionOwners(controller).ToArray();
             if (unused.Length == 0 && broken.Length == 0)
             {
-                ShowNotification(new GUIContent("No unused sub-assets or missing transitions"));
+                window.ShowNotification(new GUIContent("No unused sub-assets or missing transitions"));
                 return;
             }
             var names = unused.Select(o => $"{o.GetType().Name}  {o.name}");
@@ -222,7 +234,7 @@ namespace DreadScripts.ControllerEditor
                 "Unsaved references and runtime lookups cannot be checked.\n\n" + string.Join("\n", names),
                 "Clean up", "Cancel")) return;
             RemoveUnused(unused, broken);
-            Refresh();
+            refresh();
             GUIUtility.ExitGUI();
         }
 
@@ -257,7 +269,7 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        private bool CheckProjectReferences(AnimatorController owner, Object asset)
+        private static bool CheckProjectReferences(AnimatorController owner, Object asset)
         {
             var paths = AssetDatabase.GetAllAssetPaths();
             try
@@ -287,7 +299,7 @@ namespace DreadScripts.ControllerEditor
                 !AssetDatabase.IsValidFolder(path) && AssetDatabase.GetDependencies(path, false).Contains(source);
         }
 
-        private static bool MayContainReference(string path, Object asset)
+        internal static bool MayContainReference(string path, Object asset)
         {
             // Unity dependencies identify files. Narrow text references to the exact sub-asset.
             // A binary asset or package path that cannot be inspected stays protected.
@@ -331,6 +343,11 @@ namespace DreadScripts.ControllerEditor
         private void SetWriteDefaults(bool value)
         {
             Refresh();
+            SetWriteDefaults(controller, states, value);
+        }
+
+        internal static void SetWriteDefaults(AnimatorController controller, IEnumerable<AnimatorState> states, bool value)
+        {
             var changed = BulkWriteDefaultsTargets(states, value);
             if (changed.Length == 0 || !EditorUtility.DisplayDialog("Change Write Defaults",
                 $"Set Write Defaults { (value ? "on" : "off") } for {changed.Length} states in {controller.name}? Includes nested states. Names containing (WD On) or (WD Off) are skipped.",

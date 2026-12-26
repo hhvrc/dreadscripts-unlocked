@@ -168,6 +168,51 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        private static void CheckMotionOwnership()
+        {
+            string guid = AssetDatabase.CreateFolder("Assets", "MotionOwnership_" + Guid.NewGuid().ToString("N"));
+            string folder = AssetDatabase.GUIDToAssetPath(guid);
+            if (!folder.StartsWith("Assets/MotionOwnership_", StringComparison.Ordinal))
+                throw new InvalidOperationException("Failed to create temporary motion folder");
+            try
+            {
+                var owner = AnimatorController.CreateAnimatorControllerAtPath(folder + "/Owner.controller");
+                var other = AnimatorController.CreateAnimatorControllerAtPath(folder + "/Other.controller");
+                var selected = owner.layers[0].stateMachine.AddState("Selected");
+                var peer = other.layers[0].stateMachine.AddState("Peer");
+                string original = folder + "/Shared.anim";
+                var clip = new AnimationClip { name = "Shared" };
+                AssetDatabase.CreateAsset(clip, original);
+                string clipGuid = AssetDatabase.AssetPathToGUID(original);
+                selected.motion = peer.motion = clip;
+                EditorUtility.SetDirty(selected);
+                EditorUtility.SetDirty(peer);
+                AssetDatabase.SaveAssetIfDirty(selected);
+                AssetDatabase.SaveAssetIfDirty(peer);
+                MotionEmbedMenu.EmbedMotion(selected);
+                Check(selected.motion != clip && AssetDatabase.IsSubAsset(selected.motion) && peer.motion == clip,
+                    "Embed changed the other controller");
+                AssetDatabase.SaveAssetIfDirty(selected);
+                MotionEmbedMenu.ExtractMotion(selected);
+                string extracted = AssetDatabase.GetAssetPath(selected.motion);
+                Check(extracted.StartsWith(folder + "/", StringComparison.Ordinal) && extracted != original &&
+                    AssetDatabase.IsMainAsset(selected.motion), "Extract did not create a separate clip");
+                AssetDatabase.SaveAssetIfDirty(selected);
+                foreach (string file in new[] { "Owner", "Other" })
+                    AssetDatabase.ImportAsset(folder + "/" + file + ".controller", ImportAssetOptions.ForceUpdate);
+                Motion Read(string file) => AssetDatabase.LoadAssetAtPath<AnimatorController>(
+                    folder + "/" + file + ".controller").layers[0].stateMachine.states.Single().state.motion;
+                Check(AssetDatabase.AssetPathToGUID(original) == clipGuid && Read("Other") == clip &&
+                    Read("Owner") == AssetDatabase.LoadAssetAtPath<AnimationClip>(extracted),
+                    "Shared references changed after motion reimport");
+                Debug.Log("Shared motion embed and same-name extraction survived reimport");
+            }
+            finally
+            {
+                if (AssetDatabase.AssetPathToGUID(folder) == guid) AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
         static void Check(bool ok, string message)
         {
             if (!ok) throw new Exception(message);
@@ -667,10 +712,45 @@ namespace DreadScripts.ControllerEditor
             var prior = Selection.objects;
             try
             {
+                CheckIgnoreCleanup();
                 CheckPreviewPersistence();
                 CheckPreviewSceneSave();
             }
             finally { Selection.objects = prior; }
+        }
+
+        static void CheckIgnoreCleanup()
+        {
+            var owner = new GameObject("Ignore cleanup");
+            try
+            {
+                Transform Child(Transform parent)
+                {
+                    var child = new GameObject("Child").transform;
+                    child.SetParent(parent, false);
+                    return child;
+                }
+                var bone = owner.AddComponent<VRCPhysBone>();
+                var root = bone.rootTransform = Child(owner.transform);
+                var branch = Child(root);
+                var nested = Child(branch);
+                var sibling = Child(root);
+                var outside = Child(owner.transform);
+                var original = new[] { null, nested, sibling, outside, root, branch, owner.transform };
+                bone.ignoreTransforms = new List<Transform>(original);
+                var prune = AccessTools.Method(AccessTools.TypeByName("DreadScripts.ADOverhaul.PhysBoneEditor"), "PruneIgnoredTransforms");
+                bool Run() => (bool)prune.Invoke(null, new object[] { bone });
+                Undo.IncrementCurrentGroup();
+                Check(Run() && bone.ignoreTransforms.SequenceEqual(new[] { sibling, branch }), "Ignore cleanup kept wrong branches");
+                Check(!Run(), "Ignore cleanup changed a clean list");
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Check(bone.ignoreTransforms.SequenceEqual(original), "Ignore cleanup Undo");
+                Undo.PerformRedo();
+                Check(bone.ignoreTransforms.SequenceEqual(new[] { sibling, branch }), "Ignore cleanup Redo");
+                Debug.Log("Ignore cleanup preserved independent branches through Undo and Redo");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(owner); }
         }
 
         static void CheckPreviewPersistence()
@@ -1437,6 +1517,7 @@ namespace DreadScripts.ControllerEditor
                     "PhysBone replace depth key");
                 Debug.Log("PhysBone per-joint curve editing passed");
                 CheckGraphCommands();
+                CheckMotionOwnership();
                 ControllerEditor.CopyStates(controller, machine, machine.states, Array.FindIndex(controller.layers, l => l.stateMachine == machine));
                 Check(Unsupported.HasStateMachineDataInPasteboard(), "State clipboard");
                 var pasteTo = controller.layers[2].stateMachine;

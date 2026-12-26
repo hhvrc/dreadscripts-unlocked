@@ -29,11 +29,18 @@ namespace DreadScripts.ControllerEditor
 
         private static void DrawStateSelection(AnimatorState[] states, int nodes)
         {
+            if (nodes == 0)
+            {
+                GUILayout.Label("Selected 0 States", EditorUtils.styles.centeredBoldRichLabel);
+                EditorGUILayout.Space();
+                GUILayout.Space(37f);
+                return;
+            }
             var machine = ActiveStateMachine;
             using (new GUILayout.HorizontalScope())
             {
                 GUILayout.FlexibleSpace();
-                using (new EditorGUI.DisabledScope(!machine || nodes == 0))
+                using (new EditorGUI.DisabledScope(!machine))
                     if (GUILayout.Button("Out", GUILayout.Width(34f)))
                     {
                         var outgoing = states.SelectMany(s => s.transitions).Cast<AnimatorTransitionBase>();
@@ -42,7 +49,7 @@ namespace DreadScripts.ControllerEditor
                         AddToSelection(outgoing);
                     }
                 GUILayout.Label($"Selected {nodes} States", EditorUtils.styles.centeredBoldRichLabel, GUILayout.Width(140f));
-                using (new EditorGUI.DisabledScope(!machine || nodes == 0))
+                using (new EditorGUI.DisabledScope(!machine))
                     if (GUILayout.Button("In", GUILayout.Width(34f)))
                         AddToSelection(machine.states.SelectMany(c => c.state.transitions)
                             .Where(t => (t.destinationState && states.Contains(t.destinationState)) || (exitNodeSelected && t.isExit)));
