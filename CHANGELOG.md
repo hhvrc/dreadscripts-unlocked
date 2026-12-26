@@ -1,3 +1,29 @@
+## [v0.3.0] - 2026-12-26
+
+### Added
+- Add avatar-wide controller and PhysBone editing
+- Add Controller Audit and dynamics settings transfer
+- Restore Animator editing workflows and PhysBone scene tools
+- Restore Animator layer views, nested unpacking and scene tool overlays
+- Restore graph styling and mixed grouping workflows
+- Build masks, convert parameters and search transitions
+- Review named layer repairs across loaded avatars and repath folders of controllers
+- Generate repaired controller copies for enabled avatars
+- Shared footer for Controller Editor and ADOverhaul
+- Restore state actions, tracking controls and scene gestures
+
+### Fixed
+- Apply Animator creation defaults and initialize dynamics inspectors on reload
+- Resolve the ComboGesture clip ID collision and restore layer templates
+- Restore layer creation inside Animator categories
+- Remove empty hamburger sections and show the installed ADOverhaul version
+- Keep applied PhysBone edits when leaving scene testing
+- Protect scene objects during PhysBone simulation
+- Scope layer defaults to the Animator toolbar
+- Refresh changed package files on upgrade and restore missing editor commands
+
+**Full Changelog: [v0.2.1 -> v0.3.0](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.2.1...v0.3.0)**
+
 ## [v0.2.1] - 2026-11-10
 
 ### Internal
