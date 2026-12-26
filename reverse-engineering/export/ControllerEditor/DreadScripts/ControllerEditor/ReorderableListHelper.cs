@@ -127,24 +127,20 @@ internal class ReorderableListHelper<T>
 
 	internal void DrawHeaderButtons(bool rejectv = true, bool writeattr = true)
 	{
-		if (!writeattr)
-		{
-			if (rejectv)
-			{
-				expanded = EditorUtils.ToggleButton(expanded, (!expanded) ? EditorUtils.contents().hidden : EditorUtils.contents().visible, EditorStyles.label, GUILayout.Width(18f), GUILayout.Height(18f));
-			}
-			using (new EditorGUI.DisabledScope(!expanded))
-			{
-				if (EditorUtils.Button(EditorGUIUtility.IconContent("d_ol_plus"), GUI.skin.label, GUILayout.Width(18f)))
-				{
-					reorderableList.onAddCallback(reorderableList);
-				}
-				return;
-			}
-		}
-		while (true)
+		if (writeattr)
 		{
 			GUILayout.FlexibleSpace();
+		}
+		if (rejectv)
+		{
+			expanded = EditorUtils.ToggleButton(expanded, expanded ? EditorUtils.contents().visible : EditorUtils.contents().hidden, EditorStyles.label, GUILayout.Width(18f), GUILayout.Height(18f));
+		}
+		using (new EditorGUI.DisabledScope(!expanded))
+		{
+			if (EditorUtils.Button(EditorGUIUtility.IconContent("d_ol_plus"), GUI.skin.label, GUILayout.Width(18f)))
+			{
+				reorderableList.onAddCallback(reorderableList);
+			}
 		}
 	}
 

@@ -18,10 +18,8 @@ internal class TypeResolver
 	{
 		if (!resolved)
 		{
-			while (true)
-			{
-				resolved = true;
-			}
+			resolved = true;
+			cachedType = (searchAllAssemblies ? EditorUtils.RequireType(typeName) : EditorUtils.RequireQualifiedType(typeName));
 		}
 		return cachedType;
 	}

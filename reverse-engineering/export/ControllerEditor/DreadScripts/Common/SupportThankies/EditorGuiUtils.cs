@@ -80,14 +80,11 @@ internal static class EditorGuiUtils
 	{
 		if (colorTexture == null)
 		{
-			while (true)
+			colorTexture = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
 			{
-				colorTexture = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
-				{
-					filterMode = FilterMode.Point,
-					anisoLevel = 0
-				};
-			}
+				filterMode = FilterMode.Point,
+				anisoLevel = 0
+			};
 		}
 		colorTexture.SetPixel(0, 0, instance);
 		colorTexture.Apply();

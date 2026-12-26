@@ -126,4 +126,9 @@ internal sealed class SemVer
 	{
 		return $"{Major()}.{Minor()}.{Patch()}";
 	}
+
+	public static implicit operator SemVer(string def)
+	{
+		return new SemVer(def);
+	}
 }

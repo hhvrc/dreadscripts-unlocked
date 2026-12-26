@@ -34,7 +34,7 @@ internal class QuickInputWindow : DreadScripts.ControllerEditor.UtilityWindowBas
 
 	private readonly Dictionary<int, Type> objectTypes = new Dictionary<int, Type>();
 
-	string DreadScripts.ControllerEditor.UtilityWindowBase<QuickInputWindow>.title => string.Empty;
+	internal override string DreadScripts_002EControllerEditor_002ECustomUtilityWindow_003CDreadScripts_002EControllerEditor_002EControllerEditor_002EParameterRenameWindow_003E_002Etitle => string.Empty;
 
 	internal static QuickInputWindow Create(string info, FieldType[] second, GUIContent[] dic, Action<object[]> map2, Func<object[], bool[]> second3 = null)
 	{
@@ -111,7 +111,7 @@ internal class QuickInputWindow : DreadScripts.ControllerEditor.UtilityWindowBas
 		ShowAt(asset, GetSize());
 	}
 
-	void DreadScripts.ControllerEditor.UtilityWindowBase<QuickInputWindow>.OnCustomGUI()
+	internal override void DreadScripts_002EControllerEditor_002ECustomUtilityWindow_003CDreadScripts_002EControllerEditor_002EControllerEditor_002EParameterRenameWindow_003E_002EOnCustomGUI()
 	{
 		if (values != null)
 		{

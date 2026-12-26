@@ -38,10 +38,7 @@ internal sealed class CachedTextureContent
 	{
 		if (hasTexture && _texture == null)
 		{
-			while (true)
-			{
-				Load();
-			}
+			Load();
 		}
 		return _texture;
 	}

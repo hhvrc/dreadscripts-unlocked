@@ -1645,7 +1645,7 @@ internal static class ADOEditorUtility
 			return acceptConditions?.Invoke(el) ?? true;
 		}
 
-		static bool DeleteIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
+		internal static bool DeleteIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
 		{
 			return object_0 != object_1;
 		}
@@ -1672,7 +1672,7 @@ internal static class ADOEditorUtility
 			return acceptConditions?.Invoke(c) ?? true;
 		}
 
-		static bool DestroyIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
+		internal static bool DestroyIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
 		{
 			return object_0 != object_1;
 		}
@@ -1709,32 +1709,32 @@ internal static class ADOEditorUtility
 			ConcatIterator(CustomizeIterator(sp));
 		}
 
-		static int VerifyIterator(SerializedProperty serializedProperty_0)
+		internal static int VerifyIterator(SerializedProperty serializedProperty_0)
 		{
 			return serializedProperty_0.arraySize;
 		}
 
-		static void SetIterator(SerializedProperty serializedProperty_0, int int_0)
+		internal static void SetIterator(SerializedProperty serializedProperty_0, int int_0)
 		{
 			serializedProperty_0.arraySize = int_0;
 		}
 
-		static SerializedProperty SortIterator(SerializedProperty serializedProperty_0, int int_0)
+		internal static SerializedProperty SortIterator(SerializedProperty serializedProperty_0, int int_0)
 		{
 			return serializedProperty_0.GetArrayElementAtIndex(int_0);
 		}
 
-		static void InvokeIterator(SerializedProperty serializedProperty_0, UnityEngine.Object object_0)
+		internal static void InvokeIterator(SerializedProperty serializedProperty_0, UnityEngine.Object object_0)
 		{
 			serializedProperty_0.objectReferenceValue = object_0;
 		}
 
-		static SerializedObject CustomizeIterator(SerializedProperty serializedProperty_0)
+		internal static SerializedObject CustomizeIterator(SerializedProperty serializedProperty_0)
 		{
 			return serializedProperty_0.serializedObject;
 		}
 
-		static bool ConcatIterator(SerializedObject serializedObject_0)
+		internal static bool ConcatIterator(SerializedObject serializedObject_0)
 		{
 			return serializedObject_0.ApplyModifiedProperties();
 		}
@@ -1797,17 +1797,17 @@ internal static class ADOEditorUtility
 			WriteIterator(SelectIterator(sp));
 		}
 
-		static void SetupIterator(SerializedProperty serializedProperty_0, int int_0)
+		internal static void SetupIterator(SerializedProperty serializedProperty_0, int int_0)
 		{
 			serializedProperty_0.DeleteArrayElementAtIndex(int_0);
 		}
 
-		static SerializedObject SelectIterator(SerializedProperty serializedProperty_0)
+		internal static SerializedObject SelectIterator(SerializedProperty serializedProperty_0)
 		{
 			return serializedProperty_0.serializedObject;
 		}
 
-		static bool WriteIterator(SerializedObject serializedObject_0)
+		internal static bool WriteIterator(SerializedObject serializedObject_0)
 		{
 			return serializedObject_0.ApplyModifiedProperties();
 		}
@@ -2011,37 +2011,37 @@ internal static class ADOEditorUtility
 			this.SetStateMachine(stateMachine);
 		}
 
-		static bool smethod_0(Task task_0)
+		internal static bool smethod_0(Task task_0)
 		{
 			return task_0.IsCompleted;
 		}
 
-		static void smethod_1(object object_0)
+		internal static void smethod_1(object object_0)
 		{
 			UnityEngine.Debug.LogError(object_0);
 		}
 
-		static void smethod_2(Exception exception_0)
+		internal static void smethod_2(Exception exception_0)
 		{
 			UnityEngine.Debug.LogException(exception_0);
 		}
 
-		static bool smethod_3(Task task_0)
+		internal static bool smethod_3(Task task_0)
 		{
 			return task_0.IsFaulted;
 		}
 
-		static bool smethod_4(Task task_0)
+		internal static bool smethod_4(Task task_0)
 		{
 			return task_0.IsCanceled;
 		}
 
-		static AggregateException smethod_5(Task task_0)
+		internal static AggregateException smethod_5(Task task_0)
 		{
 			return task_0.Exception;
 		}
 
-		static Exception smethod_6(Exception exception_0)
+		internal static Exception smethod_6(Exception exception_0)
 		{
 			return exception_0.GetBaseException();
 		}
@@ -2392,7 +2392,7 @@ internal static class ADOEditorUtility
 		EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedCalls));
 	}
 
-	internal static async Task<T> HandleTask<T>(this Task<T> res, Action<T> attr, Action<Exception> res = null, Action task2 = null, Action var13 = null, Action selection4 = null)
+	internal static async Task<T> HandleTask<T>(this Task<T> res, Action<T> attr, Action<Exception> res2 = null, Action task2 = null, Action var13 = null, Action selection4 = null)
 	{
 		object obj;
 		try
@@ -2451,7 +2451,7 @@ internal static class ADOEditorUtility
 			else
 			{
 				Exception ex3 = _003CHandleTask_003Ed__18<T>.smethod_6((Exception)_003CHandleTask_003Ed__18<T>.smethod_5((Task)res));
-				if (res == null)
+				if (res2 == null)
 				{
 					_003CHandleTask_003Ed__18<T>.smethod_2(ex3);
 				}
@@ -2459,7 +2459,7 @@ internal static class ADOEditorUtility
 				{
 					try
 					{
-						res(ex3);
+						res2(ex3);
 					}
 					catch (Exception ex4)
 					{
@@ -2634,9 +2634,14 @@ internal static class ADOEditorUtility
 		{
 			ShowObjectSelector(null, typeof(T), null, null, requirescol3: true, null, delegate(UnityEngine.Object o)
 			{
-				asset.AddToArray<_0021_00210>((IEnumerable<_0021_00210>)(object)new T[1] { o.CustomizeStatus<T>() });
+				asset.CalculateStatus<T>(o.CustomizeStatus<T>());
 			});
 		}
+	}
+
+	internal static void CalculateStatus<T>(this SerializedProperty var1, params T[] elements) where T : UnityEngine.Object
+	{
+		var1.AddToArray(elements);
 	}
 
 	internal static void AddToArray<T>(this SerializedProperty task, IEnumerable<T> ord) where T : UnityEngine.Object
@@ -2658,6 +2663,11 @@ internal static class ADOEditorUtility
 			}
 			_003C_003Ec__DisplayClass24_0<T>.ConcatIterator(_003C_003Ec__DisplayClass24_0<T>.CustomizeIterator(sp));
 		});
+	}
+
+	internal static void DeleteStatus<T>(this SerializedProperty var1, params T[] elements) where T : UnityEngine.Object
+	{
+		var1.RemoveFromArray(elements);
 	}
 
 	internal static void RemoveFromArray<T>(this SerializedProperty v, IEnumerable<T> pred) where T : UnityEngine.Object
@@ -3102,10 +3112,7 @@ internal static class ADOEditorUtility
 		}
 		if (field == -1f)
 		{
-			while (true)
-			{
-				field = EditorGUIUtility.singleLineHeight;
-			}
+			field = EditorGUIUtility.singleLineHeight;
 		}
 		bool result = GUILayout.Button(item, MapRef().m_ProducerSerializer, GUILayout.Width(cont), GUILayout.Height(field));
 		AddLinkCursor();
@@ -3970,10 +3977,7 @@ internal static class ADOEditorUtility
 		vRCContactReceiver.rootTransform = param.rootTransform;
 		if (vRCContactReceiver.rootTransform == vRCContactReceiver.transform)
 		{
-			while (true)
-			{
-				vRCContactReceiver.rootTransform = null;
-			}
+			vRCContactReceiver.rootTransform = null;
 		}
 		return vRCContactReceiver;
 	}

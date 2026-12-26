@@ -33,9 +33,7 @@
     <Reference Include="UnityEngine.AnimationModule">
       <HintPath>../../deps/unity/UnityEngine.AnimationModule.dll</HintPath>
     </Reference>
-    <Reference Include="System.Core">
-      <HintPath>../../deps/unity/System.Core.dll</HintPath>
-    </Reference>
+    <Reference Include="System.Core" />
     <Reference Include="UnityEditor.Graphs">
       <HintPath>../../deps/unity/UnityEditor.Graphs.dll</HintPath>
     </Reference>

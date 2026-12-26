@@ -21,6 +21,11 @@ internal struct EventWrapper
 		isValid = true;
 	}
 
+	public static implicit operator EventWrapper(Event item)
+	{
+		return new EventWrapper(item);
+	}
+
 	public static implicit operator Event(EventWrapper info)
 	{
 		return info.currentEvent;

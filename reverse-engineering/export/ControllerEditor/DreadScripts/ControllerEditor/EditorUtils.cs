@@ -2552,6 +2552,11 @@ internal static class EditorUtils
 		}
 	}
 
+	internal static bool AddResolver<T>(this IEnumerable<T> config, Func<T, bool> attr)
+	{
+		return config.Any(attr);
+	}
+
 	internal static void ForEach<T>(this IEnumerable<T> first, Action<T> visitor)
 	{
 		foreach (T item in first)
@@ -3584,19 +3589,21 @@ internal static class EditorUtils
 	internal static bool RunPredicate(this UnityEditor.Animations.AnimatorController ident, string selection, out UnityEngine.Object[] filter)
 	{
 		filter = null;
-		if (managerProperty)
-		{
-			if (!(m_ParserProperty == null))
-			{
-				filter = (UnityEngine.Object[])m_ParserProperty.Invoke(ident, new object[1] { selection });
-				return true;
-			}
-			return false;
-		}
-		while (true)
+		if (!managerProperty)
 		{
 			managerProperty = true;
+			m_ParserProperty = typeof(UnityEditor.Animations.AnimatorController).GetMethod("CollectObjectsUsingParameter", BindingFlags.Instance | BindingFlags.NonPublic);
+			if (m_ParserProperty == null)
+			{
+				Debug.LogWarning("Parameter usage check method not found! Controller parameters may be deleted programmatically without getting checked for usage.");
+			}
 		}
+		if (m_ParserProperty == null)
+		{
+			return false;
+		}
+		filter = (UnityEngine.Object[])m_ParserProperty.Invoke(ident, new object[1] { selection });
+		return true;
 	}
 
 	internal static bool IsExitOrDangling(this AnimatorTransitionBase i)
@@ -4026,7 +4033,7 @@ internal static class EditorUtils
 		{
 			cust = new Dictionary<UnityEngine.Object, AnimatorTransitionRef>();
 		}
-		_003C_003Ec__DisplayClass164_0 CS_0024_003C_003E8__locals0;
+		_003C_003Ec__DisplayClass164_0 CS_0024_003C_003E8__locals0 = new _003C_003Ec__DisplayClass164_0 { m_SerializerServer = cust };
 		def.ForEachStateMachine(delegate(AnimatorStateMachine m)
 		{
 			_003C_003Ec__DisplayClass164_1 _003C_003Ec__DisplayClass164_ = new _003C_003Ec__DisplayClass164_1();
@@ -4971,9 +4978,14 @@ internal static class EditorUtils
 		{
 			ShowObjectPicker(null, typeof(T), null, null, loaddef3: true, null, delegate(UnityEngine.Object o)
 			{
-				init.AddToArray<_0021_00210>((IEnumerable<_0021_00210>)(object)new T[1] { o.AsComponentOrAsset<T>() });
+				init.ConnectRules<T>(o.AsComponentOrAsset<T>());
 			});
 		}
+	}
+
+	internal static void ConnectRules<T>(this SerializedProperty last, params T[] elements) where T : UnityEngine.Object
+	{
+		last.AddToArray(elements);
 	}
 
 	internal static void AddToArray<T>(this SerializedProperty config, IEnumerable<T> second) where T : UnityEngine.Object
@@ -4993,6 +5005,11 @@ internal static class EditorUtils
 			}
 			sp.serializedObject.ApplyModifiedProperties();
 		});
+	}
+
+	internal static void TestRules<T>(this SerializedProperty reference, params T[] elements) where T : UnityEngine.Object
+	{
+		reference.RemoveFromArray(elements);
 	}
 
 	internal static void RemoveFromArray<T>(this SerializedProperty instance, IEnumerable<T> map) where T : UnityEngine.Object
@@ -5137,6 +5154,11 @@ internal static class EditorUtils
 		{
 			yield return (T)init.Current;
 		}
+	}
+
+	internal static IEnumerable<T> DeleteRules<T>(this IEnumerable key)
+	{
+		return key.Cast<T>();
 	}
 
 	internal static void ForEach<T>(this IEnumerable asset, Action<T> connection)
@@ -6477,12 +6499,9 @@ internal static class EditorUtils
 	{
 		if (!isUnity2022)
 		{
-			while (true)
-			{
-				ident.y += 40f;
-			}
+			ident.y += 40f;
 		}
-		ident.height -= (isUnity2022 ? 27f : 21f);
+		ident.height -= ((!isUnity2022) ? 21f : 27f);
 		return ident;
 	}
 
@@ -6974,7 +6993,7 @@ internal static class EditorUtils
 	internal static ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> ReadList(ConcurrentBag<ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>> setup)
 	{
 		ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> _StubServer = new ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>();
-		_003C_003Ec__DisplayClass402_0 CS_0024_003C_003E8__locals0;
+		_003C_003Ec__DisplayClass402_0 CS_0024_003C_003E8__locals0 = new _003C_003Ec__DisplayClass402_0 { _StubServer = _StubServer };
 		Parallel.ForEach(setup, delegate(ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> bag)
 		{
 			_003C_003Ec__DisplayClass402_1 _003C_003Ec__DisplayClass402_ = new _003C_003Ec__DisplayClass402_1();
@@ -8337,7 +8356,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static T InstantiateError<T>(T def, ref _003C_003Ec__DisplayClass128_0 cfg) where T : UnityEngine.Object
+	private static T InstantiateError<T>(T def, ref _003C_003Ec__DisplayClass128_0 cfg) where T : UnityEngine.Object
 	{
 		if ((bool)def)
 		{
@@ -8360,7 +8379,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static T AwakeError<T>(T setup, ref _003C_003Ec__DisplayClass128_0 counter) where T : Motion
+	private static T AwakeError<T>(T setup, ref _003C_003Ec__DisplayClass128_0 counter) where T : Motion
 	{
 		if (setup is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
 		{
@@ -8378,7 +8397,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static T[] ResetError<T>(T[] value, ref _003C_003Ec__DisplayClass128_0 reg) where T : UnityEngine.Object
+	private static T[] ResetError<T>(T[] value, ref _003C_003Ec__DisplayClass128_0 reg) where T : UnityEngine.Object
 	{
 		T[] array = new T[value.Length];
 		for (int i = 0; i < value.Length; i++)
@@ -8389,7 +8408,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static T[] FlushError<T>(T[] v, ref _003C_003Ec__DisplayClass128_0 cont) where T : AnimatorTransitionBase
+	private static T[] FlushError<T>(T[] v, ref _003C_003Ec__DisplayClass128_0 cont) where T : AnimatorTransitionBase
 	{
 		T[] array = ResetError(v, ref cont);
 		T[] array2 = array;
@@ -8402,7 +8421,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static AnimatorStateMachine ConnectError(AnimatorStateMachine key, ref _003C_003Ec__DisplayClass128_0 connection)
+	private static AnimatorStateMachine ConnectError(AnimatorStateMachine key, ref _003C_003Ec__DisplayClass128_0 connection)
 	{
 		AnimatorStateMachine animatorStateMachine = InstantiateError(key, ref connection);
 		if (!animatorStateMachine)
@@ -8424,7 +8443,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static void CalculateError(AnimatorStateMachine ident, ref _003C_003Ec__DisplayClass128_0 token)
+	private static void CalculateError(AnimatorStateMachine ident, ref _003C_003Ec__DisplayClass128_0 token)
 	{
 		AnimatorStateMachine animatorStateMachine = (AnimatorStateMachine)token._ProcObserver[ident];
 		ChildAnimatorState[] states = animatorStateMachine.states;
@@ -8450,7 +8469,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static void TestError(AnimatorStateMachine item, ref _003C_003Ec__DisplayClass128_0 reg)
+	private static void TestError(AnimatorStateMachine item, ref _003C_003Ec__DisplayClass128_0 reg)
 	{
 		item.entryTransitions = FlushError(((AnimatorStateMachine)reg._ProcObserver[item]).entryTransitions, ref reg);
 		item.anyStateTransitions = FlushError(((AnimatorStateMachine)reg._ProcObserver[item]).anyStateTransitions, ref reg);
@@ -8486,7 +8505,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	internal static bool TryAssignLayerController(VRCAvatarDescriptor.CustomAnimLayer[] def, ref _003C_003Ec__DisplayClass446_0 map)
+	private static bool TryAssignLayerController(VRCAvatarDescriptor.CustomAnimLayer[] def, ref _003C_003Ec__DisplayClass446_0 map)
 	{
 		int num = 0;
 		while (true)

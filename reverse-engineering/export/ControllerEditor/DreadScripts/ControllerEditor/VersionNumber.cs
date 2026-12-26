@@ -126,4 +126,9 @@ internal sealed class VersionNumber
 	{
 		return $"{Major()}.{Minor()}.{Patch()}";
 	}
+
+	public static implicit operator VersionNumber(string asset)
+	{
+		return new VersionNumber(asset);
+	}
 }

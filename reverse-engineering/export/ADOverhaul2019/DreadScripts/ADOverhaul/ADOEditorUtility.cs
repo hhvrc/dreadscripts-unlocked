@@ -1174,12 +1174,9 @@ internal static class ADOEditorUtility
 		{
 			if (canResolve && texture == null)
 			{
-				while (true)
-				{
-					canResolve = false;
-					ResolveTexture();
-					canResolve = texture != null;
-				}
+				canResolve = false;
+				ResolveTexture();
+				canResolve = texture != null;
 			}
 			return texture;
 		}
@@ -1644,7 +1641,7 @@ internal static class ADOEditorUtility
 			return acceptConditions?.Invoke(el) ?? true;
 		}
 
-		static bool NewMapping(UnityEngine.Object object_0, UnityEngine.Object object_1)
+		internal static bool NewMapping(UnityEngine.Object object_0, UnityEngine.Object object_1)
 		{
 			return object_0 != object_1;
 		}
@@ -1671,7 +1668,7 @@ internal static class ADOEditorUtility
 			return acceptConditions?.Invoke(c) ?? true;
 		}
 
-		static bool RunMapping(UnityEngine.Object object_0, UnityEngine.Object object_1)
+		internal static bool RunMapping(UnityEngine.Object object_0, UnityEngine.Object object_1)
 		{
 			return object_0 != object_1;
 		}
@@ -1708,32 +1705,32 @@ internal static class ADOEditorUtility
 			ListMapping(PrepareMapping(sp));
 		}
 
-		static int DefineMapping(SerializedProperty serializedProperty_0)
+		internal static int DefineMapping(SerializedProperty serializedProperty_0)
 		{
 			return serializedProperty_0.arraySize;
 		}
 
-		static void PushMapping(SerializedProperty serializedProperty_0, int int_0)
+		internal static void PushMapping(SerializedProperty serializedProperty_0, int int_0)
 		{
 			serializedProperty_0.arraySize = int_0;
 		}
 
-		static SerializedProperty UpdateMapping(SerializedProperty serializedProperty_0, int int_0)
+		internal static SerializedProperty UpdateMapping(SerializedProperty serializedProperty_0, int int_0)
 		{
 			return serializedProperty_0.GetArrayElementAtIndex(int_0);
 		}
 
-		static void InsertMapping(SerializedProperty serializedProperty_0, UnityEngine.Object object_0)
+		internal static void InsertMapping(SerializedProperty serializedProperty_0, UnityEngine.Object object_0)
 		{
 			serializedProperty_0.objectReferenceValue = object_0;
 		}
 
-		static SerializedObject PrepareMapping(SerializedProperty serializedProperty_0)
+		internal static SerializedObject PrepareMapping(SerializedProperty serializedProperty_0)
 		{
 			return serializedProperty_0.serializedObject;
 		}
 
-		static bool ListMapping(SerializedObject serializedObject_0)
+		internal static bool ListMapping(SerializedObject serializedObject_0)
 		{
 			return serializedObject_0.ApplyModifiedProperties();
 		}
@@ -1796,17 +1793,17 @@ internal static class ADOEditorUtility
 			InterruptMapping(CompareMapping(sp));
 		}
 
-		static void ConnectMapping(SerializedProperty serializedProperty_0, int int_0)
+		internal static void ConnectMapping(SerializedProperty serializedProperty_0, int int_0)
 		{
 			serializedProperty_0.DeleteArrayElementAtIndex(int_0);
 		}
 
-		static SerializedObject CompareMapping(SerializedProperty serializedProperty_0)
+		internal static SerializedObject CompareMapping(SerializedProperty serializedProperty_0)
 		{
 			return serializedProperty_0.serializedObject;
 		}
 
-		static bool InterruptMapping(SerializedObject serializedObject_0)
+		internal static bool InterruptMapping(SerializedObject serializedObject_0)
 		{
 			return serializedObject_0.ApplyModifiedProperties();
 		}
@@ -2013,37 +2010,37 @@ internal static class ADOEditorUtility
 			this.SetStateMachine(stateMachine);
 		}
 
-		static bool smethod_0(Task task_0)
+		internal static bool smethod_0(Task task_0)
 		{
 			return task_0.IsCompleted;
 		}
 
-		static void smethod_1(object object_0)
+		internal static void smethod_1(object object_0)
 		{
 			UnityEngine.Debug.LogError(object_0);
 		}
 
-		static void smethod_2(Exception exception_0)
+		internal static void smethod_2(Exception exception_0)
 		{
 			UnityEngine.Debug.LogException(exception_0);
 		}
 
-		static bool smethod_3(Task task_0)
+		internal static bool smethod_3(Task task_0)
 		{
 			return task_0.IsFaulted;
 		}
 
-		static bool smethod_4(Task task_0)
+		internal static bool smethod_4(Task task_0)
 		{
 			return task_0.IsCanceled;
 		}
 
-		static AggregateException smethod_5(Task task_0)
+		internal static AggregateException smethod_5(Task task_0)
 		{
 			return task_0.Exception;
 		}
 
-		static Exception smethod_6(Exception exception_0)
+		internal static Exception smethod_6(Exception exception_0)
 		{
 			return exception_0.GetBaseException();
 		}
@@ -2646,9 +2643,14 @@ internal static class ADOEditorUtility
 		{
 			InstantiateManager(null, typeof(T), null, null, createitem3: true, null, delegate(UnityEngine.Object o)
 			{
-				setup.DeleteManager<_0021_00210>((IEnumerable<_0021_00210>)(object)new T[1] { o.PrepareManager<T>() });
+				setup.SetManager<T>(o.PrepareManager<T>());
 			});
 		}
+	}
+
+	internal static void SetManager<T>(this SerializedProperty last, params T[] elements) where T : UnityEngine.Object
+	{
+		last.DeleteManager(elements);
 	}
 
 	internal static void DeleteManager<T>(this SerializedProperty setup, IEnumerable<T> ord) where T : UnityEngine.Object
@@ -2670,6 +2672,11 @@ internal static class ADOEditorUtility
 			}
 			_003C_003Ec__DisplayClass24_0<T>.ListMapping(_003C_003Ec__DisplayClass24_0<T>.PrepareMapping(sp));
 		});
+	}
+
+	internal static void NewManager<T>(this SerializedProperty asset, params T[] elements) where T : UnityEngine.Object
+	{
+		asset.SelectManager(elements);
 	}
 
 	internal static void SelectManager<T>(this SerializedProperty var1, IEnumerable<T> vis) where T : UnityEngine.Object
@@ -3757,103 +3764,16 @@ internal static class ADOEditorUtility
 
 	internal static void RevertManager(Type value, Type connection)
 	{
-		int num = 11;
-		IList list = default(IList);
-		uint num4 = default(uint);
-		while (true)
+		if (m_ValTemplate == null)
 		{
-			int num2 = num;
-			while (true)
-			{
-				int num3;
-				switch (num2)
-				{
-				case 11:
-					if (!(m_ValTemplate == null))
-					{
-						num2 = 10;
-						continue;
-					}
-					goto case 8;
-				case 8:
-					num3 = 1225964724;
-					goto IL_0024;
-				case 9:
-					num3 = 1943821506;
-					goto IL_0024;
-				case 2:
-					num3 = 398242098;
-					goto IL_0024;
-				case 5:
-					m_PredicateTemplate.SetValue(list[0], connection);
-					num2 = 2;
-					continue;
-				case 3:
-					num3 = 957987786;
-					goto IL_0024;
-				case 7:
-				case 10:
-					goto IL_00de;
-				default:
-					num3 = 447651416;
-					goto IL_0024;
-				case 1:
-					num3 = ((int)num4 * -2024031107) ^ 0x57549AE4;
-					goto IL_0024;
-				case 6:
-					m_MerchantTemplate = Type.GetType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-					num = 9;
-					break;
-				case 4:
-					return;
-					IL_0024:
-					switch ((num4 = (uint)(num3 ^ 0x76B74BC0)) % 7)
-					{
-					case 2u:
-						break;
-					case 6u:
-						goto IL_0055;
-					case 0u:
-						goto IL_00de;
-					case 3u:
-						goto IL_0105;
-					default:
-						goto IL_013b;
-					case 5u:
-						goto IL_0145;
-					case 4u:
-						goto IL_0182;
-					case 1u:
-						return;
-					}
-					goto case 8;
-					IL_0182:
-					m_PredicateTemplate = m_MerchantTemplate.GetField("m_InspectorType", BindingFlags.Instance | BindingFlags.Public);
-					num2 = 0;
-					continue;
-					IL_0145:
-					_ClassTemplate = m_ValTemplate.GetField("kSCustomMultiEditors", BindingFlags.Static | BindingFlags.NonPublic);
-					num2 = 3;
-					continue;
-					IL_013b:
-					num2 = 4;
-					continue;
-					IL_0105:
-					ReflectParam();
-					num2 = 1;
-					continue;
-					IL_00de:
-					list = (_ClassTemplate.GetValue(null) as IDictionary)[value] as IList;
-					num2 = 5;
-					continue;
-					IL_0055:
-					m_ValTemplate = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-					num = 6;
-					break;
-				}
-				break;
-			}
+			m_ValTemplate = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			m_MerchantTemplate = Type.GetType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			_ClassTemplate = m_ValTemplate.GetField("kSCustomMultiEditors", BindingFlags.Static | BindingFlags.NonPublic);
+			m_PredicateTemplate = m_MerchantTemplate.GetField("m_InspectorType", BindingFlags.Instance | BindingFlags.Public);
 		}
+		IList list = (_ClassTemplate.GetValue(null) as IDictionary)[value] as IList;
+		m_PredicateTemplate.SetValue(list[0], connection);
+		ReflectParam();
 	}
 
 	internal static void ReflectParam()

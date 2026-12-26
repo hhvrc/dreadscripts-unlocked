@@ -59,6 +59,21 @@ internal struct GameObjectRef
 		return def.gameObject;
 	}
 
+	public static implicit operator GameObjectRef(GameObject instance)
+	{
+		return new GameObjectRef(instance);
+	}
+
+	public static implicit operator GameObjectRef(Component def)
+	{
+		return new GameObjectRef(def);
+	}
+
+	public static implicit operator GameObjectRef(Transform reference)
+	{
+		return new GameObjectRef(reference);
+	}
+
 	internal static bool PrepareDecorator()
 	{
 		return PushDecorator == null;

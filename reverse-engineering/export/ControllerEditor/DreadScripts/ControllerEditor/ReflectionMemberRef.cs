@@ -74,6 +74,11 @@ internal class ReflectionMemberRef<T> where T : MemberInfo
 		return cachedMember;
 	}
 
+	public static implicit operator T(DreadScripts.ControllerEditor.ReflectionMemberRef<T> first)
+	{
+		return first.GetMember();
+	}
+
 	public ReflectionMemberRef(TypeResolver res, string cust, Type state = null, BindingFlags t2 = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 		: this(res, cust, new Type[1] { state }, t2, iskey3: false)
 	{
