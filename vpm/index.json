@@ -78,6 +78,30 @@
           ],
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.3.0/com.dreadscripts.unlocked.adoverhaul-0.3.0.zip",
           "zipSHA256": "5613794a1ed7dcd7f14f871831948d50d309a25b772949db55742c848cae25cd"
+        },
+        "0.3.1": {
+          "name": "com.dreadscripts.unlocked.adoverhaul",
+          "displayName": "DreadScripts - Avatar Dynamics Overhaul",
+          "version": "0.3.1",
+          "description": "Restored build of DreadScripts Avatar Dynamics Overhaul, a discontinued Unity Editor tool that replaces the inspectors for VRChat PhysBones and Contacts, reconstructed from the shipped assembly after the vendor's license server was permanently shut down. The original tools are the work of their author; this package is a community restoration and is not affiliated with or endorsed by them.",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.vrchat.avatars": "^3.0.0",
+            "com.dreadscripts.unlocked.common": "0.3.1"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "legacyPackages": [
+            "com.dreadscripts.unlocked"
+          ],
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.3.1/com.dreadscripts.unlocked.adoverhaul-0.3.1.zip",
+          "zipSHA256": "c97babc176a4b2b5bc0cb1c6c81ce70546d1640d85980620165752f5fe0773e5"
         }
       }
     },
@@ -142,6 +166,26 @@
           "legacyFiles": {},
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.3.0/com.dreadscripts.unlocked.common-0.3.0.zip",
           "zipSHA256": "ed3de2cb013a7363f57edee84ffe412101ba987ef55ec7212e1e79254bbea223"
+        },
+        "0.3.1": {
+          "name": "com.dreadscripts.unlocked.common",
+          "displayName": "DreadScripts - Common",
+          "version": "0.3.1",
+          "description": "Editor code shared by the restored DreadScripts tools, Controller Editor and Avatar Dynamics Overhaul. Installed automatically as a dependency of either; it adds nothing on its own. The original tools are the work of their author; this package is a community restoration and is not affiliated with or endorsed by them.",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.vrchat.avatars": "^3.0.0"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.3.1/com.dreadscripts.unlocked.common-0.3.1.zip",
+          "zipSHA256": "eeb096ecd5fd205e99a91745f947ab493b930e126ecb00d0712d5c5be42793ca"
         }
       }
     },
@@ -218,6 +262,30 @@
           ],
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.3.0/com.dreadscripts.unlocked.controllereditor-0.3.0.zip",
           "zipSHA256": "b3e14efc89a1762251af8ac427090d82d5dcd0ea3306308a932b2094e7d620cf"
+        },
+        "0.3.1": {
+          "name": "com.dreadscripts.unlocked.controllereditor",
+          "displayName": "DreadScripts - Controller Editor",
+          "version": "0.3.1",
+          "description": "Restored build of DreadScripts Controller Editor, a discontinued Unity Editor tool for working with VRChat animator controllers, reconstructed from the shipped assembly after the vendor's license server was permanently shut down. The original tools are the work of their author; this package is a community restoration and is not affiliated with or endorsed by them.",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.vrchat.avatars": "^3.0.0",
+            "com.dreadscripts.unlocked.common": "0.3.1"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "legacyPackages": [
+            "com.dreadscripts.unlocked"
+          ],
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.3.1/com.dreadscripts.unlocked.controllereditor-0.3.1.zip",
+          "zipSHA256": "593aa07193fbc9038fcb35e7da9a3822e3d311f37bfa8e3b488408ed8d90078e"
         }
       }
     }
