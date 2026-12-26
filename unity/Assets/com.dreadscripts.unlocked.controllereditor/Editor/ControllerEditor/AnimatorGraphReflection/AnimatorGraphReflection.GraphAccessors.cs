@@ -197,6 +197,32 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
+            // Unity's static tool can refer to a different Animator window. Match the
+            // actual graph, including immediately after a rebuild before node.graphGUI exists.
+            internal static GraphGUI GuiFor(Graph graph)
+            {
+                if (!graph) return null;
+                if (graph == StateMachineGraph) return StateMachineGraphGUI;
+                foreach (var owner in UnityEngine.Resources.FindObjectsOfTypeAll(TypeResolvers.animatorControllerTool.ResolvedType))
+                {
+                    if (graph != (Graph)MemberRefs.stateMachineGraph.Member.GetValue(owner)) continue;
+                    return (GraphGUI)MemberRefs.stateMachineGraphGUI.Member.GetValue(owner);
+                }
+                return null;
+            }
+
+            internal static IEdgeGUI EdgesFor(Graph graph)
+            {
+                var gui = GuiFor(graph);
+                return gui ? (IEdgeGUI)MemberRefs.edgeGUI.Member.GetValue(gui) : null;
+            }
+
+            internal static AnimatorStateMachine RootFor(Graph graph) =>
+                graph ? (AnimatorStateMachine)MemberRefs.rootStateMachine.Member.GetValue(graph) : null;
+
+            internal static AnimatorStateMachine MachineFor(Graph graph) =>
+                graph ? (AnimatorStateMachine)MemberRefs.m_ActiveStateMachine.Member.GetValue(graph) : null;
+
             /// <summary>
             /// The object that draws and selects transition arrows. Only the state machine graph has
             /// one; blend trees have no transitions.
@@ -334,20 +360,11 @@ namespace DreadScripts.ControllerEditor
             }
 
             /// <summary>The nodes the user has selected in the graph view.</summary>
-            public static IEnumerable<GraphNodeRef> SelectedNodes
-            {
-                get
-                {
-                    if (ActiveGraphGUI == null)
-                    {
-                        return null;
-                    }
+            public static IEnumerable<GraphNodeRef> SelectedNodes => SelectionFor(ActiveGraphGUI);
 
-                    return ((IList)MemberRefs.selection.Member.GetValue(ActiveGraphGUI))
-                        .Cast<Node>()
-                        .Select(n => new GraphNodeRef(n));
-                }
-            }
+            internal static IEnumerable<GraphNodeRef> SelectionFor(GraphGUI gui) =>
+                gui ? ((IList)MemberRefs.selection.Member.GetValue(gui))
+                    .Cast<Node>().Select(n => new GraphNodeRef(n)) : null;
 
             /// <summary>The transition arrows the user has selected, or null if there is no graph.</summary>
             /// <remarks>
@@ -435,9 +452,11 @@ namespace DreadScripts.ControllerEditor
             /// <summary>
             /// What each breadcrumb points at, from the layer's root down to whatever is open now.
             /// </summary>
-            public static UnityEngine.Object[] GetBreadCrumbTargets()
+            public static UnityEngine.Object[] GetBreadCrumbTargets() => GetBreadCrumbTargets(Tool);
+
+            internal static UnityEngine.Object[] GetBreadCrumbTargets(EditorWindow host)
             {
-                IList breadCrumbs = GetBreadCrumbs();
+                var breadCrumbs = (IList)MemberRefs.m_BreadCrumbs.Member.GetValue(host);
                 if (breadCrumbs.Count == 0)
                 {
                     return Array.Empty<UnityEngine.Object>();
@@ -468,7 +487,8 @@ namespace DreadScripts.ControllerEditor
                 {
                     foreach (TransitionEditionInfo transition in edge.Transitions)
                     {
-                        map[transition.transition] = edge;
+                        // Unity draws the default Entry arrow without a transition asset.
+                        if (transition.transition) map[transition.transition] = edge;
                     }
                 }
 

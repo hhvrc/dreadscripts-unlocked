@@ -195,8 +195,7 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
-            sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
-            RebuildConditionList();
+            RefreshSharedConditions();
         }
 
         #endregion

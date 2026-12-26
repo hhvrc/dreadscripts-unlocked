@@ -45,6 +45,7 @@ namespace DreadScripts.ControllerEditor
                 var used = machine.states.Select(s => s.state.motion).ToHashSet();
                 float y = machine.states.Length == 0 ? 100 : machine.states.Max(s => s.position.y) + 80;
                 int count = 0;
+                var routes = machine.anyStateTransitions.ToList();
                 foreach (var clip in clips)
                 {
                     if (!clip || !used.Add(clip)) continue;
@@ -55,11 +56,27 @@ namespace DreadScripts.ControllerEditor
                     if (!triggers) continue;
                     string parameter = controller.MakeUniqueParameterName(state.name);
                     controller.AddParameter(parameter, AnimatorControllerParameterType.Trigger);
-                    var edge = machine.AddAnyStateTransition(state);
-                    edge.conditions = Array.Empty<AnimatorCondition>();
+                    var edge = new AnimatorStateTransition
+                    {
+                        destinationState = state,
+                        hideFlags = HideFlags.HideInHierarchy,
+                        hasFixedDuration = true,
+                        duration = .25f,
+                        exitTime = .75f,
+                        canTransitionToSelf = false,
+                        hasExitTime = false
+                    };
                     edge.AddCondition(AnimatorConditionMode.If, 0, parameter);
-                    edge.canTransitionToSelf = false;
-                    edge.hasExitTime = false;
+                    if (AssetDatabase.Contains(machine)) AssetDatabase.AddObjectToAsset(edge, machine);
+                    Undo.RegisterCreatedObjectUndo(edge, "Import clip trigger");
+                    routes.Add(edge);
+                }
+                if (routes.Count != machine.anyStateTransitions.Length)
+                {
+                    // Register the array after the edges so Redo restores all targets
+                    // before Unity deserializes and prunes missing references.
+                    Undo.RegisterCompleteObjectUndo(machine, "Import clip triggers");
+                    machine.anyStateTransitions = routes.ToArray();
                 }
                 Undo.CollapseUndoOperations(group);
             }
@@ -76,7 +93,8 @@ namespace DreadScripts.ControllerEditor
             GUILayout.Label(controller.name + " / " + machine.name, EditorStyles.boldLabel);
             EditorGUI.BeginChangeCheck();
             folder = (DefaultAsset)EditorGUILayout.ObjectField("Folder", folder, typeof(DefaultAsset), false);
-            if (EditorGUI.EndChangeCheck() || GUILayout.Button("Rescan"))
+            bool changed = EditorGUI.EndChangeCheck();
+            if (GUILayout.Button("Rescan") || changed)
                 clips = Scan(AssetDatabase.GetAssetPath(folder), machine);
             bool root = controller.layers.Any(l => l.stateMachine == machine);
             using (new EditorGUI.DisabledScope(!root))
@@ -86,7 +104,7 @@ namespace DreadScripts.ControllerEditor
                 if (clip) GUILayout.Label(new GUIContent(clip.name, AssetDatabase.GetAssetPath(clip)));
             EditorGUILayout.EndScrollView();
             using (new EditorGUI.DisabledScope(clips.Length == 0))
-                if (GUILayout.Button($"Create {clips.Length} states"))
+                if (GUILayout.Button(clips.Length == 1 ? "Create 1 state" : $"Create {clips.Length} states"))
                 {
                     Import(controller, machine, clips, triggers && root);
                     Close();

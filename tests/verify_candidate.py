@@ -22,6 +22,11 @@ def entries(archive):
     return set(names)
 
 
+def check_upgrade_paths(prior, current):
+    obsolete = sorted(prior - current)
+    require(not obsolete, "In-place extraction would leave obsolete files: " + ", ".join(obsolete))
+
+
 def verify(dist, stage, previous=None):
     version = dist.name
     files = {p.name: p for p in dist.glob("*.zip")}
@@ -40,7 +45,8 @@ def verify(dist, stage, previous=None):
         changed = 0
         if previous:
             with ZipFile(previous) as earlier:
-                prior = set(earlier.namelist())
+                prior = entries(earlier)
+                check_upgrade_paths(prior, all_names)
                 for name in all_names & prior:
                     if earlier.read(name) == bundle.read(name):
                         continue

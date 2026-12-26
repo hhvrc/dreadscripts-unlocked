@@ -50,9 +50,9 @@ and the code they shared is a third package that either one brings in.
 
 ## What is different from the originals
 
-**No licence check, and no network access.** The activation, verification and transfer flow is gone,
-along with the hardware fingerprinting that fed it — the tools no longer spawn `wmic` to read your
-disk and board serials, and they send nothing anywhere.
+**No licence check.** The activation, verification and transfer flow is gone, along with
+the hardware fingerprinting that read disk and board serials. Opening ADOverhaul can
+request its banner image from `raw.githubusercontent.com` when the image is uncached.
 
 Also removed, because each existed only to talk to a server that is gone: the update check, the bug
 reporter, and the supporter window.
@@ -73,7 +73,8 @@ separately in Controller Audit.
   Choose **Blank Layer** in the template menu to use the configured weight and mask.
   Right-click a layer or use its menu to copy, paste, duplicate, tag or build a mask.
   Generic masks include every animated path. **From Animator** filters paths against
-  the selected hierarchy. The base layer also offers cumulative masks.
+  the selected hierarchy. Choose **Target Animator**, then **Use Once** or **Always Use**.
+  The base layer also offers cumulative masks.
   Insert and delete commands remap Animator Layer Control indices for unambiguous
   playable assignments in loaded avatars. Check shared controllers and unloaded avatars separately.
   The Lipsync template uses the avatar's viseme mapping to generate animation clips.
@@ -81,7 +82,9 @@ separately in Controller Audit.
   parameter references. Review the scope before applying. Removing conditions
   can make a transition unconditional.
 - **Parameters** edits defaults and order. Click a parameter to load it into the action bar.
-  Click the type button or the type indicator in the Animator to convert a parameter.
+  Click the type button or right-click a parameter row in the Animator to convert it.
+  The small **i** and **f** inside numeric fields indicate integer and float values.
+  Renaming a parameter in the Animator updates matching VRChat driver targets and copy sources.
   Converting to a trigger or boolean can lose numeric distinctions. Check dependent
   drivers, blend trees and expression assets. **Animate** adds a missing float curve
   to the editable clip open in the Animation window. Renaming through the action bar
@@ -94,8 +97,10 @@ separately in Controller Audit.
   optionally creates Any State triggers on a root machine.
   Right-click a blend tree to choose **Add Root Tree**. Drop a motion on an existing
   clip to replace just that slot, or drop several onto a tree to append them.
-  Select states and press **Ctrl+Shift+G** or choose **State actions** to align or group
-  states, select related transitions, apply styles and copy behaviours. Styles use comma-separated state tags and preserve unrelated entries.
+  Select states and press **Ctrl+Shift+G**, Shift-right-click a state or choose **State actions** to align or group
+  states, select related transitions, apply styles and copy behaviours. The Styles menu lists seven styles.
+  Choose the active style again to clear it. Tiny and Dot still render on existing
+  states. The last recognized style tag wins and editing preserves unrelated tags.
   Changing a tag can affect runtime tag checks. Packing changes state paths. Check scripts that rely on full paths. Unpacking is
   available for nested groups with a default entry and at most one unconditional
   exit route. Name conflicts get numbered suffixes. Disabled entries explain which
@@ -106,23 +111,80 @@ separately in Controller Audit.
 - Right-click a state transition to reverse it, redirect it, replicate it or move it
   between a state and Any State. Ctrl-double-click empty space to create a state using
   creation defaults. Alternate Double Click switches which gesture needs Ctrl.
-- **VRC Parameter Drivers** matches unique parameter names in each corresponding driver.
-  Choose **Include unmatched and repeated entries** to match duplicates by occurrence.
-  Each row shows how many drivers it affects. Tracking controls support per-part edits
-  and an **All** selector.
+- **VRC Parameter Drivers** matches entries by target, operation and relevant value,
+  range or chance. Repeated entries match once each, even in a different order.
+  Edit the target, operation and value inline. Narrow docks use foldouts instead.
+  **Copy** matches the source and destination, plus both ranges when **Convert Range**
+  is enabled. Choosing a Boolean or trigger target for **Add** changes the operation
+  to **Set**. For integer **Random**, use **Prevent Repeats** to avoid consecutive duplicates.
+  **Add Parameter** creates missing drivers and appends to the first driver on each state.
+  It copies the last entry shared by all drivers, including additional drivers on the same state.
+  With no shared entry, it uses the first controller parameter. **Local Only** switches
+  a mixed selection on, then switches all selected drivers off on the next click.
+  Choose **Include unmatched and repeated entries** to edit mixed values by name and occurrence.
+  In that view each row shows how many drivers it affects.
+  **Add Tracking to Selected States** fills in missing tracking controls. Click a body
+  part or **All** to enable tracking, right-click for animation and repeat to clear.
+  Changes affect every tracking control on the selected states.
 
-In the Animator layer toolbar, select **Names** or **Tags** to group layers. Use the
-compact toggle to shorten rows. Choose **Native** and turn off compact mode for
-Unity's reorder, rename and layer settings controls.
+In the Animator layer toolbar, choose **Category By Name** or **Category By Tag**.
+Click a category to open it, then click its selected button again to go up one level.
+The small number is the layer's zero-based controller index, even in a sorted view.
+Press **F2** to rename the selected layer. Use **Default View** to drag layers into
+a new order, including in compact mode. Category views preserve controller order.
+
+In the Animator graph, **Ctrl+double-click** a state or sub-state machine to start
+connecting transitions. Click successive destinations and press **Escape** to stop.
+Entry and Any State use a plain double-click. **Alternate Double Click** swaps the
+Ctrl and normal gestures for states and sub-state machines.
+
+To draw a temporary connection, **Ctrl+Shift+double-click** a node and click
+its destination. **Escape** cancels the pending connection. This arrow disappears
+when Unity rebuilds the graph and does not add a transition to the controller.
+
+Select one or more states and press **F2** to rename them. **Enter** commits and **Escape**
+cancels. Drop a motion on a selected state to assign it to the selected states, or drop
+scene objects to open Quick Toggle. When node decorations are enabled, edit the coordinates
+at the lower left or click **+** at the upper left to choose a new clip path.
+
+Quick Toggle starts at **Off** or **On** when all selected state names contain that word.
+Use the target arrow to choose a component, or scroll over the target to cycle through
+components. Advanced mode adds a searchable property list and numeric values.
+New clips go under `Animation Clips/<controller>` in the configured save folder.
+The default state’s motion starts in **Replace** mode to protect the shared clip.
+
+**Ctrl+A** toggles states and **Ctrl+Shift+A** toggles transitions.
+Right-click a state, sub-state machine, Entry or Any State for **Make Multiple Transitions**.
+Right-click an edge for
+**Redirect Transitions** or **Replicate Transitions**. Select the targets and press
+**Enter** to apply or **Escape** to cancel. Hold **Shift** while opening the edge menu
+to invert **(Replacing)** for that operation. **Ctrl** inverts the threshold adjustment
+setting for **Reverse Transitions**.
 
 **DreadTools → Controller Editor → Animation Properties** moves numeric and object-reference
 curves to a different path or property. Assign an avatar root to retarget by object and look
 up shader property descriptions. Drop an object on a row to preview a new path and select
-**Apply** to commit it. In Unity's Animation window, dropping a GameObject from the animated
-hierarchy keys its current active state at the playhead. Right-click a curve and choose
-**Edit Property** or Shift-drag an object onto a single curve to preview a new target
-in a popup. Material curves show shader descriptions when a target renderer is available.
+**Apply** to commit it. In Unity's Animation window, drop GameObjects from the animated
+hierarchy on **[Drag & Drop GameObjects]** below **Add Property**. This adds active-state
+keys at frames 0 and 1 and leaves existing active-state curves untouched. Drop an object
+onto a single curve to retarget it. Shift-drag or choose **Edit Property** to preview first.
+Moving onto an existing curve merges the keys. The moved curve wins at shared times.
+Use **Property Merge Log** to control console warnings. Undo restores both curves.
+Right-click selected curves to search **Set Property Name** or **Set Type**. A batch edit
+with overlapping sources and destinations or repeated targets leaves the selection unchanged.
+If a target is missing, **Set Type** still lets you search component types. Unity
+discovers properties on a temporary object without changing the avatar or curve path.
+For a renderer with multiple materials, **Set Property Name** includes properties
+from each shader.
+Material curves show shader descriptions when a target renderer is available.
 **Choose property** lists compatible numeric or object-reference bindings on that target.
+
+In the Animation window, **[Override Controller]** selects a controller without adding an
+Animator to the avatar. Playback, preview and recording stay disabled in that window
+during the override. Other Animation windows keep their own selection and controls.
+Editing a Timeline clip in the same window releases the override.
+**[Override Root]** sets the hierarchy for property lookup and path edits. Clear the fields
+or turn off **Overriding** in Controller Editor to return to the current selection.
 
 The Controller Editor window menu provides **Expand Tabs**, **Collapse Tabs**, **Legacy Dropdown**
 and **Settings**. Use **Write Defaults by state** in Controller Audit to filter and edit individual states.
@@ -133,7 +195,9 @@ The **Controller sub-assets** panel finds states, transitions, behaviours and bl
 by name and opens them in the Inspector. Refresh after editing the graph. Removal checks
 controller references and saved project dependencies. It cannot detect unsaved edits or
 runtime lookups. Cancel the scan to keep the sub-asset. Changing Write Defaults across the controller requires
-confirmation and supports Undo. Mixed values may be intentional.
+confirmation and supports Undo. Bulk actions skip states marked **(WD On)** or **(WD Off)**,
+regardless of capitalization. **Cleanup unused Sub-Assets** checks the controller graph
+and saved project references before listing proposed deletions for confirmation.
 
 ### Avatar tools
 
@@ -192,18 +256,22 @@ to a contact sender or receiver. Moving repairs loaded PhysBone references. Conv
 removes the old collider from those lists. Undo restores the component and references.
 The inspector menu also provides **Switch Editor**.
 
-The Scene view PhysBone overlay selects tools and properties. Its visibility and
-position follow the ADOverhaul overlay settings.
+Use **ADO Tool** in the Scene view to select a PhysBone tool. The picking icon controls
+whether scene clicks can change selection while editing. Drag either panel title to move
+it to another anchor. Drag the free edge to resize a panel and double-click that edge
+to reset its width. The gear opens ADOverhaul settings.
 In the PhysBone inspector, use the edit buttons to activate endpoint, property, curve or
 membership handles. Press Enter or Escape to leave the active scene tool. For endpoints and scalars,
 Shift applies the same value to the selection and Alt limits the change to the dragged bone.
+With one PhysBone selected, hold Alt during a joint drag to edit its curve at that depth.
 Drag curve keys horizontally to adjust time or vertically to adjust value. Alt reveals a
 starting curve on an empty binding. Shift copies the edited curve to the selection.
 Test mode simulates duplicates. **Apply Changes** copies edited settings from the
 selected duplicates to their originals. **Apply All Changes** includes edits on
 other duplicates too. Stop testing, then save the Unity scene to keep the changes
-on disk. Stop discards any edits made since the last Apply. Original hierarchy
-and collider references stay intact.
+on disk. Stop discards any edits made since the last Apply. Apply maps edited roots, ignored transforms and colliders back to their original
+objects, including same-named siblings. Preview-only references that cannot be mapped
+leave the original field unchanged and the edit pending.
 
 See [the feature comparison](tests/COVERAGE.md) and [Unity test instructions](tests/README.md)
 for coverage and outstanding differences.

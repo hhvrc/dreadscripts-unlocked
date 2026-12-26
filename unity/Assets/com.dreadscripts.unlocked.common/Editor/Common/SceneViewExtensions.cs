@@ -18,12 +18,8 @@
 // AnimatorTypeCache.ParameterEntry.Source, where tracing the original Reactor IL showed a plain `if`
 // turned into a `while`. reverse-engineering/export/ keeps the loop until that recovery is fixed; do not restore it.
 //
-// Audit status: VERIFIED -- all three shipped copies diffed statement by statement against this
-// file. Both methods match in every copy: the extension method is a single call through
-// GUIUtility.ScreenToGUIRect(sceneView.position), and the chrome subtraction is the same +40f y
-// offset under the not-2022 branch and the same 27f/21f height reduction. The one divergence is the
-// DEOBF-BUG above -- ControllerEditor's copy renders the y offset as `while (true)`, both ADOverhaul
-// copies as `if`, and this file follows the `if`.
+// On Unity 2022, cameraViewport supplies local bounds directly and keeps
+// Layout and Repaint in the same coordinate space.
 
 using UnityEditor;
 using UnityEngine;
@@ -41,29 +37,16 @@ namespace DreadScripts.Common
         /// </summary>
         internal static Rect GetSceneViewRect(this SceneView sceneView)
         {
+#if UNITY_2022_1_OR_NEWER
+            return sceneView.cameraViewport;
+#else
             return SubtractSceneViewChrome(GUIUtility.ScreenToGUIRect(sceneView.position));
+#endif
         }
 
         /// <summary>
         /// Trims the chrome a scene view draws around its viewport out of <paramref name="rect"/>.
         /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <see cref="EditorWindow.position"/> is the whole window, including the tab strip and the
-        /// toolbar at the top and the status/mode strip at the bottom, none of which a panel may draw
-        /// over. The measurements are hard-coded rather than queried because the widths live in
-        /// Unity's internal styles.
-        /// </para>
-        /// <para>
-        /// The two versions place the chrome differently. Before 2022 the toolbar is a strip inside
-        /// the window, so 40 pixels are taken off the top and the origin moves down by that much, and
-        /// 21 pixels of bottom strip are removed. From 2022 the toolbar became a floating overlay
-        /// drawn over the viewport, so the top of the rect is already correct and nothing is added to
-        /// <c>y</c> — only the taller 27-pixel bottom strip is removed. The overlay does still cover
-        /// the top of the viewport, which is what <c>SceneViewPanel</c>'s separate 46-pixel nudge
-        /// accounts for.
-        /// </para>
-        /// </remarks>
         internal static Rect SubtractSceneViewChrome(Rect rect)
         {
             bool isUnity2022 = SharedEditorUtils.isUnity2022;

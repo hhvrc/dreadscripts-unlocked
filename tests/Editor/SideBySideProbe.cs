@@ -17,7 +17,7 @@ public static class SideBySideProbe
     static AnimatorController controller;
     static GameObject go;
     static bool failed;
-    static int step;
+    static int step, drawRetries;
     static double next;
     static void Log(string line)
     {
@@ -39,6 +39,7 @@ public static class SideBySideProbe
 
     static void Open(string path, string type)
     {
+        drawRetries = 0;
         bool result = EditorApplication.ExecuteMenuItem(path);
         current = Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(w => w.GetType().Name == type || (type == "ADOverhaulWindow" && w.titleContent.text == "Avatar Dynamics Overhaul"));
         Log(path + " command=" + result + " window=" + (current ? current.GetType().FullName : "missing"));
@@ -156,11 +157,22 @@ public static class SideBySideProbe
             return;
         }
 #endif
+        bool retry = false;
         try
         {
             var type = typeof(EditorWindow).Assembly.GetType("UnityEditor.IMGUIDrawInstruction");
             var rows = (System.Collections.IList)Activator.CreateInstance(typeof(System.Collections.Generic.List<>).MakeGenericType(type));
             Debugger("GetDrawInstructions",rows);
+            // A utility window can be reparented on its first layout. Attach to the
+            // current view again and allow a repaint before declaring the draw empty.
+            if (rows.Count == 0 && drawRetries++ < 3)
+            {
+                retry = true;
+                step--;
+                current.Focus();
+                current.Repaint();
+                return;
+            }
             var labels = rows.Cast<object>().Select(row => (type.GetField("usedGUIContent").GetValue(row) as GUIContent)?.text)
                 .Where(t => !string.IsNullOrWhiteSpace(t)).ToArray();
 #if UNITY_EDITOR_WIN
@@ -172,7 +184,12 @@ public static class SideBySideProbe
             Log(label + " draw calls=" + rows.Count + " labels=" + labels.Length + " markers=" +
                 string.Join(",",markers.Where(m => labels.Any(l => l.IndexOf(m,StringComparison.OrdinalIgnoreCase) >= 0))));
         }
-        finally { Debugger("StopDebugging"); }
+        finally
+        {
+            Debugger("StopDebugging");
+            if (retry)
+                Debugger("DebugWindow", typeof(EditorWindow).GetField("m_Parent", All).GetValue(current));
+        }
     }
 
     static void CheckCommand(Type source, string action)

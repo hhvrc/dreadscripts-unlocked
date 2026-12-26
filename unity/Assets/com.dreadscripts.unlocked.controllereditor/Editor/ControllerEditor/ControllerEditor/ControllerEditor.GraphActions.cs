@@ -1,10 +1,12 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using NodeKind = DreadScripts.ControllerEditor.AnimatorGraphReflection.GraphNodeRef.NodeType;
 
 namespace DreadScripts.ControllerEditor
 {
@@ -109,12 +111,257 @@ namespace DreadScripts.ControllerEditor
                         HarmonyPatchManager.ApplyTransitionDefaults(source.AddTransition(target));
         }
 
-        internal static void TransitionMenu(AnimatorStateMachine root, AnimatorStateMachine machine, AnimatorStateTransition[] edges)
+        private static AnimatorStateMachine editMachine;
+        private static AnimatorTransitionBase[] editEdges = Array.Empty<AnimatorTransitionBase>();
+
+        internal static string GraphStatus => redirectTransitionsMode ? "Redirecting Transitions" :
+            replicateTransitionsMode ? "Replicating Transitions" :
+            makeMultipleTransitionsMode ? "Making Transitions" : null;
+
+        private static void CancelGraphEdit()
+        {
+            redirectTransitionsMode = replicateTransitionsMode = makeMultipleTransitionsMode = false;
+            editEdges = Array.Empty<AnimatorTransitionBase>();
+            editMachine = null;
+        }
+
+        internal static void StartGraphEdit(AnimatorStateMachine machine, AnimatorTransitionBase[] edges,
+            bool replicate, bool replace)
+        {
+            CancelGraphEdit();
+            editMachine = machine;
+            editEdges = edges;
+            replaceTransitions = replace;
+            replicateTransitionsMode = replicate;
+            redirectTransitionsMode = !replicate;
+        }
+
+        private static bool multipleFromAny, multipleFromEntry;
+
+        private static bool SelectedNode(NodeKind kind) =>
+            AnimatorGraphReflection.GraphAccessors.SelectedNodes?.Any(n => n.nodeType == kind) == true;
+
+        internal static void AddNodeCommands(GenericMenu menu, AnimatorStateMachine machine,
+            AnimatorGraphReflection.GraphNodeRef clicked)
+        {
+            if (!machine) return;
+            var root = AnimatorGraphReflection.GraphAccessors.RootFor(clicked.Node.graph);
+            var kind = clicked.nodeType;
+            bool exit = kind == NodeKind.exit;
+            var gui = AnimatorGraphReflection.GraphAccessors.GuiFor(clicked.Node.graph);
+            var selected = AnimatorGraphReflection.GraphAccessors.SelectionFor(gui)?.ToArray();
+            var nodes = selected != null && selected.Any(n => n.Node == clicked.Node)
+                ? selected : new[] { clicked };
+            int nativeCount = menu.GetItemCount();
+            // Exit can receive a redirect, but has no outgoing side to replicate or connect from.
+            if (redirectTransitionsMode || replicateTransitionsMode && !exit)
+                menu.AddItem(new GUIContent(redirectTransitionsMode ? "Redirect Transitions" : "Replicate Transitions"), true, () => FinishGraphEdit(root, machine));
+            if (!exit || makeMultipleTransitionsMode)
+            {
+                menu.AddItem(new GUIContent("Make Multiple Transitions"), makeMultipleTransitionsMode, () =>
+                {
+                    if (makeMultipleTransitionsMode) { FinishGraphEdit(root, machine); return; }
+                    StartMultiple(machine, nodes.Where(n => n.state).Select(n => n.state).ToArray());
+                    multiTransitionStateMachines = nodes.Where(n => n.stateMachine).Select(n => n.stateMachine).ToArray();
+                    multipleFromAny = nodes.Any(n => n.nodeType == NodeKind.any);
+                    multipleFromEntry = nodes.Any(n => n.nodeType == NodeKind.entry);
+                });
+                // Keep Make Multiple Transitions next to Unity's Make Transition command.
+                var items = menu.GetMenuItems();
+                int at = exit || nativeCount == 0 ? 0 : 1;
+                if (items != null && items.Count - 1 > at)
+                {
+                    var command = items[items.Count - 1];
+                    items.RemoveAt(items.Count - 1);
+                    items.Insert(at, command);
+                }
+            }
+            if (!root) return;
+            if (kind != NodeKind.state && kind != NodeKind.machine && menu.GetItemCount() > nativeCount) menu.AddSeparator("");
+
+            if (kind == NodeKind.state)
+            {
+                if (machine.states.Any(c => c.state == clicked.state))
+                    AddStateCommands(menu, root, machine, ClickedStates(machine, clicked.state), nodes);
+                return;
+            }
+            if (kind != NodeKind.machine && kind != NodeKind.entry && kind != NodeKind.any && !exit) return;
+
+            // A sub-machine view also shows its parent as a node, which cannot be packed or unpacked here.
+            if (kind == NodeKind.machine && machine.stateMachines.Any(c => c.stateMachine == clicked.stateMachine))
+            {
+                var states = nodes.Where(n => n.state).Select(n => n.state).ToArray();
+                var groups = nodes.Where(n => n.stateMachine).Select(n => n.stateMachine).ToArray();
+                menu.AddItem(new GUIContent("Pack into StateMachine"), false, () => Pack(machine, states, groups));
+                menu.AddSeparator("");
+                AddUnpackCommand(menu, root, machine, clicked.stateMachine);
+                menu.AddSeparator("");
+                AddStyleAndBehaviourCommands(menu, states, groups.Where(group =>
+                    machine.stateMachines.Any(child => child.stateMachine == group)).ToArray());
+            }
+            if (kind == NodeKind.machine) return;
+            AddSelectEdges(menu, "Select Shared Transitions", NodeTransitions(root, machine, nodes, true, true));
+            if (!exit)
+                AddSelectEdges(menu, "Select Out Transitions", NodeTransitions(root, machine, nodes, false, true));
+            if (exit)
+                AddSelectEdges(menu, "Select In Transitions", NodeTransitions(root, machine, nodes, true, false));
+        }
+
+        internal static void StartMultiple(AnimatorStateMachine machine, AnimatorState[] states)
+        {
+            CancelGraphEdit();
+            editMachine = machine;
+            multiTransitionStates = states.ToList();
+            multiTransitionStateMachines = Selection.objects.OfType<AnimatorStateMachine>().ToArray();
+            multipleFromAny = SelectedNode(NodeKind.any);
+            multipleFromEntry = SelectedNode(NodeKind.entry);
+            makeMultipleTransitionsMode = true;
+        }
+
+        internal static void ToggleGraphSelection(AnimatorStateMachine root, AnimatorStateMachine machine, bool transitions)
+        {
+            var selection = Selection.objects;
+            var states = machine.states.Select(c => c.state).ToHashSet();
+            if (transitions)
+                Selection.objects = selection.OfType<AnimatorStateTransition>().Any()
+                    ? selection.Where(o => !(o is AnimatorStateTransition)).ToArray()
+                    : selection.Concat(states.SelectMany(s => s.transitions))
+                        .Concat(root.anyStateTransitions.Where(t => states.Contains(t.destinationState))).ToArray();
+            else
+                Selection.objects = selection.OfType<AnimatorState>().Any()
+                    ? selection.Where(o => !(o is AnimatorState)).ToArray()
+                    : selection.Concat(states).ToArray();
+        }
+
+        internal static bool GraphKey(AnimatorStateMachine root, AnimatorStateMachine machine, Event e)
+        {
+            if (GraphStatus != null && editMachine != machine) CancelGraphEdit();
+            if (e.type != EventType.KeyDown || EditorGUIUtility.editingTextField) return false;
+            if (e.control && e.keyCode == KeyCode.A)
+            {
+                ToggleGraphSelection(root, machine, e.shift);
+                return true;
+            }
+            if (GraphStatus == null) return false;
+            if (e.keyCode == KeyCode.Escape) CancelGraphEdit();
+            else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+                FinishGraphEdit(root, machine);
+            else return false;
+            return true;
+        }
+
+        private static void FinishGraphEdit(AnimatorStateMachine root, AnimatorStateMachine machine)
+        {
+            if (machine != editMachine) { CancelGraphEdit(); return; }
+            var states = machine.states.Select(c => c.state).ToArray();
+            var children = machine.stateMachines.Select(c => c.stateMachine).ToArray();
+            var targets = states.Where(s => Selection.Contains(s)).ToArray();
+            var machines = children.Where(s => Selection.Contains(s)).ToArray();
+            bool toExit = SelectedNode(NodeKind.exit);
+            bool fromAny = replicateTransitionsMode && SelectedNode(NodeKind.any);
+            bool fromEntry = replicateTransitionsMode && SelectedNode(NodeKind.entry);
+            var added = new List<AnimatorTransitionBase>();
+            try
+            {
+                if (makeMultipleTransitionsMode)
+                {
+                    foreach (var source in multiTransitionStates.Intersect(states))
+                    {
+                        foreach (var target in targets) added.Add(source.AddTransition(target));
+                        foreach (var target in machines) added.Add(source.AddTransition(target));
+                        if (toExit) added.Add(source.AddExitTransition());
+                    }
+                    foreach (var source in multiTransitionStateMachines.Intersect(children))
+                    {
+                        foreach (var target in targets) added.Add(machine.AddStateMachineTransition(source, target));
+                        foreach (var target in machines) added.Add(machine.AddStateMachineTransition(source, target));
+                        if (toExit) added.Add(machine.AddStateMachineExitTransition(source));
+                    }
+                    if (multipleFromAny)
+                    {
+                        foreach (var target in targets) added.Add(root.AddAnyStateTransition(target));
+                        foreach (var target in machines) added.Add(root.AddAnyStateTransition(target));
+                    }
+                    if (multipleFromEntry)
+                    {
+                        foreach (var target in targets) added.Add(machine.AddEntryTransition(target));
+                        foreach (var target in machines) added.Add(machine.AddEntryTransition(target));
+                    }
+                    foreach (var transition in added.OfType<AnimatorStateTransition>())
+                        HarmonyPatchManager.ApplyTransitionDefaults(transition);
+                }
+                else foreach (var edge in editEdges.Where(t => t))
+                {
+                    var typed = edge as AnimatorStateTransition;
+                    var source = typed ? states.FirstOrDefault(s => s.transitions.Contains(typed)) : null;
+                    bool any = typed && root.anyStateTransitions.Contains(typed);
+                    bool entry = edge is AnimatorTransition plain && machine.entryTransitions.Contains(plain);
+                    if (!source && !any && !entry) continue;
+                    int start = added.Count;
+                    if (redirectTransitionsMode)
+                    {
+                        foreach (var target in targets)
+                            added.Add(source ? source.AddTransition(target) : any ?
+                                root.AddAnyStateTransition(target) : (AnimatorTransitionBase)machine.AddEntryTransition(target));
+                        if (toExit && source) added.Add(source.AddExitTransition());
+                    }
+                    else if (edge.isExit || edge.destinationState || edge.destinationStateMachine)
+                    {
+                        foreach (var target in targets)
+                            added.Add(edge.isExit ? target.AddExitTransition() : edge.destinationState ?
+                                target.AddTransition(edge.destinationState) : target.AddTransition(edge.destinationStateMachine));
+                        if (!edge.isExit && fromAny)
+                            added.Add(edge.destinationState ? root.AddAnyStateTransition(edge.destinationState) :
+                                root.AddAnyStateTransition(edge.destinationStateMachine));
+                        if (!edge.isExit && fromEntry)
+                            added.Add(edge.destinationState ? machine.AddEntryTransition(edge.destinationState) :
+                                machine.AddEntryTransition(edge.destinationStateMachine));
+                    }
+                    for (int i = start; i < added.Count; ++i)
+                    {
+                        var clone = added[i];
+                        if (typed && clone is AnimatorStateTransition stateEdge) CopyTransitionSettings(typed, stateEdge);
+                        clone.conditions = edge.conditions;
+                        clone.name = edge.name;
+                        clone.mute = edge.mute;
+                        clone.solo = edge.solo;
+                    }
+                    if (!replaceTransitions || added.Count == start) continue;
+                    if (source) source.RemoveTransition(typed);
+                    else if (any) root.RemoveAnyStateTransition(typed);
+                    else machine.RemoveEntryTransition((AnimatorTransition)edge);
+                }
+            }
+            finally { CancelGraphEdit(); }
+            if (added.Count > 0)
+            {
+                RefreshEdges(machine);
+                Selection.objects = added.ToArray();
+            }
+        }
+
+        internal static void TransitionMenu(AnimatorStateMachine root, AnimatorStateMachine machine, AnimatorTransitionBase[] selected)
         {
             var menu = new GenericMenu();
-            menu.AddItem(new GUIContent("Select transitions"), false, () => Selection.objects = edges);
-            menu.AddItem(new GUIContent("Reverse transitions"), false, () =>
-                ReverseTransitions(machine, edges, EditorSettings.Instance.autoReverseModes));
+            var edges = selected.OfType<AnimatorStateTransition>().ToArray();
+            bool replace = replaceTransitionsDefault ^ Event.current.shift;
+            bool adjust = (bool)EditorSettings.Instance.reverseModifiesValues ^ Event.current.control;
+            menu.AddItem(new GUIContent("Reverse Transitions"), false, () =>
+                ReverseTransitions(machine, edges, EditorSettings.Instance.autoReverseModes, replace, adjust));
+            void Toggle(bool replicate)
+            {
+                if (replicate ? replicateTransitionsMode : redirectTransitionsMode) FinishGraphEdit(root, machine);
+                else StartGraphEdit(machine, selected, replicate, replace);
+            }
+            menu.AddItem(new GUIContent("Redirect Transitions"), redirectTransitionsMode, () => Toggle(false));
+            menu.AddItem(new GUIContent("Replicate Transitions"), replicateTransitionsMode, () => Toggle(true));
+            if (edges.Length > 0)
+                menu.AddItem(new GUIContent("From\\To Any Transition"), false, () => ToggleAny(root, machine, edges));
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("(Replacing)"), replace, () => replaceTransitionsDefault = !replaceTransitionsDefault);
+            menu.AddSeparator("");
+            menu.AddItem(new GUIContent("Select transitions"), false, () => Selection.objects = selected);
+            if (edges.Length == 0) { menu.ShowAsContext(); return; }
             foreach (var item in machine.states)
             {
                 var state = item.state;
@@ -127,6 +374,65 @@ namespace DreadScripts.ControllerEditor
             if (edges.Any(t => !t.isExit && !root.anyStateTransitions.Contains(t)))
                 menu.AddItem(new GUIContent("Move to Any State"), false, () => MoveAnyTransitions(root, machine, edges, null));
             menu.ShowAsContext();
+        }
+
+        // Unity can miss edits that replace one edge with another without changing the count.
+        private static void RefreshEdges(AnimatorStateMachine machine)
+        {
+            var tool = AnimatorGraphReflection.GraphAccessors.Tool;
+            if (tool && machine == AnimatorGraphReflection.GraphAccessors.ActiveStateMachine)
+                rebuildGraphMethod?.Invoke(tool, new object[] { false });
+        }
+
+        internal static void ToggleAny(AnimatorStateMachine root, AnimatorStateMachine machine,
+            AnimatorStateTransition[] edges)
+        {
+            var added = new List<AnimatorStateTransition>();
+            var states = machine.states.Select(c => c.state).ToArray();
+            foreach (var edge in edges.Where(t => t && !t.isExit && (t.destinationState || t.destinationStateMachine)))
+            {
+                if (root.anyStateTransitions.Contains(edge))
+                {
+                    // Any State belongs to the whole layer, including nested machines.
+                    var layerStates = new List<AnimatorState>();
+                    var visited = new HashSet<AnimatorStateMachine>();
+                    void Collect(AnimatorStateMachine current)
+                    {
+                        if (!current || !visited.Add(current)) return;
+                        layerStates.AddRange(current.states.Select(c => c.state).Where(s => s));
+                        foreach (var child in current.stateMachines) Collect(child.stateMachine);
+                    }
+                    Collect(root);
+                    var sources = layerStates.Distinct().Where(s => s != edge.destinationState || edge.canTransitionToSelf).ToArray();
+                    if (sources.Length == 0) continue;
+                    foreach (var source in sources) added.Add(CloneFrom(source, edge));
+                    root.RemoveAnyStateTransition(edge);
+                }
+                else
+                {
+                    var source = states.FirstOrDefault(s => s.transitions.Contains(edge));
+                    if (!source) continue;
+                    var clone = edge.destinationState ? root.AddAnyStateTransition(edge.destinationState) :
+                        root.AddAnyStateTransition(edge.destinationStateMachine);
+                    EditorUtility.CopySerialized(edge, clone);
+                    added.Add(clone);
+                    source.RemoveTransition(edge);
+                }
+            }
+            if (added.Count > 0)
+            {
+                RefreshEdges(machine);
+                Selection.objects = added.ToArray();
+            }
+        }
+
+        private static AnimatorStateTransition CloneFrom(AnimatorState source, AnimatorStateTransition edge)
+        {
+            var clone = edge.isExit ? source.AddExitTransition() :
+                edge.destinationState ? source.AddTransition(edge.destinationState) :
+                edge.destinationStateMachine ? source.AddTransition(edge.destinationStateMachine) : null;
+            if (clone) EditorUtility.CopySerialized(edge, clone);
+            return clone;
         }
 
         internal static void MoveAnyTransitions(AnimatorStateMachine root, AnimatorStateMachine machine,
@@ -154,25 +460,20 @@ namespace DreadScripts.ControllerEditor
                 }
             }
             root.anyStateTransitions = any.ToArray();
+            RefreshEdges(machine);
         }
 
         internal static void Replicate(AnimatorStateTransition[] edges, AnimatorState[] sources)
         {
             foreach (var source in sources)
                 foreach (var edge in edges.Where(e => e))
-                {
-                    var clone = edge.isExit ? source.AddExitTransition() :
-                        edge.destinationState ? source.AddTransition(edge.destinationState) :
-                        edge.destinationStateMachine ? source.AddTransition(edge.destinationStateMachine) : null;
-                    if (!clone) continue;
-                    CopyTransitionSettings(edge, clone);
-                    clone.conditions = edge.conditions;
-                    clone.name = edge.name;
-                }
+                    CloneFrom(source, edge);
         }
 
-        internal static void ReverseTransitions(AnimatorStateMachine machine, AnimatorStateTransition[] edges, bool invert)
+        internal static void ReverseTransitions(AnimatorStateMachine machine, AnimatorStateTransition[] edges, bool invert,
+            bool replace = false, bool? adjust = null)
         {
+            var reversed = new List<AnimatorStateTransition>();
             foreach (var child in machine.states)
             {
                 foreach (var edge in child.state.transitions)
@@ -181,9 +482,17 @@ namespace DreadScripts.ControllerEditor
                     var reverse = edge.destinationState.AddTransition(child.state);
                     CopyTransitionSettings(edge, reverse);
                     reverse.conditions = invert
-                        ? edge.conditions.Select(c => InvertCondition(c, EditorSettings.Instance.reverseModifiesValues)).ToArray()
+                        ? edge.conditions.Select(c => InvertCondition(c, adjust ?? (bool)EditorSettings.Instance.reverseModifiesValues)).ToArray()
                         : edge.conditions;
+                    reverse.name = edge.name;
+                    reversed.Add(reverse);
+                    if (replace) child.state.RemoveTransition(edge);
                 }
+            }
+            if (reversed.Count > 0)
+            {
+                RefreshEdges(machine);
+                Selection.objects = reversed.ToArray();
             }
         }
 
@@ -196,6 +505,7 @@ namespace DreadScripts.ControllerEditor
                 edge.destinationStateMachine = null;
                 edge.destinationState = target;
             }
+            if (ActiveStateMachine) RefreshEdges(ActiveStateMachine);
         }
 
         private void DrawParameters()

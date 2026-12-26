@@ -1,4 +1,5 @@
 using System.Linq;
+using DreadScripts.Common;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -7,53 +8,169 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class QuickToggleWindow
     {
-        internal static void Open(AnimatorState[] selection)
+        internal static void Open(AnimatorState[] selection, GameObject[] dropped = null, Vector2? position = null)
         {
             var window = Create();
             window.states = selection.ToList();
-            window.targets = Selection.gameObjects.Select(go => new ComponentQueue(go)).ToList();
+            var objects = dropped ?? Selection.gameObjects;
+            if (dropped != null && dropped.Length > 0)
+            {
+                var root = dropped[0].transform.root;
+                var owner = root.GetComponentInChildren<Animator>();
+                window.root = owner && dropped[0].transform.IsChildOf(owner.transform) ? owner.transform : root;
+                objects = dropped.Where(go => go && go.transform.IsChildOf(window.root)).Distinct().ToArray();
+            }
+            window.targets = objects.Select(go => new ComponentQueue(go)).ToList();
             if (window.targets.Count == 0) window.targets.Add(new ComponentQueue());
             var animator = Selection.activeGameObject ? Selection.activeGameObject.GetComponentInParent<Animator>() : null;
-            if (animator) window.root = animator.transform;
-            window.mergePerState = selection.Select(s => MergeByDefault && s.motion is AnimationClip).ToArray();
+            if (dropped == null && animator) window.root = animator.transform;
+            var defaultState = EditorSettings.Instance.defaultState;
+            var defaultMotion = defaultState ? defaultState.motion : null;
+            window.mergePerState = selection.Select(s => MergeByDefault && s.motion is AnimationClip &&
+                s.motion != defaultMotion).ToArray();
+            bool AllNamed(string token) => selection.Length > 0 &&
+                selection.All(s => s.name.IndexOf(token, System.StringComparison.OrdinalIgnoreCase) >= 0);
+            if (AllNamed("off")) window.targets.ForEach(t => t.value = 0);
+            else if (AllNamed("on")) window.targets.ForEach(t => t.value = 1);
             window.existingClipCount = selection.Count(s => s.motion is AnimationClip);
             window.hasExistingClips = window.existingClipCount > 0;
             window.RefreshMergeMode();
-            window.targetList = new ReorderableListHelper<ComponentQueue>("Targets", "Animated objects",
-                window.targets, list => window.targets.Add(new ComponentQueue()), window.DrawTarget);
-            window.minSize = new Vector2(490, 210);
-            window.ShowUtility();
+            window.targetList = new ReorderableListHelper<ComponentQueue>(window.DrawTargetHeader,
+                window.targets, list => window.targets.Add(new ComponentQueue()), window.DrawTarget) { drawWhenEmpty = true };
+            window.minSize = new Vector2(370, 100);
+            if (position.HasValue)
+                window.ShowAt(position.Value, Vector2.Max(window.minSize, window.CalculateWindowSize()));
+            else window.ShowUtility();
+        }
+
+        private void DrawTargetHeader()
+        {
+            targetList.DrawTitle("Target GameObjects", "The GameObjects that will be animated by the animation clip");
+            GUILayout.FlexibleSpace();
+            if (hasExistingClips && EditorUtils.Button(MergeByDefault ? EditorUtils.contents.defaultMergeClip :
+                EditorUtils.contents.defaultReplaceClip, EditorUtils.styles.iconButton, GUILayout.Width(20), GUILayout.Height(20)))
+                MergeByDefault = !MergeByDefault;
+            if (EditorUtils.Button(AdvancedMode ? EditorUtils.contents.advancedMode : EditorUtils.contents.simpleMode,
+                EditorUtils.styles.iconButton, GUILayout.Width(20), GUILayout.Height(20)))
+                AdvancedMode = !AdvancedMode;
+            targetList.DrawHeaderButtons(false, false);
+        }
+
+        private void PickComponent(Rect button, ComponentQueue item)
+        {
+            System.Type TypeAt(int index) => index < 0 ? typeof(GameObject) : item.components[index].GetType();
+            // Animation bindings identify a component by type. Keep its real index after filtering.
+            var choices = Enumerable.Range(-1, item.components.Length + 1)
+                .Where(index => index < 0 || item.components[index] && (AdvancedMode ||
+                    ComponentQueue.toggleableTypes.Any(type => type.IsInstanceOfType(item.components[index]))))
+                .GroupBy(TypeAt).Select(group => group.First());
+            var popup = new SearchablePickerPopup<int>("Target Type", choices, entry =>
+            {
+                using (new GUILayout.HorizontalScope(EditorStyles.helpBox))
+                    GUILayout.Label((GUIContent)entry.firstExtra, GUILayout.Height(EditorGUIUtility.singleLineHeight));
+            }, (_, index) =>
+            {
+                item.ComponentIndex = index;
+                Repaint();
+            });
+            popup.SetExtraData(index =>
+            {
+                var type = TypeAt(index);
+                var icon = EditorGUIUtility.ObjectContent(null, type).image ??
+                           EditorGUIUtility.ObjectContent(null, typeof(MonoBehaviour)).image;
+                return new object[] { new GUIContent(type.Name, icon, type.AssemblyQualifiedName) };
+            });
+            popup.EnableSearch((index, query) => TypeAt(index).Name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
+            popup.Show(button);
         }
 
         private void DrawTarget(Rect r, int i, bool active, bool focused)
         {
             var item = targets[i];
-            var field = new Rect(r.x, r.y, r.width * .36f, EditorGUIUtility.singleLineHeight);
-            item.GameObject = (GameObject)EditorGUI.ObjectField(field, item.GameObject, typeof(GameObject), true);
-            if (!item.GameObject) return;
-            field.x = field.xMax + 3;
-            field.width = r.width * .24f;
-            var options = new[] { "GameObject" }.Concat(item.components.Select(c => c ? c.GetType().Name : "Missing")).ToArray();
-            item.ComponentIndex = EditorGUI.Popup(field, item.ComponentIndex + 1, options) - 1;
-            field.x = field.xMax + 3;
-            if (!item.target || item.propertyNames.Length == 0) return;
-            if (AdvancedMode)
-                item.propertyIndex = EditorGUI.Popup(field, item.propertyIndex, item.propertyNames);
-            else
+            var e = Event.current;
+            bool advanced = AdvancedMode;
+            float height = r.height;
+            float width = r.width * (advanced ? .45f : .8f);
+            var targetArea = new Rect(r.x, r.y, width, height);
+            var button = new Rect(targetArea.xMax - 20, r.y, 20, height);
+            if (targetArea.Contains(e.mousePosition))
+            {
+                if (e.type == EventType.DragUpdated || e.type == EventType.DragPerform)
+                {
+                    var objects = DragAndDrop.objectReferences.OfType<GameObject>().Where(go => go && go.scene.isLoaded).Distinct().ToArray();
+                    if (objects.Length > 0)
+                    {
+                        DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+                        if (e.type == EventType.DragPerform)
+                        {
+                            DragAndDrop.AcceptDrag();
+                            item.GameObject = objects[0];
+                            targets.InsertRange(i + 1, objects.Skip(1).Select(go => new ComponentQueue(go)));
+                            e.Use();
+                            GUIUtility.ExitGUI();
+                        }
+                        e.Use();
+                    }
+                }
+                if (item.GameObject && (e.type == EventType.ScrollWheel ||
+                    e.type == EventType.MouseDown && e.button == 1 && button.Contains(e.mousePosition)))
+                {
+                    if (e.type == EventType.ScrollWheel && e.delta.y > 0) item.Previous(!advanced);
+                    else item.Next(!advanced);
+                    Repaint();
+                    e.Use();
+                }
+            }
+            if (item.target) DrawTargetValue(r, item, advanced, targetArea, width);
+            // The component menu occupies the native object selector's slot.
+            if (item.GameObject && GUI.Button(button, GUIContent.none, GUIStyle.none))
+                PickComponent(button, item);
+            EditorGUI.BeginChangeCheck();
+            var value = EditorGUI.ObjectField(targetArea, item.target, typeof(GameObject), true);
+            if (EditorGUI.EndChangeCheck())
+            {
+                if (value is Component component)
+                {
+                    item.GameObject = component.gameObject;
+                    item.ComponentIndex = System.Array.IndexOf(item.components, component);
+                }
+                else if (!value || value is GameObject) item.GameObject = value as GameObject;
+            }
+            if (item.GameObject)
+                EditorGUI.DropdownButton(button, GUIContent.none, FocusType.Passive, EditorUtils.styles.dropDownButton);
+            var content = EditorGUIUtility.ObjectContent(item.target, typeof(GameObject));
+            float labelWidth = EditorStyles.label.CalcSize(new GUIContent(content.text)).x + 20;
+            EditorUtils.OverlayLabel(targetArea, "Target", labelWidth + 65 < width, 200, 20, false);
+        }
+
+        private static void DrawTargetValue(Rect r, ComponentQueue item, bool advanced, Rect targetArea, float width)
+        {
+            var action = new Rect(targetArea.xMax, r.y, r.width - width, r.height);
+            if (!advanced)
             {
                 int toggle = System.Array.IndexOf(item.propertyNames, item.ComponentIndex < 0 ? "m_IsActive" : "m_Enabled");
-                if (toggle < 0)
-                {
-                    EditorGUI.LabelField(field, "Use Advanced");
-                    return;
-                }
+                if (toggle < 0) { EditorGUI.LabelField(action, "N/A"); return; }
                 item.propertyIndex = toggle;
-                EditorGUI.LabelField(field, "Enabled");
+                using (new GUIColorScope(GUIColorScope.ColoringType.BG, item.IsOn, Color.green, Color.red))
+                    if (GUI.Button(action, item.IsOn ? "On" : "Off")) item.value = item.IsOn ? 0 : 1;
+                return;
             }
-            field.x = field.xMax + 3;
-            field.width = r.xMax - field.x;
-            item.value = item.PropertyName == "m_IsActive" || item.PropertyName == "m_Enabled"
-                ? (EditorGUI.Toggle(field, item.IsOn) ? 1f : 0f) : EditorGUI.FloatField(field, item.value);
+            var property = new Rect(action.x, action.y, r.width * .4f, 20);
+            using (new EditorGUI.DisabledScope(item.propertyNames.Length == 0))
+                if (EditorGUI.DropdownButton(property, new GUIContent(item.PropertyName), FocusType.Keyboard, EditorStyles.toolbarDropDown))
+                {
+                    var picker = new SearchablePickerPopup<string>("Property", item.propertyNames,
+                        entry => GUILayout.Label(entry.value), (index, _) => item.propertyIndex = index);
+                    picker.EnableSearch((name, query) => name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
+                    picker.Show(property);
+                }
+            var number = new Rect(property.xMax, r.y, r.xMax - property.xMax, r.height);
+            item.value = EditorGUI.FloatField(number, item.value);
+            float propertyWidth = EditorStyles.toolbarDropDown.CalcSize(new GUIContent(item.PropertyName)).x;
+            EditorUtils.OverlayLabel(property, "Property", item.propertyNames.Length > 0 && propertyWidth + 65 < property.width, 180, 15, false);
+            EditorUtils.OverlayLabel(number, "Value", !EditorGUIUtility.editingTextField &&
+                EditorStyles.numberField.CalcSize(new GUIContent(item.value.ToString())).x + 40 < number.width, 50, 0, false);
+            EditorUtils.OverlayLabel(property, "No Valid Properties", item.propertyNames.Length == 0, 145);
         }
 
         private bool ValidTargets()
@@ -70,6 +187,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (!ValidTargets()) return;
             var group = Undo.GetCurrentGroup();
+            var written = new System.Collections.Generic.HashSet<AnimationClip>();
             for (int i = 0; i < states.Count; i++)
             {
                 var state = states[i];
@@ -77,12 +195,16 @@ namespace DreadScripts.ControllerEditor
                 if (!mergePerState[i] || !clip)
                 {
                     clip = new AnimationClip { name = state.name };
-                    var path = EditorUtils.PrepareAssetPath(EditorSettings.Instance.saveFolder, state.name + ".anim", true);
+                    var owner = EditorUtility.IsPersistent(state) ? AssetDatabase.LoadAssetAtPath<AnimatorController>(AssetDatabase.GetAssetPath(state)) : null;
+                    string folder = EditorSettings.Instance.saveFolder;
+                    if (owner) folder += "/Animation Clips/" + EditorUtils.SanitizeFileName(owner.name);
+                    var path = EditorUtils.PrepareAssetPath(folder, state.name + ".anim", true);
                     AssetDatabase.CreateAsset(clip, path);
                     Undo.RegisterCreatedObjectUndo(clip, "Create toggle clip");
                     Undo.RecordObject(state, "Assign toggle clip");
                     state.motion = clip;
                 }
+                if (!written.Add(clip)) continue;
                 Undo.RegisterCompleteObjectUndo(clip, "Write toggle curves");
                 foreach (var item in targets)
                     WriteCurve(clip, root, item);
@@ -95,8 +217,12 @@ namespace DreadScripts.ControllerEditor
         {
             var path = AnimationUtility.CalculateTransformPath(item.GameObject.transform, root);
             var binding = EditorCurveBinding.FloatCurve(path, item.targetType, item.PropertyName);
-            AnimationUtility.SetEditorCurve(clip, binding,
-                AnimationCurve.Constant(0, Mathf.Max(clip.length, 1f / clip.frameRate), item.value));
+            // A keyed pose can have zero duration. Keep it a pose when merging.
+            var duration = clip.GetEffectiveLength();
+            var curve = duration > 0
+                ? EditorUtils.CreateCurve(AnimationUtility.TangentMode.Linear, (0f, item.value), (duration, item.value))
+                : new AnimationCurve(new Keyframe(0, item.value));
+            AnimationUtility.SetEditorCurve(clip, binding, curve);
         }
     }
 }

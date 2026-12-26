@@ -102,8 +102,10 @@ namespace DreadScripts.ControllerEditor
                     if (!edgeInfoCached)
                     {
                         edgeInfoCached = true;
-                        edgeInfo = MemberRefs.GetEdgeInfo.Member.Invoke(
-                            GraphAccessors.StateMachineGraph, new object[] { edge });
+                        // EdgeInfo is local to the graph that drew this arrow. Unity's
+                        // cached Animator can still point to another open controller.
+                        var graph = edge.fromSlot?.node?.graph ?? edge.toSlot?.node?.graph;
+                        if (graph) edgeInfo = MemberRefs.GetEdgeInfo.Member.Invoke(graph, new object[] { edge });
                     }
 
                     return edgeInfo;
@@ -127,9 +129,11 @@ namespace DreadScripts.ControllerEditor
             {
                 get
                 {
+                    if (EdgeInfo == null) return Enumerable.Empty<TransitionEditionInfo>();
                     return ((IList)MemberRefs.transitions.Member.GetValue(EdgeInfo))
                         .Cast<object>()
-                        .Select(context => new TransitionEditionInfo(context, this));
+                        .Select(context => new TransitionEditionInfo(context, this))
+                        .Where(info => !HarmonyPatchManager.IsVisualTransition(info.transition));
                 }
             }
 

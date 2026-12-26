@@ -40,7 +40,7 @@ namespace DreadScripts.ControllerEditor
         static IEnumerable<AnimatorController> Controllers(Avatar a) =>
             Slots(a).Select(l => l.animatorController).OfType<AnimatorController>().Distinct();
 
-        static IEnumerable<StateMachineBehaviour> Behaviours(AnimatorController controller) =>
+        internal static IEnumerable<StateMachineBehaviour> Behaviours(AnimatorController controller) =>
             Behaviours(controller.layers);
 
         static IEnumerable<StateMachineBehaviour> Behaviours(IEnumerable<AnimatorControllerLayer> layers)
@@ -232,8 +232,71 @@ namespace DreadScripts.ControllerEditor
                 Resources.FindObjectsOfTypeAll<Avatar>().Where(a => a && a.gameObject.scene.isLoaded)
                     .Any(a => Controls(a, target).Any(c => c.layer == index)))
                 throw new InvalidOperationException("Retarget layer controls and synced layers before deleting this layer.");
-            target.RemoveLayer(index);
-            RepairLoaded(target, before);
+            PreserveSelectedLayer(target, () =>
+            {
+                // Unity can silently drop a follower when its old index becomes a self-reference.
+                // Submit the complete, renumbered array together for these deletions.
+                if (before.Any(layer => layer.syncedLayerIndex > index))
+                {
+                    // Detach temporarily so native removal can clean up the deleted machine.
+                    var detached = target.layers;
+                    foreach (var layer in detached)
+                        if (layer.syncedLayerIndex > index) layer.syncedLayerIndex = -1;
+                    target.layers = detached;
+                    target.RemoveLayer(index);
+                    var remaining = before.Where((_, i) => i != index).ToArray();
+                    foreach (var layer in remaining)
+                        if (layer.syncedLayerIndex > index) layer.syncedLayerIndex--;
+                    target.layers = remaining;
+                }
+                else target.RemoveLayer(index);
+                RepairLoaded(target, before);
+            });
+        }
+
+        // Inserting or deleting shifts indices under the Animator window, so follow the selected
+        // state machine and have Unity rebuild the graph for wherever it ended up.
+        internal static void PreserveSelectedLayer(AnimatorController target, Action mutate)
+        {
+            var type = AnimatorGraphReflection.TypeResolvers.animatorControllerTool.ResolvedType;
+            var selection = HarmonyLib.AccessTools.Property(type, "selectedLayerIndex");
+            var before = target.layers;
+            var views = new List<(EditorWindow window, int index, Object[] crumbs)>();
+            foreach (var window in Resources.FindObjectsOfTypeAll(type).OfType<EditorWindow>())
+            {
+                if (!window || AnimatorGraphReflection.MemberRefs.animatorController.Member.GetValue(window) as AnimatorController != target)
+                    continue;
+                views.Add((window, (int)selection.GetValue(window), AnimatorGraphReflection.GraphAccessors.GetBreadCrumbTargets(window)));
+            }
+
+            mutate();
+
+            var after = target.layers;
+            if (after.Length == 0) return;
+            foreach (var (window, index, crumbs) in views)
+            {
+                if (!window || AnimatorGraphReflection.MemberRefs.animatorController.Member.GetValue(window) as AnimatorController != target)
+                    continue;
+                int found = -1;
+                if (index >= 0 && index < before.Length)
+                {
+                    var layer = before[index];
+                    found = Array.FindIndex(after, l => l.stateMachine == layer.stateMachine &&
+                        (layer.stateMachine || l.name == layer.name));
+                }
+                // The setter resets breadcrumbs even if the index is unchanged.
+                selection.SetValue(window, found >= 0 ? found : Mathf.Clamp(index, 0, after.Length - 1));
+                if (found >= 0 && crumbs.Length > 1)
+                {
+                    var enter = HarmonyLib.AccessTools.Method(type, "AddBreadCrumb");
+                    foreach (var crumb in crumbs.Skip(1))
+                    {
+                        if (!crumb) break;
+                        enter.Invoke(window, new object[] { crumb, true });
+                    }
+                }
+                window.Repaint();
+            }
         }
 
         internal static void RepairLoaded(AnimatorController target, AnimatorControllerLayer[] before)

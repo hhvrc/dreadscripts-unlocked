@@ -38,20 +38,8 @@
 // Personal" and "Authorized For: <name>" -- and nothing else. The statics it reads are among the
 // licence statics ADOverhaul.State.cs declines to declare.
 //
-// PARTIAL PORT. Three things OnEnable does are left out, all of them for the same unported member:
-//
-//   m_ProcessorIdentifier (2990) -- the static "live editor instance" handle, assigned first thing
-//       in OnEnable. Its only reader is the scene-view GUI, which calls Repaint on it. Nothing in
-//       this reconstruction reads it, so assigning it here would be dead state.
-//   VerifySingleton (3563) -- the static SceneView.duringSceneGui handler that draws every scene
-//       tool. OnEnable subscribes it and OnDisable unsubscribes it; both halves are omitted
-//       together, so the subscription cannot leak. Porting it is what would make the scene tools
-//       work; see the omissions list in PhysBoneEditor.cs for the rest of that surface.
-//
-// The tool-mode state the inspector's toggles write (isEditingEndpoints, isSelectingColliders and
-// the rest) is therefore set and shown correctly but drives nothing, since the handler that would
-// act on it is not here. That is a visible-but-inert tool row, not a broken one: ExitTool still
-// clears it, and OnDisable still calls ExitTool.
+// Scene overlays also run when gizmos are hidden. The active editor owns the
+// duringSceneGui subscription and releases it on disable.
 //
 // DEOBF-BUG(resolved). The "Grab & Pose" body renders its two permission rows as
 //     if (hasCollisionFilter) { while (true) { DrawSelfOthersToggles(a); DrawSelfOthersToggles(b); } }
@@ -85,9 +73,7 @@
 // the 2022 snapshot regions named in the MAP, including all eight foldout bodies, both header
 // actions, the parameter-suggestion filter and the add-missing-parameter menu, and the play-mode
 // readout. The 2019 build was consulted only for the Grab & Pose control flow recorded above; the
-// rest of this region was not diffed against it. Nothing here has been run in Unity -- the
-// inspector is still not installed over the SDK's, because the registration hook remains unported
-// (see ADOverhaul.Lifecycle.cs, WriteConfiguration), so this layout has been read but not seen.
+// rest of this region was not diffed against it.
 
 using System;
 using System.Collections.Generic;
@@ -178,6 +164,9 @@ namespace DreadScripts.ADOverhaul
 
             Transform root = ((VRCPhysBone)TargetObject()).transform.root;
             selectedPhysBones = targets.Cast<VRCPhysBone>().ToArray();
+            if (sceneEditor) SceneView.duringSceneGui -= sceneEditor.DrawSceneOverlay;
+            sceneEditor = this;
+            SceneView.duringSceneGui += DrawSceneOverlay;
             sceneColliders = root.GetComponentsInChildren<VRCPhysBoneCollider>();
             scenePhysBones = root.GetComponentsInChildren<VRCPhysBone>();
             candidateTransforms = selectedPhysBones
@@ -187,6 +176,9 @@ namespace DreadScripts.ADOverhaul
 
         private void OnDisable()
         {
+            SceneView.duringSceneGui -= DrawSceneOverlay;
+            if (sceneEditor != this) return;
+            sceneEditor = null;
             ExitTool();
             Tools.hidden = false;
         }
@@ -267,9 +259,9 @@ namespace DreadScripts.ADOverhaul
                             continue;
                         }
 
-                        SerializedObject serialized = new SerializedObject(physBone);
+                        using var serialized = new SerializedObject(physBone);
                         serialized.FindProperty("rootTransform").objectReferenceValue = physBone.transform;
-                        serialized.ApplyModifiedProperties();
+                        if (ADOverhaul.CommitEdits(serialized)) physBone.configHasUpdated = true;
                     }
                 }
             }
@@ -642,8 +634,8 @@ namespace DreadScripts.ADOverhaul
             }
             else
             {
-                boneOpacity.floatValue = EditorGUILayout.Slider("Bone Opacity", boneOpacity.floatValue, 0f, 1f);
-                limitOpacity.floatValue = EditorGUILayout.Slider("Limit Opacitiy", limitOpacity.floatValue, 0f, 1f);
+                EditorGUILayout.Slider(boneOpacity, 0f, 1f, "Bone Opacity");
+                EditorGUILayout.Slider(limitOpacity, 0f, 1f, "Limit Opacitiy");
             }
         }
 
@@ -783,6 +775,7 @@ namespace DreadScripts.ADOverhaul
             {
                 if (key == KeyCode.Return || key == KeyCode.KeypadEnter || key == KeyCode.Escape)
                 {
+                    if (HasActiveTool) ADOverhaul.RecordToolExit(key);
                     ExitTool();
                     current.Use();
                 }

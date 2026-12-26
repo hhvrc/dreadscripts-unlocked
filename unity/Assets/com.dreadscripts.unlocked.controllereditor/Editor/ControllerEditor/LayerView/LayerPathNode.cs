@@ -29,36 +29,13 @@
 //
 // LIFTED OUT OF ControllerEditor, following the convention already used for PhysBoneEditor.
 //
-// ============================ DELIBERATE DEVIATION ============================
-// The decompiled methods read two user settings through statics on the enclosing ControllerEditor
-// class, which is not ported:
-//
-//   PushInitializer()     (line 16159) -> EditorSettings.GetInstance().categoryDelimiter, default "/"
-//   ValidateInitializer() (line 16113) -> EditorSettings.GetInstance().categoryBaseName, default "Base"
-//   QueryMapper(task)     (line 16923) -> task.Split(new[] { PushInitializer() }, StringSplitOptions.None)
-//
-// EditorSettings (line 437) is not ported either, so every method of this type except AddEntry and
-// the constructor depends on unported code. Rather than defer nine tenths of the type, the two
-// setting values are taken as constructor arguments on the root node and inherited by every child
-// this type creates for itself. QueryMapper, which is used only by this type and by the layer-view
-// drawing code in the outer class, becomes the private SplitPath below.
-//
-// No method signature other than the constructor's changes, and the only place a root node is ever
-// constructed is the unported outer class (`new LayerPathNode("Root", "Root")`, line 16791), so
-// there are no call sites to break. The one observable difference: the original re-reads the
-// settings on every call, so editing the delimiter would immediately change how an already-built
-// tree resolves paths, whereas here a tree keeps the values it was built with. The outer class
-// rebuilds the whole tree whenever those settings change, so this is not reachable in practice.
-// ==============================================================================
-//
-// Audit status: PARTIAL -- every line number above was checked against reverse-engineering/export/ControllerEditor/
-// DreadScripts/ControllerEditor/ControllerEditor.cs and now lands on the member named; the root-node
-// construction site was corrected from 16266 to 16791. The method bodies were not re-diffed.
+// The root snapshots the current delimiter and base name. Children inherit both.
+// The Animator rebuilds the tree when either setting changes.
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
+
 using UnityEditor.Animations;
 
 namespace DreadScripts.ControllerEditor
@@ -139,12 +116,7 @@ namespace DreadScripts.ControllerEditor
         /// already exists, in which case the layer is recorded both on that category and on the base
         /// category — a layer named <c>"A"</c> added after <c>"A/B"</c> shows up in both places.
         ///
-        /// SHIPPED BUG, PRESERVED: the guard that creates a missing child tests
-        /// <c>IsNullOrWhiteSpace</c> on the remainder while the guard that recurses into it tests
-        /// <c>IsNullOrEmpty</c>. A remainder that is whitespace but not empty — as produced by a
-        /// layer name ending in the delimiter followed by a space, e.g. <c>"A/ "</c> — passes the
-        /// second test but not the first, so the recursion dereferences a node that was never
-        /// created and throws a <see cref="NullReferenceException"/>.
+        /// Uses the configured separator, including multi-character separators.
         /// </remarks>
         internal LayerPathNode AddLayer(string path, AnimatorControllerLayer layer, int layerIndex)
         {
@@ -162,7 +134,7 @@ namespace DreadScripts.ControllerEditor
                 children.Add(node);
             }
 
-            if (!string.IsNullOrEmpty(remainder))
+            if (!string.IsNullOrWhiteSpace(remainder))
             {
                 return node.AddLayer(remainder, layer, layerIndex);
             }
@@ -266,10 +238,7 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         /// <param name="includeSelf">Whether this node is visited before descending.</param>
         /// <remarks>
-        /// SHIPPED BUG, PRESERVED: this is the one path-walking method that splits on a hard-coded
-        /// <c>'/'</c> instead of the configured category delimiter. With the default delimiter the
-        /// two agree; change the delimiter in the settings and this method silently walks nothing,
-        /// because the whole path arrives as a single segment that matches no child.
+        /// Uses the configured separator, including multi-character separators.
         /// </remarks>
         internal void WalkPath(string path, Action<LayerPathNode> action, bool includeSelf = true)
         {
@@ -283,7 +252,7 @@ namespace DreadScripts.ControllerEditor
                 return;
             }
 
-            string[] segments = path.Split('/');
+            string[] segments = SplitPath(path);
             LayerPathNode current = this;
             foreach (string segment in segments)
             {
@@ -299,21 +268,20 @@ namespace DreadScripts.ControllerEditor
 
         private string[] SplitPath(string path)
         {
-            return path.Split(new[] { categoryDelimiter }, StringSplitOptions.None);
+            return string.IsNullOrEmpty(categoryDelimiter) ? new[] { path } : path.Split(new[] { categoryDelimiter }, StringSplitOptions.None);
         }
 
         /// <summary>
         /// Drops the leading <c>"Root"</c>, and the delimiter after it, from a full path.
         /// </summary>
         /// <remarks>
-        /// SHIPPED BUG, PRESERVED: the pattern is built as <c>"^Root" + Regex.Escape(delimiter) + "?"</c>,
-        /// so the <c>?</c> makes only the *last* character of the delimiter optional. With a
-        /// single-character delimiter that is the intent; with a longer one, the root node's own path
-        /// (<c>"Root"</c>, with no delimiter after it) no longer matches and is returned unchanged.
+        /// Uses the configured separator, including multi-character separators.
         /// </remarks>
         private string StripRootPrefix(string path)
         {
-            return Regex.Replace(path, "^Root" + Regex.Escape(categoryDelimiter) + "?", "");
+            if (path == "Root") return "";
+            string prefix = "Root" + categoryDelimiter;
+            return path.StartsWith(prefix, System.StringComparison.Ordinal) ? path.Substring(prefix.Length) : path;
         }
     }
 }

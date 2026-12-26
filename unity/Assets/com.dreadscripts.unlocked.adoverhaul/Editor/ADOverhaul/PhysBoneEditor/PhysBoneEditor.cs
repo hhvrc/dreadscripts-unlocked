@@ -45,38 +45,8 @@
 // ADOverhaul.InspectorInstall.cs for the [DidReloadScripts] hook that reapplies it, since the write
 // does not survive a domain reload.
 //
-// LARGELY NOT PORTED. The inspector layout has since landed in PhysBoneEditor.InspectorGUI.cs,
-// which also took OnEnable/OnDisable, the row and curve helpers and the keyboard shortcuts with
-// it. What is still out is the scene-view GUI, whose bodies call members of the unported outer
-// ADOverhaul class (SelectIdentifier, CallConfiguration,
-// LoginConfiguration, StopConfiguration, PushConfiguration, ReadConfiguration, TestConfiguration,
-// GetConfiguration, SortIdentifier, NewIdentifier, WriteIdentifier, MoveIdentifier,
-// PublishIdentifier, SelectConfiguration, PrintConfiguration, LogoutConfiguration,
-// SetupConfiguration, EnableConfiguration, SearchConfiguration, NewConfiguration, FlushConfiguration
-// and the _Service / _Account / _Iterator / m_Predicate / m_Registry / _Collection statics), the
-// unported ADOSettings singleton, the unported ADOEditorUtility.BoneNode / BoneChainTree types and
-// roughly two dozen unported ADOEditorUtility helpers, and the unported ADOverhaulWindow. The
-// omitted members, by decompiled name and line number in the current snapshot:
-//
-//   _003C_003Ec (display class)                 2404   lambda cache; folded into its call sites
-//   _003C_003Ec.DeleteParams                    2440   licence gate, see note below
-//   _003C_003Ec__DisplayClass120_0 / _1 / _2    2638/2742/2755  property-edit drag handles (BoneNode)
-//   m_ProcessorIdentifier                       2786   the live editor instance, for Repaint()
-//                                                      (OnEnable's assignment to it is omitted with
-//                                                      it -- see PhysBoneEditor.InspectorGUI.cs)
-//   _TokenizerIdentifier                        2788   control id for dragging the tool overlay
-//   m_ExceptionIdentifier                       2790   ResizeHandle for the tool overlay
-//   _DefinitionAuthentication                   2918   hot control of the endpoint slider
-//   initializerAuthentication                   2920   remembered endpoint slider direction
-//   method_0 (OnSceneGUI)                       3336   endpoint and property-edit scene handles
-//   VerifySingleton                             3359   static SceneView.duringSceneGui handler
-//   SetSingleton                                3469   the on-scene tool-selection overlay
-//   SortSingleton                               3548   "Gizmos Disabled" warning panel
-//   InvokeSingleton                             3565   the on-scene editing/tooltip overlay
-//   CustomizeSingleton                          3636   endpoint position handles
-//   MapSingleton                                3742   walks a BoneChainTree evaluating a curve
-//   FillSingleton                               3756   curve-key editing maths for a dragged handle
-//   CancelSingleton                             3832   the property-edit scene handles
+// PhysBoneEditor.InspectorGUI.cs owns the inspector and scene subscription.
+// PhysBoneEditor.Scene.cs draws the scene controls, overlays and handles.
 //
 // LICENCE GATE, NOT PORTED. OnInspectorGUI opens by invoking an inline Func<bool> that
 // HMAC-SHA256s two outer-class strings against a hard-coded key and returns without drawing

@@ -30,14 +30,8 @@
 // matches its array slot. The cursor switch was traced through the decompiled binary search in both:
 // Left/Right to ResizeHorizontal, TopLeft/BottomRight to ResizeUpLeft, TopRight/BottomLeft to
 // ResizeUpRight, Middle and Middle|Right to Arrow, everything else -- which in practice means Top and
-// Bottom -- to the skip. The event handling matches too: the pendingReset/MouseUp block before the
-// zone loop, the `(zone.position & enabledZones) < zone.position` mask test, the 46f hit-test
-// correction applied to a copy while the cursor rect keeps the original, the double-click arming, and
-// the drag tail where a zero delta still advances lastMousePosition. The three-way `continue` /
-// `break` / abandon divergence is exactly as described above and ControllerEditor's form is the one
-// reproduced. Every line number in both MAP blocks was checked against the current snapshot and is
-// sound. Unity2022MouseOffset is a named constant for the snapshots' literal 46f.
-
+// Bottom -- to the skip. Resize grips now use camera coordinates for hit testing
+// and release the hot control on mouse-up.
 using UnityEditor;
 using UnityEngine;
 
@@ -59,17 +53,6 @@ namespace DreadScripts.Common
 
             internal int index;
         }
-
-        /// <summary>
-        /// The vertical correction applied to a grip rect before hit-testing it on Unity 2022.
-        /// </summary>
-        /// <remarks>
-        /// 2022 puts extra chrome above a scene view's client area, so the event's mouse position and
-        /// the rect the GUI was laid out with no longer share an origin. The offset is applied to the
-        /// hit-test copy only — the cursor rect is registered against the uncorrected rect, because
-        /// the cursor path applies its own correction.
-        /// </remarks>
-        private const float Unity2022MouseOffset = 46f;
 
         /// <summary>
         /// Draws the resize grips for <paramref name="rect"/> and processes this frame's event: sets
@@ -95,6 +78,12 @@ namespace DreadScripts.Common
 
             // A double-click arms pendingReset on mouse-down; the reset itself waits for the matching
             // mouse-up so that a click-and-drag can still cancel it (see below).
+            if (!pendingReset && current.rawType == EventType.MouseUp && GUIUtility.hotControl == controlID)
+            {
+                GUIUtility.hotControl = 0;
+                current.Use();
+                return;
+            }
             if (pendingReset && current.type == EventType.MouseUp)
             {
                 if (GUIUtility.hotControl == controlID)
@@ -128,13 +117,7 @@ namespace DreadScripts.Common
                 // replayed in window space.
                 SharedEditorUtils.AddCursorRect(zone.rect, cursor);
 
-                Rect hitRect = zone.rect;
-                if (SharedEditorUtils.isUnity2022)
-                {
-                    hitRect.y += Unity2022MouseOffset;
-                }
-
-                if (isLeftButton && current.type == EventType.MouseDown && hitRect.Contains(current.mousePosition))
+                if (isLeftButton && current.type == EventType.MouseDown && zone.rect.Contains(current.mousePosition))
                 {
                     if (current.clickCount == 2)
                     {

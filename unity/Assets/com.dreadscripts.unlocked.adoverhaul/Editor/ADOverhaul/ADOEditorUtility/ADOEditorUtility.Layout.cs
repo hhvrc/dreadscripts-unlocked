@@ -142,11 +142,14 @@ namespace DreadScripts.ADOverhaul
         {
             if (GUIUtility.hotControl == controlID)
             {
-                return true;
+                if (Event.current.rawType != EventType.MouseUp) return true;
+                GUIUtility.hotControl = 0;
+                Event.current.Use();
+                return false;
             }
 
             Event current = Event.current;
-            if (current.type == EventType.MouseDown && rect.Contains(current.mousePosition))
+            if (current.type == EventType.MouseDown && current.button == 0 && rect.Contains(current.mousePosition))
             {
                 GUIUtility.hotControl = controlID;
                 current.Use();

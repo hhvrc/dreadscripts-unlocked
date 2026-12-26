@@ -33,7 +33,7 @@ namespace DreadScripts.ADOverhaul
         /// </param>
         /// <remarks>
         /// <para>
-        /// Selection follows the pointer rather than a click, and only on Repaint. The caller writes
+        /// Selection follows the pointer on drag and repaint. The caller writes
         /// the returned value straight back to its setting, so hovering a cell selects it and moving
         /// off the grid leaves the last hovered one in place -- there is no commit step.
         /// </para>
@@ -92,6 +92,11 @@ namespace DreadScripts.ADOverhaul
                 if (!selectable.HasFlag(anchor))
                 {
                     DrawRoundedBox(cell, new Color(1f, 0.5f, 0.5f, 0.5f), Color.clear);
+                }
+                else if (Event.current.type == EventType.MouseDrag && cell.Contains(Event.current.mousePosition))
+                {
+                    // A fast drag can finish before Unity sends the next repaint.
+                    current = anchor;
                 }
                 else if (Event.current.type == EventType.Repaint)
                 {

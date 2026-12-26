@@ -8,9 +8,16 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vpm"))
 from build_listing import build_zip
+from verify_candidate import check_upgrade_paths
 
 
 class PackageUpgrade(unittest.TestCase):
+    def test_in_place_upgrade_rejects_renames(self):
+        prior = {"package.json", "Editor/Old.cs"}
+        check_upgrade_paths(prior, prior | {"Editor/Extra.cs"})
+        with self.assertRaisesRegex(ValueError, "Editor/Old.cs"):
+            check_upgrade_paths(prior, {"package.json", "Editor/New.cs"})
+
     def test_rejects_unresolved_lfs_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

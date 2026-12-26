@@ -12,15 +12,20 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor
     {
-        internal static void ParameterMenu(AnimatorController controller, string name)
+        internal static void ParameterMenu(AnimatorController controller, string name, GenericMenu.MenuFunction delete = null)
         {
             if (!controller) return;
             var parameter = controller.parameters.FirstOrDefault(p => p.name == name);
             if (parameter == null) return;
             var menu = new GenericMenu();
+            if (delete != null)
+            {
+                menu.AddItem(new GUIContent("Delete"), false, delete);
+                menu.AddSeparator("");
+            }
             foreach (Kind type in Enum.GetValues(typeof(Kind)))
             {
-                var label = new GUIContent("Convert To/" + type);
+                var label = new GUIContent("Convert/" + type);
                 if (parameter.type == type) menu.AddDisabledItem(label, true);
                 else menu.AddItem(label, false, () =>
                 {

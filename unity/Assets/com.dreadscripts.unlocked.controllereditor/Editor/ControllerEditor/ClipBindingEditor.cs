@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 namespace DreadScripts.ControllerEditor
@@ -148,15 +150,12 @@ namespace DreadScripts.ControllerEditor
                         var next = destination ?? binding;
                         next.path = path;
                         next.propertyName = property;
-                        bool replace = s.aw_enableOverride && (!s.aw_warnPropertyMerge ||
-                            !Bindings(clip).Contains(next) || EditorUtility.DisplayDialog("Replace curve",
-                                "Replace the existing destination curve?", "Replace", "Cancel"));
-                        if (MoveBinding(clip, binding, next, replace))
+                        if (MoveBinding(clip, binding, next, true))
                         {
                             editing = null;
                             if (inline) Close();
                         }
-                        else ShowNotification(new GUIContent("Missing source, conflicting duplicates or occupied destination"));
+                        else ShowNotification(new GUIContent("Missing source, conflicting duplicates"));
                     }
                 }
             }
@@ -175,6 +174,183 @@ namespace DreadScripts.ControllerEditor
                 int index = shader.FindPropertyIndex(name);
                 if (index >= 0)
                     EditorGUILayout.LabelField(material.name, shader.GetPropertyDescription(index));
+            }
+        }
+
+        internal static bool CanEdit(AnimationClip asset) =>
+            asset && !AssetDatabase.IsSubAsset(asset) && AssetDatabase.IsOpenForEdit(asset);
+
+        internal static void AddBindingCommands(GenericMenu menu,
+            (AnimationClip clip, EditorCurveBinding binding, GameObject root)[] rows)
+        {
+            var first = rows[0];
+            var sources = rows.Select(row => row.binding).Distinct().ToArray();
+            bool editable = rows.All(row => row.clip == first.clip) && CanEdit(first.clip);
+            var anchor = Event.current == null ? new Rect() :
+                GUIUtility.GUIToScreenRect(new Rect(Event.current.mousePosition, Vector2.one));
+            var names = new GUIContent("Set Property Name");
+            var types = new GUIContent("Set Type");
+            if (menu.GetItemCount() > 0) menu.AddSeparator("");
+            if (editable && sources.All(b => b.type == first.binding.type))
+                menu.AddItem(names, false, () => Pick(false));
+            else menu.AddDisabledItem(names);
+            if (editable) menu.AddItem(types, false, () => Pick(true));
+            else menu.AddDisabledItem(types);
+
+            void Pick(bool changeType)
+            {
+                if (!CanEdit(first.clip)) return;
+                var nodes = sources.Select(b => !first.root ? null : string.IsNullOrEmpty(b.path)
+                    ? first.root.transform : first.root.transform.Find(b.path)).ToArray();
+                var choices = sources.Select((b, i) =>
+                {
+                    if (!nodes[i]) return null;
+                    var available = TargetBindings(nodes[i], first.root, b, changeType);
+                    // The hierarchy path can resolve even after the animated component was removed.
+                    if (!changeType && !available.Any(c => c.type == b.type)) return null;
+                    return available.Append(b).Where(c => c.type != null && c.isPPtrCurve == b.isPPtrCurve).ToArray();
+                }).ToArray();
+                var types = changeType ? BindingTypes(choices) : Array.Empty<Type>();
+                if (!changeType) FillMissing(first.binding.type);
+                var labels = changeType ? types.Select(t => t.FullName).ToArray() :
+                    choices.Select(options => options.Where(b => b.type == first.binding.type).Select(b => b.propertyName))
+                        .Aggregate((left, right) => left.Intersect(right)).Distinct().OrderBy(name => name).ToArray();
+
+                void FillMissing(Type selected)
+                {
+                    if (choices.All(c => c != null)) return;
+                    var discovered = DiscoverBindings(selected).Concat(Bindings(first.clip).Where(b => b.type == selected)).ToArray();
+                    for (int i = 0; i < choices.Length; i++)
+                    {
+                        if (choices[i] != null) continue;
+                        var source = sources[i];
+                        choices[i] = discovered.Append(source)
+                            .Where(b => b.type == selected && b.isPPtrCurve == source.isPPtrCurve)
+                            .Select(b => { b.path = source.path; return b; }).Distinct().ToArray();
+                    }
+                }
+                if (labels.Length == 0)
+                {
+                    Debug.LogWarning("The selected animation curves have no compatible destinations in common.");
+                    return;
+                }
+                var popup = new SearchablePickerPopup<string>(changeType ? "Type" : "Property Name", labels,
+                    entry =>
+                    {
+                        if (entry.extraData == null)
+                        {
+                            var content = new GUIContent(entry.value);
+                            if (changeType)
+                            {
+                                var type = types[entry.index];
+                                content.text = type.Name;
+                                content.tooltip = type.AssemblyQualifiedName;
+                                content.image = EditorGUIUtility.ObjectContent(null, type).image ??
+                                    EditorGUIUtility.ObjectContent(null, typeof(MonoBehaviour)).image;
+                            }
+                            entry.extraData = new object[] { content };
+                        }
+                        GUILayout.Label((GUIContent)entry.firstExtra, EditorStyles.boldLabel, GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                        EditorUtils.AddLinkCursor();
+                    }, (index, label) =>
+                    {
+                        if (!CanEdit(first.clip)) return;
+                        if (changeType) FillMissing(types[index]);
+                        if (choices.Any(c => c.Length == 0))
+                        {
+                            Debug.LogWarning("This type has no compatible animatable properties.");
+                            return;
+                        }
+                        var destinations = sources.Select((source, i) => choices[i]
+                            .Where(b => changeType ? b.type == types[index] :
+                                b.type == source.type && b.propertyName == label)
+                            .OrderByDescending(b => b.propertyName == source.propertyName)
+                            .ThenByDescending(b => source.propertyName == "m_IsActive" && b.propertyName == "m_Enabled" ||
+                                                   source.propertyName == "m_Enabled" && b.propertyName == "m_IsActive")
+                            .First()).ToArray();
+                        if (!MoveSelection(first.clip, sources, destinations))
+                            Debug.LogWarning("The animation selection changed or the destinations conflict. No curves were moved.");
+                    });
+                popup.EnableSearch((label, query) => label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+                popup.Show(GUIUtility.ScreenToGUIRect(anchor));
+            }
+        }
+
+        internal static EditorCurveBinding[] TargetBindings(Transform node, GameObject root, EditorCurveBinding source, bool changeType)
+        {
+            var available = AnimationUtility.GetAnimatableBindings(node.gameObject, root);
+            if (changeType || source.isPPtrCurve || !typeof(Renderer).IsAssignableFrom(source.type)) return available;
+            // Unity may expose only the first material. Query other shaders on an isolated renderer.
+            var materials = node.GetComponents<Renderer>().SelectMany(r => r.sharedMaterials)
+                .Where(m => m && m.shader).GroupBy(m => m.shader).Select(group => group.First()).ToArray();
+            if (materials.Length < 2) return available;
+            var extra = materials.SelectMany(material => DiscoverBindings(typeof(MeshRenderer), material))
+                .Where(b => b.propertyName.StartsWith("material.", StringComparison.Ordinal))
+                .Select(b => { b.path = source.path; b.type = source.type; return b; });
+            return available.Concat(extra).Distinct().ToArray();
+        }
+
+        internal static Type[] BindingTypes(EditorCurveBinding[][] choices)
+        {
+            var resolved = choices.Where(c => c != null).Select(c => c.Select(b => b.type)).ToArray();
+            var types = resolved.Length > 0 ? resolved.Aggregate((a, b) => a.Intersect(b)) :
+                TypeCache.GetTypesDerivedFrom<Component>().Where(t => !t.IsAbstract && !t.ContainsGenericParameters &&
+                    !t.Assembly.GetName().Name.StartsWith("UnityEditor", StringComparison.Ordinal) &&
+                    !Attribute.IsDefined(t, typeof(ObsoleteAttribute))).Append(typeof(GameObject));
+            return types.Distinct().OrderBy(t => t.Name).ThenBy(t => t.FullName).ToArray();
+        }
+
+        // Resolve only the requested type. Never attach a probe component to the selected avatar.
+        internal static EditorCurveBinding[] DiscoverBindings(Type type, Material material = null)
+        {
+            if (type == typeof(GameObject))
+                return new[] { EditorCurveBinding.FloatCurve("", type, "m_IsActive") };
+            if (type == typeof(Behaviour))
+                return new[] { EditorCurveBinding.FloatCurve("", type, "m_Enabled") };
+            if (type == null || type.IsAbstract || type.ContainsGenericParameters || !typeof(Component).IsAssignableFrom(type))
+                return Array.Empty<EditorCurveBinding>();
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var probe = EditorUtility.CreateGameObjectWithHideFlags("Animation binding probe", HideFlags.HideAndDontSave);
+                SceneManager.MoveGameObjectToScene(probe, scene);
+                probe.SetActive(false);
+                if (!probe.GetComponent(type) && !probe.AddComponent(type)) return Array.Empty<EditorCurveBinding>();
+                if (material) probe.GetComponent<MeshRenderer>().sharedMaterial = material;
+                return AnimationUtility.GetAnimatableBindings(probe, probe).Where(b => b.type == type)
+                    .OrderBy(b => b.propertyName).ToArray();
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        internal static bool MoveSelection(AnimationClip asset, EditorCurveBinding[] sources, EditorCurveBinding[] destinations)
+        {
+            if (!CanEdit(asset) || sources.Length == 0 || sources.Length != destinations.Length ||
+                sources.Distinct().Count() != sources.Length || destinations.Distinct().Count() != destinations.Length) return false;
+            var existing = Bindings(asset);
+            for (int i = 0; i < sources.Length; i++)
+            {
+                if (existing.Count(b => b.Equals(sources[i])) != 1 ||
+                    sources[i].isPPtrCurve != destinations[i].isPPtrCurve ||
+                    (!sources[i].Equals(destinations[i]) && sources.Contains(destinations[i]))) return false;
+            }
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            try
+            {
+                for (int i = 0; i < sources.Length; i++)
+                    if (!MoveBinding(asset, sources[i], destinations[i], true))
+                    {
+                        Undo.RevertAllDownToGroup(group);
+                        return false;
+                    }
+                Undo.CollapseUndoOperations(group);
+                return true;
+            }
+            catch
+            {
+                Undo.RevertAllDownToGroup(group);
+                throw;
             }
         }
 
@@ -210,18 +386,24 @@ namespace DreadScripts.ControllerEditor
             finally { DestroyImmediate(probe); }
         }
 
-        internal static bool MoveBinding(AnimationClip asset, EditorCurveBinding from, EditorCurveBinding to, bool replace)
+        internal static bool MoveBinding(AnimationClip asset, EditorCurveBinding from, EditorCurveBinding to, bool merge)
         {
             var bindings = Bindings(asset);
             if (!bindings.Contains(from) || from.isPPtrCurve != to.isPPtrCurve) return false;
             if (from.Equals(to)) return true;
-            if (!replace && bindings.Contains(to)) return false;
+            int occupied = bindings.Count(b => b.Equals(to));
+            if (occupied > 1 || (occupied == 1 && !merge)) return false;
             int count = bindings.Count(b => b.Equals(from));
             if (count > 1 && !DuplicatesAgree(asset, from, count)) return false;
+            if (occupied == 1 && EditorSettings.Instance.aw_warnPropertyMerge)
+                Debug.LogWarning("Caution! Merging with pre-existing property.", asset);
             Undo.RegisterCompleteObjectUndo(asset, "Move animation property");
             if (from.isPPtrCurve)
             {
                 var keys = AnimationUtility.GetObjectReferenceCurve(asset, from);
+                if (occupied == 1)
+                    keys = keys.Concat(AnimationUtility.GetObjectReferenceCurve(asset, to))
+                        .GroupBy(key => key.time).OrderBy(group => group.Key).Select(group => group.First()).ToArray();
                 AnimationUtility.SetObjectReferenceCurve(asset, to, keys);
                 for (int i = 0; i < count; i++)
                     AnimationUtility.SetObjectReferenceCurve(asset, from, null);
@@ -229,6 +411,9 @@ namespace DreadScripts.ControllerEditor
             else
             {
                 var curve = AnimationUtility.GetEditorCurve(asset, from);
+                if (occupied == 1)
+                    curve.keys = curve.keys.Concat(AnimationUtility.GetEditorCurve(asset, to).keys)
+                        .GroupBy(key => key.time).OrderBy(group => group.Key).Select(group => group.First()).ToArray();
                 AnimationUtility.SetEditorCurve(asset, to, curve);
                 for (int i = 0; i < count; i++)
                     AnimationUtility.SetEditorCurve(asset, from, null);

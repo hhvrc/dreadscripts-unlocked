@@ -116,6 +116,8 @@ namespace DreadScripts.ControllerEditor
             showAssets = EditorGUILayout.Foldout(showAssets, "Controller sub-assets", true);
             if (showAssets)
             {
+                using (new EditorGUI.DisabledScope(!AssetDatabase.IsOpenForEdit(controller)))
+                    if (GUILayout.Button("Cleanup unused Sub-Assets")) Cleanup();
                 assetTab = GUILayout.SelectionGrid(assetTab, AssetTabs, 3, EditorStyles.miniButton);
                 assetSearch = EditorGUILayout.TextField(assetSearch, EditorStyles.toolbarSearchField);
                 IEnumerable<Object> items = assetTab switch
@@ -164,6 +166,97 @@ namespace DreadScripts.ControllerEditor
             EditorGUILayout.EndScrollView();
         }
 
+        // Start with the controller and externally referenced assets. Walk serialized
+        // links so an unused cycle can be removed without deleting a live child.
+        internal static Object[] UnusedAssets(AnimatorController owner, IEnumerable<Object> protectedAssets)
+        {
+            string path = AssetDatabase.GetAssetPath(owner);
+            var unused = AssetDatabase.LoadAllAssetsAtPath(path).Where(o => o && AssetDatabase.IsSubAsset(o)).ToHashSet();
+            var pending = new Stack<Object>();
+            pending.Push(owner);
+            foreach (var asset in protectedAssets)
+                if (unused.Remove(asset)) pending.Push(asset);
+            while (pending.Count > 0)
+            {
+                using var data = new SerializedObject(pending.Pop());
+                var property = data.GetIterator();
+                while (property.Next(true))
+                    if (property.propertyType == SerializedPropertyType.ObjectReference &&
+                        unused.Remove(property.objectReferenceValue)) pending.Push(property.objectReferenceValue);
+            }
+            return unused.ToArray();
+        }
+
+        private void Cleanup()
+        {
+            var candidates = UnusedAssets(controller, System.Array.Empty<Object>());
+            var keep = new HashSet<Object>();
+            if (candidates.Length > 0)
+            {
+                var paths = AssetDatabase.GetAllAssetPaths();
+                try
+                {
+                    for (int i = 0; i < paths.Length; ++i)
+                    {
+                        if (i % 128 == 0 && EditorUtility.DisplayCancelableProgressBar("Checking saved asset references",
+                            paths[i], (float)i / paths.Length)) return;
+                        if (!DependsOn(paths[i], controller)) continue;
+                        foreach (var asset in candidates)
+                            if (!keep.Contains(asset) && MayContainReference(paths[i], asset)) keep.Add(asset);
+                    }
+                }
+                finally { EditorUtility.ClearProgressBar(); }
+            }
+            // Never delete an asset that appeared after the dependency scan started.
+            var scanned = candidates.ToHashSet();
+            var unused = UnusedAssets(controller, keep).Where(scanned.Contains).ToArray();
+            var broken = BrokenTransitionOwners(controller).ToArray();
+            if (unused.Length == 0 && broken.Length == 0)
+            {
+                ShowNotification(new GUIContent("No unused sub-assets or missing transitions"));
+                return;
+            }
+            var names = unused.Select(o => $"{o.GetType().Name}  {o.name}");
+            if (!EditorUtility.DisplayDialog("Cleanup unused Sub-Assets",
+                $"Delete {unused.Length} unused sub-assets and repair {broken.Length} transition lists? " +
+                "Unsaved references and runtime lookups cannot be checked.\n\n" + string.Join("\n", names),
+                "Clean up", "Cancel")) return;
+            RemoveUnused(unused, broken);
+            Refresh();
+            GUIUtility.ExitGUI();
+        }
+
+        internal static void RemoveUnused(Object[] unused, Object[] broken)
+        {
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Cleanup unused Sub-Assets");
+            foreach (var item in broken)
+            {
+                Undo.RegisterCompleteObjectUndo(item, "Repair missing transitions");
+                if (item is AnimatorState state) state.transitions = state.transitions.Where(t => t).ToArray();
+                if (item is AnimatorStateMachine machine)
+                {
+                    machine.entryTransitions = machine.entryTransitions.Where(t => t).ToArray();
+                    machine.anyStateTransitions = machine.anyStateTransitions.Where(t => t).ToArray();
+                }
+                EditorUtility.SetDirty(item);
+            }
+            foreach (var asset in unused)
+                if (asset) Undo.DestroyObjectImmediate(asset);
+            Undo.CollapseUndoOperations(group);
+        }
+
+        private static IEnumerable<Object> BrokenTransitionOwners(AnimatorController owner)
+        {
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(owner)))
+            {
+                if (asset is AnimatorState state && state.transitions.Any(t => !t)) yield return state;
+                if (asset is AnimatorStateMachine machine &&
+                    (machine.entryTransitions.Any(t => !t) || machine.anyStateTransitions.Any(t => !t))) yield return machine;
+            }
+        }
+
         private bool CheckProjectReferences(AnimatorController owner, Object asset)
         {
             var paths = AssetDatabase.GetAllAssetPaths();
@@ -184,12 +277,18 @@ namespace DreadScripts.ControllerEditor
         }
 
         internal static bool MayReference(string path, AnimatorController owner, Object asset)
+            => DependsOn(path, owner) && MayContainReference(path, asset);
+
+        private static bool DependsOn(string path, AnimatorController owner)
         {
             string source = AssetDatabase.GetAssetPath(owner);
-            if (string.IsNullOrEmpty(path) || path == source ||
-                !(path.StartsWith("Assets/") || path.StartsWith("Packages/")) ||
-                AssetDatabase.IsValidFolder(path) || !AssetDatabase.GetDependencies(path, false).Contains(source))
-                return false;
+            return !string.IsNullOrEmpty(path) && path != source &&
+                (path.StartsWith("Assets/") || path.StartsWith("Packages/")) &&
+                !AssetDatabase.IsValidFolder(path) && AssetDatabase.GetDependencies(path, false).Contains(source);
+        }
+
+        private static bool MayContainReference(string path, Object asset)
+        {
             // Unity dependencies identify files. Narrow text references to the exact sub-asset.
             // A binary asset or package path that cannot be inspected stays protected.
             if (!System.IO.File.Exists(path) ||
@@ -224,12 +323,17 @@ namespace DreadScripts.ControllerEditor
             return false;
         }
 
+        internal static AnimatorState[] BulkWriteDefaultsTargets(IEnumerable<AnimatorState> source, bool value) =>
+            source.Where(state => state && state.writeDefaultValues != value &&
+                state.name.IndexOf("(wd on)", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                state.name.IndexOf("(wd off)", System.StringComparison.OrdinalIgnoreCase) < 0).ToArray();
+
         private void SetWriteDefaults(bool value)
         {
             Refresh();
-            var changed = states.Where(state => state.writeDefaultValues != value).ToArray();
+            var changed = BulkWriteDefaultsTargets(states, value);
             if (changed.Length == 0 || !EditorUtility.DisplayDialog("Change Write Defaults",
-                $"Set Write Defaults { (value ? "on" : "off") } for {changed.Length} states in {controller.name}? This includes nested state machines and blend trees.",
+                $"Set Write Defaults { (value ? "on" : "off") } for {changed.Length} states in {controller.name}? Includes nested states. Names containing (WD On) or (WD Off) are skipped.",
                 "Apply", "Cancel")) return;
             ApplyWriteDefaults(changed, value);
         }

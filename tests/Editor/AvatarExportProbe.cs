@@ -17,6 +17,57 @@ public static class AvatarExportProbe
         typeof(VRC_SdkBuilder).GetMethod(name, flags).Invoke(null, args);
     }
 
+    // Repeatable local builder check when the disposable project has no imported avatar.
+    public static void RunFixture()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Use a disposable batch project");
+        var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "DreadExport_" + Guid.NewGuid().ToString("N")));
+        if (string.IsNullOrEmpty(folder)) throw new Exception("No fixture folder");
+        try
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("Export rig");
+            var animator = root.AddComponent<Animator>();
+            var descriptor = root.AddComponent<VRCAvatarDescriptor>();
+            if (!root.GetComponent<PipelineManager>()) root.AddComponent<PipelineManager>();
+            var child = new GameObject("Mesh");
+            child.transform.SetParent(root.transform, false);
+            var renderer = child.AddComponent<SkinnedMeshRenderer>();
+            var mesh = new Mesh { vertices = new[] { Vector3.zero, Vector3.right, Vector3.up }, triangles = new[] { 0, 1, 2 } };
+            mesh.bindposes = new[] { Matrix4x4.identity };
+            mesh.boneWeights = Enumerable.Repeat(new BoneWeight { weight0 = 1 }, 3).ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, folder + "/Triangle.asset");
+            renderer.sharedMesh = mesh;
+            renderer.bones = new[] { root.transform };
+            renderer.rootBone = root.transform;
+            var material = new Material(Shader.Find("Standard"));
+            AssetDatabase.CreateAsset(material, folder + "/Surface.mat");
+            renderer.sharedMaterial = material;
+            var controller = UnityEditor.Animations.AnimatorController.CreateAnimatorControllerAtPath(folder + "/FX.controller");
+            var clip = new AnimationClip();
+            AssetDatabase.CreateAsset(clip, folder + "/Enabled.anim");
+            AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("Mesh", typeof(GameObject), "m_IsActive"),
+                AnimationCurve.Constant(0, 1, 1));
+            controller.layers[0].stateMachine.AddState("Enabled").motion = clip;
+            animator.runtimeAnimatorController = controller;
+            descriptor.customizeAnimationLayers = true;
+            descriptor.baseAnimationLayers = new[] { new VRCAvatarDescriptor.CustomAnimLayer
+                { type = VRCAvatarDescriptor.AnimLayerType.FX, animatorController = controller, isDefault = false } };
+            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene, folder + "/Rig.unity")) throw new Exception("Save export rig");
+            Environment.SetEnvironmentVariable("DREAD_TEST_SCENE", scene.path);
+            Environment.SetEnvironmentVariable("DREAD_TEST_AVATAR", root.name);
+            Run();
+        }
+        finally
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            AssetDatabase.DeleteAsset(folder);
+        }
+    }
+
     public static void Run()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Use a disposable batch project");

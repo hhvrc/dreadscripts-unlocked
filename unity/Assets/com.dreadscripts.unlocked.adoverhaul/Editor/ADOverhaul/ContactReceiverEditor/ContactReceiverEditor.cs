@@ -114,7 +114,6 @@ namespace DreadScripts.ADOverhaul
 
             ADOverhaul.DrawFoldoutBox("Shape", foldouts[0], null, () =>
                 ADOverhaul.DrawShapeProperties(
-                    target,
                     new[] { shapeType, rootTransform, radius, height, position, rotation },
                     RecomputeShapeCapabilities,
                     isPhysBoneCollider: false));

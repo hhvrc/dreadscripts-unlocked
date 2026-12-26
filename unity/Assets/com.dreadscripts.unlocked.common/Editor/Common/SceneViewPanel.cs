@@ -77,11 +77,8 @@ namespace DreadScripts.Common
     /// layout stack as it found it.
     /// </para>
     /// <para>
-    /// <see cref="Dispose"/> also swallows mouse-down events that land outside the panel and clears
-    /// <see cref="GUIUtility.hotControl"/>, so a click beside the panel dismisses whatever the
-    /// panel had focused instead of falling through and starting a scene selection or a handle
-    /// drag. That is a deliberate side effect of disposal, not just cleanup: a caller that wants
-    /// clicks to pass through has to clear <see cref="consumeMouseDown"/>.
+    /// Consume unused presses inside the panel. Outside presses belong to other
+    /// overlays, scene handles or Unity selection, depending on the active tool.
     /// </para>
     /// </remarks>
     internal class SceneViewPanel : IDisposable
@@ -93,7 +90,7 @@ namespace DreadScripts.Common
         public readonly bool widthIsPercentage;
 
         /// <summary>
-        /// When set, a mouse press outside the panel is consumed on dispose rather than reaching the
+        /// When set, a mouse press inside the panel is consumed on dispose rather than reaching the
         /// scene view underneath.
         /// </summary>
         public readonly bool consumeMouseDown = true;
@@ -106,10 +103,24 @@ namespace DreadScripts.Common
         /// </summary>
         /// <param name="width">Pixels, or percent of the scene view width when <see cref="widthIsPercentage"/> is set.</param>
         /// <param name="resizeHandle">Optional; when supplied it may override the anchored rect with the size the user dragged it to, and draws the drag edges.</param>
-        public SceneViewPanel(SceneView sceneView, float width, int rows, float rowHeight = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null)
+        public SceneViewPanel(SceneView sceneView, float width, int rows, float rowHeight = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null, Rect? avoid = null)
         {
             Handles.BeginGUI();
 
+            Rect panelRect = Measure(sceneView, width, rows * rowHeight, position, resizeHandle, widthIsPercentage, avoid);
+            resizeHandle?.HandleResize(panelRect, position.GetResizeEdges(true));
+
+            area = EditorGuiUtils.DrawRoundedBox(panelRect, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), 2f);
+
+            GUILayout.BeginArea(area);
+        }
+
+        // Use the same bounds for collision checks and drawing, including user resizing.
+        internal static Rect Measure(SceneView sceneView, float width, float height, PositionFlag position,
+            ResizeHandle resizeHandle, bool widthIsPercentage = false, Rect? avoid = null)
+        {
+            // Use local camera bounds in both Layout and Repaint. ScreenToGUIRect
+            // can include different tab/toolbar offsets between the two events.
             Rect sceneViewRect = sceneView.GetSceneViewRect();
 
             // The area the panel is allowed to be dragged within: the scene view inset by the same
@@ -122,28 +133,52 @@ namespace DreadScripts.Common
                 height = sceneViewRect.height - 8f
             };
 
-            Rect panelRect = GetAnchoredRect(sceneViewRect, width, rows, rowHeight, position, widthIsPercentage);
-            if (resizeHandle != null)
+            Rect panelRect = GetAnchoredRect(sceneViewRect, width, 1, height, position, widthIsPercentage);
+#if UNITY_2022_1_OR_NEWER
+            AvoidSceneToolbar(sceneView, position, ref panelRect);
+#endif
+            panelRect = resizeHandle?.GetResizedRect(panelRect, position, dragBounds) ?? panelRect;
+            if (avoid is Rect obstacle && panelRect.Overlaps(obstacle))
             {
-                panelRect = resizeHandle.GetResizedRect(panelRect, position, dragBounds);
-                resizeHandle.HandleResize(panelRect, position.GetResizeEdges(true));
+                float above = obstacle.yMin - panelRect.height - 4;
+                float below = obstacle.yMax + 4;
+                float left = obstacle.xMin - panelRect.width - 4;
+                float right = obstacle.xMax + 4;
+                if (above >= dragBounds.yMin) panelRect.y = above;
+                else if (below + panelRect.height <= dragBounds.yMax) panelRect.y = below;
+                else if (left >= dragBounds.xMin) panelRect.x = left;
+                else if (right + panelRect.width <= dragBounds.xMax) panelRect.x = right;
             }
-
-            area = EditorGuiUtils.DrawRoundedBox(panelRect, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), 2f);
-
-            // The 2022 scene view reports a rect that does not account for the overlay toolbar, so
-            // the panel would otherwise be drawn 46 pixels too high and sit under it.
-            if (SharedEditorUtils.isUnity2022)
-            {
-                area.y += 46f;
-            }
-
-            GUILayout.BeginArea(area);
+            return panelRect;
         }
 
+#if UNITY_2022_1_OR_NEWER
+        // The tool palette and orientation gizmo receive clicks before IMGUI.
+        // Follow their actual docked bounds, including when the user hides them.
+        private static void AvoidSceneToolbar(SceneView view, PositionFlag anchor, ref Rect panel)
+        {
+            if (!anchor.IsAnchoredTop() || (!anchor.IsAnchoredLeft() && !anchor.IsAnchoredRight())) return;
+            var root = view.rootVisualElement;
+            if (root.panel == null) return;
+            bool left = anchor.IsAnchoredLeft();
+            var point = new Vector2(left ? panel.xMin + 10 : panel.xMax - 10, panel.yMin + 10);
+            var element = root.panel.Pick(root.worldBound.position + point);
+            while (element != null && element.name != "unity-overlay") element = element.parent;
+            if (element == null) return;
+            Rect obstacle = element.worldBound;
+            obstacle.position -= root.worldBound.position;
+            float x = left ? obstacle.xMax + 4 : obstacle.xMin - panel.width - 4;
+            float y = obstacle.yMax + 4;
+            bool fitsBeside = x >= 4 && x + panel.width <= view.cameraViewport.width - 4;
+            bool fitsBelow = y + panel.height <= view.cameraViewport.height - 4;
+            if (fitsBeside && (!fitsBelow || obstacle.width < obstacle.height * .5f)) panel.x = x;
+            else if (fitsBelow) panel.y = y;
+        }
+#endif
+
         /// <summary>Opens a single-row panel of the given pixel height.</summary>
-        public SceneViewPanel(SceneView sceneView, float width, float height = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null)
-            : this(sceneView, width, 1, height, position, resizeHandle)
+        public SceneViewPanel(SceneView sceneView, float width, float height = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null, Rect? avoid = null)
+            : this(sceneView, width, 1, height, position, resizeHandle, avoid)
         {
         }
 
@@ -173,18 +208,11 @@ namespace DreadScripts.Common
 
         public void Dispose()
         {
-            if (consumeMouseDown)
-            {
-                Event current = Event.current;
-                if (current.type == EventType.MouseDown && !area.Contains(current.mousePosition))
-                {
-                    current.Use();
-
-                    // Releasing the hot control as well, so a control the panel had captured does
-                    // not keep receiving drag events after the click that dismissed the panel.
-                    GUIUtility.hotControl = 0;
-                }
-            }
+            // Mouse coordinates are local to BeginArea until EndArea runs.
+            Event current = Event.current;
+            if (consumeMouseDown && current.type == EventType.MouseDown &&
+                new Rect(Vector2.zero, area.size).Contains(current.mousePosition))
+                current.Use();
 
             GUILayout.EndArea();
             Handles.EndGUI();
@@ -203,6 +231,8 @@ namespace DreadScripts.Common
         private static Rect GetAnchoredRect(Rect sceneViewRect, float width, int rows, float rowHeight = 20f, PositionFlag position = PositionFlag.Bottom, bool widthIsPercentage = false)
         {
             Rect result = sceneViewRect;
+            sceneViewRect.y += 4f;
+            sceneViewRect.height -= 8f;
             sceneViewRect.x += 4f;
             sceneViewRect.width -= 8f;
 

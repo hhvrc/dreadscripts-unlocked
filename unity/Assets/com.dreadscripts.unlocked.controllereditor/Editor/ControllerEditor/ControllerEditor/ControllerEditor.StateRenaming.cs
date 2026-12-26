@@ -52,6 +52,8 @@
 // carries no licence gate.
 
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using UnityEditor;
 using UnityEditor.Animations;
 
@@ -59,6 +61,42 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor : EditorWindow
     {
+        internal static bool DrawStateRename(AnimatorState state, Rect field)
+        {
+            var e = Event.current;
+            if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F2 && !EditorGUIUtility.editingTextField &&
+                Selection.Contains(state) && GraphStatus == null)
+            {
+                var machine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
+                if (!machine) return false;
+                var states = machine.states.Select(c => c.state).Where(s => s && Selection.Contains(s)).ToArray();
+                stateRenameOverlay ??= new RenameOverlayWrapper();
+                var overlay = stateRenameOverlay;
+                overlay.onEndRename = accepted =>
+                {
+                    if (!accepted || !machine || string.IsNullOrWhiteSpace(overlay.Name)) return;
+                    RenameStates(machine, states.Where(s => s), overlay.Name.Replace("\\n", "\n"));
+                };
+                overlay.BeginRename(field, state.name, state.GetInstanceID(), 0);
+                e.Use();
+            }
+            var edit = stateRenameOverlay;
+            if (edit == null || !edit.IsRenaming || edit.UserData != state.GetInstanceID()) return false;
+            if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter ||
+                e.keyCode == KeyCode.Escape))
+            {
+                edit.EndRename(e.keyCode != KeyCode.Escape);
+                e.Use();
+                return true;
+            }
+            if (!edit.OnEvent() || !edit.OnGUI(GUI.skin.textArea))
+            {
+                edit.onEndRename?.Invoke(edit.UserAcceptedRename);
+                edit.Clear();
+            }
+            return true;
+        }
+
         #region State renaming
 
         /// <summary>

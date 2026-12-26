@@ -130,7 +130,7 @@ namespace DreadScripts.ControllerEditor
             UnityEngine.Debug.LogWarning(message);
         }
 
-        private const string defaultHarmonyId = "com.dreadscripts.controllereditor.tool";
+        private const string defaultHarmonyId = "com.dreadscripts.unlocked.controllereditor.tool";
 
         /// <summary>
         /// Every Harmony instance created so far, keyed by id, so that <see cref="RemoveAllPatches"/>

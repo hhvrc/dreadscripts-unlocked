@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
+using DreadScripts.Common;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -23,7 +25,10 @@ namespace DreadScripts.ControllerEditor
                 if (!controller) continue;
                 foreach (var label in AssetDatabase.GetLabels(controller))
                     if (label.StartsWith("Template:", StringComparison.Ordinal) && label.Length > 9)
-                        yield return (label.Substring(9).Replace('%', ' '), controller);
+                    {
+                        yield return (Regex.Replace(label.Substring(9), "(?<!%)%(?!%)", " ").Replace("%%", "%"), controller);
+                        break;
+                    }
             }
         }
 
@@ -40,8 +45,9 @@ namespace DreadScripts.ControllerEditor
             Undo.CollapseUndoOperations(group);
         }
 
-        private static void ShowLayerTemplates(AnimatorController destination)
+        internal static void ShowLayerTemplates(AnimatorController destination)
         {
+            bool unique = Event.current == null || !(Event.current.control || Event.current.shift);
             var menu = new GenericMenu();
             menu.AddItem(new GUIContent("Blank Layer"), false, () => AddBlankLayer(destination));
             foreach (var entry in Templates().OrderBy(item => item.name))
@@ -58,27 +64,73 @@ namespace DreadScripts.ControllerEditor
                         var avatars = UnityEngine.Object.FindObjectsOfType<VRCAvatarDescriptor>(true);
                         if (avatars.Length == 1) avatar = avatars[0];
                     }
-                    try { AddTemplate(entry.controller, destination, avatar); }
-                    catch (Exception error) { EditorUtility.DisplayDialog("Layer template", error.Message, "OK"); }
+                    ParameterRenameWindow.Open(entry.controller, destination, avatar, unique);
                 });
             }
             menu.ShowAsContext();
         }
 
-        internal static void AddTemplate(AnimatorController template, AnimatorController destination, VRCAvatarDescriptor avatar)
+        internal static void AddTemplate(AnimatorController template, AnimatorController destination, VRCAvatarDescriptor avatar,
+            IDictionary<string, string> mapping = null, int writeDefaults = 0)
         {
+            if (!template || !destination || template == destination || !AssetDatabase.IsOpenForEdit(destination))
+                throw new InvalidOperationException("Choose a different, editable destination controller.");
+            var parameterNames = template.parameters.ToDictionary(p => p.name, p =>
+                !EditorUtils.reservedAvatarParameters.Contains(p.name) && mapping != null &&
+                mapping.TryGetValue(p.name, out string value) ? value : p.name);
+            if (parameterNames.Values.Any(string.IsNullOrWhiteSpace))
+                throw new InvalidOperationException("Parameter must not be empty");
+            string Expand(string text) => Regex.Replace(text, "%(.+?)%", match =>
+                parameterNames.TryGetValue(match.Groups[1].Value, out var name) ? name : match.Groups[1].Value);
             bool lipSync = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(template)) == LipSyncTemplate;
             if (lipSync && (!avatar || !avatar.VisemeSkinnedMesh || !avatar.VisemeSkinnedMesh.sharedMesh ||
                 !avatar.VisemeSkinnedMesh.transform.IsChildOf(avatar.transform) ||
                 avatar.VisemeBlendShapes == null || avatar.VisemeBlendShapes.Length < VisemeStates.Length))
                 throw new InvalidOperationException("Choose an avatar with a viseme mesh under Settings → Defaults → Other.");
+            var motions = new TemplateMotions(destination);
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
             try
             {
                 Undo.RegisterCompleteObjectUndo(destination, "Add template layers");
                 int first = destination.layers.Length;
-                CopySelectedLayers(template, destination, template.layers, "", true);
+                foreach (var parameter in template.parameters)
+                {
+                    string name = parameterNames[parameter.name];
+                    var existing = destination.parameters.FirstOrDefault(p => p.name == name);
+                    if (existing != null)
+                    {
+                        if (existing.type != parameter.type)
+                            throw new InvalidOperationException("Parameter type conflict for " + name);
+                        continue;
+                    }
+                    var copy = parameter.Clone();
+                    copy.name = name;
+                    destination.AddParameter(copy);
+                }
+                CopySelectedLayers(template, destination, template.layers, "", false, parameterNames, motions);
+                // CopyLayer has registered creation. Record the edits that follow so Redo
+                // also restores expanded names, Write Defaults and generated visemes.
+                Undo.RegisterCompleteObjectUndo(destination, "Configure template layers");
+                var layers = destination.layers;
+                var taken = new HashSet<string>(layers.Take(first).Select(l => l.name));
+                foreach (var layer in layers.Skip(first))
+                {
+                    layer.name = EditorUtils.MakeNameUnique(Expand(layer.name), taken);
+                    taken.Add(layer.name);
+                    var machine = layer.stateMachine;
+                    Undo.RegisterCompleteObjectUndo(machine, "Configure template state machine");
+                    machine.name = Expand(machine.name);
+                    EditorUtility.SetDirty(machine);
+                    machine.ForEachState(state =>
+                    {
+                        Undo.RegisterCompleteObjectUndo(state, "Configure template state");
+                        state.name = Expand(state.name);
+                        if (writeDefaults != 0) state.writeDefaultValues = writeDefaults == 1;
+                        EditorUtility.SetDirty(state);
+                    });
+                }
+                destination.layers = layers;
                 if (lipSync)
                 {
                     var mesh = avatar.VisemeSkinnedMesh;
@@ -110,8 +162,157 @@ namespace DreadScripts.ControllerEditor
             catch
             {
                 Undo.RevertAllDownToGroup(group);
+                motions.Rollback();
                 throw;
             }
+        }
+    }
+
+    // The original template importer keeps standalone motions in the generated assets
+    // folder and embeds copies of sub-assets. One cache spans all imported layers.
+    internal sealed class TemplateMotions
+    {
+        internal readonly Dictionary<AnimationClip, AnimationClip> clips = new Dictionary<AnimationClip, AnimationClip>();
+        private readonly Dictionary<BlendTree, BlendTree> trees = new Dictionary<BlendTree, BlendTree>();
+        private readonly HashSet<BlendTree> visiting = new HashSet<BlendTree>();
+        private readonly List<(string path, string guid)> created = new List<(string, string)>();
+        private readonly AnimatorController destination;
+
+        internal TemplateMotions(AnimatorController destination) => this.destination = destination;
+
+        internal void Store(Motion original, Motion copy)
+        {
+            if (AssetDatabase.IsMainAsset(original))
+            {
+                string folder = EditorSettings.Instance.saveFolder + "/Animation Clips/" +
+                    EditorUtils.SanitizeFileName(destination.name);
+                string path = EditorUtils.PrepareAssetPath(folder,
+                    original.name + (original is AnimationClip ? ".anim" : ".asset"), true);
+                AssetDatabase.CreateAsset(copy, path);
+                if (!AssetDatabase.Contains(copy)) throw new InvalidOperationException("Could not create " + path);
+                created.Add((path, AssetDatabase.AssetPathToGUID(path)));
+            }
+            else EditorUtils.AddSubAsset(copy, destination);
+            Undo.RegisterCreatedObjectUndo(copy, "Copy template motion");
+        }
+
+        internal BlendTree ResolveTree(BlendTree source, Func<string, string> map, Func<Motion, Motion> visit)
+        {
+            if (trees.TryGetValue(source, out var existing)) return existing;
+            if (!visiting.Add(source)) throw new InvalidOperationException("Cyclic template blend tree: " + source.name);
+            var children = source.children;
+            var x = map(source.blendParameter);
+            var y = map(source.blendParameterY);
+            bool changed = source.name.StartsWith("T_", StringComparison.Ordinal) ||
+                x != source.blendParameter || y != source.blendParameterY;
+            for (int i = 0; i < children.Length; i++)
+            {
+                var child = visit(children[i].motion);
+                var direct = map(children[i].directBlendParameter);
+                changed |= child != children[i].motion || direct != children[i].directBlendParameter;
+                children[i].motion = child;
+                children[i].directBlendParameter = direct;
+            }
+            visiting.Remove(source);
+            if (!changed) return trees[source] = source;
+            var copy = EditorUtils.CloneSerialized(source);
+            copy.blendParameter = x;
+            copy.blendParameterY = y;
+            copy.children = children;
+            Store(source, copy);
+            return trees[source] = copy;
+        }
+
+        internal void Rollback()
+        {
+            foreach (var entry in created)
+                if (AssetDatabase.AssetPathToGUID(entry.path) == entry.guid)
+                    AssetDatabase.DeleteAsset(entry.path);
+        }
+    }
+
+    internal sealed class ParameterRenameWindow : UtilityWindowBase<ParameterRenameWindow>
+    {
+        private static readonly string[] Modes = { "No Change", "Force On", "Force Off" };
+        private AnimatorController template, destination;
+        private VRCAvatarDescriptor avatar;
+        internal Dictionary<string, string> names;
+        internal int writeDefaults;
+        private bool unique;
+        internal override string Title => "Parameter Rename";
+
+        internal static ParameterRenameWindow Open(AnimatorController source, AnimatorController target,
+            VRCAvatarDescriptor descriptor, bool unique)
+        {
+            var window = Create();
+            window.template = source;
+            window.destination = target;
+            window.avatar = descriptor;
+            window.unique = unique;
+            window.names = source.parameters.Where(p => !EditorUtils.reservedAvatarParameters.Contains(p.name))
+                .ToDictionary(p => p.name, p => p.name);
+            if (unique) window.MakeUnique();
+            var size = new Vector2(350, 60 + window.names.Count * (EditorGUIUtility.singleLineHeight + 7));
+            var host = AnimatorGraphReflection.GraphAccessors.Tool;
+            var center = host ? host.position.center : EditorGUIUtility.GetMainWindowPosition().center;
+            window.ShowAt(center - size / 2, size);
+            return window;
+        }
+
+        private string Unique(string key)
+        {
+            string name = names[key];
+            if (string.IsNullOrWhiteSpace(name) || EditorUtils.reservedAvatarParameters.Contains(name)) return name;
+            var taken = destination.parameters.Select(p => p.name)
+                .Concat(names.Where(pair => pair.Key != key).Select(pair => pair.Value));
+            return EditorUtils.MakeNameUnique(name, taken);
+        }
+
+        internal void MakeUnique()
+        {
+            foreach (var key in names.Keys.ToArray()) names[key] = Unique(key);
+        }
+
+        internal override void OnCustomGUI()
+        {
+            if (!template || !destination || names == null) { canConfirm = false; Close(); return; }
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, unique, Color.green, Color.grey))
+            {
+                if (GUILayout.Toggle(unique, "Unique Parameters", GUI.skin.button) != unique)
+                {
+                    unique = !unique;
+                    MakeUnique();
+                }
+            }
+            canConfirm = true;
+            foreach (var key in names.Keys.ToArray())
+            {
+                using (new GUILayout.HorizontalScope(EditorStyles.helpBox))
+                {
+                    string label = key.Length > 17 ? key.Substring(0, 9) + "..." + key.Substring(key.Length - 5) : key;
+                    GUILayout.Label(new GUIContent(label, key), GUILayout.Width(125));
+                    string name = EditorGUILayout.TextField(names[key]);
+                    if (name != names[key])
+                    {
+                        names[key] = name;
+                        if (unique) names[key] = Unique(key);
+                    }
+                    if (string.IsNullOrWhiteSpace(names[key]))
+                    {
+                        canConfirm = false;
+                        GUILayout.Label(EditorGUIUtility.IconContent("console.warnicon.sml", "|Parameter must not be empty"),
+                            GUILayout.Width(18));
+                    }
+                }
+            }
+            using (new GUILayout.VerticalScope(EditorStyles.helpBox))
+                writeDefaults = EditorGUILayout.Popup("Write Defaults", writeDefaults, Modes);
+        }
+
+        internal override void OnCustomConfirm()
+        {
+            try { ControllerEditor.AddTemplate(template, destination, avatar, names, writeDefaults); }
+            catch (Exception error) { EditorUtility.DisplayDialog("Layer template", error.Message, "OK"); }
         }
     }
 }

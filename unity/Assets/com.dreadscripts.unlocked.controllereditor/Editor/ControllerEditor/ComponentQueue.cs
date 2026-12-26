@@ -191,21 +191,23 @@ namespace DreadScripts.ControllerEditor
         /// <summary>Step to the next component, optionally skipping ones that cannot be toggled.</summary>
         public void Next(bool toggleableOnly)
         {
+            if (!GameObject) return;
             do
             {
                 ComponentIndex = ComponentIndex + 1;
             }
-            while (toggleableOnly && !IsToggleable);
+            while (!target || (toggleableOnly && !IsToggleable));
         }
 
         /// <inheritdoc cref="Next"/>
         public void Previous(bool toggleableOnly)
         {
+            if (!GameObject) return;
             do
             {
                 ComponentIndex = ComponentIndex - 1;
             }
-            while (toggleableOnly && !IsToggleable);
+            while (!target || (toggleableOnly && !IsToggleable));
         }
 
         /// <summary>
@@ -357,7 +359,7 @@ namespace DreadScripts.ControllerEditor
         {
             get
             {
-                return toggleableTypes.Any(t => targetType == t || targetType.IsSubclassOf(t));
+                return targetType != null && toggleableTypes.Any(t => t.IsAssignableFrom(targetType));
             }
         }
     }

@@ -10,6 +10,44 @@ namespace DreadScripts.ControllerEditor
     {
         private static AnimatorController clipboardController;
 
+        private static AnimatorControllerLayer ClipboardLayer(AnimatorController destination)
+        {
+            if (!clipboardController || copiedLayer == null || !copiedLayer.stateMachine) return null;
+            // A sync index in the clipboard can go stale after a layer is inserted or removed.
+            var current = clipboardController.layers.FirstOrDefault(l => l.stateMachine == copiedLayer.stateMachine);
+            if (current == null || (current.syncedLayerIndex >= 0 && clipboardController != destination)) return null;
+            return current;
+        }
+
+        private static bool CanDeleteLayer(AnimatorController controller, int index) =>
+            index > 0 && !controller.layers.Any(layer => layer.syncedLayerIndex == index);
+
+        internal static void LayerCommand(AnimatorController controller, int index, string command)
+        {
+            if (!controller || index < 0 || index >= controller.layers.Length) return;
+            var layer = controller.layers[index];
+            switch (command)
+            {
+                case "Copy":
+                    clipboardController = controller;
+                    copiedLayer = layer;
+                    break;
+                case "Paste":
+                    var pasted = ClipboardLayer(controller);
+                    if (pasted != null) InsertLayer(clipboardController, pasted, controller, index);
+                    break;
+                case "Duplicate":
+                    InsertLayer(controller, layer, controller, index);
+                    break;
+                case "Delete":
+                    if (!CanDeleteLayer(controller, index) ||
+                        !EditorUtility.DisplayDialog("Delete layer", $"Delete {layer.name}?", "Delete", "Cancel")) return;
+                    Undo.RegisterCompleteObjectUndo(controller, "Delete layer");
+                    AvatarTools.RemoveLayer(controller, index);
+                    break;
+            }
+        }
+
         internal static void LayerMenu(AnimatorController controller, int index)
         {
             if (!controller || index < 0 || index >= controller.layers.Length) return;
@@ -22,16 +60,10 @@ namespace DreadScripts.ControllerEditor
                 if (enabled) menu.AddItem(label, check, command);
                 else menu.AddDisabledItem(label);
             }
-            Add("Copy", () => { clipboardController = controller; copiedLayer = layer; });
-            Add("Duplicate", () => InsertLayer(controller, layer, controller, index));
-            Add("Paste", () => InsertLayer(clipboardController, copiedLayer, controller, index),
-                clipboardController && copiedLayer != null && copiedLayer.stateMachine);
-            Add("Delete", () =>
-            {
-                if (!EditorUtility.DisplayDialog("Delete layer", $"Delete {layer.name}?", "Delete", "Cancel")) return;
-                Undo.RegisterCompleteObjectUndo(controller, "Delete layer");
-                AvatarTools.RemoveLayer(controller, index);
-            }, index > 0 && !controller.layers.Any(l => l.syncedLayerIndex == index));
+            Add("Delete", () => LayerCommand(controller, index, "Delete"), CanDeleteLayer(controller, index));
+            Add("Duplicate", () => LayerCommand(controller, index, "Duplicate"));
+            Add("Copy", () => LayerCommand(controller, index, "Copy"));
+            Add("Paste", () => LayerCommand(controller, index, "Paste"), ClipboardLayer(controller) != null);
 
             void Tag(string name)
             {
@@ -57,19 +89,7 @@ namespace DreadScripts.ControllerEditor
                     AssignMask(controller, index, mask);
                 }
                 if (!fromAnimator) Generate(null);
-                else if (ControllerEditorWindow.alwaysUseTargetAnimator && ControllerEditorWindow.targetAnimator)
-                    Generate(ControllerEditorWindow.targetAnimator.transform);
-                else
-                {
-                    var picker = QuickInputWindow.Create("Mask source", new[] { QuickInputWindow.FieldType.Object },
-                        new[] { new GUIContent("Animator or root") }, values =>
-                        {
-                            var target = values[0] is GameObject go ? go.transform : (values[0] as Component)?.transform;
-                            if (target) Generate(target);
-                        });
-                    picker.SetObjectType(0, typeof(UnityEngine.Object));
-                    picker.ShowAt(mouse);
-                }
+                else PickMaskAnimator(mouse, Generate);
             }
             Add("Build Mask/Generic", () => Build(false, false), layer.stateMachine);
             Add("Build Mask/From Animator", () => Build(false, true), layer.stateMachine);
@@ -80,6 +100,33 @@ namespace DreadScripts.ControllerEditor
                 Add("Build Cumulative Mask/From Layers/From Animator", () => Build(true, true));
             }
             menu.ShowAsContext();
+        }
+
+        internal static void PickMaskAnimator(Vector2 mouse, Action<Transform> generate)
+        {
+            var previous = ControllerEditorWindow.targetAnimator;
+            if (ControllerEditorWindow.alwaysUseTargetAnimator && previous)
+            {
+                generate(previous.transform);
+                return;
+            }
+
+            var picker = QuickInputWindow.Create("Animator QuickInput",
+                new[] { QuickInputWindow.FieldType.Object, QuickInputWindow.FieldType.ToggleGroup, QuickInputWindow.FieldType.ToggleGroup },
+                new[] { new GUIContent("Target Animator"), new GUIContent("Use Once"), new GUIContent("Always Use") },
+                values =>
+                {
+                    var animator = values[0] as Animator;
+                    if (!animator) return;
+                    ControllerEditorWindow.targetAnimator = animator;
+                    ControllerEditorWindow.alwaysUseTargetAnimator = (bool)values[2];
+                    generate(animator.transform);
+                }, values => new[] { !(values[0] as Animator), false, false });
+            picker.SetObjectType(0, typeof(Animator));
+            picker.SetValue(0, previous ? previous : UnityEngine.Object.FindObjectsOfType<Animator>().FirstOrDefault(a => a.avatar));
+            picker.SetValue(1, true);
+            picker.rowToggles = new[] { false, true, false };
+            picker.ShowAt(mouse);
         }
 
         internal static void AssignMask(AnimatorController controller, int index, AvatarMask mask, string directory = null)
@@ -104,16 +151,19 @@ namespace DreadScripts.ControllerEditor
             Undo.RegisterCompleteObjectUndo(target, "Insert layer");
             try
             {
-                var before = target.layers;
-                CopySelectedLayers(source, target, new[] { layer }, "", true);
-                var layers = target.layers.ToList();
-                var added = layers.Last();
-                layers.RemoveAt(layers.Count - 1);
-                layers.Insert(after + 1, added);
-                foreach (var entry in layers)
-                    if (entry.syncedLayerIndex > after) entry.syncedLayerIndex++;
-                target.layers = layers.ToArray();
-                AvatarTools.RepairLoaded(target, before);
+                AvatarTools.PreserveSelectedLayer(target, () =>
+                {
+                    var before = target.layers;
+                    CopySelectedLayers(source, target, new[] { layer }, "", true);
+                    var layers = target.layers.ToList();
+                    var added = layers.Last();
+                    layers.RemoveAt(layers.Count - 1);
+                    layers.Insert(after + 1, added);
+                    foreach (var entry in layers)
+                        if (entry.syncedLayerIndex > after) entry.syncedLayerIndex++;
+                    target.layers = layers.ToArray();
+                    AvatarTools.RepairLoaded(target, before);
+                });
                 Undo.CollapseUndoOperations(group);
             }
             catch

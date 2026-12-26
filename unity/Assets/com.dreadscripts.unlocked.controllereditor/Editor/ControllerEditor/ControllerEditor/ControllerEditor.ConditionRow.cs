@@ -426,22 +426,9 @@ namespace DreadScripts.ControllerEditor
             }
 
             editor.RemoveFromAll();
-
-            // Removing shifts every later condition's index, so the row set has to be rebuilt --
-            // except in the whole-selection case, where the shipped code drops the one row and
-            // rebuilds only the list. Ported as shipped.
-            if (focusedTransition.transition == null)
-            {
-                if (showSharedConditions)
-                {
-                    RefreshSharedConditions();
-                }
-                else
-                {
-                    allConditionEditors.RemoveAt(index);
-                    RebuildConditionList();
-                }
-            }
+            RefreshSharedConditions();
+            // The ReorderableList drawing this event still has the old row indices.
+            GUIUtility.ExitGUI();
         }
 
         #endregion

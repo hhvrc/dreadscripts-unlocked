@@ -21,69 +21,9 @@
 // were not re-derived here. The range contains no goto, no residual switch dispatch, no
 // `while (true)` and no unresolved smethod_N, so no deobfuscator fault applies.
 //
-// ============================================================================================
-// STILL DEFERRED -- but re-derived on 2026-08-05, and the headline has changed: none of the three
-// members below is blocked on missing code any more. Every dependency they were waiting on has
-// landed. They are unwritten, not blocked. Nothing below is stubbed.
-//
-//   CompareAlgo, line 13426 -- the merge itself: copies a source controller's layers into a
-//     destination, applying a list of parameter renames to the copies as it goes so they do not
-//     collide with names the destination already has.
-//
-//     ITS BLOCKERS ARE ALL CLEARED as of 2026-08-05. All three named EditorUtils members have
-//     landed, and all three are `internal`:
-//       * EditorUtils.ResetPredicate (EditorUtils.cs line 3355), the progress-bar-wrapped bulk
-//         layer copy -> EditorUtils.CopyLayers, EditorUtils.LayerCopying.cs line 368. The chain the
-//         old note described is resolved with it: CalculatePredicate (3417), the deep layer clone,
-//         is ported as CopyLayer in the same file.
-//       * EditorUtils.SetRules<T> (EditorUtils.cs line 4205), the "duplicate this asset to that
-//         path" helper -> EditorUtils.CloneToAsset<T>, EditorUtils.Assets.cs line 210.
-//       * EditorUtils.InterruptPredicate (EditorUtils.cs line 4088), the sub-asset re-parenting
-//         helper -> EditorUtils.AddSubAsset, EditorUtils.Assets.cs line 103.
-//     CompareAlgo's own closure, _003C_003Ec__DisplayClass378_0 (line 6995) -- CloneServer, the
-//     %Parameter% token substitution in copied layer and state names; ReflectServer, the
-//     externalise-an-embedded-motion step; DeleteServer, the motion deduplication and animation
-//     curve rebinding -- is restored as ordinary lambdas whenever CompareAlgo is. The last two are
-//     what needed SetRules and InterruptPredicate, so they are unblocked too.
-//
-//     So CompareAlgo is NOT blocked -- it is unwritten. This pass established that and stopped
-//     there rather than attempting the reconstruction without the budget to verify it. Note for
-//     whoever writes it: CopyLayers takes `out AnimatorControllerLayer[]` for the copied layers,
-//     and neither it nor CopyLayer registers any Undo, which matches the shipped merge's own
-//     "confirming registers no Undo anywhere" behaviour noted under ParameterRenameWindow below.
-//
-//   ParameterRenameWindow, lines 3998-4155 -- the dialog CompareAlgo is driven from. Its
-//     OnCustomConfirm (line 4092) is a call to CompareAlgo and its OnCustomGUI (line 4048) is
-//     abstract on UtilityWindowBase<T>, so the type cannot be written at all until CompareAlgo
-//     exists: both members are required overrides and neither may be stubbed. That ordering still
-//     holds, but it is now a sequencing constraint rather than a blocker -- CompareAlgo has nothing
-//     left standing in its way either (see above), so this whole family is unwritten rather than
-//     blocked. Its other two blockers cleared earlier: EditorUtils.reservedAvatarParameters has
-//     landed with 28 entries, and RenameParameter below is available.
-//     Notes worth keeping for whoever finishes it, all verified against the decompiled source:
-//       * It is a merge conflict dialog, not a rename dialog. It is only ever opened by OrderAlgo,
-//         which is handed a source and a destination controller; the row list is the source's
-//         parameters minus the reserved VRChat ones, and the "Unique Parameters" toggle
-//         (serviceMapper, line 4017) runs each proposed name through a uniqueness pass against
-//         both the other rows and the destination controller's existing parameters. Renaming is
-//         the means; avoiding a collision on merge is the point.
-//       * Its uniqueness pass, ListTests (line 4111), loops until the name stops changing because
-//         the two constraints -- unique among the rows, unique against the destination -- can push
-//         a name back and forth. The while(true) inside its first predicate is control-flow
-//         flattening, not a real loop: it is a plain "no other row already claims this name" scan.
-//       * The Write Defaults dropdown (line 4088) is applied after the merge, to the copied layers
-//         only, and "No Change" is the default.
-//       * Confirming registers no Undo anywhere. See ParameterRewriter.Rewrite.
-//
-//   OrderAlgo, line 13406 -- the entry point: builds a ParameterRenameWindow for a source and
-//     destination controller and shows it centred on the animator window, falling back to the
-//     screen centre when the animator window cannot be found. Deferred only because
-//     ParameterRenameWindow is. Note for whoever ports it: it reads Event.current.control and
-//     Event.current.shift to decide the initial state of the uniqueness toggle -- holding either
-//     modifier opens the dialog with renaming off -- so it must be called from inside a GUI event,
-//     and AnimatorGraphReflection.GraphAccessors.Tool is now a property rather than the decompiled
-//     Tool() method.
-// ============================================================================================
+// The original OrderAlgo, ParameterRenameWindow and CompareAlgo are implemented by
+// ShowLayerTemplates, ParameterRenameWindow and AddTemplate in ControllerEditor.Templates.cs.
+// Template imports use CopySelectedLayers and RewriteParameters for simultaneous renames.
 
 using System.Linq;
 using UnityEditor.Animations;
@@ -94,8 +34,7 @@ namespace DreadScripts.ControllerEditor
     /// The engine behind merging one animator controller's layers into another.
     /// </summary>
     /// <remarks>
-    /// Only the parameter-rewriting half is present; see this file's header for the merge itself and
-    /// its dialog, which are deferred.
+    /// For template imports with multiple parameter mappings, see ControllerEditor.AddTemplate.
     /// </remarks>
     internal static class ControllerMerge
     {

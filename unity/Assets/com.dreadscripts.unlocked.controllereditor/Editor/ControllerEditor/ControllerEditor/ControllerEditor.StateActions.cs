@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using NodeKind = DreadScripts.ControllerEditor.AnimatorGraphReflection.GraphNodeRef.NodeType;
 
 namespace DreadScripts.ControllerEditor
 {
@@ -22,12 +23,14 @@ namespace DreadScripts.ControllerEditor
         {
             var machine = ActiveStateMachine;
             if (!machine || !machine.states.Any(c => c.state == clicked)) return false;
-            StateMenu(machine, Selection.Contains(clicked)
-                ? machine.states.Select(c => c.state).Where(s => Selection.Contains(s)).ToArray()
-                : new[] { clicked });
+            StateMenu(machine, ClickedStates(machine, clicked));
             return true;
         }
 
+        private static AnimatorState[] ClickedStates(AnimatorStateMachine machine, AnimatorState clicked) =>
+            Selection.Contains(clicked)
+                ? machine.states.Select(c => c.state).Where(s => Selection.Contains(s)).ToArray()
+                : new[] { clicked };
 
         internal static AnimatorTransitionBase[] Related(AnimatorStateMachine root, AnimatorState[] states, bool incoming, bool outgoing)
         {
@@ -44,11 +47,15 @@ namespace DreadScripts.ControllerEditor
         internal static readonly string[] StateStyleNames =
             { "Note Sticky", "Note", "Note Big", "Mini", "Square", "Square Big", "Big", "Tiny", "Dot" };
 
+        // Tiny and Dot still render on existing states but are hidden in the original menu.
+        private static readonly string[] VisibleStateStyles = StateStyleNames
+            .Where(name => name != "Tiny" && name != "Dot").OrderBy(name => name, System.StringComparer.Ordinal).ToArray();
+
         private static bool IsStyle(string value) =>
             value.StartsWith("ce_", System.StringComparison.Ordinal) && StateStyleNames.Contains(value.Substring(3));
 
         internal static string StyleTag(string tags) =>
-            string.IsNullOrEmpty(tags) ? "" : tags.Split(',').FirstOrDefault(IsStyle) ?? "";
+            string.IsNullOrEmpty(tags) ? "" : tags.Split(',').LastOrDefault(IsStyle) ?? "";
 
         internal static string WithStyle(string tags, string style)
         {
@@ -59,23 +66,49 @@ namespace DreadScripts.ControllerEditor
         internal static void StateMenu(AnimatorStateMachine machine, AnimatorState[] states)
         {
             var menu = new GenericMenu();
+            menu.AddItem(new GUIContent("Make Multiple Transitions"), makeMultipleTransitionsMode, () =>
+            {
+                if (makeMultipleTransitionsMode) FinishGraphEdit(RootStateMachine, machine);
+                else StartMultiple(machine, states);
+            });
+            AddStateCommands(menu, RootStateMachine, machine, states);
+            menu.ShowAsContext();
+        }
+
+        // Shared by the Shift right-click menu and the native state node menu.
+        private static void AddStateCommands(GenericMenu menu, AnimatorStateMachine root,
+            AnimatorStateMachine machine, AnimatorState[] states, AnimatorGraphReflection.GraphNodeRef[] nodes = null)
+        {
             if (states.Length == 1 && states[0].motion is BlendTree tree)
             {
                 var tool = AnimatorGraphReflection.GraphAccessors.Tool;
-                if (tool) menu.AddItem(new GUIContent("Edit BlendTree"), false, () =>
-                    HarmonyLib.AccessTools.Method(tool.GetType(), "AddBreadCrumb").Invoke(tool, new object[] { states[0], true }));
-                menu.AddItem(new GUIContent("Add Root Tree"), false, () => HarmonyPatchManager.WrapTree(tree));
+                if (tool)
+                {
+                    menu.AddItem(new GUIContent("Edit BlendTree"), false, () =>
+                        HarmonyLib.AccessTools.Method(tool.GetType(), "AddBreadCrumb").Invoke(tool, new object[] { states[0], true }));
+                    // The original inserts this at index 3 before adding Make Multiple at index 1.
+                    if (nodes != null && menu.GetMenuItems() is { Count: > 5 } items)
+                    {
+                        var edit = items[items.Count - 1];
+                        items.RemoveAt(items.Count - 1);
+                        items.Insert(4, edit);
+                    }
+                }
+                if (nodes == null) menu.AddItem(new GUIContent("Add Root Tree"), false, () => HarmonyPatchManager.WrapTree(tree));
             }
-            var root = RootStateMachine;
-            void SelectEdges(string label, bool incoming, bool outgoing)
-            {
-                var edges = Related(root, states, incoming, outgoing);
-                if (edges.Length == 0) menu.AddDisabledItem(new GUIContent(label));
-                else menu.AddItem(new GUIContent(label), false, () => Selection.objects = edges);
-            }
-            SelectEdges("Select In Transitions", true, false);
-            SelectEdges("Select Out Transitions", false, true);
-            SelectEdges("Select Shared Transitions", true, true);
+            var groups = machine.stateMachines.Where(c => Selection.Contains(c.stateMachine)).Select(c => c.stateMachine).ToArray();
+            menu.AddItem(new GUIContent("Pack into StateMachine"), false, () => Pack(machine, states, groups));
+            menu.AddSeparator("");
+            AddSelectEdges(menu, "Select Shared Transitions", nodes == null ?
+                Related(root, states, true, true) : NodeTransitions(root, machine, nodes, true, true));
+            AddSelectEdges(menu, "Select Out Transitions", Related(root, states, false, true));
+            AddSelectEdges(menu, "Select In Transitions", Related(root, states, true, false));
+            menu.AddSeparator("");
+            AddStyleAndBehaviourCommands(menu, states, groups);
+            if (nodes != null) return;
+
+            // Keep the extra shortcuts in the dedicated state actions menu.
+            menu.AddSeparator("");
             if (states.Length > 1)
             {
                 menu.AddItem(new GUIContent("Align Vertical"), false, () => AlignSelected(machine, states, true));
@@ -94,30 +127,104 @@ namespace DreadScripts.ControllerEditor
                     if (EditorUtility.DisplayDialog("Remove Any State transitions", $"Remove {any.Length} transitions?", "Remove", "Cancel"))
                         foreach (var transition in any) root.RemoveAnyStateTransition(transition);
                 });
-            var groups = machine.stateMachines.Where(c => Selection.Contains(c.stateMachine)).Select(c => c.stateMachine).ToArray();
-            menu.AddItem(new GUIContent("Pack into StateMachine"), false, () => Pack(machine, states, groups));
-            foreach (string style in StateStyleNames.Prepend("Default"))
-            {
-                string tag = style == "Default" ? "" : "ce_" + style;
-                menu.AddItem(new GUIContent("Styles/" + style), states.All(s => StyleTag(s.tag) == tag), () =>
-                {
-                    Undo.RecordObjects(states, "Set state style");
-                    foreach (var state in states) state.tag = WithStyle(state.tag, tag);
-                });
-            }
             menu.AddItem(new GUIContent("Quick Toggle"), false, () => QuickToggleWindow.Open(states));
-            if (states.Length == 1)
-                menu.AddItem(new GUIContent("Behaviours/Copy"), false, () =>
-                    copiedBehaviours = states[0].behaviours.Where(b => b).ToArray());
+        }
+
+        private static void AddStyleAndBehaviourCommands(GenericMenu menu, AnimatorState[] states,
+            AnimatorStateMachine[] groups)
+        {
+            var targets = states.Cast<UnityEngine.Object>().Concat(groups).ToArray();
+            if (targets.Length == 0) return;
+            var first = Selection.objects.FirstOrDefault(targets.Contains) ?? targets[0];
+            menu.AddItem(new GUIContent("Behaviours/Copy"), false, () =>
+            {
+                var behaviours = first is AnimatorState state ? state.behaviours : ((AnimatorStateMachine)first).behaviours;
+                copiedBehaviours = behaviours.Where(b => b).ToArray();
+            });
             if (copiedBehaviours != null && copiedBehaviours.Any(b => b))
-                menu.AddItem(new GUIContent("Behaviours/Paste"), false, () => PasteBehaviours(states, copiedBehaviours));
+                menu.AddItem(new GUIContent("Behaviours/Paste"), false, () => PasteBehaviours(states, copiedBehaviours, groups));
+            else menu.AddDisabledItem(new GUIContent("Behaviours/Paste"));
             menu.AddItem(new GUIContent("Behaviours/Remove"), false, () =>
             {
-                if (!EditorUtility.DisplayDialog("Remove behaviours", $"Remove all behaviours from {states.Length} states?", "Remove", "Cancel")) return;
-                foreach (var state in states)
-                    for (int i = state.behaviours.Length - 1; i >= 0; i--) state.RemoveBehaviourAt(i, true);
+                if (!EditorUtility.DisplayDialog("Remove behaviours",
+                    $"Remove all behaviours from {targets.Length} selected nodes?", "Remove", "Cancel")) return;
+                // Detach first. A behaviour can also be referenced by a synced layer or another asset.
+                Undo.RegisterCompleteObjectUndo(targets, "Remove behaviours");
+                foreach (var state in states) state.behaviours = System.Array.Empty<StateMachineBehaviour>();
+                foreach (var group in groups) group.behaviours = System.Array.Empty<StateMachineBehaviour>();
             });
-            menu.ShowAsContext();
+
+            if (states.Length > 0)
+                foreach (string style in VisibleStateStyles)
+                {
+                    string tag = "ce_" + style;
+                    bool active = states.All(s => StyleTag(s.tag) == tag);
+                    menu.AddItem(new GUIContent("Styles/" + style), active, () =>
+                    {
+                        Undo.RecordObjects(states, "Set state style");
+                        foreach (var state in states)
+                        {
+                            state.tag = WithStyle(state.tag, active ? "" : tag);
+                            EditorUtility.SetDirty(state);
+                        }
+                        AnimatorGraphReflection.GraphAccessors.Tool?.Repaint();
+                    });
+                }
+        }
+
+        private static void AddSelectEdges(GenericMenu menu, string label, AnimatorTransitionBase[] edges)
+        {
+            if (edges.Length == 0) menu.AddDisabledItem(new GUIContent(label));
+            else menu.AddItem(new GUIContent(label), false, () => AddToSelection(edges));
+        }
+
+        // Entry, Exit and Any State have no asset, so selection is resolved from graph nodes.
+        private static AnimatorTransitionBase[] NodeTransitions(AnimatorStateMachine root, AnimatorStateMachine machine,
+            AnimatorGraphReflection.GraphNodeRef[] nodes, bool incoming, bool outgoing)
+        {
+            var states = new HashSet<AnimatorState>(nodes.Where(n => n.state).Select(n => n.state));
+            var groups = new HashSet<AnimatorStateMachine>(nodes.Where(n => n.stateMachine).Select(n => n.stateMachine));
+            bool Has(NodeKind kind) => nodes.Any(n => n.nodeType == kind);
+            bool entry = Has(NodeKind.entry), exit = Has(NodeKind.exit), any = Has(NodeKind.any);
+            bool To(AnimatorTransitionBase edge) => edge.isExit ? exit :
+                edge.destinationState ? states.Contains(edge.destinationState) :
+                edge.destinationStateMachine && groups.Contains(edge.destinationStateMachine);
+            var result = new List<AnimatorTransitionBase>();
+            machine.ForEachTransition(edge =>
+            {
+                bool from;
+                switch (edge.sourceType)
+                {
+                    case AnimatorStateTransitionSet.TransitionSourceType.EntryTransition: from = entry; break;
+                    case AnimatorStateTransitionSet.TransitionSourceType.AnyTransition: from = any; break;
+                    case AnimatorStateTransitionSet.TransitionSourceType.StateTransition:
+                        from = states.Contains(edge.sourceState); break;
+                    default: from = groups.Contains(edge.sourceStateMachine); break;
+                }
+                if ((!incoming || To(edge.transition)) && (!outgoing || from)) result.Add(edge.transition);
+            }, false);
+            // Any State belongs to the layer root even while a sub-machine is open.
+            if (root != machine)
+                result.AddRange(root.anyStateTransitions.Where(t => (!incoming || To(t)) && (!outgoing || any)));
+            return result.Distinct().ToArray();
+        }
+
+        private static void AddUnpackCommand(GenericMenu menu, AnimatorStateMachine root,
+            AnimatorStateMachine parent, AnimatorStateMachine child)
+        {
+            var blocker = UnpackBlocker(root, parent, child);
+            if (blocker == null)
+                menu.AddItem(new GUIContent("Unpack StateMachine"), false, () => Unpack(root, parent, child));
+            else
+                menu.AddItem(new GUIContent("Unpack StateMachine (contents only)"), false, () =>
+                    ConfirmUnpackContents(parent, child, blocker));
+        }
+
+        private static void ConfirmUnpackContents(AnimatorStateMachine parent, AnimatorStateMachine child, string blocker)
+        {
+            if (EditorUtility.DisplayDialog("Unpack contents only",
+                $"{blocker}. Moving the contents of {child.name} removes the group, its behaviours and its routing rules. Playback may change.",
+                "Move contents and remove group", "Cancel")) UnpackContents(parent, child);
         }
 
         internal static void AlignSelected(AnimatorStateMachine machine, AnimatorState[] states, bool vertical)
@@ -133,12 +240,16 @@ namespace DreadScripts.ControllerEditor
             machine.states = children;
         }
 
-        internal static void PasteBehaviours(AnimatorState[] states, StateMachineBehaviour[] originals)
+        internal static void PasteBehaviours(AnimatorState[] states, StateMachineBehaviour[] originals,
+            AnimatorStateMachine[] groups = null)
         {
-            foreach (var state in states)
+            var targets = states.Cast<UnityEngine.Object>().Concat(groups ?? System.Array.Empty<AnimatorStateMachine>()).ToArray();
+            Undo.RegisterCompleteObjectUndo(targets, "Paste behaviours");
+            foreach (var target in targets)
                 foreach (var original in originals.Where(b => b))
                 {
-                    var copy = state.AddStateMachineBehaviour(original.GetType());
+                    var copy = target is AnimatorState state ? state.AddStateMachineBehaviour(original.GetType()) :
+                        ((AnimatorStateMachine)target).AddStateMachineBehaviour(original.GetType());
                     EditorUtility.CopySerialized(original, copy);
                     EditorUtility.SetDirty(copy);
                 }
@@ -210,11 +321,7 @@ namespace DreadScripts.ControllerEditor
                 {
                     menu.AddDisabledItem(new GUIContent($"{child.name} ({blocker})"));
                     menu.AddItem(new GUIContent($"Unpack contents only/{child.name}"), false, () =>
-                    {
-                        if (EditorUtility.DisplayDialog("Unpack contents only",
-                            $"{blocker}. Moving the contents of {child.name} removes the group, its behaviours and its routing rules. Playback may change.",
-                            "Move contents and remove group", "Cancel")) UnpackContents(parent, child);
-                    });
+                        ConfirmUnpackContents(parent, child, blocker));
                 }
             }
             menu.ShowAsContext();

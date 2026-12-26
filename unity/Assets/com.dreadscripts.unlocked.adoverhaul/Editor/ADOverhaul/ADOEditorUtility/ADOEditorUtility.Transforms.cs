@@ -63,24 +63,9 @@ namespace DreadScripts.ADOverhaul
         }
 
         /// <summary>
-        /// The component form of <see cref="MapTransforms"/>: pairs each of
-        /// <paramref name="componentsToFind"/> with the same-typed component at the same path and the
-        /// same position in its object's component list.
+        /// Match components on an instantiated hierarchy by sibling order and component
+        /// order. Transform paths are ambiguous when an avatar has same-named siblings.
         /// </summary>
-        /// <inheritdoc cref="MapTransforms(Transform, Transform, bool, Transform[])"/>
-        /// <remarks>
-        /// The ordinal is what makes this work when an object carries several components of one type:
-        /// the source component's index among its own object's components of that type is used as the
-        /// index into the counterpart's. It assumes the copy kept the same order, which a duplicated
-        /// hierarchy does.
-        /// <para>
-        /// Two failure modes are handled differently, both as shipped. A missing counterpart object
-        /// maps to null (or is skipped). A counterpart object that exists but has fewer components of
-        /// that type is skipped when <paramref name="skipMissing"/> is set -- and indexes past the end
-        /// of the array when it is not, which throws. That second case is a vendor bug; both shipped
-        /// call sites pass true.
-        /// </para>
-        /// </remarks>
         internal static Dictionary<T, T> MapComponents<T>(Transform sourceRoot, Transform destinationRoot, bool skipMissing, params T[] componentsToFind) where T : Component
         {
             Dictionary<T, T> map = new Dictionary<T, T>();
@@ -97,8 +82,15 @@ namespace DreadScripts.ADOverhaul
                     continue;
                 }
 
-                string path = AnimationUtility.CalculateTransformPath(component.transform, sourceRoot);
-                Transform counterpartTransform = destinationRoot.Find(path);
+                var path = new Stack<int>();
+                for (var current = component.transform; current != sourceRoot; current = current.parent)
+                    path.Push(current.GetSiblingIndex());
+                var counterpartTransform = destinationRoot;
+                while (path.Count > 0 && counterpartTransform)
+                {
+                    int index = path.Pop();
+                    counterpartTransform = index < counterpartTransform.childCount ? counterpartTransform.GetChild(index) : null;
+                }
 
                 if (counterpartTransform == null)
                 {
@@ -114,10 +106,9 @@ namespace DreadScripts.ADOverhaul
                 T[] counterpartComponents = counterpartTransform.GetComponents<T>();
                 int ordinal = System.Array.IndexOf(sourceComponents, component);
 
-                if (!(ordinal >= counterpartComponents.Length && skipMissing))
-                {
+                if (ordinal >= 0 && ordinal < counterpartComponents.Length)
                     map.Add(component, counterpartComponents[ordinal]);
-                }
+                else if (!skipMissing) map.Add(component, null);
             }
 
             return map;

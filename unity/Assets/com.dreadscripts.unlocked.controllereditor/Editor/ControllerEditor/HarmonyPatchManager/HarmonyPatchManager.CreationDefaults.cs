@@ -71,6 +71,15 @@ namespace DreadScripts.ControllerEditor
                     continue;
                 }
 
+                if (__originalMethod.Name == "AddStateEmptyCallback" &&
+                    call == AccessTools.Method(typeof(AnimatorStateMachine), "AddState", new[] { typeof(string), typeof(Vector3) }))
+                {
+                    op.opcode = OpCodes.Call;
+                    op.operand = AccessTools.Method(typeof(HarmonyPatchManager), nameof(AddEmptyState));
+                    yield return op;
+                    continue;
+                }
+
                 yield return op;
 
                 if (call.ReturnType == typeof(AnimatorState) && call.Name == "AddState")
@@ -123,17 +132,24 @@ namespace DreadScripts.ControllerEditor
             controller.layers = layers;
         }
 
+        internal static AnimatorState AddEmptyState(AnimatorStateMachine machine, string name, Vector3 position)
+        {
+            var settings = EditorSettings.Instance;
+            if (settings.useStateDefaults && settings.defaultState && !string.IsNullOrWhiteSpace(settings.defaultState.name))
+                name = settings.defaultState.name;
+            position.x = Mathf.Round(position.x / 10) * 10;
+            position.y = Mathf.Round(position.y / 10) * 10;
+            var state = machine.AddState(machine.MakeUniqueStateName(name), position);
+            ApplyStateDefaults(state, true);
+            return state;
+        }
+
         internal static void ApplyStateDefaults(AnimatorState state, bool empty)
         {
             var settings = EditorSettings.Instance;
             var source = settings.defaultState;
             if (!settings.useStateDefaults || !source || !state) return;
-            if (empty)
-            {
-                if (!string.IsNullOrWhiteSpace(source.name) && source.name != "New State")
-                    state.name = source.name;
-                state.motion = source.motion;
-            }
+            if (empty) state.motion = source.motion;
             state.tag = source.tag;
             state.writeDefaultValues = source.writeDefaultValues;
             state.iKOnFeet = source.iKOnFeet;

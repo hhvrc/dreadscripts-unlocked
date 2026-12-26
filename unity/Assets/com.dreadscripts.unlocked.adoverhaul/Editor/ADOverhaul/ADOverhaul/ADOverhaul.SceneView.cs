@@ -212,7 +212,9 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using DreadScripts.Common;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using VRC.Dynamics;
 using VRC.SDK3.Dynamics.PhysBone.Components;
 
@@ -240,7 +242,8 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private static void DrawShapeEditOverlay(SceneView sceneView)
         {
-            if (!editingPosition && !editingRotation && !editingRadius && !editingHeight)
+            HandleShapeExit();
+            if (!EditingShape)
             {
                 return;
             }
@@ -273,7 +276,8 @@ namespace DreadScripts.ADOverhaul
                 PositionFlag alignment = ADOSettings.instance.toolOverlayAlignment.GetEnumValue<PositionFlag>();
 
                 bool headerDragged;
-                using (new SceneViewPanel(sceneView, width, height, alignment, sceneViewPanelResizeHandle))
+                using (new SceneViewPanel(sceneView, width, height, alignment, sceneViewPanelResizeHandle,
+                    TestPanelBounds(sceneView, alignment)))
                 {
                     Rect titleRect;
                     using (new GUILayout.HorizontalScope())
@@ -440,6 +444,53 @@ namespace DreadScripts.ADOverhaul
         }
 
         private static Dictionary<GameObject, bool> previousRootStates;
+        private static readonly HashSet<Scene> savingPreviewScenes = new HashSet<Scene>();
+
+        // The originals are disabled only for preview. Never serialize that temporary state.
+        private static void BeforePreviewSceneSave(Scene scene, string path)
+        {
+            if (!isTesting || previousRootStates == null) return;
+            foreach (var pair in previousRootStates)
+            {
+                if (!pair.Key || !pair.Value || pair.Key.scene != scene) continue;
+                savingPreviewScenes.Add(scene);
+                pair.Key.SetActive(true);
+            }
+        }
+
+        private static void AfterPreviewSceneSave(Scene scene)
+        {
+            if (!savingPreviewScenes.Remove(scene) || !isTesting || previousRootStates == null) return;
+            foreach (var pair in previousRootStates)
+                if (pair.Key && pair.Value && pair.Key.scene == scene) pair.Key.SetActive(false);
+        }
+
+        // Prefab Mode saves its root directly. Toggling activation even after a save
+        // dirties the prefab again. Only hide objects that the user had visible.
+        private static PrefabStage previewStage;
+        private static Scene prefabSimulationScene;
+        private static readonly List<GameObject> hiddenPrefabObjects = new List<GameObject>();
+
+        private static void OnPreviewPrefabClosing(PrefabStage stage)
+        {
+            if (stage == previewStage) EndTestSession();
+        }
+
+        private static void HidePreviewSource(GameObject root)
+        {
+            if (!previewStage || root.scene != previewStage.scene)
+            {
+                previousRootStates[root] = root.activeSelf;
+                root.SetActive(false);
+                return;
+            }
+
+            var visibility = SceneVisibilityManager.instance;
+            foreach (var item in root.GetComponentsInChildren<Transform>(true))
+                if (!visibility.IsHidden(item.gameObject)) hiddenPrefabObjects.Add(item.gameObject);
+            if (hiddenPrefabObjects.Count != 0) visibility.Hide(hiddenPrefabObjects.ToArray(), false);
+        }
+
         private static PhysBoneManager previousManager;
         private static bool previousToolsHidden;
 
@@ -515,11 +566,22 @@ namespace DreadScripts.ADOverhaul
             }
 
             AssemblyReloadEvents.beforeAssemblyReload += EndTestSession;
+            EditorSceneManager.sceneSaving += BeforePreviewSceneSave;
+            EditorSceneManager.sceneSaved += AfterPreviewSceneSave;
+            PrefabStage.prefabStageClosing += OnPreviewPrefabClosing;
             EditorApplication.playModeStateChanged += StopTestModeOnEnteringPlayMode;
             testRoot = new GameObject("Physbone Tester")
             {
                 hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild
             };
+            previewStage = PrefabStageUtility.GetPrefabStage(activeObjectBeforeTest);
+            if (previewStage)
+            {
+                // Keep the tester out of the prefab asset and visible in its isolated Scene view.
+                prefabSimulationScene = EditorSceneManager.NewPreviewScene();
+                EditorSceneManager.SetSceneCullingMask(prefabSimulationScene, activeObjectBeforeTest.sceneCullingMask);
+                SceneManager.MoveGameObjectToScene(testRoot, prefabSimulationScene);
+            }
             testRoot.transform.position = activeObjectBeforeTest.transform.position;
 
             previewClone = null;
@@ -531,6 +593,8 @@ namespace DreadScripts.ADOverhaul
                     sourceRoot.transform.rotation,
                     testRoot.transform);
                 if (testSourceRoots.Length == 1) previewClone = clonedRoot.transform;
+
+                RecordTransformPairs(sourceRoot.transform, clonedRoot.transform);
 
                 Dictionary<VRCPhysBone, VRCPhysBone> physBoneMap =
                     ADOEditorUtility.MapComponents(sourceRoot.transform, clonedRoot.transform, true, sourcePhysBones);
@@ -554,10 +618,31 @@ namespace DreadScripts.ADOverhaul
                 RecordClonePairs(physBoneMap);
                 RecordClonePairs(colliderMap);
 
-                previousRootStates[sourceRoot] = sourceRoot.activeSelf;
-                sourceRoot.SetActive(false);
+                HidePreviewSource(sourceRoot);
             }
 
+            // Instantiate remaps references within one hierarchy. Resolve links between
+            // separately cloned roots after all pairs exist, before the SDK reads them.
+            if (testSourceRoots.Length > 1)
+            {
+                T InPreview<T>(T value) where T : UnityEngine.Object =>
+                    value && originalToClone.TryGetValue(value, out var mapped) ? (T)mapped : value;
+
+                foreach (var bone in testRoot.GetComponentsInChildren<VRCPhysBone>(true))
+                {
+                    bone.rootTransform = InPreview(bone.rootTransform);
+                    if (bone.ignoreTransforms != null)
+                        for (int i = 0; i < bone.ignoreTransforms.Count; i++)
+                            bone.ignoreTransforms[i] = InPreview(bone.ignoreTransforms[i]);
+                    if (bone.colliders != null)
+                        for (int i = 0; i < bone.colliders.Count; i++)
+                            bone.colliders[i] = InPreview(bone.colliders[i]);
+                }
+                foreach (var shape in testRoot.GetComponentsInChildren<VRCPhysBoneColliderBase>(true))
+                    shape.rootTransform = InPreview(shape.rootTransform);
+            }
+
+            CapturePreviewBaselines();
             testPhysBoneManager = testRoot.AddComponent<PhysBoneManager>();
             PhysBoneManager.Inst = testPhysBoneManager;
             testPhysBoneManager.IsSDK = true;
@@ -577,9 +662,22 @@ namespace DreadScripts.ADOverhaul
             // still leaves exactly one subscription.
             EditorApplication.update -= TickTestSimulation;
             EditorApplication.update += TickTestSimulation;
+            Undo.undoRedoPerformed -= RefreshPendingChanges;
+            Undo.undoRedoPerformed += RefreshPendingChanges;
 
             SceneView.duringSceneGui -= DrawTestModeOverlay;
             SceneView.duringSceneGui += DrawTestModeOverlay;
+
+            // Lets edited transform references be applied back. Matched by sibling index because
+            // sibling names need not be unique.
+            void RecordTransformPairs(Transform source, Transform clone)
+            {
+                cloneToOriginal.Add(clone, source);
+                if (testSourceRoots.Length > 1) originalToClone.Add(source, clone);
+                int count = Mathf.Min(source.childCount, clone.childCount);
+                for (int i = 0; i < count; i++)
+                    RecordTransformPairs(source.GetChild(i), clone.GetChild(i));
+            }
 
             // ViewIdentifier (8410), restored from its capture-struct form: records both directions
             // of the mapping and remembers which duplicates the user had selected the originals of.
@@ -617,10 +715,16 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private static void StopTestMode()
         {
+            toolExitKey = KeyCode.None;
             EditorApplication.update -= TickTestSimulation;
+            Undo.undoRedoPerformed -= RefreshPendingChanges;
             SceneView.duringSceneGui -= DrawTestModeOverlay;
 
             AssemblyReloadEvents.beforeAssemblyReload -= EndTestSession;
+            EditorSceneManager.sceneSaving -= BeforePreviewSceneSave;
+            EditorSceneManager.sceneSaved -= AfterPreviewSceneSave;
+            PrefabStage.prefabStageClosing -= OnPreviewPrefabClosing;
+            savingPreviewScenes.Clear();
             EditorApplication.playModeStateChanged -= StopTestModeOnEnteringPlayMode;
             Tools.hidden = previousToolsHidden;
             Selection.objects = selectedObjectsBeforeTest;
@@ -632,6 +736,8 @@ namespace DreadScripts.ADOverhaul
             }
             finally
             {
+                foreach (var baseline in previewBaselines.Values) baseline.Release();
+                previewBaselines.Clear();
                 if (testRoot) UnityEngine.Object.DestroyImmediate(testRoot);
                 previewClone = null;
                 testRoot = null;
@@ -642,6 +748,12 @@ namespace DreadScripts.ADOverhaul
                     foreach (var pair in previousRootStates)
                         if (pair.Key) pair.Key.SetActive(pair.Value);
                 previousRootStates = null;
+                if (prefabSimulationScene.IsValid()) EditorSceneManager.ClosePreviewScene(prefabSimulationScene);
+                prefabSimulationScene = default;
+                if (hiddenPrefabObjects.Count != 0)
+                    SceneVisibilityManager.instance.Show(hiddenPrefabObjects.Where(item => item).ToArray(), false);
+                hiddenPrefabObjects.Clear();
+                previewStage = null;
             }
 
             originalToClone = cloneToOriginal = null;
@@ -674,6 +786,9 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private static void TickTestSimulation()
         {
+            // A failed save may not send sceneSaved. Resume on the next editor tick.
+            if (savingPreviewScenes.Count != 0)
+                foreach (var scene in savingPreviewScenes.ToArray()) AfterPreviewSceneSave(scene);
             // An update already queued before StopTestMode can still arrive.
             if (!isTesting) return;
             if (!testPhysBoneManager)
@@ -791,6 +906,11 @@ namespace DreadScripts.ADOverhaul
                 return;
             }
 
+            var input = Event.current;
+            if (input.rawType == EventType.MouseDown ||
+                (input.rawType == EventType.KeyUp && input.keyCode == toolExitKey))
+                toolExitKey = KeyCode.None;
+            HandleShapeExit();
             // ORed, not assigned: turning the setting off does not reveal tools something else hid.
             Tools.hidden |= ADOSettings.instance.hideToolsDuringTesting;
 
@@ -806,7 +926,7 @@ namespace DreadScripts.ADOverhaul
                     suppressScale: true);
             }
 
-            DrawFramedPanel(200f, 104f);
+            DrawFramedPanel(TestPanelWidth, TestPanelHeight);
 
             // Local copy of MoveIdentifier (8266); see the file header for why it is not shared with
             // DrawShapeEditOverlay's identical copy.
@@ -863,6 +983,34 @@ namespace DreadScripts.ADOverhaul
             }
         }
 
+        private static bool EditingShape => editingPosition || editingRotation || editingRadius || editingHeight;
+
+        // Scene callbacks run in subscription order. Whichever sees the key first must
+        // consume it before clearing the tool, or the preview can also process it as Stop.
+        // Ignore key repeat until the key that closed the nested editor is released.
+        private static KeyCode toolExitKey;
+
+        internal static void RecordToolExit(KeyCode key)
+        {
+            if (isTesting) toolExitKey = key;
+        }
+
+        private static void HandleShapeExit()
+        {
+            var key = Event.current.keyCode;
+            if (!EditingShape || EditorGUIUtility.editingTextField ||
+                !(ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())) return;
+            RecordToolExit(key);
+            editingPosition = editingRotation = editingRadius = editingHeight = false;
+            Tools.hidden = PhysBoneEditor.HasActiveTool || (isTesting && ADOSettings.instance.hideToolsDuringTesting);
+            SceneView.RepaintAll();
+        }
+
+        private const float TestPanelWidth = 200f, TestPanelHeight = 104f;
+
+        internal static Rect? TestPanelBounds(SceneView view, PositionFlag alignment) =>
+            isTesting ? SceneViewPanel.Measure(view, TestPanelWidth, TestPanelHeight, alignment, sceneViewPanelResizeHandle) : (Rect?)null;
+
         /// <summary>
         /// The three buttons in the body of the test-mode overlay.
         /// </summary>
@@ -870,7 +1018,10 @@ namespace DreadScripts.ADOverhaul
         {
             using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
             {
-                if (ADOEditorUtility.Button("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
+                bool canStopWithKey = Event.current.keyCode != toolExitKey &&
+                    !PhysBoneEditor.HasActiveTool && !EditingShape && !EditorGUIUtility.editingTextField;
+                if (ADOEditorUtility.Button("Stop Testing") ||
+                    (canStopWithKey && (ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())))
                 {
                     ToggleTestMode();
                 }

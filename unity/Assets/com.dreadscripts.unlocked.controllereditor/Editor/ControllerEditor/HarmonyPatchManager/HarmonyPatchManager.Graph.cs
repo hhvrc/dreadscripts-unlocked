@@ -5,6 +5,7 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEditor;
 using UnityEditor.Animations;
+using ReorderableList = UnityEditorInternal.ReorderableList;
 using UnityEngine;
 
 namespace DreadScripts.ControllerEditor
@@ -25,11 +26,36 @@ namespace DreadScripts.ControllerEditor
                 }
                 catch (Exception ex) { ReportPatchFailure($"Controller Editor could not patch {type}.{method}: {ex}"); }
             }
-            Hook("LayerControllerView", "OnToolbarGUI", nameof(LayerToolbar));
+            try
+            {
+                var view = Type.GetType("UnityEditor.Graphs.LayerControllerView, UnityEditor.Graphs", true);
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "OnSelectLayer"),
+                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(BeforeLayerSelection)),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterLayerSelection)));
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "OnMouseUpLayer"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(SelectHostMachine)));
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "OnToolbarGUI"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(LayerToolbar)));
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "RenameEnd"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterLayerRename)));
+            }
+            catch (Exception error) { ReportPatchFailure(error.Message); }
             Hook("LayerControllerView", "OnGUI", nameof(LayerPanel));
             Hook("LayerControllerView", "OnDrawLayer", nameof(LayerNumber));
-            Hook("ParameterControllerView", "OnDrawParameter", nameof(ParameterLabel));
-            Hook("AnimatorControllerTool", "set_selectedLayerIndex", nameof(FrameSelectedLayer));
+            Hook("ParameterControllerView", "OnDrawParameter", nameof(ParameterContext));
+            try
+            {
+                var parameters = Type.GetType("UnityEditor.Graphs.ParameterControllerView, UnityEditor.Graphs", true);
+                foreach (var type in new[] { "IntElement", "FloatElement" })
+                    defaultHarmony.Patch(AccessTools.DeclaredMethod(AccessTools.Inner(parameters, type), "OnSpecializedGUI"),
+                        postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ParameterIndicator)));
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(parameters, "AddParameterMenu"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ScrollToParameter)));
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(parameters, "RenameEnd"),
+                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(BeforeParameterRename)),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterParameterRename)));
+            }
+            catch (Exception error) { ReportPatchFailure(error.Message); }
             Hook("GraphGUI", "get_gridMinorColor", nameof(GridColor));
             Hook("GraphGUI", "get_gridMajorColor", nameof(GridColor));
             Hook("GraphGUI", "DrawGrid", nameof(GridBackground));
@@ -37,22 +63,47 @@ namespace DreadScripts.ControllerEditor
                 Hook(state + "EdgeGUI", "get_" + name, nameof(EdgeColor));
             Hook(state + "EdgeGUI", "DrawEdge", nameof(NormalEdgeColor));
             Hook(state + "EdgeGUI", "DrawArrows", nameof(PositionArrows));
-            Hook(state + "GraphGUI", "HandleContextMenu", nameof(GraphContext));
+            try
+            {
+                var graph = Type.GetType("UnityEditor.Graphs.AnimationStateMachine.GraphGUI, UnityEditor.Graphs", true);
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(graph, "HandleContextMenu"),
+                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(GraphContext)),
+                    transpiler: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ExtendGraphMenu)));
+            }
+            catch (Exception error) { ReportPatchFailure(error.Message); }
+            foreach (var nodeName in new[] { "StateNode", "StateMachineNode", "AnyStateNode", "EntryNode" })
+            {
+                try
+                {
+                    var node = Type.GetType("UnityEditor.Graphs.AnimationStateMachine." + nodeName + ", UnityEditor.Graphs", true);
+                    defaultHarmony.Patch(AccessTools.DeclaredMethod(node, "NodeUI"),
+                        prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(NodeGesture)),
+                        transpiler: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ExtendGraphMenu)));
+                }
+                catch (Exception error) { ReportPatchFailure(error.Message); }
+            }
+            Hook(state + "Graph", "BuildGraphFromStateMachine", nameof(CancelSwitchedDrag));
+            Hook(state + "ExitNode", "NodeUI", nameof(ExitContext));
             Hook(state + "GraphGUI", "OnGraphGUI", nameof(StyleGraph), nameof(RestoreGraph));
             Hook("AnimationBlendTree.GraphGUI", "HandleNodeInput", nameof(HandleMotionDrop));
             try
             {
-                defaultHarmony.Patch(AccessTools.Method(typeof(AnimationWindow), "OnGUI"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AnimationDrop)));
                 defaultHarmony.Patch(AccessTools.Method(Type.GetType(
                     "UnityEditor.Graphs.AnimationStateMachine.StateNode, UnityEditor.Graphs"), "NodeUI"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(StateDoubleClick)),
+                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(StateControls)) { priority = Priority.First },
                     postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(StateExtras)));
+                var edge = Type.GetType("UnityEditor.Graphs.AnimationStateMachine.EdgeGUI, UnityEditor.Graphs", true);
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(edge, "EndSlotDragging"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ResumeNodeDrag)));
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(edge, "EndDragging"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ClearNodeDrag)));
             }
             catch (Exception error) { ReportPatchFailure(error.Message); }
             try
             {
                 var hierarchy = typeof(AnimationWindow).Assembly.GetType("UnityEditorInternal.AnimationWindowHierarchyGUI", true);
+                defaultHarmony.Patch(AccessTools.Method(hierarchy, "DoAddCurveButton"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AnimationDrop)));
                 defaultHarmony.Patch(AccessTools.Method(hierarchy, "GenerateMenu"),
                     postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AnimationPropertyMenu)));
                 defaultHarmony.Patch(AccessTools.Method(hierarchy, "DoNodeGUI"),
@@ -60,6 +111,18 @@ namespace DreadScripts.ControllerEditor
                     finalizer: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(RestoreAnimationLabel)));
             }
             catch (Exception error) { ReportPatchFailure(error.Message); }
+            try
+            {
+                var tool = Type.GetType("UnityEditor.Graphs.AnimatorControllerTool, UnityEditor.Graphs", true);
+                defaultHarmony.Patch(AccessTools.DeclaredMethod(tool, "DoGraphBottomBar"),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ControllerFooter)));
+                defaultHarmony.Patch(AccessTools.Method(typeof(Unsupported), "PasteToStateMachineFromPasteboard"),
+                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(BeforeStatePaste)),
+                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterStatePaste)));
+            }
+            catch (Exception error) { ReportPatchFailure(error.Message); }
+            try { ControllerEditor.InstallAnimationOverrides(defaultHarmony); }
+            catch (Exception error) { ReportPatchFailure("Animation overrides: " + error); }
             Selection.selectionChanged += SwitchClip;
         }
 
@@ -69,139 +132,610 @@ namespace DreadScripts.ControllerEditor
         private static int categoryMode;
 
         private static Vector2 layerScroll;
-        private static string layerQuery = "";
-        private static readonly string[] LayerViews = { "Native", "Names", "Tags" };
+        private static ReorderableList categoryRows;
+        private static RenameOverlayWrapper rename;
+        private static object layerViewInstance;
+        private static LayerPathNode tree;
+        private static int renamedLayer = -1;
+        private static (string name, AnimatorStateMachine machine, int revision)[] treeSources;
+        private static (string delimiter, string bucket, bool sorted) treeOptions;
 
-        private static void LayerToolbar()
+        private static bool LayerTreeChanged(AnimatorControllerLayer[] layers, int mode)
         {
             var settings = EditorSettings.Instance;
-            if (settings.displayCategoryView)
-                layerView = EditorGUILayout.Popup(layerView, LayerViews, EditorStyles.toolbarPopup, GUILayout.Width(65));
-            if (settings.displayLayerCompactView)
-                settings.layerCompactView.value = GUILayout.Toggle(settings.layerCompactView,
-                    new GUIContent("≡", "Compact layers"), EditorStyles.toolbarButton, GUILayout.Width(23));
-        }
-
-        private static void LayerNumber(ref Rect __0, int __1)
-        {
-            if (GUI.enabled && __0.Contains(Event.current.mousePosition) &&
-                (Event.current.type == EventType.ContextClick || Event.current.type == EventType.MouseUp && Event.current.button == 1))
+            var options = (settings.categoryDelimiter.Value, settings.categoryBaseName.Value, settings.sortCategoryViewLayers.value);
+            bool changed = tree == null || treeOptions != options || treeSources == null || treeSources.Length != layers.Length;
+            treeOptions = options;
+            if (treeSources == null || treeSources.Length != layers.Length)
+                treeSources = new (string, AnimatorStateMachine, int)[layers.Length];
+            for (int i = 0; i < layers.Length; i++)
             {
-                ControllerEditor.LayerMenu(AnimatorGraphReflection.GraphAccessors.AnimatorController, __1);
-                Event.current.Use();
+                var machine = layers[i].stateMachine;
+                var source = (layers[i].name, machine, mode == 2 && machine ? EditorUtility.GetDirtyCount(machine) : 0);
+                changed |= treeSources[i] != source;
+                treeSources[i] = source;
             }
-            if (!EditorSettings.Instance.displayLayerIndex || __0.width < 65) return;
-            GUI.Label(new Rect(__0.x, __0.y + 3, 26, 18), __1.ToString(), EditorStyles.miniLabel);
-            __0.xMin += 26;
+            return changed;
+        }
+        private static readonly string[] LayerViews = { "Default View", "Category By Name", "Category By Tag" };
+        private static readonly bool HasOriginalEditor =
+            Type.GetType("DreadScripts.ControllerEditor.ControllerEditor, ControllerEditor") != null;
+        private static bool originalLayerRows, originalLayerToolbar, originalLayerPanel;
+
+        // Both assemblies used the same Harmony owner in 0.3.0. Check actual installed
+        // methods, not the owner string or the mere presence of an old DLL.
+        private static bool OriginalPrefix(MethodBase method, string name) =>
+            Harmony.GetPatchInfo(method)?.Prefixes.Any(p => p.PatchMethod.Name == name &&
+                p.PatchMethod.DeclaringType?.Assembly.GetName().Name == "ControllerEditor") == true;
+
+        private static void LayerToolbar(MethodBase __originalMethod, object ___m_Host)
+        {
+            if (HasOriginalEditor && Event.current.type == EventType.Layout)
+            {
+                var view = __originalMethod.DeclaringType;
+                originalLayerToolbar = OriginalPrefix(__originalMethod, "OnToolbarGUIPrefix");
+                originalLayerRows = OriginalPrefix(AccessTools.DeclaredMethod(view, "OnDrawLayer"), "OnDrawLayerPrefix");
+                originalLayerPanel = OriginalPrefix(AccessTools.DeclaredMethod(view, "OnGUI"), "OnLayerViewGUIPrefix");
+            }
+            if (originalLayerToolbar) return;
+
+            // Unity anchors + to the right edge of its last layout rect. Leave that
+            // hit target intact and allocate a separate dropdown after it.
+            Rect native = GUILayoutUtility.GetLastRect();
+            Rect templates = GUILayoutUtility.GetRect(20, 18, GUILayout.Width(20));
+            var host = ___m_Host as EditorWindow;
+            var controller = host ? AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) as AnimatorController : null;
+            using (new EditorGUI.DisabledScope(!controller))
+                if (GUI.Button(templates, new GUIContent("", "Add blank layer or template"), EditorStyles.toolbarDropDown))
+                    ControllerEditor.ShowLayerTemplates(controller);
+
+            var settings = EditorSettings.Instance;
+            bool categories = settings.displayCategoryView;
+            bool compact = settings.displayLayerCompactView;
+            float available = Mathf.Max(0, native.xMax - 34);
+            var label = new GUIContent(LayerViews[layerView], "Layer view");
+            float width = categories ? Mathf.Min(EditorStyles.toolbarDropDown.CalcSize(label).x + 4,
+                Mathf.Max(0, available - (compact ? 40 : 20))) : 0;
+            var rect = new Rect(0, native.y, width, 18);
+            if (categories && GUI.Button(rect, label, EditorStyles.toolbarDropDown))
+            {
+                var menu = new GenericMenu();
+                for (int i = 0; i < LayerViews.Length; i++)
+                {
+                    int choice = i;
+                    menu.AddItem(new GUIContent(LayerViews[i]), choice == layerView, () =>
+                    {
+                        layerView = choice;
+                        openCategory = null;
+                        tree = null;
+                        layerScroll = Vector2.zero;
+                        if (host) host.Repaint();
+                    });
+                }
+                menu.DropDown(rect);
+            }
+            rect.x = rect.xMax;
+            rect.width = Mathf.Min(20, available / (categories && compact ? 2 : 1));
+            if (compact)
+            {
+                if (GUI.Toggle(rect, settings.layerCompactView, new GUIContent(EditorUtils.contents.hamburgerMenu)
+                    { tooltip = "Compact View" }, EditorStyles.toolbarButton) != settings.layerCompactView.value)
+                    settings.layerCompactView.Toggle();
+                rect.x += rect.width;
+            }
+            if (categories)
+            {
+                using (new EditorGUI.DisabledScope(layerView == 0))
+                    if (GUI.Toggle(rect, settings.sortCategoryViewLayers, EditorUtils.contents.sort,
+                        EditorStyles.toolbarButton) != settings.sortCategoryViewLayers.value)
+                        settings.sortCategoryViewLayers.Toggle();
+            }
         }
 
-        private static bool LayerPanel(object ___m_Host)
+        private static bool LayerNumber(Rect __0, int __1, ReorderableList ___m_LayerList, object ___m_Host)
         {
+            if (originalLayerRows) return true;
+            var e = Event.current;
+            if (GUI.enabled && __0.Contains(e.mousePosition) &&
+                (e.type == EventType.ContextClick || e.type == EventType.MouseUp && e.button == 1))
+            {
+                ControllerEditor.LayerMenu(HostController(___m_Host), __1);
+                e.Use();
+            }
+            var settings = EditorSettings.Instance;
+            if (settings.displayLayerCompactView && settings.layerCompactView && rename != null)
+            {
+                if (rename.IsRenaming && rename.UserData == __1 && !rename.IsWaitingForDelay)
+                {
+                    rename.EditFieldRect = __0;
+                    if (!rename.OnGUI())
+                        AccessTools.Method(layerViewInstance.GetType(), "RenameEnd").Invoke(layerViewInstance, null);
+                    return false;
+                }
+                var controller = (AnimatorController)AccessTools.Property(___m_Host.GetType(), "animatorController").GetValue(___m_Host);
+                __0.xMin -= 20;
+                ControllerEditor.DrawCompactLayer(__0, controller, __1, (AnimatorControllerLayer)___m_LayerList.list[__1]);
+                return false;
+            }
+            if (settings.displayLayerIndex && __0.width >= 65 && __0.height >= 10)
+                GUI.Label(new Rect(__0.x - 20, __0.y + 10, 22, __0.height - 10),
+                    new GUIContent(__1.ToString(), "Layer index (zero-based)"), EditorUtils.styles.noteCenter);
+            return true;
+        }
+
+        private static bool LayerPanel(object __instance, object ___m_Host, ReorderableList ___m_LayerList)
+        {
+            if (originalLayerPanel || ___m_LayerList == null) return true;
+            var native = ___m_LayerList;
             var settings = EditorSettings.Instance;
             int mode = settings.displayCategoryView ? layerView : 0;
             bool compact = settings.displayLayerCompactView && settings.layerCompactView;
-            if (mode == 0 && !compact) return true;
-            if (!(___m_Host is EditorWindow host) ||
-                !(AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) is AnimatorController controller))
-                return true;
-            var selection = AccessTools.Property(host.GetType(), "selectedLayerIndex");
-            if (selection == null) return true;
-            int selected = (int)selection.GetValue(host);
-            layerQuery = EditorGUILayout.TextField(layerQuery, EditorStyles.toolbarSearchField);
-            var layers = controller.layers;
-            if (controller != categoryController || categoryMode != mode)
+            if (layerViewInstance != __instance)
             {
-                categoryController = controller;
-                categoryMode = mode;
-                openCategory = null;
+                layerViewInstance = __instance;
+                rename = new RenameOverlayWrapper(AccessTools.Property(__instance.GetType(), "renameOverlay").GetValue(__instance));
+                categoryRows = null;
+                tree = null;
             }
-            if (mode != 0)
-                openCategory = ControllerEditor.PickCategory(openCategory, ControllerEditor.CategoryPaths(layers, mode == 2));
-            var entries = layers.Select((layer, index) => (layer, index))
-                .Where(item => item.layer.name.IndexOf(layerQuery, StringComparison.OrdinalIgnoreCase) >= 0);
-            if (mode != 0 && settings.sortCategoryViewLayers)
-                entries = entries.OrderBy(item => item.layer.name, StringComparer.OrdinalIgnoreCase);
-            layerScroll = EditorGUILayout.BeginScrollView(layerScroll);
-            foreach (var group in entries.SelectMany(item => (mode == 0 ? new[] { "" } :
-                ControllerEditor.LayerCategories(item.layer, mode == 2)).Select(category => (category, item)))
-                .Where(row => ControllerEditor.InCategory(row.category, openCategory)).GroupBy(row => row.category))
+            // Keep Unity's reorder, synced-layer remapping, selection and Undo callbacks.
+            SetRowHeight(native, compact ? 20 : 40);
+            if (!(___m_Host is EditorWindow host) || !host ||
+                !(AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) is AnimatorController controller) || !controller)
+                return true;
+            var layers = controller.layers;
+            if (categoryController != controller || categoryMode != mode)
             {
-                if (mode != 0) GUILayout.Label(group.Key, EditorStyles.boldLabel);
-                foreach (var row in group)
+                categoryMode = mode;
+                categoryController = controller;
+                openCategory = null;
+                renamedLayer = -1;
+                layerScroll = Vector2.zero;
+                tree = null;
+            }
+            var e = Event.current;
+            if (mode == 0)
+            {
+                LayerShortcut(native, native, layers);
+                return true;
+            }
+
+            native.list = layers;
+            if (tree == null || e.type == EventType.Layout)
+            {
+                if (LayerTreeChanged(layers, mode))
+                    tree = ControllerEditor.BuildLayerTree(layers, (LayerViewViewType)mode);
+                if (mode == 1 && renamedLayer >= 0 && renamedLayer < layers.Length && !rename.IsRenaming)
                 {
-                    int index = row.item.index;
-                    string name = (settings.displayLayerIndex ? index + "  " : "") + row.item.layer.name;
-                    if (GUILayout.Toggle(index == selected, name, EditorStyles.miniButton, GUILayout.Height(compact ? 19 : 32))
-                        && index != selected)
-                    {
-                        selection.SetValue(host, index);
-                        host.Repaint();
-                    }
-                    if (Event.current.type == EventType.ContextClick && GUILayoutUtility.GetLastRect().Contains(Event.current.mousePosition))
-                    {
-                        ControllerEditor.LayerMenu(controller, index);
-                        Event.current.Use();
-                    }
+                    openCategory = tree.FindClosest(layers[renamedLayer].name).CategoryPath;
+                    renamedLayer = -1;
                 }
             }
+            if (rename.IsRenaming) renamedLayer = rename.UserData;
+            var current = string.IsNullOrEmpty(openCategory) ? tree : tree.FindNode(openCategory) ?? tree;
+            openCategory = current == tree ? null : current.CategoryPath;
+            tree.WalkPath(current.CategoryPath, parent =>
+            {
+                if (parent.children.Count < 2) return;
+                Rect row = EditorGUILayout.GetControlRect(false, 22);
+                float width = row.width / parent.children.Count;
+                foreach (var child in parent.children)
+                {
+                    bool active = ControllerEditor.InCategory(current.CategoryPath, child.CategoryPath);
+                    if (GUI.Toggle(new Rect(row.x, row.y, width, row.height), active,
+                        new GUIContent(child.name, child.CategoryPath), EditorStyles.toolbarButton) != active)
+                    {
+                        var next = child == current ? parent : child;
+                        openCategory = next == tree ? null : next.CategoryPath;
+                        layerScroll = Vector2.zero;
+                        if (next.layers.Count > 0)
+                        {
+                            native.index = next.layers[0].layerIndex;
+                            native.onSelectCallback(native);
+                        }
+                        host.Repaint();
+                    }
+                    row.x += width;
+                }
+            });
+
+            // A sorted or filtered list must never pass its visible row index to Unity.
+            if (categoryRows == null)
+            {
+                categoryRows = new ReorderableList(current.layers, typeof(LayerIndexEntry), false, false, false, false)
+                {
+                    headerHeight = 0, footerHeight = 0, showDefaultBackground = false,
+                    drawElementBackgroundCallback = native.drawElementBackgroundCallback,
+                    drawElementCallback = (rect, i, active, focused) =>
+                    {
+                        int index = ((LayerIndexEntry)categoryRows.list[i]).layerIndex;
+                        if (index >= native.count) return;
+                        rect.xMin += 20;
+                        native.drawElementCallback(rect, index, active, focused);
+                    },
+                    onSelectCallback = list =>
+                    {
+                        if (list.index < 0 || list.index >= list.count) return;
+                        native.index = ((LayerIndexEntry)list.list[list.index]).layerIndex;
+                        native.onSelectCallback(native);
+                    },
+                    onMouseUpCallback = list =>
+                    {
+                        if (list.index < 0 || list.index >= list.count) return;
+                        native.index = ((LayerIndexEntry)list.list[list.index]).layerIndex;
+                        native.onMouseUpCallback(native);
+                    }
+                };
+            }
+            categoryRows.list = current.layers;
+            SetRowHeight(categoryRows, native.elementHeight);
+            int selected = current.layers.FindIndex(item => item.layerIndex == native.index);
+            if (categoryRows.index != selected) categoryRows.index = selected;
+            if (e.type == EventType.MouseDown)
+                AccessTools.Field(__instance.GetType(), "m_HadKeyFocusAtMouseDown").SetValue(__instance, categoryRows.HasKeyboardControl());
+            LayerShortcut(categoryRows, native, layers);
+            layerScroll = EditorGUILayout.BeginScrollView(layerScroll);
+            categoryRows.DoLayoutList();
             EditorGUILayout.EndScrollView();
             return false;
         }
 
-        private static GUIStyle parameterStyle;
-        private static void ParameterLabel(UnityEditorInternal.ReorderableList ___m_ParameterList, ref Rect __0, int __1)
+        // Unity hands focus back to its own list, which the category view keeps off screen.
+        private static void AfterLayerRename(object __instance)
         {
-            var s = EditorSettings.Instance;
-            if (!s.displayParameterType || ___m_ParameterList?.list == null ||
-                __1 < 0 || __1 >= ___m_ParameterList.list.Count) return;
+            if (layerViewInstance == __instance && categoryMode != 0 && !originalLayerPanel)
+                categoryRows?.GrabKeyboardFocus();
+        }
+
+        private static void SetRowHeight(ReorderableList list, float height)
+        {
+            if (list.elementHeight == height) return;
+            list.elementHeight = height;
+            AccessTools.Method(typeof(ReorderableList), "InvalidateCache")?.Invoke(list, null);
+        }
+
+        private static void LayerShortcut(ReorderableList visible, ReorderableList native, AnimatorControllerLayer[] layers)
+        {
+            var e = Event.current;
+            int index = native.index;
+            if (!visible.HasKeyboardControl() || visible.index < 0 || index < 0 || index >= layers.Length ||
+                rename.IsRenaming || EditorGUIUtility.editingTextField) return;
+            if (e.type == EventType.ExecuteCommand || e.type == EventType.ValidateCommand)
+            {
+                string command = e.commandName;
+                if (command != "Copy" && command != "Paste" && command != "Duplicate" &&
+                    !(visible != native && (command == "Delete" || command == "SoftDelete"))) return;
+                if (e.type == EventType.ExecuteCommand)
+                    ControllerEditor.LayerCommand(categoryController, index, command == "SoftDelete" ? "Delete" : command);
+                e.Use();
+                return;
+            }
+            if (e.type != EventType.KeyDown) return;
+            if (e.keyCode == KeyCode.F2)
+            {
+                rename.BeginRename(layers[index].name, index, .1f);
+                e.Use();
+            }
+            else if (visible != native && e.keyCode == KeyCode.Delete)
+            {
+                ControllerEditor.LayerCommand(categoryController, index, "Delete");
+                e.Use();
+            }
+            else if (!e.alt && !e.control && !e.command && !char.IsControl(e.character))
+            {
+                for (int offset = 1; offset <= visible.count; offset++)
+                {
+                    int row = (visible.index + offset) % visible.count;
+                    int target = visible == native ? row : ((LayerIndexEntry)visible.list[row]).layerIndex;
+                    if (target >= layers.Length || string.IsNullOrEmpty(layers[target].name) ||
+                        char.ToUpperInvariant(layers[target].name[0]) != char.ToUpperInvariant(e.character)) continue;
+                    visible.index = row;
+                    visible.onSelectCallback(visible);
+                    var scroll = new Vector2(0, row * visible.elementHeight);
+                    if (visible == native)
+                        AccessTools.Field(layerViewInstance.GetType(), "m_LayerScroll").SetValue(layerViewInstance, scroll);
+                    else layerScroll = scroll;
+                    e.Use();
+                    break;
+                }
+            }
+        }
+
+        private static void ScrollToParameter(ref Vector2 ___m_ScrollPosition) =>
+            ___m_ScrollPosition.y = int.MaxValue;
+
+        private static AnimatorController HostController(object host) =>
+            AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) as AnimatorController;
+
+        private static void BeforeParameterRename(object ___m_Host, out (AnimatorController controller, string[] names) __state)
+        {
+            var controller = HostController(___m_Host);
+            __state = (controller, controller ? controller.parameters.Select(p => p.name).ToArray() : null);
+        }
+
+        private static void AfterParameterRename((AnimatorController controller, string[] names) __state)
+        {
+            var controller = __state.controller;
+            if (!controller) return;
+            var updated = controller.parameters;
+            if (updated.Length != __state.names.Length) return;
+            for (int i = 0; i < updated.Length; i++)
+            {
+                string before = __state.names[i], after = updated[i].name;
+                if (before != after && !updated.Any(p => p.name == before))
+                    RenameDriverReferences(controller, before, after);
+            }
+        }
+
+        internal static void RenameDriverReferences(AnimatorController controller, string before, string after)
+        {
+            if (string.IsNullOrEmpty(before) || string.IsNullOrEmpty(after)) return;
+            foreach (var behaviour in AvatarTools.Behaviours(controller))
+            {
+                if (behaviour.GetType() != AnimatorTypeCache.ParameterDriverType) continue;
+                using var driver = new SerializedObject(behaviour);
+                var entries = driver.FindProperty("parameters");
+                if (entries == null) continue;
+                for (int i = 0; i < entries.arraySize; i++)
+                {
+                    var entry = entries.GetArrayElementAtIndex(i);
+                    var name = entry.FindPropertyRelative("name");
+                    var source = entry.FindPropertyRelative("source");
+                    if (name?.stringValue == before) name.stringValue = after;
+                    if (source?.stringValue == before) source.stringValue = after;
+                }
+                if (driver.hasModifiedProperties) driver.ApplyModifiedProperties();
+            }
+        }
+
+        private static void ParameterContext(object __instance, object ___m_Host, ReorderableList ___m_ParameterList,
+            Rect __0, int __1)
+        {
+            var e = Event.current;
+            if (!GUI.enabled || e.type != EventType.MouseUp || e.button != 1 || !__0.Contains(e.mousePosition) ||
+                ___m_ParameterList?.list == null || __1 < 0 || __1 >= ___m_ParameterList.list.Count) return;
             var row = ___m_ParameterList.list[__1];
             if (row == null || !(AccessTools.Field(row.GetType(), "m_Parameter")?.GetValue(row)
                 is AnimatorControllerParameter parameter)) return;
-            var label = new Rect(__0.x, __0.y, 15, __0.height);
-            if (GUI.enabled && Event.current.type == EventType.MouseDown && label.Contains(Event.current.mousePosition))
+            var controller = HostController(___m_Host);
+            ControllerEditor.ParameterMenu(controller, parameter.name, () =>
             {
-                ControllerEditor.ParameterMenu(AnimatorGraphReflection.GraphAccessors.AnimatorController, parameter.name);
-                Event.current.Use();
-            }
-            __0.xMin += label.width;
-            if (Event.current.type != EventType.Repaint) return;
-            parameterStyle ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter };
-            parameterStyle.fontStyle = s.parameterLabelFontStyle.GetEnumValue<FontStyle>();
-            parameterStyle.normal.textColor = s.parameterLabelColor.value;
-            string initial = parameter.type.ToString().Substring(0, 1);
-            GUI.Label(label, s.capitalParameterIndicator ? initial : initial.ToLowerInvariant(), parameterStyle);
+                if (!controller || HostController(___m_Host) != controller) return;
+                int index = ___m_ParameterList.list.IndexOf(row);
+                if (index >= 0)
+                    AccessTools.Method(__instance.GetType(), "OnRemoveParameter").Invoke(__instance, new object[] { index });
+            });
+            e.Use();
         }
 
-        private static void FrameSelectedLayer(EditorWindow __instance)
+        private static void ParameterIndicator(MethodBase __originalMethod, Rect __0)
         {
-            if (!EditorSettings.Instance.autoFrameLayer || Application.isBatchMode || !__instance) return;
-            EditorApplication.delayCall += () =>
-            {
-                if (!__instance || !AnimatorGraphReflection.GraphAccessors.ActiveStateMachine) return;
-                AccessTools.Method(__instance.GetType(), "FrameAll")?.Invoke(__instance, null);
-            };
+            if (Event.current.type != EventType.Repaint || !EditorSettings.Instance.displayParameterType) return;
+            if (HasOriginalEditor && Harmony.GetPatchInfo(__originalMethod).Postfixes.Any(p =>
+                p.PatchMethod.DeclaringType?.Assembly.GetName().Name == "ControllerEditor")) return;
+            if (EditorSettings.parameterLabelStyle == null) EditorSettings.RebuildParameterLabelStyle();
+            string label = __originalMethod.DeclaringType.Name == "IntElement" ? "i" : "f";
+            if (EditorSettings.Instance.capitalParameterIndicator) label = label.ToUpperInvariant();
+            __0.x -= 3.5f;
+            using (new DreadScripts.Common.GUIColorScope(DreadScripts.Common.GUIColorScope.ColoringType.FG,
+                EditorSettings.Instance.parameterLabelColor.value))
+                GUI.Label(__0, label, EditorSettings.parameterLabelStyle);
         }
 
-        private static bool StateDoubleClick(UnityEditor.Graphs.Node __instance)
+        // The footer runs after Unity has rebuilt the selected layer's graph.
+        // A closed Animator must not leave a request for another window.
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EditorWindow, Action> PendingFrames =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<EditorWindow, Action>();
+
+        // Native and category rows both call LayerControllerView.OnSelectLayer.
+        // The AnimatorControllerTool setter is bypassed on real row clicks.
+        private static void BeforeLayerSelection(object ___m_Host, out int __state)
+        {
+            __state = ___m_Host is EditorWindow host && host
+                ? (int)AccessTools.Property(host.GetType(), "selectedLayerIndex").GetValue(host) : -1;
+        }
+
+        private static void AfterLayerSelection(object ___m_Host, int __state)
+        {
+            if (__state < 0 || Application.isBatchMode ||
+                !(___m_Host is EditorWindow host) || !host) return;
+            var index = AccessTools.Property(host.GetType(), "selectedLayerIndex");
+            int selected = (int)index.GetValue(host);
+            if (selected == __state) return;
+            SelectHostMachine(host);
+            PendingFrames.Remove(host);
+            if (!EditorSettings.Instance.autoFrameLayer) return;
+            var controller = HostController(host);
+            PendingFrames.Add(host, () =>
+            {
+                if (controller && HostController(host) == controller && (int)index.GetValue(host) == selected)
+                    AccessTools.Method(host.GetType(), "FrameAutofit")?.Invoke(host, null);
+            });
+            host.Repaint();
+        }
+
+        // Both callbacks select AnimatorControllerTool.tool's machine, even
+        // when the layer row belongs to another window. Keep nested paths.
+        private static void SelectHostMachine(object ___m_Host)
+        {
+            if (!(___m_Host is EditorWindow host) || !host || !(Selection.activeObject is AnimatorStateMachine selected))
+                return;
+            var machine = AnimatorGraphReflection.GraphAccessors.GetBreadCrumbTargets(host).OfType<AnimatorStateMachine>().LastOrDefault();
+            if (machine && selected != machine) Selection.activeObject = machine;
+        }
+
+        // Unity rebuilds graph nodes after connecting an edge. Keep the source asset
+        // and resolve its new node before starting the next connection.
+        private static AnimatorGraphReflection.GraphNodeRef dragSource;
+        private static AnimatorStateMachine dragMachine;
+        private static object dragHost;
+
+        private static UnityEditor.Graphs.Node visualSource;
+        private static object visualHost;
+        private static AnimatorStateTransition visualTransition;
+
+        // A Ctrl+Shift double-click creates a graph-only connection. Unity's edge inspector
+        // needs a transition context, but this transition must never enter the controller.
+        private static bool VisualConnection(UnityEditor.Graphs.Node node, Event e)
+        {
+            if (e.type != EventType.MouseDown || e.button != 0 ||
+                (!visualSource && !(e.control && e.shift && e.clickCount == 2))) return false;
+            var graph = node.graph;
+            var host = AnimatorGraphReflection.GraphAccessors.EdgesFor(graph);
+            if (host == null || !graph) return false;
+            if (visualSource && ReferenceEquals(host, visualHost))
+            {
+                var source = visualSource;
+                AccessTools.Method(host.GetType(), "EndDragging").Invoke(host, null);
+                if (graph.nodes.Contains(source) && source.outputSlots.Any() && node.inputSlots.Any() &&
+                    !graph.edges.Any(edge => edge.fromSlot?.node == source && edge.toSlot?.node == node))
+                {
+                    if (!visualTransition)
+                    {
+                        visualTransition = new AnimatorStateTransition
+                        {
+                            hideFlags = HideFlags.HideAndDontSave,
+                            destinationState = new AnimatorState { hideFlags = HideFlags.HideAndDontSave, name = "Visual connection" }
+                        };
+                        AssemblyReloadEvents.beforeAssemblyReload += ReleaseVisualTransition;
+                    }
+                    var context = Activator.CreateInstance(AnimatorGraphReflection.TypeResolvers.transitionEditionContext.ResolvedType,
+                        visualTransition, null, null, null, null);
+                    var create = graph.GetType().GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
+                        .Single(m => m.Name == "CreateEdges" && m.GetParameters().Length == 3);
+                    create.Invoke(graph, new object[] { source, node, context });
+                }
+            }
+            else
+            {
+                var slot = node.inputSlots.FirstOrDefault();
+                if (slot == null || !e.control || !e.shift || e.clickCount != 2) return false;
+                host.BeginSlotDragging(slot, true, true);
+                visualSource = node;
+                visualHost = host;
+            }
+            e.Use();
+            return true;
+        }
+
+        internal static bool IsVisualTransition(AnimatorTransitionBase transition) =>
+            visualTransition && transition == visualTransition;
+
+        private static void ReleaseVisualTransition()
+        {
+            if (!visualTransition) return;
+            UnityEngine.Object.DestroyImmediate(visualTransition.destinationState);
+            UnityEngine.Object.DestroyImmediate(visualTransition);
+        }
+
+        private static bool ExitContext(UnityEditor.Graphs.Node __instance)
         {
             var e = Event.current;
-            if (e.type == EventType.ContextClick && e.shift &&
-                new Rect(Vector2.zero, __instance.position.size).Contains(e.mousePosition) &&
-                ControllerEditor.OpenStateMenu(AccessTools.Field(__instance.GetType(), "state").GetValue(__instance) as AnimatorState))
+            if (!new Rect(Vector2.zero, __instance.position.size).Contains(e.mousePosition)) return true;
+            if (VisualConnection(__instance, e)) return false;
+            // Exit has no outgoing transition. Unity's SelectNode skips a second
+            // click, but DragNodes still registers Undo for the old selection.
+            if (e.type == EventType.MouseDown && e.button == 0 && e.clickCount == 2)
             {
                 e.Use();
                 return false;
             }
-            if (e.type != EventType.MouseDown || e.button != 0 || e.clickCount != 2 ||
-                !(EditorSettings.Instance.switchDoubleClick ^ e.control) ||
-                !new Rect(Vector2.zero, __instance.position.size).Contains(e.mousePosition)) return true;
-            var state = AccessTools.Field(__instance.GetType(), "state").GetValue(__instance) as AnimatorState;
-            if (!state) return true;
-            Selection.activeObject = state;
-            if (state.motion) EditorGUIUtility.PingObject(state.motion);
-            else QuickToggleWindow.Open(new[] { state });
+            if (e.type != EventType.ContextClick) return true;
+            var menu = new GenericMenu();
+            AddGraphNodeItems(menu, __instance);
+            if (menu.GetItemCount() == 0) return true;
+            menu.ShowAsContext();
             e.Use();
             return false;
+        }
+
+        private static bool NodeGesture(UnityEditor.Graphs.Node __instance)
+        {
+            var e = Event.current;
+            if (e.type != EventType.ContextClick && e.type != EventType.MouseDown) return true;
+            if (!new Rect(Vector2.zero, __instance.position.size).Contains(e.mousePosition)) return true;
+            if (VisualConnection(__instance, e)) return false;
+            var node = new AnimatorGraphReflection.GraphNodeRef(__instance);
+            if (e.type == EventType.ContextClick && e.shift && node.state && ControllerEditor.OpenStateMenu(node.state))
+            {
+                e.Use();
+                return false;
+            }
+            if (!TransitionGesture(node.nodeType, e, EditorSettings.Instance.switchDoubleClick) ||
+                !StartNodeDrag(node)) return true;
+            e.Use();
+            return false;
+        }
+
+        internal static bool TransitionGesture(AnimatorGraphReflection.GraphNodeRef.NodeType kind, Event e, bool alternate)
+        {
+            if (e.type != EventType.MouseDown || e.button != 0 || e.clickCount != 2 || (e.control && e.shift)) return false;
+            switch (kind)
+            {
+                case AnimatorGraphReflection.GraphNodeRef.NodeType.any:
+                case AnimatorGraphReflection.GraphNodeRef.NodeType.entry: return true;
+                case AnimatorGraphReflection.GraphNodeRef.NodeType.state:
+                case AnimatorGraphReflection.GraphNodeRef.NodeType.machine: return e.control ^ alternate;
+                default: return false;
+            }
+        }
+
+        internal static bool StartNodeDrag(AnimatorGraphReflection.GraphNodeRef source)
+        {
+            if (!source.Node) return false;
+            var graph = source.Node.graph;
+            var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(graph);
+            var host = AnimatorGraphReflection.GraphAccessors.EdgesFor(graph);
+            if (!machine || host == null || !graph.nodes.Contains(source.Node)) return false;
+            // Newly rebuilt nodes only receive graphGUI when Unity next draws them.
+            // Their output slot and the owning edge GUI are already available here.
+            var slot = source.Node.outputSlots.FirstOrDefault();
+            if (slot == null) return false;
+            host.BeginSlotDragging(slot, true, false);
+            dragSource = source;
+            dragHost = host;
+            dragMachine = machine;
+            dragGraph = graph;
+            return true;
+        }
+
+        private static UnityEditor.Graphs.Graph dragGraph;
+
+        private static void CancelSwitchedDrag(UnityEditor.Graphs.Graph __instance, AnimatorStateMachine __0)
+        {
+            // Unity clears connected slots but an unfinished edge has no destination slot.
+            // Cancel before the old nodes disappear, preserving same-machine chain rebuilds.
+            if (visualSource && visualSource.graph == __instance &&
+                AnimatorGraphReflection.GraphAccessors.MachineFor(__instance) != __0)
+                AccessTools.Method(visualHost.GetType(), "EndDragging").Invoke(visualHost, null);
+            if (dragHost != null && dragGraph == __instance && dragMachine != __0)
+                AccessTools.Method(dragHost.GetType(), "EndDragging").Invoke(dragHost, null);
+        }
+
+        private static void ClearNodeDrag(object __instance)
+        {
+            if (ReferenceEquals(__instance, visualHost))
+            {
+                visualSource = null;
+                visualHost = null;
+            }
+            if (!ReferenceEquals(__instance, dragHost)) return;
+            dragHost = null;
+            dragSource = null;
+            dragMachine = null;
+            dragGraph = null;
+        }
+
+        private static void ResumeNodeDrag(object __instance, UnityEditor.Graphs.Edge ___m_DraggingEdge)
+        {
+            if (!ReferenceEquals(__instance, dragHost) || ___m_DraggingEdge != null) return;
+            var previous = dragSource;
+            var machine = dragMachine;
+            var graph = dragGraph;
+            ClearNodeDrag(__instance);
+            if (!machine || machine != AnimatorGraphReflection.GraphAccessors.MachineFor(graph)) return;
+            var source = graph.nodes.Select(node => new AnimatorGraphReflection.GraphNodeRef(node)).FirstOrDefault(n =>
+                n.nodeType == previous.nodeType && n.state == previous.state && n.stateMachine == previous.stateMachine);
+            if (source != null) StartNodeDrag(source);
         }
 
         private static IEnumerable<(AnimationClip clip, EditorCurveBinding binding, GameObject root)> RowCurves(object node)
@@ -213,7 +747,12 @@ namespace DreadScripts.ControllerEditor
                 var type = curve.GetType();
                 if (AccessTools.Property(type, "clip")?.GetValue(curve) is AnimationClip clip &&
                     AccessTools.Property(type, "binding")?.GetValue(curve) is EditorCurveBinding binding)
-                    yield return (clip, binding, AccessTools.Property(type, "rootGameObject")?.GetValue(curve) as GameObject);
+                {
+                    var root = AccessTools.Property(type, "rootGameObject")?.GetValue(curve) as GameObject;
+                    if (ControllerEditor.HasAnimationOverride && AccessTools.Property(type, "selectionBinding")?.GetValue(curve) is object selection)
+                        root = ControllerEditor.AnimationBindingRoot(root, selection);
+                    yield return (clip, binding, root);
+                }
             }
         }
 
@@ -222,6 +761,8 @@ namespace DreadScripts.ControllerEditor
             var settings = EditorSettings.Instance;
             if (!__1 || __result == null || !settings.aw_active || !settings.aw_enablePropertyEditing) return;
             var rows = __0.Cast<object>().SelectMany(RowCurves).Distinct().ToArray();
+            if (rows.Length == 0) return;
+            ClipBindingEditor.AddBindingCommands(__result, rows);
             foreach (var row in rows)
             {
                 string label = rows.Length == 1 ? "Edit Property" : $"Edit Property/{row.binding.path}/{row.binding.propertyName}";
@@ -271,90 +812,286 @@ namespace DreadScripts.ControllerEditor
                 }
                 return;
             }
-            if (!e.shift || (e.type != EventType.DragUpdated && e.type != EventType.DragPerform) ||
+            if ((e.type != EventType.DragUpdated && e.type != EventType.DragPerform) ||
                 !__0.Contains(e.mousePosition)) return;
             var settings = EditorSettings.Instance;
-            if (!settings.aw_active || !settings.aw_enablePropertyEditing || !settings.aw_enableGameObjectDND ||
+            if (!settings.aw_active || !settings.aw_enablePropertyEditing ||
                 DragAndDrop.objectReferences.Length != 1 || !(DragAndDrop.objectReferences[0] is GameObject target)) return;
             var rows = RowCurves(__1).Take(2).ToArray();
-            if (rows.Length != 1 || !rows[0].root || !target.transform.IsChildOf(rows[0].root.transform)) return;
+            if (rows.Length != 1 || !rows[0].root || !target.transform.IsChildOf(rows[0].root.transform) ||
+                !ClipBindingEditor.CanEdit(rows[0].clip)) return;
             DragAndDrop.visualMode = DragAndDropVisualMode.Link;
             if (e.type == EventType.DragPerform)
             {
                 DragAndDrop.AcceptDrag();
                 var row = rows[0];
                 var anchor = GUIUtility.GUIToScreenRect(__0);
-                EditorApplication.delayCall += () => ClipBindingEditor.Edit(row.clip, row.binding, row.root, target, anchor);
+                bool preview = e.shift;
+                EditorApplication.delayCall += () =>
+                {
+                    if (!row.root || !target || !target.transform.IsChildOf(row.root.transform) ||
+                        !ClipBindingEditor.CanEdit(row.clip)) return;
+                    var next = row.binding;
+                    next.path = AnimationUtility.CalculateTransformPath(target.transform, row.root.transform);
+                    if (preview || !ClipBindingEditor.MoveBinding(row.clip, row.binding, next, true))
+                        ClipBindingEditor.Edit(row.clip, row.binding, row.root, target, anchor);
+                };
             }
             e.Use();
         }
 
-        private static void AnimationDrop(AnimationWindow __instance)
+        private static void ControllerFooter(EditorWindow __instance, Rect __0)
         {
+            if (PendingFrames.TryGetValue(__instance, out var frame))
+            {
+                PendingFrames.Remove(__instance);
+                frame();
+            }
+            var controller = HostController(__instance);
+            if (!controller) return;
+            const string hint = "Click to highlight Controller";
+            var settings = EditorSettings.Instance;
+            if (ControllerEditor.GraphStatus != null)
+            {
+                var status = __0;
+                status.y -= status.height + 5;
+                GUI.Box(status, ControllerEditor.GraphStatus, EditorStyles.boldLabel);
+            }
+            if (!settings.hasPingedController && __0.width > 160 +
+                EditorStyles.miniLabel.CalcSize(new GUIContent(AssetDatabase.GetAssetPath(controller))).x)
+                GUI.Label(__0, hint, EditorUtils.styles.noteLeft);
+            EditorGUIUtility.AddCursorRect(__0, MouseCursor.Link);
             var e = Event.current;
-            if (e.shift || (e.type != EventType.DragUpdated && e.type != EventType.DragPerform)) return;
-            var s = EditorSettings.Instance;
-            if (!s.aw_active || !s.aw_enableGameObjectDND || !__instance.animationClip) return;
-            var clip = __instance.animationClip;
-            if (AssetDatabase.IsSubAsset(clip) || !AssetDatabase.IsOpenForEdit(clip)) return;
-            var state = AccessTools.Property(typeof(AnimationWindow), "state").GetValue(__instance);
-            if (state == null || !(AccessTools.Property(state.GetType(), "activeRootGameObject").GetValue(state) is GameObject root)) return;
-            var targets = DragAndDrop.objectReferences.OfType<GameObject>()
-                .Where(go => go.transform.IsChildOf(root.transform)).ToArray();
-            if (targets.Length == 0 || targets.Length != DragAndDrop.objectReferences.Length) return;
+            if (e.type != EventType.MouseUp || e.button != 0 || !__0.Contains(e.mousePosition)) return;
+            EditorGUIUtility.PingObject(controller);
+            settings.hasPingedController.value = true;
+            e.Use();
+        }
+
+        private static void BeforeStatePaste(AnimatorStateMachine __0, out HashSet<AnimatorState> __state) =>
+            __state = __0 ? new HashSet<AnimatorState>(__0.states.Select(c => c.state)) : null;
+
+        private static void AfterStatePaste(AnimatorStateMachine __0, HashSet<AnimatorState> __state)
+        {
+            if (!__0 || __state == null) return;
+            var added = __0.states.Select(c => c.state).Where(s => s && !__state.Contains(s)).ToArray();
+            if (added.Length == 0) return;
+            var taken = new HashSet<string>(__state.Where(s => s).Select(s => s.name));
+            foreach (var state in added)
+            {
+                string stem = EditorUtils.StripNumberSuffix(state.name);
+                string name = EditorUtils.MakeNameUnique(string.IsNullOrEmpty(stem) ? state.name : stem, taken);
+                taken.Add(name);
+                if (name == state.name) continue;
+                Undo.RecordObject(state, "Name pasted state");
+                state.name = name;
+                EditorUtility.SetDirty(state);
+            }
+            Selection.objects = added;
+        }
+
+        private static void AnimationDrop(object __instance, Rect __0)
+        {
+            var settings = EditorSettings.Instance;
+            if (!GUI.enabled || !settings.aw_active || !settings.aw_enableGameObjectDND) return;
+            var state = AccessTools.Property(__instance.GetType(), "state").GetValue(__instance);
+            if (state == null) return;
+            var root = AccessTools.Property(state.GetType(), "activeRootGameObject").GetValue(state) as GameObject;
+            if (ControllerEditor.HasAnimationOverride && AccessTools.Property(state.GetType(), "selection").GetValue(state) is object selection)
+                root = ControllerEditor.AnimationBindingRoot(root, selection);
+            var clip = AccessTools.Property(state.GetType(), "activeAnimationClip").GetValue(state) as AnimationClip;
+            if (!root || !clip || AssetDatabase.IsSubAsset(clip)) return;
+
+            var target = new Rect(__0.x, __0.yMax - 6, __0.width, EditorGUIUtility.singleLineHeight * 2);
+            GUI.Label(new Rect(target.x, target.y, target.width, 14), "[Drag & Drop GameObjects]", EditorUtils.styles.noteCenter);
+            var e = Event.current;
+            if ((e.type != EventType.DragUpdated && e.type != EventType.DragPerform) ||
+                !target.Contains(e.mousePosition) || !AssetDatabase.IsOpenForEdit(clip)) return;
+            var objects = DragAndDrop.objectReferences.OfType<GameObject>().ToArray();
+            if (!objects.Any(go => go && go.transform.IsChildOf(root.transform))) return;
             DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
             if (e.type == EventType.DragPerform)
             {
-                Undo.RegisterCompleteObjectUndo(clip, "Animate active objects");
-                foreach (var go in targets)
-                {
-                    var binding = EditorCurveBinding.FloatCurve(AnimationUtility.CalculateTransformPath(
-                        go.transform, root.transform), typeof(GameObject), "m_IsActive");
-                    var curve = AnimationUtility.GetEditorCurve(clip, binding) ?? new AnimationCurve();
-                    var key = new Keyframe(__instance.time, go.activeSelf ? 1 : 0);
-                    int index = Array.FindIndex(curve.keys, k => Mathf.Approximately(k.time, key.time));
-                    index = index < 0 ? curve.AddKey(key) : curve.MoveKey(index, key);
-                    if (index >= 0) AnimationUtility.SetKeyRightTangentMode(curve, index, AnimationUtility.TangentMode.Constant);
-                    AnimationUtility.SetEditorCurve(clip, binding, curve);
-                }
+                AddActiveCurves(clip, root, objects);
                 DragAndDrop.AcceptDrag();
-                __instance.Repaint();
             }
             e.Use();
+        }
+
+        internal static int AddActiveCurves(AnimationClip clip, GameObject root, IEnumerable<GameObject> objects)
+        {
+            if (!clip || !root || clip.frameRate <= 0) return 0;
+            var paths = new HashSet<string>(AnimationUtility.GetCurveBindings(clip)
+                .Where(b => b.type == typeof(GameObject) && b.propertyName == "m_IsActive").Select(b => b.path));
+            int count = 0;
+            foreach (var go in objects)
+            {
+                if (!go || !go.transform.IsChildOf(root.transform)) continue;
+                string path = AnimationUtility.CalculateTransformPath(go.transform, root.transform);
+                if (!paths.Add(path)) continue;
+                if (count++ == 0)
+                {
+                    // DragPerform can share the preceding property picker's Undo group.
+                    Undo.IncrementCurrentGroup();
+                    Undo.RegisterCompleteObjectUndo(clip, "Add active object curves");
+                }
+                var binding = EditorCurveBinding.FloatCurve(path, typeof(GameObject), "m_IsActive");
+                float value = go.activeSelf ? 1 : 0;
+                AnimationUtility.SetEditorCurve(clip, binding, new AnimationCurve(
+                    new Keyframe(0, value), new Keyframe(1f / clip.frameRate, value)));
+            }
+            if (count > 0) EditorUtility.SetDirty(clip);
+            return count;
+        }
+
+        // VisitAlgo checks every tag, even when a later tag determines the node size.
+        private static bool CosmeticOnly(string tags)
+        {
+            bool Match(string tag) => tag == "ce_Note" || tag == "ce_Note Big" || tag == "ce_Note Sticky" ||
+                tag == "ce_Square" || tag == "ce_Dot" || tag == "ce_Tiny";
+            if (string.IsNullOrEmpty(tags)) return false;
+            return tags.IndexOf(',') < 0 ? Match(tags) : tags.Split(',').Any(Match);
+        }
+
+        internal static void SetStatePosition(AnimatorStateMachine machine, AnimatorState state, Vector2 position)
+        {
+            if (!machine || !state) return;
+            var children = machine.states;
+            int index = Array.FindIndex(children, c => c.state == state);
+            if (index < 0) return;
+            Undo.RegisterCompleteObjectUndo(machine, "Set state position");
+            children[index].position = position;
+            machine.states = children;
+            EditorUtility.SetDirty(machine);
+        }
+
+        internal static AnimatorState[] DropStates(AnimatorStateMachine machine, AnimatorState hovered)
+        {
+            if (!machine || !hovered) return Array.Empty<AnimatorState>();
+            var states = machine.states.Select(c => c.state).Where(s => s).ToArray();
+            if (!states.Contains(hovered)) return Array.Empty<AnimatorState>();
+            return Selection.Contains(hovered) ? states.Where(s => Selection.Contains(s)).ToArray() : new[] { hovered };
+        }
+
+        internal static void AssignMotion(AnimatorState[] states, Motion motion)
+        {
+            if (!motion || states.Length == 0) return;
+            Undo.RecordObjects(states, "Assign motion to states");
+            foreach (var state in states)
+            {
+                state.motion = motion;
+                EditorUtility.SetDirty(state);
+            }
+        }
+
+        private static GUIStyle coordinateStyle;
+
+        private static void StateControls(UnityEditor.Graphs.Node __instance)
+        {
+            var state = new AnimatorGraphReflection.GraphNodeRef(__instance).state;
+            if (!state || CosmeticOnly(state.tag)) return;
+            var e = Event.current;
+            var size = __instance.position.size;
+            if ((e.type == EventType.DragUpdated || e.type == EventType.DragPerform) &&
+                new Rect(Vector2.zero, size).Contains(e.mousePosition))
+            {
+                var refs = DragAndDrop.objectReferences;
+                var motion = refs.OfType<Motion>().FirstOrDefault(m => m);
+                var objects = refs.OfType<GameObject>().Where(go => go && go.scene.isLoaded).ToArray();
+                if (!motion && objects.Length == 0) return;
+                DragAndDrop.visualMode = motion ? DragAndDropVisualMode.Link : DragAndDropVisualMode.Generic;
+                if (e.type == EventType.DragPerform)
+                {
+                    var targets = DropStates(AnimatorGraphReflection.GraphAccessors.MachineFor(__instance.graph), state);
+                    if (targets.Length == 0) return;
+                    DragAndDrop.AcceptDrag();
+                    if (motion)
+                    {
+                        // DragPerform may still share the preceding inspector edit's Undo group.
+                        Undo.IncrementCurrentGroup();
+                        AssignMotion(targets, motion);
+                    }
+                    else QuickToggleWindow.Open(targets, objects, GUIUtility.GUIToScreenPoint(e.mousePosition));
+                }
+                e.Use();
+                return;
+            }
+
+            var settings = EditorSettings.Instance;
+            var options = settings.GetStateCosmetics();
+            if ((options & StateCosmeticOptions.coordinates) != 0)
+            {
+                coordinateStyle ??= new GUIStyle(EditorUtils.styles.noteLeft) { fontSize = 7, padding = new RectOffset() };
+                var position = __instance.position.position;
+                float width = position.x.ToString().Length * 4 + 4;
+                var xRect = new Rect(1, size.y - 7, width, 7);
+                var yRect = new Rect(xRect.xMax, xRect.y, position.y.ToString().Length * 4 + 4, 7);
+                EditorGUI.BeginChangeCheck();
+                float x = EditorGUI.DelayedFloatField(xRect, position.x, coordinateStyle);
+                float y = EditorGUI.DelayedFloatField(yRect, position.y, coordinateStyle);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    SetStatePosition(AnimatorGraphReflection.GraphAccessors.MachineFor(__instance.graph), state, new Vector2(x, y));
+                    __instance.position = new Rect(x, y, size.x, size.y);
+                }
+            }
+            if ((options & StateCosmeticOptions.quickNewClip) == 0) return;
+            var plus = new Rect(1, 1, 11, 11);
+            GUI.Label(plus, new GUIContent("+", "Create and assign an animation clip"), EditorUtils.styles.centeredMiniLabel);
+            if (e.type != EventType.MouseDown || e.button != 0 || !plus.Contains(e.mousePosition)) return;
+            e.Use();
+            string folder = settings.lastAnimationPath;
+            if (!AssetDatabase.IsValidFolder(folder)) folder = "Assets";
+            var suggested = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{settings.lastAnimationName.Value}.anim");
+            string path = EditorUtility.SaveFilePanelInProject("New Animation Path",
+                System.IO.Path.GetFileNameWithoutExtension(suggested), "anim", "Choose a new animation clip", folder);
+            if (string.IsNullOrEmpty(path)) return;
+            if (!path.StartsWith("Assets/") || System.IO.File.Exists(path))
+            {
+                EditorUtility.DisplayDialog("New Animation Path", "Choose an unused file name inside Assets.", "OK");
+                return;
+            }
+            var clip = new AnimationClip();
+            AssetDatabase.CreateAsset(clip, path);
+            if (!AssetDatabase.Contains(clip)) return;
+            Undo.RegisterCreatedObjectUndo(clip, "Create state clip");
+            AssignMotion(new[] { state }, clip);
+            settings.lastAnimationPath.Value = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+            settings.lastAnimationName.Value = System.IO.Path.GetFileNameWithoutExtension(path);
         }
 
         private static void StateExtras(UnityEditor.Graphs.Node __instance)
         {
-            var s = EditorSettings.Instance;
-            if (!s.cosmeticNodesActive) return;
-            var state = AccessTools.Field(__instance.GetType(), "state").GetValue(__instance) as AnimatorState;
+            var state = new AnimatorGraphReflection.GraphNodeRef(__instance).state;
             if (!state) return;
             var tag = ControllerEditor.StyleTag(state.tag);
-            if (tag.StartsWith("ce_Note") || tag == "ce_Square" || tag == "ce_Dot" || tag == "ce_Tiny") return;
-            var options = s.GetStateCosmetics();
-            bool Enabled(StateCosmeticOptions bit) => (options & bit) != 0;
             var size = __instance.position.size;
-            if (Enabled(StateCosmeticOptions.motionName) && state.motion)
-                GUI.Label(new Rect(6, size.y - 16, size.x - 12, 15), state.motion.name, EditorStyles.centeredGreyMiniLabel);
-            if (Enabled(StateCosmeticOptions.motionIcon) && state.motion)
-                GUI.Label(new Rect(3, 3, 16, 16), AssetPreview.GetMiniThumbnail(state.motion));
-            if (Enabled(StateCosmeticOptions.coordinates))
-                GUI.Label(new Rect(22, 0, size.x - 50, 14), __instance.position.position.ToString("F0"), EditorStyles.miniLabel);
+            bool compact = CosmeticOnly(state.tag);
+            float y = size.y / 2 - 15;
+            float height = tag == "ce_Big" ? 22 : 15;
+            var field = compact ? new Rect(Vector2.zero, size) : new Rect(size.x * .15f, y, size.x * .7f, height);
+            if (ControllerEditor.DrawStateRename(state, field) || compact) return;
+            var options = EditorSettings.Instance.GetStateCosmetics();
+            bool Enabled(StateCosmeticOptions bit) => (options & bit) != 0;
             if (Enabled(StateCosmeticOptions.indicators))
             {
-                string flags = state.writeDefaultValues ? "WD" : Enabled(StateCosmeticOptions.inactiveIndicators) ? "–" : "";
-                if (state.behaviours.Length > 0) flags += " B";
-                GUI.Label(new Rect(size.x - 34, 0, 34, 14), flags, EditorStyles.miniLabel);
+                var styles = EditorUtils.styles;
+                bool wd = state.writeDefaultValues, behaviours = state.behaviours.Length != 0;
+                bool inactive = Enabled(StateCosmeticOptions.inactiveIndicators);
+                if (wd || inactive) GUI.Label(new Rect(size.x - 20, 0, 20, 14), styles.writeDefaults,
+                    wd ? styles.centeredMiniLabel : styles.noteCenter);
+                if (behaviours || inactive) GUI.Label(new Rect(size.x - 30, 0, 10, 14), styles.behaviours,
+                    behaviours ? styles.centeredMiniLabel : styles.noteCenter);
             }
-            if (!state.motion && Enabled(StateCosmeticOptions.quickNewClip) &&
-                GUI.Button(new Rect(size.x - 24, size.y - 18, 21, 16), "+", EditorStyles.miniButton))
-            {
-                var clip = new AnimationClip { name = state.name };
-                AssetDatabase.CreateAsset(clip, EditorUtils.PrepareAssetPath(s.saveFolder, state.name + ".anim", true));
-                Undo.RegisterCreatedObjectUndo(clip, "Create state clip");
-                Undo.RecordObject(state, "Assign state clip");
-                state.motion = clip;
-            }
+            bool name = Enabled(StateCosmeticOptions.motionName);
+            bool icon = Enabled(StateCosmeticOptions.motionIcon) && state.motion;
+            if (!name && !icon) return;
+            var label = name ? state.motion ? $"({state.motion.name})" : "(None)" : "";
+            var image = !icon ? null : state.motion is AnimationClip clip ?
+                (clip.isLooping ? EditorUtils.contents.loopingClip : EditorUtils.contents.animationClip).image :
+                EditorUtils.contents.blendTrees.image;
+            GUI.Label(new Rect(icon && name ? -9 : 0, y + height, size.x, 18),
+                new GUIContent(label, image), EditorUtils.styles.centeredMiniLabel);
         }
 
         private static void SwitchClip()
@@ -370,6 +1107,7 @@ namespace DreadScripts.ControllerEditor
             if (!settings.aw_active || !settings.aw_autoSwitchClip) return;
             foreach (var window in Resources.FindObjectsOfTypeAll<AnimationWindow>())
             {
+                if (ControllerEditor.SkipClipSwitch(window)) continue;
                 var tracker = AccessTools.Field(typeof(AnimationWindow), "m_LockTracker")?.GetValue(window);
                 if (tracker == null || AccessTools.Property(tracker.GetType(), "isLocked")?.GetValue(tracker) is not false) continue;
                 if (!window.recording && !window.playing && window.animationClip != clip)
@@ -397,25 +1135,70 @@ namespace DreadScripts.ControllerEditor
             else EditorGUI.DrawRect(__0, s.gridBackgroundColor.value);
         }
 
-        private static bool GraphContext(object __instance)
+        // Extend only native Animator menus, without intercepting unrelated Unity menus.
+        private static IEnumerable<CodeInstruction> ExtendGraphMenu(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
+        {
+            var show = AccessTools.Method(typeof(GenericMenu), nameof(GenericMenu.ShowAsContext));
+            bool nodeMenu = __originalMethod.Name == "NodeUI";
+            var extend = AccessTools.Method(typeof(HarmonyPatchManager),
+                nodeMenu ? nameof(AddGraphNodeItems) : nameof(AddGraphSelectionItems));
+            foreach (var instruction in instructions)
+            {
+                if (instruction.Calls(show))
+                {
+                    yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Dup);
+                    yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Ldarg_0);
+                    yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Call, extend);
+                }
+                yield return instruction;
+            }
+        }
+
+        private static void AddGraphNodeItems(GenericMenu menu, UnityEditor.Graphs.Node node)
+        {
+            ControllerEditor.AddNodeCommands(menu, AnimatorGraphReflection.GraphAccessors.MachineFor(node.graph),
+                new AnimatorGraphReflection.GraphNodeRef(node));
+        }
+
+        private static void AddGraphSelectionItems(GenericMenu menu, UnityEditor.Graphs.GraphGUI gui)
+        {
+            var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(gui.graph);
+            var root = AnimatorGraphReflection.GraphAccessors.RootFor(gui.graph);
+            if (!machine || !root) return;
+            menu.AddSeparator("");
+            string transitions = Selection.objects.OfType<AnimatorStateTransition>().Any() ? "Deselect" : "Select";
+            string states = Selection.objects.OfType<AnimatorState>().Any() ? "Deselect" : "Select";
+            menu.AddItem(new GUIContent(transitions + " All Transitions"), false,
+                () => ControllerEditor.ToggleGraphSelection(root, machine, true));
+            menu.AddItem(new GUIContent(states + " All States"), false,
+                () => ControllerEditor.ToggleGraphSelection(root, machine, false));
+        }
+
+        private static bool GraphContext(object __instance, UnityEditor.Graphs.Graph ___m_Graph)
         {
             var e = Event.current;
-            if (e.type != EventType.ContextClick && !(e.type == EventType.MouseDown && e.button == 0 && e.clickCount == 2))
+            if (e.type != EventType.KeyDown && e.type != EventType.ContextClick && !(e.type == EventType.MouseDown && e.button == 0 && e.clickCount == 2))
                 return true;
-            var machine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
-            var root = AnimatorGraphReflection.GraphAccessors.RootStateMachine;
-            if (!machine || !root) return true;
+            var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(___m_Graph);
+            if (!machine) return true;
+            var root = AnimatorGraphReflection.GraphAccessors.RootFor(___m_Graph);
+            if (!root) return true;
+            if (e.type == EventType.KeyDown)
+            {
+                if (!ControllerEditor.GraphKey(root, machine, e)) return true;
+                e.Use();
+                GUI.changed = true;
+                return false;
+            }
             var edgeGUI = AccessTools.Property(__instance.GetType(), "edgeGUI")?.GetValue(__instance);
             if (edgeGUI == null) return true;
             var edge = AccessTools.Method(edgeGUI.GetType(), "FindClosestEdge")?.Invoke(edgeGUI, null) as UnityEditor.Graphs.Edge;
             if (e.type == EventType.MouseDown)
             {
                 if (edge != null || !(e.control ^ EditorSettings.Instance.switchDoubleClick)) return true;
-                if (AccessTools.Field(__instance.GetType(), "m_Graph")?.GetValue(__instance) is UnityEditor.Graphs.Graph graph &&
-                    graph.nodes.Any(n => n.position.Contains(e.mousePosition))) return true;
+                if (___m_Graph.nodes.Any(n => n.position.Contains(e.mousePosition))) return true;
                 var origin = e.mousePosition - new Vector2(100, 20);
-                var state = machine.AddState("New State", new Vector3(Mathf.Round(origin.x / 10) * 10, Mathf.Round(origin.y / 10) * 10));
-                ApplyStateDefaults(state, true);
+                var state = AddEmptyState(machine, "New State", origin);
                 Selection.activeObject = state;
                 e.Use();
                 return false;
@@ -425,9 +1208,14 @@ namespace DreadScripts.ControllerEditor
             if (info == null || !(AccessTools.Field(info.GetType(), "transitions")?.GetValue(info) is System.Collections.IList rows))
                 return true;
             var clicked = rows.Cast<object>().Where(c => c != null)
-                .Select(c => AccessTools.Field(c.GetType(), "transition")?.GetValue(c)).OfType<AnimatorStateTransition>().ToArray();
+                .Select(c => AccessTools.Field(c.GetType(), "transition")?.GetValue(c)).OfType<AnimatorTransitionBase>().ToArray();
+            if (clicked.Any(IsVisualTransition))
+            {
+                e.Use();
+                return false;
+            }
             if (clicked.Length == 0) return true;
-            var selected = Selection.objects.OfType<AnimatorStateTransition>().ToArray();
+            var selected = Selection.objects.OfType<AnimatorTransitionBase>().ToArray();
             var edges = clicked.Intersect(selected).Any() ? selected : clicked;
             ControllerEditor.TransitionMenu(root, machine, edges);
             e.Use();
@@ -497,7 +1285,7 @@ namespace DreadScripts.ControllerEditor
             out List<(UnityEditor.Graphs.Node node, object color, string style)> __state)
         {
             __state = null;
-            if (!EditorSettings.Instance.cosmeticNodesActive || !___m_Graph || NodeColor == null) return;
+            if (!___m_Graph || NodeColor == null) return;
             __state = new List<(UnityEditor.Graphs.Node, object, string)>();
             foreach (var node in ___m_Graph.nodes)
             {
@@ -534,7 +1322,7 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        private static Texture2D stickyPaper;
+        private static Texture2D stickyPaper, notePaper;
 
         internal static GUIStyle TaggedStyle(string tag, GUIStyle original)
         {
@@ -562,7 +1350,17 @@ namespace DreadScripts.ControllerEditor
                         stickyPaper.Apply();
                         AssemblyReloadEvents.beforeAssemblyReload += () => UnityEngine.Object.DestroyImmediate(stickyPaper);
                     }
-                    var texture = sticky ? stickyPaper : Texture2D.blackTexture;
+                    if (!sticky && !notePaper)
+                    {
+                        // The built-in black texture can be transparent in the graph skin.
+                        // Keep a dedicated opaque texel so shared drawing textures cannot recolor notes.
+                        notePaper = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+                            { hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point };
+                        notePaper.SetPixel(0, 0, Color.black);
+                        notePaper.Apply();
+                        AssemblyReloadEvents.beforeAssemblyReload += () => UnityEngine.Object.DestroyImmediate(notePaper);
+                    }
+                    var texture = sticky ? stickyPaper : notePaper;
                     style.normal.background = texture;
                     style.normal.scaledBackgrounds = new[] { texture };
                     if (sticky) style.normal.textColor = Color.black;
@@ -586,7 +1384,8 @@ namespace DreadScripts.ControllerEditor
         private static void StyleNode(UnityEditor.Graphs.Node __0)
         {
             var s = EditorSettings.Instance;
-            if (!s.cosmeticNodesActive || NodeColor == null || !__0) return;
+            if (NodeColor == null || !__0) return;
+            if (!s.cosmeticNodesActive && __0.GetType().Name != "StateNode") return;
             int color;
             switch (__0.GetType().Name)
             {
@@ -595,9 +1394,10 @@ namespace DreadScripts.ControllerEditor
                 case "AnyStateNode": color = s.anyStateNodeColor; break;
                 case "StateMachineNode": color = s.machineStateNodeColor; break;
                 case "StateNode":
-                    var machine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
+                    var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(__0.graph);
                     var state = AccessTools.Field(__0.GetType(), "state").GetValue(__0) as AnimatorState;
-                    color = machine && state == machine.defaultState ? s.defaultStateNodeColor : s.normalStateNodeColor;
+                    color = !s.cosmeticNodesActive ? Convert.ToInt32(NodeColor.GetValue(__0)) :
+                        machine && state == machine.defaultState ? s.defaultStateNodeColor : s.normalStateNodeColor;
                     string tag = state ? ControllerEditor.StyleTag(state.tag) : "";
                     if (tag.Length > 0)
                     {
@@ -650,14 +1450,27 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        internal static bool DropMotions(BlendTree tree, int slot, Motion[] motions, bool perform)
+        internal static bool DropMotions(BlendTree tree, int slot, Motion[] motions, bool perform, Action<BlendTree> addSlot = null)
         {
             if (!tree || slot < -1 || slot >= tree.children.Length || motions.Length == 0 ||
                 motions.Any(m => !m || ContainsTree(m, tree, new HashSet<BlendTree>()))) return false;
             if (!perform) return true;
             Undo.RegisterCompleteObjectUndo(tree, "Edit blend tree motions");
             if (slot < 0)
-                foreach (var motion in motions) tree.AddChild(motion);
+            {
+                foreach (var motion in motions)
+                {
+                    if (addSlot == null) tree.AddChild(motion);
+                    else
+                    {
+                        // Let the Animator initialize manual thresholds and Direct parameters.
+                        addSlot(tree);
+                        var children = tree.children;
+                        children[children.Length - 1].motion = motion;
+                        tree.children = children;
+                    }
+                }
+            }
             else
             {
                 var children = tree.children;
@@ -672,7 +1485,9 @@ namespace DreadScripts.ControllerEditor
         {
             var e = Event.current;
             if (e.type != EventType.DragUpdated && e.type != EventType.DragPerform && e.type != EventType.MouseDown) return;
-            if (!new Rect(Vector2.zero, __0.position.size).Contains(e.mousePosition)) return;
+            // Each blend node is a GUILayout.Window. Unity routes pointer events to the
+            // hit window but resets its auto-sized node rect to zero during those events.
+            // Testing node.position here would discard drops and right clicks.
             var nodeType = __0.GetType();
             var motionField = AccessTools.Field(nodeType, "motion");
             var motionAsset = motionField.GetValue(__0);
@@ -703,13 +1518,22 @@ namespace DreadScripts.ControllerEditor
             {
                 var parent = AccessTools.Property(nodeType, "parent").GetValue(__0);
                 if (parent == null) return;
-                var nodes = (System.Collections.IList)AccessTools.Field(nodeType, "children").GetValue(parent);
-                slot = nodes.IndexOf(__0);
+                // Unity emits an output slot for empty children, but no corresponding node.
+                // Resolve the actual edge so repeated clips keep their distinct child metadata.
+                var outputs = ((UnityEditor.Graphs.Node)parent).outputSlots.ToList();
+                slot = outputs.FindIndex(output => output.edges.Any(edge => edge.toSlot?.node == __0));
                 tree = motionField.GetValue(parent) as BlendTree;
                 if (slot < 0 || !tree || slot >= tree.children.Length || tree.children[slot].motion != motionAsset as Motion) return;
             }
             var motions = DragAndDrop.objectReferences.OfType<Motion>().ToArray();
-            if (!DropMotions(tree, slot, motions, e.type == EventType.DragPerform)) return;
+            if (motions.Length == 0 || !AssetDatabase.IsOpenForEdit(tree)) return;
+            Action<BlendTree> addSlot = null;
+            if (slot < 0 && e.type == EventType.DragPerform)
+            {
+                var callback = AccessTools.Method(__instance.GetType(), "CreateMotionCallback");
+                if (callback != null) addSlot = owner => callback.Invoke(__instance, new object[] { owner });
+            }
+            if (!DropMotions(tree, slot, motions, e.type == EventType.DragPerform, addSlot)) return;
             DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
             if (e.type == EventType.DragPerform) DragAndDrop.AcceptDrag();
             e.Use();

@@ -222,11 +222,8 @@ namespace DreadScripts.Common
         /// </param>
         /// <remarks>
         /// The order matters and is load-bearing: <c>rect.x</c> is clamped first and the width clamp
-        /// then reads the already-clamped <c>rect.x</c>, and likewise for y and height. Note also that
-        /// the size limits read <c>bounds.width - rect.x</c> rather than
-        /// <c>bounds.x + bounds.width - rect.x</c>; that looks like an oversight in the original — it
-        /// only behaves as intended for a bounds rect at the origin — but both products compute it the
-        /// same way, so it is reproduced rather than corrected.
+        /// then reads the already-clamped <c>rect.x</c>, and likewise for y and height. Clamp against
+        /// the far edges so a nonzero inset does not reduce the size twice.
         /// </remarks>
         public Rect GetResizedRect(Rect rect, PositionFlag anchor = PositionFlag.Middle, Rect bounds = default(Rect))
         {
@@ -244,9 +241,9 @@ namespace DreadScripts.Common
             float y = rect.y - (height - rect.height) * GetVerticalPivot(anchor);
 
             rect.x = clampHorizontally ? Mathf.Clamp(x, bounds.x, bounds.x + bounds.width - MinimumSize) : x;
-            rect.width = clampHorizontally ? Mathf.Clamp(width, MinimumSize, bounds.width - rect.x) : width;
+            rect.width = clampHorizontally ? Mathf.Clamp(width, MinimumSize, bounds.xMax - rect.x) : width;
             rect.y = clampVertically ? Mathf.Clamp(y, bounds.y, bounds.y + bounds.height - MinimumSize) : y;
-            rect.height = clampVertically ? Mathf.Clamp(height, MinimumSize, bounds.height - rect.y) : height;
+            rect.height = clampVertically ? Mathf.Clamp(height, MinimumSize, bounds.yMax - rect.y) : height;
             return rect;
         }
 

@@ -103,40 +103,8 @@
 //       EditorUtils (decompiled EditorUtils.cs line 2226) and is not in the package; adding it
 //       would mean editing a shared file. Absent rather than stubbed.
 //
-// ─── DEFERRED ────────────────────────────────────────────────────────────────────────────────────
-// This section used to read "blocked on the unported static ControllerEditor god-class". That
-// premise is gone: ControllerEditor is now ported across the files in ControllerEditor/, and every
-// member listed below except one has landed. Re-derived on 2026-08-05, and the picture is now two
-// quite different kinds of problem which were previously conflated.
-//
-// (a) VISIBILITY, not missing code. The shipped ControllerEditorWindow is a class nested inside
-//     ControllerEditor, which is what let it touch ControllerEditor's private statics freely. This
-//     port lifts it to a top-level type, so those accesses no longer compile. The members exist and
-//     resolve by name; they are `private`. Confirmed by compiling the call sites -- five CS0122
-//     "inaccessible due to its protection level" errors, no CS0103 or CS0117. Closing these needs
-//     `internal` on three members, in files this port does not own; it needs no new code.
-//
-//   CloneTests, the copy and paste buttons                   line 3634-3649
-//       Needs ControllerEditor.CopyTransitionSettings (line 14693, ControllerEditor.TransitionCopy.cs
-//       line 80) and the clipboard field ControllerEditor.copiedTransitionSettings (line 8040,
-//       ControllerEditor.State.cs line 627). Both `private static`. The "Restore Defaults" button in
-//       the same row IS ported.
-//   ReflectTests, the "Sample From Active StateMachine" button  line 3822-3829
-//       Needs ControllerEditor.ActiveStateMachine (line 8552, ControllerEditor.ControllerContext.cs
-//       line 226), `private static`. The three default-position fields above it are ported.
-//
-// (b) GENUINELY UNPORTED -- one member, and it is not on ControllerEditor's window side at all.
-//
-//   IncludeTests, the aw_enableOverride change handler       line 3363-3368
-//       Needs TestInitializer (line 15253), the setter for the proxy AnimatorController the
-//       Animation-window override drives. Nothing in the package claims that line, and it pulls in
-//       three further unported members (InstantiateInitializer, FlushInitializer,
-//       forceGameObjectSelectionUpdate). The two fields it clears alongside --
-//       overrideAnimationRoot (8282) and overrideAnimationRootActive (8280) -- ARE ported, at
-//       ControllerEditor.State.cs lines 1119 and 1112, but are `private`, so this one needs both
-//       kinds of fix. The setting still draws and still persists; only the teardown is missing, so
-//       a stale override survives the toggle. Full detail at the call site in
-//       ControllerEditorWindow.Cosmetics.cs.
+// Transition clipboard actions and Sample From Active StateMachine are implemented
+// in ControllerEditorWindow.Defaults.cs. Animation override teardown is in Cosmetics.cs.
 //
 //   OnGUI      -- nothing further; see the licence section above.
 //
@@ -176,10 +144,6 @@
 //   * IsProSkin (3301), ShowWindow (3307) including its menu path/priority/title, OnGUI (3313) and
 //     OnEnable (3841) match statement for statement. OnGUI is written as a switch where the
 //     decompiler emitted if/else over a temporary; same dispatch, same order.
-//   * The DEFERRED section was re-derived from scratch rather than carried over, and was materially
-//     wrong before this pass -- three of its four entries claimed missing code that has since
-//     landed. Each entry's current blocker was confirmed by compiling the call site and reading the
-//     error, not by inspection.
 //   * The NOT PORTED (licence) section was re-checked against OnGUI at 3313-3339: OrderVisitor,
 //     RevertAnnotation, DefineVisitor and the setterProcessor banner are the four calls dropped,
 //     and they are the four the shipped body makes. Nothing else in this file's range is omitted.

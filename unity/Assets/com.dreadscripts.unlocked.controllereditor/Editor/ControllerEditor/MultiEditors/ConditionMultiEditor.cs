@@ -42,8 +42,8 @@
 // Audit status: VERIFIED -- every member re-diffed statement by statement against decompiled lines
 // 109-232 on the pass that added Invert, after the member-rename sweep that renumbered the file;
 // all fifteen line numbers above still land on the member named. The two ApplyToAll overloads
-// destructure the tuple where the decompilation reads Item1/Item2, and RemoveFromAll records no
-// undo, as shipped.
+// destructure the tuple where the decompilation reads Item1/Item2, and removal now records Undo
+// and uses each mapped index to handle duplicates and mixed rows.
 
 using System;
 using System.Collections.Generic;
@@ -224,25 +224,21 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <summary>Deletes this row's condition from every target.</summary>
-        /// <remarks>
-        /// <para>
-        /// Ported literally, including two shipped quirks. First, removal goes through Unity's
-        /// <see cref="AnimatorTransitionBase.RemoveCondition"/>, which matches by value and removes
-        /// the first equal entry - the stored per-target index is ignored, so on a transition
-        /// holding two identical conditions the wrong one can be removed. Second, unlike every
-        /// other mutator here this one records no undo, so the deletion is not undoable.
-        /// </para>
-        /// <para>
-        /// Removing a condition also shifts the indices of every later condition on the same
-        /// transition, which invalidates the other rows the caller built for it; the caller is
-        /// expected to rebuild the row list afterwards.
-        /// </para>
-        /// </remarks>
         internal void RemoveFromAll()
         {
-            foreach ((AnimatorTransitionBase transition, int _) in targets)
+            // Validate every index before changing any asset. Matching by value can remove an
+            // earlier duplicate or skip a target whose threshold differs from the displayed one.
+            if (targets.Any(t => !t.transition || (uint)t.index >= (uint)t.transition.conditions.Length))
+                return;
+
+            Undo.RecordObjects(targets.Select(t => t.transition).ToArray(), "Remove condition");
+            foreach (var (transition, index) in targets)
             {
-                transition.RemoveCondition(condition);
+                var conditions = transition.conditions;
+                Array.Copy(conditions, index + 1, conditions, index, conditions.Length - index - 1);
+                Array.Resize(ref conditions, conditions.Length - 1);
+                transition.conditions = conditions;
+                EditorUtility.SetDirty(transition);
             }
         }
 

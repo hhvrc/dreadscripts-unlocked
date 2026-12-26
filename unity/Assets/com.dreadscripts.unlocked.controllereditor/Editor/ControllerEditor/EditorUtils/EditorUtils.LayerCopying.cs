@@ -103,7 +103,8 @@ namespace DreadScripts.ControllerEditor
         /// </para>
         /// </remarks>
         internal static AnimatorControllerLayer CopyLayer(AnimatorControllerLayer source,
-            AnimatorController destination, int index = -1, bool registerUndo = false, bool cloneSharedTrees = false, List<Object> created = null)
+            AnimatorController destination, int index = -1, bool registerUndo = false, bool cloneSharedTrees = false, List<Object> created = null,
+            Dictionary<AnimatorState, AnimatorState> copiedStates = null, AnimatorStateMachine syncRoot = null)
         {
             AnimatorControllerLayer copy = new AnimatorControllerLayer
             {
@@ -184,10 +185,12 @@ namespace DreadScripts.ControllerEditor
                 if (motion is BlendTree tree &&
                     (cloneSharedTrees || AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree))
                 {
+                    // A repeated visit would walk the already remapped children and clone them again.
+                    if (clones.TryGetValue(tree, out Object existing)) return (T)existing;
                     BlendTree treeCopy = Clone(tree);
 
                     ChildMotion[] children = treeCopy.children;
-                    for (int i = 0; i < treeCopy.children.Length; i++)
+                    for (int i = 0; i < children.Length; i++)
                     {
                         children[i].motion = CopyNestedTrees(children[i].motion);
                     }
@@ -242,6 +245,8 @@ namespace DreadScripts.ControllerEditor
                     {
                         continue;
                     }
+
+                    if (copiedStates != null) copiedStates[original.states[i].state] = stateCopy;
 
                     // The position in the graph comes along with the ChildAnimatorState entry; only
                     // the state reference itself is swapped.
@@ -300,6 +305,9 @@ namespace DreadScripts.ControllerEditor
             RemapStates(copy.stateMachine);
             RemapTransitions(copy.stateMachine);
 
+            // Selected layers can arrive in either order. Resolve sync indices only once
+            // every leader exists, or Unity can discard the newly added layer.
+            if (syncRoot) copy.syncedLayerIndex = -1;
             if (index >= 0 && index <= destination.layers.Length - 1)
             {
                 AnimatorControllerLayer[] layers = destination.layers;
@@ -311,6 +319,16 @@ namespace DreadScripts.ControllerEditor
                 destination.AddLayer(copy);
             }
 
+            // Keep overrides keyed by source state on the detached copy until the caller
+            // can match them with cloned states, including states in nested machines.
+            if (syncRoot)
+                syncRoot.ForEachState(state =>
+                {
+                    var motion = source.GetOverrideMotion(state);
+                    if (motion) copy.SetOverrideMotion(state, CopyNestedTrees(motion));
+                    var behaviours = source.GetOverrideBehaviours(state);
+                    if (behaviours != null) copy.SetOverrideBehaviours(state, CloneAll(behaviours));
+                });
             return copy;
         }
 

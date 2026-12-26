@@ -9,6 +9,39 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor
     {
+        internal static void DrawCompactLayer(Rect rect, AnimatorController controller, int index, AnimatorControllerLayer layer)
+        {
+            if (EditorSettings.Instance.displayLayerIndex)
+            {
+                var gutter = new Rect(rect.x, rect.y, 18, rect.height);
+                EditorGUI.DrawRect(gutter, EditorGUIUtility.isProSkin ? new Color(.2f, .2f, .2f) : new Color(.78f, .78f, .78f));
+                GUI.Label(gutter, new GUIContent(index.ToString(), "Layer index (zero-based)"), EditorUtils.styles.noteCenter);
+            }
+            rect.xMin += 20;
+            var gear = new Rect(rect.xMax - 20, rect.y, 20, rect.height);
+            showAtPositionMethod ??= AccessTools.Method(Type.GetType(
+                "UnityEditor.Graphs.LayerSettingsWindow, UnityEditor.Graphs"), "ShowAtPosition");
+            if (showAtPositionMethod != null && GUI.Button(gear, EditorUtils.contents.settingsGear, EditorUtils.styles.paddedBox) &&
+                (bool)showAtPositionMethod.Invoke(null, new object[] { gear, layer, index, controller }))
+                GUIUtility.ExitGUI();
+            rect.xMax = gear.x;
+            void Badge(string label, string tip)
+            {
+                float width = EditorStyles.miniBoldLabel.CalcSize(new GUIContent(label)).x + 3;
+                if (rect.width < width + 30) return;
+                rect.xMax -= width;
+                GUI.Label(new Rect(rect.xMax, rect.y, width, rect.height), new GUIContent(label, tip), EditorStyles.miniBoldLabel);
+            }
+            if (layer.syncedLayerIndex >= 0) Badge(layer.syncedLayerAffectsTiming ? "S+T" : "S", "Synced layer");
+            if (layer.iKPass) Badge("IK", "IK pass");
+            if (layer.blendingMode == AnimatorLayerBlendingMode.Additive) Badge("A", "Additive blending");
+            if (layer.avatarMask) Badge("M", layer.avatarMask.name);
+            float weight = index == 0 ? 1 : layer.defaultWeight;
+            if (weight > 0 && weight < 1) Badge(weight.ToString("F2"), "Default layer weight");
+            using (new EditorGUI.DisabledScope(weight == 0))
+                GUI.Label(rect, new GUIContent(layer.name, layer.name));
+        }
+
         private bool browseLayers;
         private LayerViewViewType browseMode;
         private string layerFilter = "";
@@ -88,7 +121,8 @@ namespace DreadScripts.ControllerEditor
                 if (categoryFilter != null)
                     entries = entries.Where(e => Categories(e.layer).Any(path => InCategory(path, categoryFilter)));
             }
-            if (s.sortCategoryViewLayers) entries = entries.OrderBy(e => e.layer.name, StringComparer.OrdinalIgnoreCase);
+            if (mode != LayerViewViewType.DefaultView && s.sortCategoryViewLayers)
+                entries = entries.OrderBy(e => e.layer.name, StringComparer.Ordinal);
             categoryLayerScroll = EditorGUILayout.BeginScrollView(categoryLayerScroll, GUILayout.MaxHeight(260));
             foreach (var entry in entries)
             {

@@ -222,64 +222,7 @@ namespace DreadScripts.ControllerEditor
 
                 UnityEditor.Animations.AnimatorControllerLayer[] layers = ActiveController.layers;
                 string openCategoryPath = currentLayerCategory?.CategoryPath;
-                layerCategoryRoot = new LayerPathNode("Root", "Root", CategoryDelimiter, BaseCategoryName);
-
-                if (layerViewType == LayerViewViewType.CategoryByName)
-                {
-                    for (int i = 0; i < layers.Length; i++)
-                    {
-                        UnityEditor.Animations.AnimatorControllerLayer layer = layers[i];
-                        layerCategoryRoot.AddLayer(layer.name, layer, i);
-                    }
-                }
-                else if (layerViewType == LayerViewViewType.CategoryByTag)
-                {
-                    for (int i = 0; i < layers.Length; i++)
-                    {
-                        UnityEditor.Animations.AnimatorControllerLayer layer = layers[i];
-                        string[] tags = GetCategoryTags(layer).ToArray();
-                        if (tags.Any())
-                        {
-                            foreach (string tag in tags)
-                            {
-                                // The last segment of a path names the layer rather than a category,
-                                // so the tag needs a throwaway segment after it to become a folder.
-                                layerCategoryRoot.AddLayer(tag + CategoryDelimiter + "DUMMY", layer, i);
-                            }
-                        }
-                        else
-                        {
-                            layerCategoryRoot.AddLayer(BaseCategoryName, layer, i);
-                        }
-                    }
-                }
-
-                Stack<LayerPathNode> pending = new Stack<LayerPathNode>();
-                pending.Push(layerCategoryRoot);
-                while (pending.Count > 0)
-                {
-                    LayerPathNode node = pending.Pop();
-                    foreach (LayerPathNode child in node.children)
-                    {
-                        pending.Push(child);
-                    }
-
-                    node.children.Sort((c1, c2) => string.Compare(c1.name, c2.name, StringComparison.Ordinal));
-                    if (EditorSettings.Instance.sortCategoryViewLayers)
-                    {
-                        node.layers.Sort((l1, l2) => string.Compare(l1.layer.name, l2.layer.name, StringComparison.Ordinal));
-                    }
-
-                    // The base category is sorted like any other child and then moved to the end, so
-                    // a category's own layers always read below its sub-categories.
-                    LayerPathNode baseCategory = node.baseCategoryNode;
-                    if (baseCategory != null)
-                    {
-                        node.children.Remove(baseCategory);
-                        node.children.Add(baseCategory);
-                    }
-                }
-
+                layerCategoryRoot = BuildLayerTree(layers, layerViewType);
                 currentLayerCategory = openCategoryPath.IsNullOrEmpty()
                     ? layerCategoryRoot
                     : layerCategoryRoot.FindNode(openCategoryPath) ?? layerCategoryRoot;
@@ -291,6 +234,68 @@ namespace DreadScripts.ControllerEditor
             }
 
             categoryLayerList.GrabKeyboardFocus();
+        }
+
+        internal static LayerPathNode BuildLayerTree(UnityEditor.Animations.AnimatorControllerLayer[] layers, LayerViewViewType mode)
+        {
+            var root = new LayerPathNode("Root", "Root", CategoryDelimiter, BaseCategoryName);
+
+            if (mode == LayerViewViewType.CategoryByName)
+            {
+                for (int i = 0; i < layers.Length; i++)
+                {
+                    UnityEditor.Animations.AnimatorControllerLayer layer = layers[i];
+                    root.AddLayer(layer.name, layer, i);
+                }
+            }
+            else if (mode == LayerViewViewType.CategoryByTag)
+            {
+                for (int i = 0; i < layers.Length; i++)
+                {
+                    UnityEditor.Animations.AnimatorControllerLayer layer = layers[i];
+                    string[] tags = layer.stateMachine ? GetCategoryTags(layer).ToArray() : Array.Empty<string>();
+                    if (tags.Any())
+                    {
+                        foreach (string tag in tags)
+                        {
+                            // The last segment of a path names the layer rather than a category,
+                            // so the tag needs a throwaway segment after it to become a folder.
+                            root.AddLayer(tag + CategoryDelimiter + "DUMMY", layer, i);
+                        }
+                    }
+                    else
+                    {
+                        root.AddLayer(BaseCategoryName, layer, i);
+                    }
+                }
+            }
+
+            Stack<LayerPathNode> pending = new Stack<LayerPathNode>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                LayerPathNode node = pending.Pop();
+                foreach (LayerPathNode child in node.children)
+                {
+                    pending.Push(child);
+                }
+
+                node.children.Sort((c1, c2) => string.Compare(c1.name, c2.name, StringComparison.Ordinal));
+                if (EditorSettings.Instance.sortCategoryViewLayers)
+                {
+                    node.layers.Sort((l1, l2) => string.Compare(l1.layer.name, l2.layer.name, StringComparison.Ordinal));
+                }
+
+                // The base category is sorted like any other child and then moved to the end, so
+                // a category's own layers always read below its sub-categories.
+                LayerPathNode baseCategory = node.baseCategoryNode;
+                if (baseCategory != null)
+                {
+                    node.children.Remove(baseCategory);
+                    node.children.Add(baseCategory);
+                }
+            }
+            return root;
         }
 
         #endregion

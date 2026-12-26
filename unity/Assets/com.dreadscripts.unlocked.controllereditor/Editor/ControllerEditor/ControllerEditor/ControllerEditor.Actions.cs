@@ -99,7 +99,8 @@ namespace DreadScripts.ControllerEditor
         }
 
         internal static void CopySelectedLayers(AnimatorController source, AnimatorController destination,
-            AnimatorControllerLayer[] layers, string suffix, bool addParameters, IDictionary<string,string> mapping = null)
+            AnimatorControllerLayer[] layers, string suffix, bool addParameters, IDictionary<string,string> mapping = null,
+            TemplateMotions template = null)
         {
             var required = new HashSet<string>();
             string Map(string name)
@@ -112,16 +113,25 @@ namespace DreadScripts.ControllerEditor
             var original = source.layers;
             var parameters = source.parameters;
             var animated = parameters.Select(p => p.name).ToHashSet();
+            var states = new Dictionary<AnimatorState, AnimatorState>();
+            var copies = new List<AnimatorControllerLayer>();
             foreach (var layer in layers)
             {
+                var sync = layer.syncedLayerIndex;
+                if (sync >= original.Length)
+                    throw new InvalidOperationException("The synced layer source no longer exists.");
+                var leader = sync < 0 ? null : original[sync].stateMachine;
                 // Capture creation after rewiring. Unity otherwise recreates the source
                 // graph on Redo. Register partial clones too so rollback removes them.
                 var created = new List<UnityEngine.Object>();
                 try
                 {
                     var clone = EditorUtils.CopyLayer(layer, destination,
-                        cloneSharedTrees: mapping != null || !string.IsNullOrEmpty(suffix), created: created);
-                    RewriteParameters(clone.stateMachine, Map, mapping == null && string.IsNullOrEmpty(suffix), animated);
+                        cloneSharedTrees: template == null && (mapping != null || !string.IsNullOrEmpty(suffix)), created: created,
+                        copiedStates: states, syncRoot: leader);
+                    copies.Add(clone);
+                    RewriteParameters(clone.stateMachine, Map, mapping == null && string.IsNullOrEmpty(suffix),
+                        animated, template, clone, leader);
                 }
                 finally
                 {
@@ -136,8 +146,21 @@ namespace DreadScripts.ControllerEditor
                 int match = Array.FindIndex(layers, l => l.stateMachine == original[sync].stateMachine);
                 if (match < 0 && source != destination)
                     throw new InvalidOperationException("Include the source layer of each synced layer.");
-                result[start + i].syncedLayerIndex = match < 0 ? sync : start + match;
+                var follower = result[start + i];
+                follower.syncedLayerIndex = match < 0 ? sync : start + match;
+                original[sync].stateMachine.ForEachState(state =>
+                {
+                    var key = match < 0 ? state : states[state];
+                    var motion = copies[i].GetOverrideMotion(state);
+                    if (motion) follower.SetOverrideMotion(key, motion);
+                    var behaviours = copies[i].GetOverrideBehaviours(state);
+                    if (behaviours != null) follower.SetOverrideBehaviours(key, behaviours);
+                });
             }
+            // On Redo Unity must restore the new states and behaviours before resolving
+            // the layer references, otherwise it silently clears syncedLayerIndex.
+            if (layers.Any(layer => layer.syncedLayerIndex >= 0))
+                Undo.RegisterCompleteObjectUndo(destination, "Link synced layers");
             destination.layers = result;
             if (!addParameters) return;
             foreach (var p in parameters.Where(p => required.Contains(p.name)))
@@ -151,10 +174,11 @@ namespace DreadScripts.ControllerEditor
         }
 
         internal static void RewriteParameters(AnimatorStateMachine root, Func<string, string> map, bool collectOnly = false,
-            HashSet<string> animated = null)
+            HashSet<string> animated = null, TemplateMotions template = null,
+            AnimatorControllerLayer follower = null, AnimatorStateMachine leader = null)
         {
             if (!root) return;
-            var copies = new Dictionary<AnimationClip, AnimationClip>();
+            var copies = template?.clips ?? new Dictionary<AnimationClip, AnimationClip>();
             var seen = new HashSet<BlendTree>();
             Motion Visit(Motion motion, bool external = false)
             {
@@ -164,7 +188,8 @@ namespace DreadScripts.ControllerEditor
                     var bindings = AnimationUtility.GetCurveBindings(clip);
                     var changes = bindings.Where(b => b.type == typeof(Animator) && b.path == "" && animated.Contains(b.propertyName))
                         .Select(b => (binding: b, target: map(b.propertyName))).Where(c => c.binding.propertyName != c.target).ToArray();
-                    if (changes.Length == 0) return clip;
+                    if (changes.Length == 0 && (template == null ||
+                        !clip.name.StartsWith("T_", StringComparison.Ordinal))) return clip;
                     if (external || collectOnly)
                         throw new InvalidOperationException("An external blend tree uses animated parameters. Make a local copy first.");
                     var names = bindings.Where(b => b.type == typeof(Animator) && b.path == "" &&
@@ -172,9 +197,9 @@ namespace DreadScripts.ControllerEditor
                     if (changes.Any(c => !string.IsNullOrEmpty(c.target) && !names.Add(c.target)))
                         throw new InvalidOperationException("Animated parameter collision in " + clip.name);
                     var local = UnityEngine.Object.Instantiate(clip);
-                    local.name = clip.name + " (parameters)";
-                    AssetDatabase.AddObjectToAsset(local, root);
-                    Undo.RegisterCreatedObjectUndo(local, "Copy animated parameters");
+                    local.name = template == null ? clip.name + " (parameters)" : clip.name;
+                    if (template == null) AssetDatabase.AddObjectToAsset(local, root);
+
                     foreach (var change in changes) AnimationUtility.SetEditorCurve(local, change.binding, null);
                     foreach (var change in changes)
                     {
@@ -183,10 +208,15 @@ namespace DreadScripts.ControllerEditor
                         binding.propertyName = change.target;
                         AnimationUtility.SetEditorCurve(local, binding, AnimationUtility.GetEditorCurve(clip, change.binding));
                     }
+                    if (template != null) template.Store(clip, local);
+                    else Undo.RegisterCreatedObjectUndo(local, "Copy animated parameters");
                     copies.Add(clip, local);
                     return local;
                 }
-                if (!(motion is BlendTree tree) || !seen.Add(tree)) return motion;
+                if (!(motion is BlendTree tree)) return motion;
+                if (template != null && AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(root))
+                    return template.ResolveTree(tree, map, child => Visit(child));
+                if (!seen.Add(tree)) return motion;
                 if (collectOnly || external || AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(root))
                 {
                     var names = tree.children.Select(c => c.directBlendParameter)
@@ -239,6 +269,14 @@ namespace DreadScripts.ControllerEditor
                     so.ApplyModifiedProperties();
                 }
             }
+            if (leader)
+                leader.ForEachState(state =>
+                {
+                    var motion = follower.GetOverrideMotion(state);
+                    if (motion) follower.SetOverrideMotion(state, Visit(motion));
+                    var behaviours = follower.GetOverrideBehaviours(state);
+                    if (behaviours != null) Drivers(behaviours);
+                });
             root.ForEachStateMachine(machine =>
             {
                 Drivers(machine.behaviours);

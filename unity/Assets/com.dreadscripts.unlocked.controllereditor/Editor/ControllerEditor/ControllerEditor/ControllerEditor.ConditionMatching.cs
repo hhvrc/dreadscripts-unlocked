@@ -334,48 +334,16 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static void RefreshSharedConditions()
         {
+            selectedTransitions.RemoveAll(t => !t);
+            RebuildAllConditionEditors();
             sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
             RebuildConditionList();
         }
 
-        /// <summary>
-        /// Rebuilds the whole-selection rows from scratch, one per condition of every transition the
-        /// existing rows point at.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// The transitions are recovered from the rows themselves rather than from the selection,
-        /// through each row's first target. That is deliberate: this runs after conditions have been
-        /// added to or removed from those transitions, when the stored per-row indices no longer
-        /// line up with the arrays, and re-deriving the rows from the transitions is the only way to
-        /// get them back in step.
-        /// </para>
-        /// <para>
-        /// A transition reached by more than one row is expanded once, which is what the seen-list
-        /// is for -- without it every row of an n-condition transition would contribute n new rows.
-        /// </para>
-        /// </remarks>
+        // Rebuild from the selection so Undo can restore even a transition's last deleted row.
         private static void RebuildAllConditionEditors()
         {
-            List<ConditionMultiEditor> editors = new List<ConditionMultiEditor>();
-            List<AnimatorTransitionBase> seen = new List<AnimatorTransitionBase>();
-
-            for (int i = 0; i < allConditionEditors.Count; i++)
-            {
-                AnimatorTransitionBase transition = allConditionEditors[i].targets[0].transition;
-                if (seen.Contains(transition))
-                {
-                    continue;
-                }
-
-                seen.Add(transition);
-                for (int j = 0; j < transition.conditions.Length; j++)
-                {
-                    editors.Add(new ConditionMultiEditor(transition, j));
-                }
-            }
-
-            allConditionEditors = editors;
+            allConditionEditors = selectedTransitions.Where(t => t).SelectMany(BuildConditionEditors).ToList();
         }
 
         #endregion

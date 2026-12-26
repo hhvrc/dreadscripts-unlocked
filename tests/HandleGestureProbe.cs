@@ -8,7 +8,9 @@ namespace DreadScripts.ControllerEditor
     // Run only in a disposable graphics-enabled project. Send events directly to our own SceneView.
     public static class HandleGestureProbe
     {
-        public static void Run()
+        public static void Run() => Start(EditorApplication.Exit);
+
+        public static void Start(Action<int> complete)
         {
             var root = new GameObject("Gesture probe");
             var bone = root.AddComponent(AccessTools.TypeByName("VRCPhysBone"));
@@ -44,10 +46,11 @@ namespace DreadScripts.ControllerEditor
             int step = 0;
             Vector2 point = default, projected = default, correction = default;
             int errors = 0;
-            Application.logMessageReceived += (message, trace, type) =>
+            Application.LogCallback capture = (message, trace, type) =>
             {
                 if (type == LogType.Error || type == LogType.Assert || type == LogType.Exception) errors++;
             };
+            Application.logMessageReceived += capture;
             SceneView.duringSceneGui += Measure;
             EditorApplication.update += Tick;
 
@@ -120,15 +123,21 @@ namespace DreadScripts.ControllerEditor
                             view.Close();
                             UnityEngine.Object.DestroyImmediate(root);
                             Debug.Log("Scene handle drag passed");
-                            EditorApplication.Exit(0);
+                            Application.logMessageReceived -= capture;
+                            complete(0);
                             return;
                     }
                     view.Repaint();
                 }
                 catch (Exception error)
                 {
+                    EditorApplication.update -= Tick;
+                    Application.logMessageReceived -= capture;
+                    SceneView.duringSceneGui -= Measure;
+                    view.Close();
+                    UnityEngine.Object.DestroyImmediate(root);
                     Debug.LogException(error);
-                    EditorApplication.Exit(1);
+                    complete(1);
                 }
             }
         }

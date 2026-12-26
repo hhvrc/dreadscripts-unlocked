@@ -99,10 +99,6 @@ namespace DreadScripts.ADOverhaul
         /// receiver inspectors: type, root transform, the radius/height/position rows with their
         /// scene-edit toggles, and the rotation row.
         /// </summary>
-        /// <param name="target">
-        /// The inspected component. Only used by the "set root to self" button, which is why that
-        /// button acts on one object even in a multi-selection.
-        /// </param>
         /// <param name="shapeProperties">
         /// The component's shape properties, positionally: 0 shapeType, 1 rootTransform, 2 radius,
         /// 3 height, 4 position, 5 rotation, and for a PhysBone collider 6 insideBounds and
@@ -124,7 +120,7 @@ namespace DreadScripts.ADOverhaul
         /// Reading the old value is what makes this work -- the toggles being cleared are the ones
         /// that were on-screen a moment ago.
         /// </remarks>
-        internal static void DrawShapeProperties(UnityEngine.Object target, SerializedProperty[] shapeProperties, Action onShapeTypeChanged, bool isPhysBoneCollider)
+        internal static void DrawShapeProperties(SerializedProperty[] shapeProperties, Action onShapeTypeChanged, bool isPhysBoneCollider)
         {
             SerializedProperty shapeType = shapeProperties[0];
             SerializedProperty rootTransform = shapeProperties[1];
@@ -157,11 +153,12 @@ namespace DreadScripts.ADOverhaul
                 {
                     using (new GUIColorScope(GUIColorScope.ColoringType.BG, insideBounds.boolValue, ADOEditorUtility.highlightColor, ADOEditorUtility.validColor))
                     {
-                        insideBounds.boolValue = ADOEditorUtility.ToggleButton(
+                        bool inside = ADOEditorUtility.ToggleButton(
                             insideBounds.boolValue,
-                            insideBounds.boolValue ? "Inside Bounds" : "Outside Bounds",
+                            insideBounds.hasMultipleDifferentValues ? "Mixed Bounds" : insideBounds.boolValue ? "Inside Bounds" : "Outside Bounds",
                             GUI.skin.button,
                             GUILayout.ExpandWidth(false));
+                        if (inside != insideBounds.boolValue) insideBounds.boolValue = inside;
                     }
                 }
             }
@@ -172,23 +169,7 @@ namespace DreadScripts.ADOverhaul
 
                 if (GUILayout.Button(new GUIContent("S", "Set to Self"), GUILayout.Width(18f), GUILayout.Height(18f)))
                 {
-                    // SHIPPED BUG PRESERVED, twice over. The write goes through a throwaway
-                    // SerializedObject built over `target` alone, so in a multi-selection only the
-                    // active object's root is set even though every other row on this panel edits
-                    // the whole selection; and it bypasses the inspector's own SerializedObject, so
-                    // the "Root" field above still shows the old value until the inspector is next
-                    // rebuilt. The Undo.RecordObject is redundant on top of that -- applying a
-                    // SerializedObject already registers its own undo -- and leaves two entries on
-                    // the stack for one click.
-                    Undo.RecordObject(target, "Set Root to Self");
-
-                    UnityEngine.Component component = target as UnityEngine.Component;
-                    if (component)
-                    {
-                        SerializedObject serializedObject = new SerializedObject(component);
-                        serializedObject.FindProperty("rootTransform").objectReferenceValue = component.transform;
-                        serializedObject.ApplyModifiedProperties();
-                    }
+                    SetShapeRootsToSelf(rootTransform.serializedObject.targetObjects);
                 }
             }
 
@@ -246,6 +227,22 @@ namespace DreadScripts.ADOverhaul
             }
         }
 
+        // Each selected shape needs its own transform. CommitEdits records preview changes
+        // for each modified component, and Unity groups the serialized writes under one click.
+        internal static void SetShapeRootsToSelf(UnityEngine.Object[] shapes)
+        {
+            foreach (var shape in shapes)
+            {
+                if (!(shape is Component component) || !component) continue;
+                using var serialized = new SerializedObject(component);
+                var root = serialized.FindProperty("rootTransform");
+                if (root.objectReferenceValue == component.transform) continue;
+                root.objectReferenceValue = component.transform;
+                if (CommitEdits(serialized) && component is VRCPhysBoneCollider && isTesting)
+                    colliderChangedDuringTest = true;
+            }
+        }
+
         /// <summary>
         /// Draws the scene-view shape handles for a selection of PhysBone colliders or contacts and
         /// writes any drag straight back onto the components.
@@ -276,15 +273,7 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         internal static void DrawShapeHandles(UnityEngine.Object target, UnityEngine.Object[] targets, int componentKind, Color handleColor)
         {
-            // Enter or Escape anywhere in the scene view drops out of every editing mode at once.
-            if (Event.current.type == EventType.KeyDown
-                && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter || Event.current.keyCode == KeyCode.Escape))
-            {
-                editingRotation = false;
-                editingPosition = false;
-                editingHeight = false;
-                editingRadius = false;
-            }
+            HandleShapeExit();
 
             if (!target)
             {
@@ -339,6 +328,7 @@ namespace DreadScripts.ADOverhaul
             // 0 all, 1 active only, 2 all then equalise. Shift wins over Alt.
             int mode = Event.current.shift ? 2 : (Event.current.alt ? 1 : 0);
             bool activeOnly = mode == 1;
+            bool edited = false;
 
             if (editingPosition)
             {
@@ -489,8 +479,24 @@ namespace DreadScripts.ADOverhaul
                 snapshot.Restore();
             }
 
+            if (edited)
+            {
+                // Restore writes the fields directly, so prefab overrides and preview edits have to
+                // be recorded here.
+                UnityEngine.Object[] editedTargets = activeOnly ? new[] { target } : targets;
+                foreach (UnityEngine.Object editedTarget in editedTargets)
+                {
+                    if (PrefabUtility.IsPartOfPrefabInstance(editedTarget))
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(editedTarget);
+                }
+
+                MarkUnapplied(editedTargets);
+                if (componentKind == 0 && isTesting) colliderChangedDuringTest = true;
+            }
+
             void RecordUndo(string label)
             {
+                edited = true;
                 if (activeOnly)
                 {
                     Undo.RecordObject(target, label);
