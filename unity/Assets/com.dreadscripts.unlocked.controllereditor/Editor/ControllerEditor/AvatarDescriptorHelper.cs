@@ -13,13 +13,7 @@
 // PhysBoneColliderSnapshot, MenuControlTreeItem). The shipped assembly likewise referenced the SDK
 // unconditionally, so a tool built on this helper simply is not usable without it.
 //
-// Audit status: VERIFIED -- all five static fields and their initialisers, the Avatar property and
-// all eight methods were diffed statement by statement against export/, including every default
-// parameter value, the "Avatar"/"The Targeted VRCAvatar" strings, both HelpBox messages, the
-// baseAnimationLayers[3]/[4] comparison and the length > 3 guards. Where the decompiled source
-// nests the conditions (RefreshIssues, DrawWarnings, DrawActionLayerWarning) the port uses early
-// returns; each was checked to be the same predicate. The MAP line number was re-checked against
-// the current export/ snapshot and still lands on the Avatar getter.
+// Unlike the original guard, check that both slots exist before reading the FX layer.
 
 using System;
 using System.Linq;
@@ -144,12 +138,7 @@ namespace DreadScripts.ControllerEditor
 
             isHumanoid[index] = selectedAvatars[index].IsHumanoid();
 
-            // Layers 3 and 4 are Action and FX; equal types mean the Action slot was mislabelled.
-            // The length guard only covers index 3, so a descriptor with exactly four base layers
-            // would throw here. That is how the decompiled source reads and it is ported literally;
-            // in practice VRChat always writes five.
-            hasActionLayerBug[index] = selectedAvatars[index].baseAnimationLayers.Length > 3 &&
-                                       selectedAvatars[index].baseAnimationLayers[3].type == selectedAvatars[index].baseAnimationLayers[4].type;
+            hasActionLayerBug[index] = HasMislabelledAction(selectedAvatars[index]);
 
             if (checkActionLayer && hasActionLayerBug[index])
             {
@@ -235,14 +224,20 @@ namespace DreadScripts.ControllerEditor
             return checkHumanoid && DrawHumanoidWarning(index);
         }
 
+        internal static bool HasMislabelledAction(VRCAvatarDescriptor avatar)
+        {
+            var layers = avatar.baseAnimationLayers;
+            return layers != null && layers.Length >= 5 &&
+                layers[3].type == VRCAvatarDescriptor.AnimLayerType.FX && layers[4].type == VRCAvatarDescriptor.AnimLayerType.FX;
+        }
+
         /// <summary>
         /// Reports the descriptor bug where the Action playable layer is typed as FX, and offers a
         /// one-click fix.
         /// </summary>
         /// <remarks>
         /// Recomputed here rather than read from <see cref="hasActionLayerBug"/> so the box disappears
-        /// on the repaint after the fix, without waiting for a <see cref="RefreshIssues"/>. Carries the
-        /// same index-4 read past the length guard as <see cref="RefreshIssues"/>.
+        /// on the repaint after the fix, without waiting for a <see cref="RefreshIssues"/>.
         /// </remarks>
         private static bool DrawActionLayerWarning(int index = 0)
         {
@@ -252,20 +247,12 @@ namespace DreadScripts.ControllerEditor
                 return false;
             }
 
-            VRCAvatarDescriptor.CustomAnimLayer[] baseAnimationLayers = avatar.baseAnimationLayers;
-            if (baseAnimationLayers.Length <= 3)
-            {
-                return false;
-            }
-
-            if (baseAnimationLayers[3].type != baseAnimationLayers[4].type)
-            {
-                return false;
-            }
+            if (!HasMislabelledAction(avatar)) return false;
 
             EditorGUILayout.HelpBox("Your Avatar's Action playable layer is set as FX. This is an uncommon bug.", MessageType.Error);
             if (EditorUtils.Button("Fix"))
             {
+                Undo.RecordObject(avatar, "Fix Action playable layer");
                 avatar.baseAnimationLayers[3].type = VRCAvatarDescriptor.AnimLayerType.Action;
                 EditorUtility.SetDirty(avatar);
             }
@@ -299,7 +286,7 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         public static bool IsHumanoid(this VRCAvatarDescriptor avatar)
         {
-            return avatar.baseAnimationLayers.Length > 3;
+            return avatar.baseAnimationLayers != null && avatar.baseAnimationLayers.Length > 3;
         }
     }
 }

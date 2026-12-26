@@ -213,6 +213,9 @@ namespace DreadScripts.ControllerEditor
     /// </remarks>
     internal partial class ControllerEditorWindow : EditorWindow
     {
+        private static string displayedVersion;
+        private readonly DreadScripts.Common.LicenseFooter footer = new DreadScripts.Common.LicenseFooter();
+
         // ---- Animator targeting, read from elsewhere in the assembly ----
 
         /// <summary>
@@ -414,9 +417,21 @@ namespace DreadScripts.ControllerEditor
                     break;
             }
 
-            // In the shipped build this rule separated the settings from the licence banner and the
-            // version footer beneath it; with those gone it closes the window instead.
             EditorUtils.Separator();
+            footer.Draw();
+            using (new GUILayout.VerticalScope(GUI.skin.box))
+            using (new GUILayout.HorizontalScope())
+            {
+                if (EditorUtils.IconButton(EditorUtils.contents.hamburgerMenu))
+                    DreadScripts.Common.LicenseFooter.BuildMenu().ShowAsContext();
+
+                displayedVersion ??= DreadScripts.Common.LicenseFooter.InstalledVersion(
+                    typeof(ControllerEditorWindow), "90b87351376a4134ab174852bb2b84f0");
+                if (!string.IsNullOrEmpty(displayedVersion))
+                    GUILayout.Label("v" + displayedVersion, EditorUtils.styles.noteLeftTight, GUILayout.ExpandWidth(false));
+                GUILayout.FlexibleSpace();
+                DreadScripts.Common.LicenseFooter.DrawCreditLink(EditorUtils.styles.linkNote);
+            }
 
             EditorGUILayout.EndScrollView();
         }

@@ -22,6 +22,10 @@ namespace DreadScripts.ADOverhaul
 {
     internal static partial class ADOEditorUtility
     {
+        internal static IEnumerable<VRCAvatarDescriptor.CustomAnimLayer> PlayableLayers(this VRCAvatarDescriptor avatar) =>
+            (avatar.baseAnimationLayers ?? Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>())
+                .Concat(avatar.specialAnimationLayers ?? Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>());
+
         /// <summary>
         /// The controller <paramref name="descriptor"/> has assigned to playable layer
         /// <paramref name="layerType"/>.
@@ -36,8 +40,7 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         internal static bool TryGetAnimatorController(this VRCAvatarDescriptor descriptor, VRCAvatarDescriptor.AnimLayerType layerType, out AnimatorController controller)
         {
-            controller = descriptor.baseAnimationLayers
-                .Concat(descriptor.specialAnimationLayers)
+            controller = descriptor.PlayableLayers()
                 .Where(layer => layer.type == layerType)
                 .Select(layer => layer.animatorController)
                 .FirstOrDefault() as AnimatorController;

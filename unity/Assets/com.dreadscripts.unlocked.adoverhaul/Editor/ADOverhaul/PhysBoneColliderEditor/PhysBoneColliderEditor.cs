@@ -18,9 +18,9 @@
 //   _RequestIdentifier      -> sdkColliderEditorType, line 2188
 //   OnInspectorGUI()        -> unchanged,             line 2190
 //   method_0()              -> OnSceneGUI,            line 2226
-//   PushProperty()          -> not ported (see below)
-//   PrepareProperty()       -> not ported (see below)
-//   ReadProperty()          -> not ported (see below)
+//   PushProperty()          -> MoveToEmpty
+//   PrepareProperty()       -> ConvertToSender
+//   ReadProperty()          -> ConvertToReceiver
 //   TestProperty()          -> ToggleEditorOverride,  line 2271
 //   InsertProperty(bool)    -> InstallEditorOverride, line 2277
 //   EnableProperty()        -> RecomputeShapeCapabilities, line 2291
@@ -35,38 +35,8 @@
 // `ADOverhaul.PhysBoneColliderEditor` and — because the type was a private nested class — every
 // caller was inside ADOverhaul itself.
 //
-// ── PARTIAL PORT ────────────────────────────────────────────────────────────────────────────────
-//
-// The editor draws and registers itself now: state, shape panel, scene handles, enable/disable pair
-// and the inspector override are all here. What is left out is the three context-menu conversion
-// commands, each of which sits behind the licence gate and one or two unported helpers. Nothing
-// below is stubbed; the unported members and their blocking dependencies are:
-//
-//   PushProperty()        line 2231 — [MenuItem "CONTEXT/VRCPhysBoneCollider/ADOverhaul/Move To
-//                                     Empty", priority 896]. Body is self-contained
-//                                     (ComponentUtility copy/paste onto a new sibling GameObject
-//                                     named "<name> Collider", with the original transform's
-//                                     position/rotation/localScale, undo-registered as "Move
-//                                     Colliders To Empty", then Undo.DestroyObjectImmediate on the
-//                                     source) but the whole thing is behind
-//                                     ADOverhaul.MoveConfiguration (6561), the licence gate.
-//   PrepareProperty()     line 2249 — [MenuItem ".../To Sender", 897]. Blocked on
-//                                     MoveConfiguration and on the ADOEditorUtility extension
-//                                     method `VerifyVal(this VRCPhysBoneCollider, GameObject)`
-//                                     (ADOEditorUtility.cs 3941), which builds the VRCContactSender.
-//   ReadProperty()        line 2260 — [MenuItem ".../To Receiver", 898]. Blocked on
-//                                     MoveConfiguration and on `SortVal(this VRCPhysBoneCollider,
-//                                     GameObject)` (ADOEditorUtility.cs 3966).
-// (TestProperty and InsertProperty were on this list and have since been ported; they are MAP
-// entries above, and the registration note below has been rewritten accordingly.)
-// (OnInspectorGUI, method_0, EnableProperty, OnEnable and OnDisable were on this list and have
-// since been ported; they are MAP entries above. The half-ported-OnEnable concern recorded here
-// no longer applies: OnEnable now goes through ADOverhaul.BeginShapeInspectorSession, which
-// subscribes the scene-view overlay, and OnDisable unsubscribes it.)
-//
-// The blocker names above are the ones the decompiled snapshot carried when this file was written,
-// and several of those blockers have landed since. Re-checked during the audit pass: RunConfiguration
-// is now ADOverhaul.DrawShapeProperties, OrderConfiguration is DrawShapeHandles, SortConfiguration is
+// Moving a collider also repairs references in loaded PhysBone lists.
+// RunConfiguration is now ADOverhaul.DrawShapeProperties, OrderConfiguration is DrawShapeHandles, SortConfiguration is
 // SetShapeCapabilities, SelectConfiguration is ResetFoldouts, CancelConfiguration is
 // SetShapeEditOverlayActive, TestConfiguration is ApplyModifiedProperties, SelectIdentifier is
 // DrawFoldoutBox, SortIdentifier is DrawToolHeader, ConcatIdentifier is DrawAnnouncementBanner, and
@@ -204,14 +174,13 @@ namespace DreadScripts.ADOverhaul
     /// ADOverhaul's replacement inspector for <c>VRCPhysBoneCollider</c>.
     /// </summary>
     /// <remarks>
-    /// The shape panel, the scene handles, the enable/disable pair and the runtime inspector-override
-    /// installation are all reconstructed. What is not is the three context-menu conversion commands,
-    /// each of which opens with the licence gate. See the file header for that list and for the two
-    /// positional conventions (the property-array order and the shape/dimension mapping) this class
-    /// fixes.
+    /// Move preserves references in loaded PhysBone lists. Conversion to a contact removes
+    /// the replaced collider from those lists in the same Undo group.
     /// </remarks>
     internal sealed class PhysBoneColliderEditor : Editor
     {
+        private readonly DreadScripts.Common.LicenseFooter footer = new DreadScripts.Common.LicenseFooter();
+
         /// <summary>
         /// Animation state for the single "Shape" foldout, which starts expanded.
         /// </summary>
@@ -245,6 +214,72 @@ namespace DreadScripts.ADOverhaul
         /// The SDK's collider inspector carries fields and warnings this one does not reproduce, so
         /// the escape hatch is worth having even now that the shape panel draws.
         /// </remarks>
+        [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Move To Empty", true)]
+        [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/To Sender", true)]
+        [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/To Receiver", true)]
+        private static bool CanEditCollider(MenuCommand command) =>
+            command.context is VRCPhysBoneCollider source && !EditorUtility.IsPersistent(source) &&
+            source.gameObject.scene.isLoaded && !ADOverhaul.isTesting && !Application.isPlaying;
+
+        private enum ColliderAction { Move, Sender, Receiver }
+
+        [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Move To Empty", false, 896)]
+        private static void MoveToEmpty(MenuCommand command) => ReplaceCollider((VRCPhysBoneCollider)command.context, ColliderAction.Move);
+
+        [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/To Sender", false, 897)]
+        private static void ConvertToSender(MenuCommand command) => ReplaceCollider((VRCPhysBoneCollider)command.context, ColliderAction.Sender);
+
+        [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/To Receiver", false, 898)]
+        private static void ConvertToReceiver(MenuCommand command) => ReplaceCollider((VRCPhysBoneCollider)command.context, ColliderAction.Receiver);
+
+        private static Component ReplaceCollider(VRCPhysBoneCollider source, ColliderAction action)
+        {
+            if (!source || EditorUtility.IsPersistent(source) || !source.gameObject.scene.isLoaded ||
+                ADOverhaul.isTesting || Application.isPlaying) return null;
+            Undo.IncrementCurrentGroup();
+            int group = Undo.GetCurrentGroup();
+            try
+            {
+                Component replacement;
+                if (action == ColliderAction.Move)
+                {
+                    var t = source.transform;
+                    var go = new GameObject(source.gameObject.name + " Collider");
+                    UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, source.gameObject.scene);
+                    Undo.RegisterCreatedObjectUndo(go, "Move collider to empty");
+                    Undo.SetTransformParent(go.transform, t.parent, "Parent collider");
+                    Undo.RecordObject(go.transform, "Position collider");
+                    go.transform.localPosition = t.localPosition;
+                    go.transform.localRotation = t.localRotation;
+                    go.transform.localScale = t.localScale;
+                    go.SetActive(source.gameObject.activeSelf);
+                    var copy = Undo.AddComponent<VRCPhysBoneCollider>(go);
+                    EditorUtility.CopySerialized(source, copy);
+                    replacement = copy;
+                }
+                else if (action == ColliderAction.Sender) replacement = source.ToContactSender(source.gameObject);
+                else if (action == ColliderAction.Receiver) replacement = source.ToContactReceiver(source.gameObject);
+                else throw new ArgumentOutOfRangeException(nameof(action));
+                foreach (var bone in Resources.FindObjectsOfTypeAll<VRCPhysBone>())
+                {
+                    if (!bone || !bone.gameObject.scene.isLoaded || bone.colliders == null || !bone.colliders.Contains(source)) continue;
+                    Undo.RegisterCompleteObjectUndo(bone, "Update collider references");
+                    for (int i = bone.colliders.Count - 1; i >= 0; --i)
+                        if (bone.colliders[i] == source)
+                        {
+                            if (replacement is VRCPhysBoneCollider moved) bone.colliders[i] = moved;
+                            else bone.colliders.RemoveAt(i);
+                        }
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(bone);
+                    EditorUtility.SetDirty(bone);
+                }
+                Undo.DestroyObjectImmediate(source);
+                Undo.CollapseUndoOperations(group);
+                return replacement;
+            }
+            catch { Undo.RevertAllDownToGroup(group); throw; }
+        }
+
         [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Toggle Editor", false, 899)]
         private static void ToggleEditorOverride()
         {
@@ -341,7 +376,9 @@ namespace DreadScripts.ADOverhaul
                 ADOverhaul.colliderChangedDuringTest = true;
             }
 
-            ADOverhaul.DrawToolHeader();
+            footer.Draw();
+            ADOverhaul.DrawToolHeader(extraMenuItems: menu =>
+                menu.AddItem(new GUIContent("Switch Editor"), false, ToggleEditorOverride));
             ADOverhaul.DrawAnnouncementBanner();
         }
 
@@ -383,7 +420,7 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private void RecomputeShapeCapabilities()
         {
-            serializedObject.ApplyModifiedProperties();
+            ADOverhaul.CommitEdits(serializedObject);
 
             bool hasRotation = false;
             bool hasHeight = false;

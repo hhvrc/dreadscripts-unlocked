@@ -321,6 +321,10 @@ namespace DreadScripts.ControllerEditor
 
         // ---- Defaults applied to newly created animator content ----
 
+        [SerializeField] internal BoolSetting useLayerDefaults = new BoolSetting(true);
+        [SerializeField] internal BoolSetting useStateDefaults = new BoolSetting(true);
+        [SerializeField] internal BoolSetting useTransitionDefaults = new BoolSetting(true);
+
         /// <summary>Weight given to a newly added layer. Default 1.</summary>
         [SerializeField]
         internal FloatSetting defaultLayerWeight = new FloatSetting(1f);

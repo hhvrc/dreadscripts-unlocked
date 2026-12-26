@@ -45,6 +45,7 @@ the GitHub release for the tag by publish.yml.
 """
 
 import argparse
+from datetime import datetime, timedelta
 import hashlib
 import json
 import sys
@@ -73,9 +74,13 @@ LISTING_INFO = {
 }
 
 
-# Fixed member timestamps: a zip records each file's mtime, which a fresh checkout sets to the time of
-# the checkout, so without this the same tree would hash differently on every run.
-ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
+def member_timestamp(data: bytes) -> tuple[int, ...]:
+    """Reproducible timestamps that let Unity notice overwritten files on extraction."""
+    # ZIP uses local calendar fields at two-second resolution. Use a fixed epoch
+    # and a content-derived tick in 1984–2018, independent of checkout time and TZ.
+    tick = int.from_bytes(hashlib.sha256(data).digest()[:4], "big") >> 3
+    stamp = datetime(1984, 1, 1) + timedelta(seconds=2 * tick)
+    return stamp.timetuple()[:6]
 
 
 def tag_for(name: str, version: str) -> str:
@@ -113,13 +118,14 @@ def pin_own_dependencies(manifest: dict, version: str) -> dict:
     return pinned
 
 
-def build_zip(package_dir: Path, manifest: dict, write: bool) -> tuple[Path, str]:
+def build_zip(package_dir: Path, manifest: dict, write: bool, *,
+              output_dir: Path = DIST) -> tuple[Path, str]:
     """(zip path, sha256). The hash is what VCC verifies, so it is computed from the real bytes.
     `manifest` is what goes into the zip's package.json, which may differ from the committed one."""
     name, version = manifest["name"], manifest["version"]
-    out = DIST / f"{name}-{version}.zip"
+    out = output_dir / f"{name}-{version}.zip"
     if write:
-        DIST.mkdir(parents=True, exist_ok=True)
+        output_dir.mkdir(parents=True, exist_ok=True)
         if out.exists():
             out.unlink()
         # Deterministic member order so an unchanged package produces an unchanged archive; a hash
@@ -129,13 +135,15 @@ def build_zip(package_dir: Path, manifest: dict, write: bool) -> tuple[Path, str
                 if not f.is_file():
                     continue
                 arcname = f.relative_to(package_dir).as_posix()
-                info = zipfile.ZipInfo(arcname, date_time=ZIP_TIMESTAMP)
-                info.compress_type = zipfile.ZIP_DEFLATED
-                info.external_attr = 0o644 << 16
                 if arcname == "package.json":
                     data = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
                 else:
                     data = f.read_bytes()
+                if data.startswith(b"version https://git-lfs.github.com/spec/v1"):
+                    raise ValueError(f"Unresolved Git LFS pointer in {arcname}. Run git lfs pull before packaging.")
+                info = zipfile.ZipInfo(arcname, date_time=member_timestamp(data))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.external_attr = 0o644 << 16
                 z.writestr(info, data)
     if not out.exists():
         return out, ""
@@ -212,6 +220,7 @@ def main() -> int:
               "version in package.json instead:", file=sys.stderr)
         for r in republished:
             print(f"  {r}", file=sys.stderr)
+        return 1
 
     verb = "wrote" if args.write else "would write"
     if args.write:
@@ -221,7 +230,7 @@ def main() -> int:
         print("Attach each zip to the GitHub release named by its release tag, so the URLs resolve.")
     else:
         print("re-run with --write to apply")
-    return 1 if republished else 0
+    return 0
 
 
 if __name__ == "__main__":

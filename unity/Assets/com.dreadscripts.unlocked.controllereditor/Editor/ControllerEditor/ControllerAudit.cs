@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace DreadScripts.ControllerEditor
+{
+    internal sealed class ControllerAudit : EditorWindow
+    {
+        [SerializeField] private AnimatorController controller;
+        private Vector2 scroll;
+        private bool showDefaults;
+        private string stateFilter = "";
+        private bool showEmpty;
+        private bool showAny;
+        private bool showAssets;
+        private int assetTab;
+        private string assetSearch = "";
+        private ControllerAssetInventory inventory;
+        private static readonly string[] AssetTabs = { "States", "Machines", "Transitions", "Blend trees", "Behaviours", "Other" };
+        private readonly List<AnimatorState> states = new List<AnimatorState>();
+        private readonly List<AnimatorStateTransition> any = new List<AnimatorStateTransition>();
+
+        [MenuItem("DreadTools/Controller Editor/Controller Audit")]
+        private static void Open()
+        {
+            var window = GetWindow<ControllerAudit>("Controller Audit");
+            if (Selection.activeObject is AnimatorController selected) window.controller = selected;
+            window.Refresh();
+        }
+
+        internal static void OpenFor(AnimatorController target)
+        {
+            var window = GetWindow<ControllerAudit>("Controller Audit");
+            window.controller = target;
+            window.Refresh();
+        }
+
+        private void OnEnable()
+        {
+            Undo.undoRedoPerformed += Refresh;
+            EditorApplication.projectChanged += Refresh;
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            Undo.undoRedoPerformed -= Refresh;
+            EditorApplication.projectChanged -= Refresh;
+        }
+
+        private void Refresh()
+        {
+            states.Clear();
+            any.Clear();
+            if (controller) Collect(controller, states, any);
+            inventory = new ControllerAssetInventory(controller);
+            Repaint();
+        }
+
+        internal static void Collect(AnimatorController target, List<AnimatorState> states,
+            List<AnimatorStateTransition> any)
+        {
+            var visited = new HashSet<AnimatorStateMachine>();
+            void Visit(AnimatorStateMachine machine)
+            {
+                if (!machine || !visited.Add(machine)) return;
+                states.AddRange(machine.states.Select(child => child.state).Where(state => state));
+                any.AddRange(machine.anyStateTransitions.Where(edge => edge));
+                foreach (var child in machine.stateMachines) Visit(child.stateMachine);
+            }
+            foreach (var layer in target.layers) Visit(layer.stateMachine);
+        }
+
+        private void OnGUI()
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUI.BeginChangeCheck();
+                controller = (AnimatorController)EditorGUILayout.ObjectField(controller, typeof(AnimatorController), false);
+                if (EditorGUI.EndChangeCheck() || GUILayout.Button("Refresh", GUILayout.Width(70))) Refresh();
+            }
+            if (!controller) return;
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            int on = states.Count(state => state && state.writeDefaultValues);
+            int off = states.Count(state => state && !state.writeDefaultValues);
+            EditorGUILayout.LabelField($"Write Defaults    {on} on    {off} off", EditorStyles.boldLabel);
+            if (on > 0 && off > 0)
+                EditorGUILayout.HelpBox("Mixed Write Defaults. Check for intentional exceptions before changing states.", MessageType.Warning);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Set all on")) SetWriteDefaults(true);
+                if (GUILayout.Button("Set all off")) SetWriteDefaults(false);
+            }
+            showDefaults = EditorGUILayout.Foldout(showDefaults, "Write Defaults by state", true);
+            if (showDefaults)
+            {
+                stateFilter = EditorGUILayout.TextField(stateFilter, EditorStyles.toolbarSearchField);
+                foreach (var state in states.Where(s => s && s.name.IndexOf(stateFilter, System.StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    using var row = new EditorGUILayout.HorizontalScope();
+                    EditorGUILayout.ObjectField(state, typeof(AnimatorState), false);
+                    bool next = GUILayout.Toggle(state.writeDefaultValues, "On", GUILayout.Width(45));
+                    if (next != state.writeDefaultValues) ApplyWriteDefaults(new[] { state }, next);
+                }
+            }
+            showEmpty = EditorGUILayout.Foldout(showEmpty, $"States without motion ({states.Count(s => s && !s.motion)})", true);
+            if (showEmpty)
+                foreach (var state in states)
+                    if (state && !state.motion) EditorGUILayout.ObjectField(state, typeof(AnimatorState), false);
+            showAny = EditorGUILayout.Foldout(showAny, $"Any State transitions ({any.Count})", true);
+            if (showAny)
+                foreach (var edge in any)
+                    if (edge) EditorGUILayout.ObjectField(edge, typeof(AnimatorStateTransition), false);
+            showAssets = EditorGUILayout.Foldout(showAssets, "Controller sub-assets", true);
+            if (showAssets)
+            {
+                assetTab = GUILayout.SelectionGrid(assetTab, AssetTabs, 3, EditorStyles.miniButton);
+                assetSearch = EditorGUILayout.TextField(assetSearch, EditorStyles.toolbarSearchField);
+                IEnumerable<Object> items = assetTab switch
+                {
+                    0 => inventory.states,
+                    1 => inventory.stateMachines,
+                    2 => inventory.transitions,
+                    3 => inventory.blendTrees,
+                    4 => inventory.behaviours,
+                    _ => inventory.others
+                };
+                foreach (var asset in items)
+                {
+                    if (!asset) continue;
+                    string name = string.IsNullOrWhiteSpace(asset.name) ? asset.GetType().Name : asset.name;
+                    if (name.IndexOf(assetSearch, System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        EditorGUILayout.ObjectField(asset, asset.GetType(), false);
+                        if (GUILayout.Button("Inspect", GUILayout.Width(60))) Selection.activeObject = asset;
+                        using (new EditorGUI.DisabledScope(!AssetDatabase.IsSubAsset(asset) || !AssetDatabase.IsOpenForEdit(controller)))
+                        {
+                            if (GUILayout.Button((asset.hideFlags & HideFlags.HideInHierarchy) != 0 ? "Show" : "Hide", GUILayout.Width(45)))
+                            {
+                                Undo.RecordObject(asset, "Toggle sub-asset visibility");
+                                asset.hideFlags ^= HideFlags.HideInHierarchy;
+                                EditorUtility.SetDirty(asset);
+                                EditorApplication.RepaintProjectWindow();
+                            }
+                            if (GUILayout.Button("Remove...", GUILayout.Width(70)))
+                            {
+                                if (IsReferenced(controller, asset))
+                                    ShowNotification(new GUIContent("Still referenced by this controller"));
+                                else if (CheckProjectReferences(controller, asset) && EditorUtility.DisplayDialog("Remove sub-asset",
+                                    $"Delete {name}? No saved project references were found. Unsaved edits and runtime lookups cannot be checked.", "Delete", "Cancel"))
+                                {
+                                    Undo.DestroyObjectImmediate(asset);
+                                    Refresh();
+                                    GUIUtility.ExitGUI();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            EditorGUILayout.EndScrollView();
+        }
+
+        private bool CheckProjectReferences(AnimatorController owner, Object asset)
+        {
+            var paths = AssetDatabase.GetAllAssetPaths();
+            try
+            {
+                for (int i = 0; i < paths.Length; i++)
+                {
+                    if (i % 128 == 0 && EditorUtility.DisplayCancelableProgressBar("Checking saved asset references",
+                        paths[i], (float)i / paths.Length)) return false;
+                    if (!MayReference(paths[i], owner, asset)) continue;
+                    EditorUtility.DisplayDialog("Sub-asset may be in use",
+                        $"Review {paths[i]} before removing {asset.name}.", "OK");
+                    return false;
+                }
+                return true;
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        internal static bool MayReference(string path, AnimatorController owner, Object asset)
+        {
+            string source = AssetDatabase.GetAssetPath(owner);
+            if (string.IsNullOrEmpty(path) || path == source ||
+                !(path.StartsWith("Assets/") || path.StartsWith("Packages/")) ||
+                AssetDatabase.IsValidFolder(path) || !AssetDatabase.GetDependencies(path, false).Contains(source))
+                return false;
+            // Unity dependencies identify files. Narrow text references to the exact sub-asset.
+            // A binary asset or package path that cannot be inspected stays protected.
+            if (!System.IO.File.Exists(path) ||
+                !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string guid, out long id)) return true;
+            using var reader = System.IO.File.OpenText(path);
+            if (reader.ReadLine()?.StartsWith("%YAML") != true) return true;
+            string token = "fileID: " + id.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",";
+            bool foundGuid = false;
+            bool foundId = false;
+            while (reader.ReadLine() is string line)
+            {
+                foundGuid |= line.Contains(guid);
+                foundId |= line.Contains(token);
+                if (foundGuid && foundId) return true;
+            }
+            return !foundGuid;
+        }
+
+        internal static bool IsReferenced(AnimatorController owner, Object asset)
+        {
+            var path = AssetDatabase.GetAssetPath(owner);
+            if (!asset || !AssetDatabase.IsSubAsset(asset) || AssetDatabase.GetAssetPath(asset) != path) return true;
+            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (!item || item == asset) continue;
+                using var data = new SerializedObject(item);
+                var property = data.GetIterator();
+                while (property.Next(true))
+                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == asset)
+                        return true;
+            }
+            return false;
+        }
+
+        private void SetWriteDefaults(bool value)
+        {
+            Refresh();
+            var changed = states.Where(state => state.writeDefaultValues != value).ToArray();
+            if (changed.Length == 0 || !EditorUtility.DisplayDialog("Change Write Defaults",
+                $"Set Write Defaults { (value ? "on" : "off") } for {changed.Length} states in {controller.name}? This includes nested state machines and blend trees.",
+                "Apply", "Cancel")) return;
+            ApplyWriteDefaults(changed, value);
+        }
+
+        internal static void ApplyWriteDefaults(AnimatorState[] changed, bool value)
+        {
+            Undo.RecordObjects(changed, "Change Write Defaults");
+            foreach (var state in changed)
+            {
+                state.writeDefaultValues = value;
+                EditorUtility.SetDirty(state);
+            }
+        }
+    }
+}

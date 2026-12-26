@@ -135,14 +135,8 @@
 //    pressing Restart while not testing starts a session rather than stopping a nonexistent one.
 //    Not a decompiler artifact; the 2019 build (RemoveSystem) has the identical shape.
 //
-// 2. DrawTestModeOverlay's "Apply All Changes" copies each clone onto its original with a bare
-//    EditorUtility.CopySerialized. The inspector-side "Apply Changes" button at decompiled 6905-6915
-//    does the same copy inside a `ReflectionRestoreScope(original, false, "rootTransform",
-//    "ignoreTransforms", "colliders")`, which preserves the three fields that hold scene references
-//    into the hierarchy. The overlay's button has no such scope, so applying from the scene view
-//    rewrites the original's rootTransform, ignoreTransforms and colliders to point at objects
-//    inside the throwaway "Physbone Tester" clone -- which StopTestMode then destroys, leaving the
-//    original with null references. Both builds do this. Ported literally.
+// 2. Both Apply commands preserve the original hierarchy and collider references.
+//    The shipped overlay copied references to the temporary test hierarchy.
 //
 // 3. TickTestSimulation (6187) invokes the cached OnDisable MethodInfo with the array element as the
 //    instance on the branch that runs *because* that element is null or destroyed (decompiled 6220
@@ -411,7 +405,13 @@ namespace DreadScripts.ADOverhaul
 
             if (isTesting)
             {
-                StartTestMode();
+                try { StartTestMode(); }
+                catch
+                {
+                    isTesting = false;
+                    StopTestMode();
+                    throw;
+                }
             }
             else
             {
@@ -439,6 +439,17 @@ namespace DreadScripts.ADOverhaul
             ToggleTestMode();
         }
 
+        private static Dictionary<GameObject, bool> previousRootStates;
+        private static PhysBoneManager previousManager;
+        private static bool previousToolsHidden;
+
+        private static void EndTestSession()
+        {
+            if (!isTesting) return;
+            isTesting = false;
+            StopTestMode();
+        }
+
         /// <summary>
         /// Builds the throwaway simulation scene: duplicates the selected avatars under a hidden
         /// "Physbone Tester" object, deactivates the originals, wires up a
@@ -456,9 +467,8 @@ namespace DreadScripts.ADOverhaul
         /// <para>
         /// <see cref="testRoot"/> carries <see cref="HideFlags.DontSaveInEditor"/> and
         /// <see cref="HideFlags.DontSaveInBuild"/> but is deliberately not hidden in the hierarchy --
-        /// the user has to be able to select the duplicates to inspect them. Any object already named
-        /// "Physbone Tester" is destroyed first, which is what cleans up after a session that was
-        /// interrupted by a domain reload.
+        /// the user has to be able to select the duplicates to inspect them. Cleanup uses the
+        /// session reference so unrelated objects with the same name survive.
         /// </para>
         /// <para>
         /// The selection is remapped onto the duplicates so the inspector keeps showing "the same"
@@ -473,6 +483,9 @@ namespace DreadScripts.ADOverhaul
             // even when the persisted "don't ask again" is off.
             hasShownColliderRestartPrompt |= ADOSettings.instance.hasReadColliderTestingWarning;
 
+            previousToolsHidden = Tools.hidden;
+            previousManager = PhysBoneManager.Inst;
+            previousRootStates = new Dictionary<GameObject, bool>();
             selectedObjectsBeforeTest = Selection.gameObjects;
             activeObjectBeforeTest = Selection.activeGameObject;
 
@@ -494,24 +507,22 @@ namespace DreadScripts.ADOverhaul
                 .SelectMany(o => o.GetComponentsInChildren<VRCPhysBoneColliderBase>(true))
                 .ToArray();
 
-            if (testSourceRoots.Length == 0)
+            if (testSourceRoots.Length == 0 || !activeObjectBeforeTest)
             {
+                isTesting = false;
                 Log("No Active Objects with PhysBones found in the scene.", CustomLogType.Error);
                 return;
             }
 
-            testRoot = GameObject.Find("Physbone Tester");
-            if (testRoot)
-            {
-                UnityEngine.Object.DestroyImmediate(testRoot);
-            }
-
+            AssemblyReloadEvents.beforeAssemblyReload += EndTestSession;
+            EditorApplication.playModeStateChanged += StopTestModeOnEnteringPlayMode;
             testRoot = new GameObject("Physbone Tester")
             {
                 hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild
             };
             testRoot.transform.position = activeObjectBeforeTest.transform.position;
 
+            previewClone = null;
             foreach (GameObject sourceRoot in testSourceRoots)
             {
                 GameObject clonedRoot = UnityEngine.Object.Instantiate(
@@ -519,6 +530,7 @@ namespace DreadScripts.ADOverhaul
                     sourceRoot.transform.position,
                     sourceRoot.transform.rotation,
                     testRoot.transform);
+                if (testSourceRoots.Length == 1) previewClone = clonedRoot.transform;
 
                 Dictionary<VRCPhysBone, VRCPhysBone> physBoneMap =
                     ADOEditorUtility.MapComponents(sourceRoot.transform, clonedRoot.transform, true, sourcePhysBones);
@@ -542,6 +554,7 @@ namespace DreadScripts.ADOverhaul
                 RecordClonePairs(physBoneMap);
                 RecordClonePairs(colliderMap);
 
+                previousRootStates[sourceRoot] = sourceRoot.activeSelf;
                 sourceRoot.SetActive(false);
             }
 
@@ -607,19 +620,28 @@ namespace DreadScripts.ADOverhaul
             EditorApplication.update -= TickTestSimulation;
             SceneView.duringSceneGui -= DrawTestModeOverlay;
 
+            AssemblyReloadEvents.beforeAssemblyReload -= EndTestSession;
+            EditorApplication.playModeStateChanged -= StopTestModeOnEnteringPlayMode;
+            Tools.hidden = previousToolsHidden;
             Selection.objects = selectedObjectsBeforeTest;
             Selection.activeObject = activeObjectBeforeTest;
 
-            physBoneManagerOnDestroy.Invoke(testPhysBoneManager, null);
-
-            if (testRoot)
+            try
             {
-                UnityEngine.Object.DestroyImmediate(testRoot);
+                if (testPhysBoneManager) physBoneManagerOnDestroy?.Invoke(testPhysBoneManager, null);
             }
-
-            foreach (GameObject sourceRoot in testSourceRoots.Where(o => o))
+            finally
             {
-                sourceRoot.SetActive(true);
+                if (testRoot) UnityEngine.Object.DestroyImmediate(testRoot);
+                previewClone = null;
+                testRoot = null;
+                testPhysBoneManager = null;
+                PhysBoneManager.Inst = previousManager;
+                previousManager = null;
+                if (previousRootStates != null)
+                    foreach (var pair in previousRootStates)
+                        if (pair.Key) pair.Key.SetActive(pair.Value);
+                previousRootStates = null;
             }
 
             originalToClone = cloneToOriginal = null;
@@ -642,9 +664,7 @@ namespace DreadScripts.ADOverhaul
         /// SDK's OnEnable depends on.
         /// </para>
         /// <para>
-        /// SHIPPED BUG, preserved: on the branch taken because an array entry is null or destroyed,
-        /// the OnDisable message is still invoked with that entry as the instance -- see the file
-        /// header. Unreachable in normal use, since the arrays are rebuilt on every start.
+        /// Destroyed components are skipped because their instance callbacks are no longer valid.
         /// </para>
         /// <para>
         /// The missing-manager early exit is what makes a session survive its own scene being
@@ -654,9 +674,11 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private static void TickTestSimulation()
         {
+            // An update already queued before StopTestMode can still arrive.
+            if (!isTesting) return;
             if (!testPhysBoneManager)
             {
-                ToggleTestMode();
+                EndTestSession();
                 return;
             }
 
@@ -666,12 +688,7 @@ namespace DreadScripts.ADOverhaul
             {
                 if (!testPhysBones[i])
                 {
-                    if (testPhysBoneEnabled[i])
-                    {
-                        testPhysBoneEnabled[i] = false;
-                        physBoneOnDisable.Invoke(testPhysBones[i], null);
-                    }
-
+                    testPhysBoneEnabled[i] = false;
                     continue;
                 }
 
@@ -700,12 +717,7 @@ namespace DreadScripts.ADOverhaul
             {
                 if (!testColliders[i])
                 {
-                    if (testColliderEnabled[i])
-                    {
-                        testColliderEnabled[i] = false;
-                        physBoneColliderOnDisable.Invoke(testColliders[i], null);
-                    }
-
+                    testColliderEnabled[i] = false;
                     continue;
                 }
 
@@ -726,7 +738,8 @@ namespace DreadScripts.ADOverhaul
                 if (!testColliderStarted[i])
                 {
                     testColliderStarted[i] = true;
-                    physBoneColliderStart.Invoke(testColliders[i], null);
+                    // Recent SDK colliders initialize in OnEnable and have no Start callback.
+                    physBoneColliderStart?.Invoke(testColliders[i], null);
                 }
             }
         }
@@ -759,9 +772,7 @@ namespace DreadScripts.ADOverhaul
         /// <remarks>
         /// <para>
         /// A <c>SceneView.duringSceneGui</c> handler, subscribed by <see cref="StartTestMode"/> and
-        /// unsubscribed by <see cref="StopTestMode"/>. It re-registers the play-mode handler on every
-        /// pass rather than once at start -- remove-then-add, so the subscription count stays at one
-        /// -- which is what re-establishes it after a domain reload that leaves a session running.
+        /// unsubscribed by <see cref="StopTestMode"/>. Reload and play-mode hooks have the same lifetime.
         /// </para>
         /// <para>
         /// The transform handles are drawn for the simulation root itself, so the whole duplicated
@@ -782,9 +793,6 @@ namespace DreadScripts.ADOverhaul
 
             // ORed, not assigned: turning the setting off does not reveal tools something else hid.
             Tools.hidden |= ADOSettings.instance.hideToolsDuringTesting;
-
-            EditorApplication.playModeStateChanged -= StopTestModeOnEnteringPlayMode;
-            EditorApplication.playModeStateChanged += StopTestModeOnEnteringPlayMode;
 
             if (testRoot != null)
             {
@@ -858,14 +866,6 @@ namespace DreadScripts.ADOverhaul
         /// <summary>
         /// The three buttons in the body of the test-mode overlay.
         /// </summary>
-        /// <remarks>
-        /// SHIPPED BUG, preserved: "Apply All Changes" copies each edited duplicate onto its original
-        /// with a bare <see cref="EditorUtility.CopySerialized"/>. The inspector's equivalent button
-        /// wraps the same copy in a <c>ReflectionRestoreScope</c> that preserves <c>rootTransform</c>,
-        /// <c>ignoreTransforms</c> and <c>colliders</c>; this one does not, so applying from the scene
-        /// view repoints those three fields at objects inside the throwaway hierarchy, which
-        /// <see cref="StopTestMode"/> then destroys. See the file header.
-        /// </remarks>
         private static void DrawTestModeButtons()
         {
             using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
@@ -889,24 +889,7 @@ namespace DreadScripts.ADOverhaul
             {
                 if (ADOEditorUtility.Button("Apply All Changes"))
                 {
-                    // Materialised, because the loop writes back into the dictionary it iterates.
-                    foreach (UnityEngine.Object clone in cloneHasUnappliedChanges.Keys.ToList())
-                    {
-                        if (!cloneHasUnappliedChanges[clone])
-                        {
-                            continue;
-                        }
-
-                        UnityEngine.Object original = cloneToOriginal[clone];
-                        if (original != null)
-                        {
-                            Undo.RecordObject(original, "ADO - Apply Changes");
-                            EditorUtility.CopySerialized(clone, original);
-                            cloneHasUnappliedChanges[clone] = false;
-                        }
-                    }
-
-                    hasUnappliedTestChanges = false;
+                    ApplyPendingChanges(null);
                     PromptForColliderRestart();
                 }
             }

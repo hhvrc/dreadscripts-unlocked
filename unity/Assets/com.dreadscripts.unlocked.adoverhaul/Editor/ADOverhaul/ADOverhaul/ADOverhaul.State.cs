@@ -111,7 +111,6 @@
 //   dispatcher       -> updateFoldout,         line 5738
 //   m_Connection     -> announcementFoldout,   line 5740
 //   m_Expression     -> version,               line 5946
-//   m_Decorator      -> extraMenuLinks,        line 5948
 //
 // Names were derived from each field's call sites across decompiled lines 164-8696, not from the
 // obfuscated identifiers, which are drawn at random from a design-pattern word list and are
@@ -491,13 +490,6 @@ namespace DreadScripts.ADOverhaul
         /// The tool's own version, compared against the version the update check reports.
         /// </summary>
         private static readonly SemVer version = new SemVer("0.11.1");
-
-        /// <summary>
-        /// Extra (label, URL) entries appended to the tool's dropdown menu. Ships empty in both
-        /// builds, so the menu section it would populate never appears; the reading code handles
-        /// one entry as a plain item and several as a submenu.
-        /// </summary>
-        private static readonly (string, string)[] extraMenuLinks = new (string, string)[0];
 
         #endregion
     }

@@ -105,6 +105,8 @@ namespace DreadScripts.ADOverhaul
 {
     internal sealed partial class PhysBoneEditor
     {
+        private readonly DreadScripts.Common.LicenseFooter footer = new DreadScripts.Common.LicenseFooter();
+
         // Foldout indices, in draw order. The array is sized 8 in the shipped build and all eight
         // are used.
         private const int TransformsFoldout = 0;
@@ -238,7 +240,9 @@ namespace DreadScripts.ADOverhaul
             ADOverhaul.DrawFoldoutBox("Gizmos", foldouts[GizmosFoldout], DrawGizmoScopeToggle, DrawGizmosSection);
 
             ADOverhaul.ApplyModifiedProperties(serializedObject, selectedPhysBones, pb => pb.configHasUpdated = true);
-            ADOverhaul.DrawToolHeader();
+            footer.Draw();
+            ADOverhaul.DrawToolHeader(extraMenuItems: menu =>
+                menu.AddItem(new GUIContent("Switch Editor"), false, ToggleEditorOverride));
         }
 
         /// <summary>
@@ -518,7 +522,7 @@ namespace DreadScripts.ADOverhaul
                 GenericMenu menu = new GenericMenu();
 
                 foreach (VRCAvatarDescriptor.CustomAnimLayer layer in
-                    ADOverhaul.selectedAvatar.baseAnimationLayers.Concat(ADOverhaul.selectedAvatar.specialAnimationLayers))
+                    ADOverhaul.selectedAvatar.PlayableLayers())
                 {
                     AnimatorController controller = layer.animatorController as AnimatorController;
                     if (controller == null)

@@ -29,7 +29,12 @@ defaults:
     shell: bash
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+    permissions:
+      contents: read
   release:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The release commit is pushed with GITHUB_TOKEN, which does not trigger workflows; this is a

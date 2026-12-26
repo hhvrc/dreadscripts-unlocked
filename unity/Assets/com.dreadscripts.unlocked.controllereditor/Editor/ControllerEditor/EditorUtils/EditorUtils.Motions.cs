@@ -136,11 +136,11 @@ namespace DreadScripts.ControllerEditor
         {
             motion.AnyMotion(t =>
             {
-                onTree(t);
+                onTree?.Invoke(t);
                 return false;
             }, c =>
             {
-                onClip(c);
+                onClip?.Invoke(c);
                 return false;
             });
         }

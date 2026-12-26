@@ -9,53 +9,8 @@
 // Line numbers are relative to the current snapshot; the decompiled names are the durable
 // reference. Field references go through the table in ADOverhaul.State.cs.
 //
-// PARTIAL PORT. One member of the region is still left out rather than stubbed, and it is not
-// blocked on anything: the test-mode entry point it needs -- CompareConfiguration (6290, the
-// restart) -- has landed in ADOverhaul.SceneView.cs as RestartTestMode. It is simply still
-// unported. ADOSettings, which used to block it as well, has since landed at
-// Editor/ADOverhaul/ADOSettings/ and is no longer an obstacle -- the one setting it needs reads and
-// writes as `ADOSettings.instance.hasReadColliderTestingWarning.value`, whose setter persists on its
-// own, so the decompiled `.SetValue(true)` plus save is a single assignment here.
-//
-// When it lands it takes `internal` for the same reason as the two members below: its call sites are
-// the inspector types this reconstruction lifted out of the class. The "Needs ..." note on the entry
-// below records what it calls, not what is still missing -- the callee exists now.
-//
-//   InsertConfiguration  line 6949 -- the collider restart prompt, raised at most once per test
-//       session. Guarded by `isTesting && colliderChangedDuringTest && !hasShownColliderRestartPrompt`,
-//       and it sets hasShownColliderRestartPrompt before showing anything, so the prompt cannot
-//       repeat even if the user dismisses it. DisplayDialogComplex("Testing Restart Required",
-//       "Collider changes require a restart of the testing process. Do you want to restart
-//       testing?", ok: "Yes", cancel: "No", alt: "Don't ask again"): "Yes" restarts test mode,
-//       "No" -- which is also what Escape maps to -- does nothing beyond the flag already set, and
-//       "Don't ask again" persists ADOSettings.hasReadColliderTestingWarning. Nothing destructive
-//       happens on any path; the worst outcome is a test session whose simulation no longer matches
-//       the edited colliders. Needs CompareConfiguration (line 6290) for the "Yes" arm, and nothing
-//       else: the "Don't ask again" arm is now expressible.
-//
-// Visibility: all three are `private` in the decompiled source, which worked because their callers
-// were nested inside the same class. The inspectors have been lifted out to top-level types in this
-// reconstruction (PhysBoneEditor, PhysBoneColliderEditor and the two contact editors), so the
-// two members below are `internal` instead, and so is the third when it lands. Same assembly, same
-// reachable set; it is a consequence of the nesting change recorded in ADOverhaul.State.cs, not a
-// widening of the shipped API. The same widening has been applied to DrawAvatarParameterField in
-// ADOverhaul.AvatarSelection.cs, which has the contact editors as its only call sites.
-//
-// 2019 vs 2022: identical. The 2019 build carries the same three members at lines 6850, 6903 and
-// 6925 (CalculateSystem / PopSystem / CallSystem) with the same dialog strings and the same
-// evaluation order; only the two switch arms of the restart prompt are emitted in the opposite
-// order, which does not matter.
-//
-// Audit status: PARTIAL -- ApplyModifiedProperties, the member this file declared first, diffed
-// statement by statement against TestConfiguration<T> in the 2022 snapshot: the destroyed-target
-// early out, the `hasModifiedProperties` capture, the per-target callback, the isTesting /
-// cloneHasUnappliedChanges pair and the trailing ApplyModifiedProperties all match. The two unported
-// members were re-read as well; their descriptions above are accurate, but the claim that they were
-// blocked was not -- ToggleTestMode and RestartTestMode have landed in ADOverhaul.SceneView.cs, and
-// the PARTIAL PORT note has been corrected to say so. The 2019 counterparts were checked for the
-// switch-arm ordering claim. Line numbers not checked -- located by name.
-// DrawTestModeToolbar was transcribed statement by statement from decompiled 7076-7128 and matches;
-// its 2019 counterpart was not read, so this file is PARTIAL rather than VERIFIED.
+// Both Apply actions share the same reference-preserving writeback. The collider restart
+// prompt lives in ADOverhaul.SceneView.cs.
 
 using System;
 using System.Collections.Generic;
@@ -68,6 +23,60 @@ namespace DreadScripts.ADOverhaul
 {
     internal sealed partial class ADOverhaul
     {
+        // The simulation owns a temporary hierarchy. Keep the original scene references,
+        // including arrays whose contents would otherwise be lost when the clone is destroyed.
+        internal static void ApplyTestValues(UnityEngine.Object clone, UnityEngine.Object original)
+        {
+            if (!clone || !original || original.GetType() != clone.GetType()) return;
+            using var source = new SerializedObject(clone);
+            using var destination = new SerializedObject(original);
+            var field = source.GetIterator();
+            for (bool enter = true; field.Next(enter); enter = false)
+            {
+                if (field.name.StartsWith("m_") || field.name == "rootTransform" ||
+                    field.name == "ignoreTransforms" || field.name == "colliders" ||
+                    field.propertyType == SerializedPropertyType.ObjectReference) continue;
+                destination.CopyFromSerializedPropertyIfDifferent(field);
+            }
+            if (!destination.ApplyModifiedProperties() || !(original is Component component)) return;
+
+            // Stop can destroy the preview before Unity's next Undo flush. Make the
+            // original scene eligible for Save immediately, including prefab overrides.
+            if (PrefabUtility.IsPartOfPrefabInstance(component))
+                PrefabUtility.RecordPrefabInstancePropertyModifications(component);
+            var scene = component.gameObject.scene;
+            if (scene.IsValid() && scene.isLoaded)
+                UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        // Scene handles, table cells and inspector controls use separate SerializedObjects.
+        // Track the actual targets of each successful commit before an Apply or Stop event.
+        internal static bool CommitEdits(SerializedObject serialized)
+        {
+            if (!serialized.ApplyModifiedProperties()) return false;
+            if (!isTesting || cloneHasUnappliedChanges == null) return true;
+            foreach (var target in serialized.targetObjects)
+            {
+                if (!target || !cloneHasUnappliedChanges.ContainsKey(target)) continue;
+                cloneHasUnappliedChanges[target] = true;
+                hasUnappliedTestChanges = true;
+            }
+            return true;
+        }
+
+        internal static void ApplyPendingChanges(IEnumerable<UnityEngine.Object> selection)
+        {
+            if (!isTesting || cloneHasUnappliedChanges == null) return;
+            foreach (var clone in (selection ?? cloneHasUnappliedChanges.Keys).ToArray())
+            {
+                if (!clone || !cloneHasUnappliedChanges.TryGetValue(clone, out bool changed) || !changed ||
+                    !cloneToOriginal.TryGetValue(clone, out var original) || !original) continue;
+                ApplyTestValues(clone, original);
+                cloneHasUnappliedChanges[clone] = false;
+            }
+            hasUnappliedTestChanges = cloneHasUnappliedChanges.Any(pair => pair.Key && pair.Value);
+        }
+
         /// <summary>
         /// The test-mode toolbar every replacement inspector draws above its own content: the
         /// test-mode toggle, a restart button and an "Apply Changes" button.
@@ -140,17 +149,7 @@ namespace DreadScripts.ADOverhaul
                     {
                         if (ADOEditorUtility.Button("Apply Changes", null, GUILayout.ExpandWidth(false)))
                         {
-                            foreach (UnityEngine.Object clone in clones)
-                            {
-                                UnityEngine.Object original = cloneToOriginal[clone];
-                                using (new ReflectionRestoreScope(original, false, "rootTransform", "ignoreTransforms", "colliders"))
-                                {
-                                    Undo.RecordObject(original, "ADO - Apply Changes");
-                                    EditorUtility.CopySerialized(clone, original);
-                                    cloneHasUnappliedChanges[clone] = false;
-                                }
-                            }
-
+                            ApplyPendingChanges(clones);
                             return true;
                         }
                     }
@@ -177,8 +176,7 @@ namespace DreadScripts.ADOverhaul
         /// </param>
         /// <param name="onChanged">
         /// Per-target follow-up work, run only when something actually changed -- rebuilding a
-        /// cached table, say. It runs before <see cref="SerializedObject.ApplyModifiedProperties"/>,
-        /// so it sees the object as it was before the edit landed.
+        /// cached table, say. Runs after the serialized edit is committed.
         /// </param>
         /// <remarks>
         /// Every target is flagged, not only the ones whose values differ: a multi-object edit sets
@@ -193,22 +191,10 @@ namespace DreadScripts.ADOverhaul
                 return false;
             }
 
-            bool hasModifiedProperties = serializedObject.hasModifiedProperties;
-            if (hasModifiedProperties)
-            {
-                foreach (T target in targets)
-                {
-                    onChanged?.Invoke(target);
-                    if (isTesting && cloneHasUnappliedChanges.ContainsKey(target))
-                    {
-                        cloneHasUnappliedChanges[target] = true;
-                        hasUnappliedTestChanges = true;
-                    }
-                }
-            }
-
-            serializedObject.ApplyModifiedProperties();
-            return hasModifiedProperties;
+            if (!CommitEdits(serializedObject)) return false;
+            if (onChanged != null)
+                foreach (T target in targets) onChanged(target);
+            return true;
         }
     }
 }

@@ -202,6 +202,11 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void RebuildLayerCategories()
         {
+            if (!currentController)
+            {
+                categoryNames = Array.Empty<string>();
+                return;
+            }
             RefreshCategoryNames();
             if (layerViewType == LayerViewViewType.DefaultView)
             {

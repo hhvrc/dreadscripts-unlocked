@@ -101,8 +101,7 @@
 // async lambda, and it is folded back into one method there. Nothing about it is deferred any more;
 // this paragraph is kept because the region it describes is this file's.
 //
-// SHIPPED BUG PRESERVED in RefreshAvatarTables -- see the remarks on that method. The 2019 build
-// does not have it, and this is the one place in this region where the two builds diverge.
+// RefreshAvatarTables returns early without a descriptor, as the 2019 version did.
 //
 // ======================================= 2019 vs 2022 =======================================
 //
@@ -221,22 +220,14 @@ namespace DreadScripts.ADOverhaul
         /// layer lists, the animator parameter names and the collision tag list. Called whenever the
         /// target avatar changes.
         /// </summary>
-        /// <remarks>
-        /// SHIPPED BUG, PORTED AS-IS. The null-avatar branch clears the parameter names but neither
-        /// clears the collision tags nor returns, so both statements after it dereference the null
-        /// descriptor and this method throws when no avatar is assigned. The 2019 build's equivalent
-        /// (VerifySystem, decompiled 2019 line 6491) clears both arrays and returns; the 2022 build
-        /// this port follows is two statements shorter and has neither. The behaviour is reproduced
-        /// rather than repaired, per the restoration's faithfulness rule -- but the divergence is
-        /// large enough that the possibility of a decompiler slip cannot be ruled out entirely, and
-        /// any caller that can pass a null avatar should be read with that in mind.
-        /// </remarks>
         internal static void RefreshAvatarTables()
         {
             ADOEditorUtility.GetPopulatedPlayableLayers(selectedAvatar, ref avatarPlayableLayerNames, ref avatarPlayableLayerTypes);
             if (!selectedAvatar)
             {
                 avatarParameterNames = Array.Empty<string>();
+                avatarCollisionTags = Array.Empty<string>();
+                return;
             }
 
             RefreshAvatarParameterNames();
@@ -267,8 +258,12 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         internal static void RefreshAvatarParameterNames()
         {
-            avatarParameterNames = selectedAvatar.baseAnimationLayers
-                .Concat(selectedAvatar.specialAnimationLayers)
+            if (!selectedAvatar)
+            {
+                avatarParameterNames = Array.Empty<string>();
+                return;
+            }
+            avatarParameterNames = selectedAvatar.PlayableLayers()
                 .Where(layer => !layer.isDefault && layer.animatorController)
                 .Select(layer => AssetDatabase.LoadAssetAtPath<AnimatorController>(AssetDatabase.GetAssetPath(layer.animatorController)))
                 .Where(controller => controller)

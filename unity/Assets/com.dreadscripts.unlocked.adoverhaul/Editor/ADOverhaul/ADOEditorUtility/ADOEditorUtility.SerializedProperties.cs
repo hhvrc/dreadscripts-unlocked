@@ -225,7 +225,7 @@ namespace DreadScripts.ADOverhaul
                     }
                 }
 
-                target.serializedObject.ApplyModifiedProperties();
+                ADOverhaul.CommitEdits(target.serializedObject);
             });
         }
 
@@ -254,7 +254,7 @@ namespace DreadScripts.ADOverhaul
                     }
                 }
 
-                target.serializedObject.ApplyModifiedProperties();
+                ADOverhaul.CommitEdits(target.serializedObject);
             });
         }
 

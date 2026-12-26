@@ -220,7 +220,7 @@ namespace DreadScripts.ControllerEditor
             {
                 for (int i = 0; i < components.Length; i++)
                 {
-                    if (components[i].GetType() == targetType)
+                    if (components[i] && components[i].GetType() == targetType)
                     {
                         ComponentIndex = i;
                         UpdateTarget();
@@ -321,7 +321,7 @@ namespace DreadScripts.ControllerEditor
             if (ComponentIndex != -1)
             {
                 propertyNames = AnimationUtility.GetAnimatableBindings(GameObject, GameObject)
-                    .Where(b => b.type == targetType)
+                    .Where(b => b.type == targetType && !b.isPPtrCurve)
                     .Select(b => b.propertyName)
                     .OrderBy(s => s)
                     .ToArray();

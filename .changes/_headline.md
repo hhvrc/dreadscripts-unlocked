@@ -1,0 +1,1 @@
+Edit Animator layers, transitions and animation paths across an avatar, and keep applied PhysBone settings when leaving scene testing. The Layers tab can create separate repaired controller copies when avatars share a controller but use different playable layer orders.

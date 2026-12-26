@@ -95,7 +95,7 @@ namespace DreadScripts.ControllerEditor
             /// The graph's <c>EdgeInfo</c> record for this edge, asked for once and then remembered
             /// even if it came back null.
             /// </summary>
-            private object EdgeInfo
+            internal object EdgeInfo
             {
                 get
                 {

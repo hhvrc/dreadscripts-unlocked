@@ -309,28 +309,17 @@ namespace DreadScripts.ControllerEditor
                 {
                     using (new MixedValueScope(editor.mixedValues[0]))
                     {
-                        if ((bool)EditorSettings.Instance.useLegacyDropdown)
+                        // The Animator window can be opened before the other reflection caches.
+                        // Resolve the searchable popup here and fall back to Unity's public API.
+                        advancedPopupMethod ??= typeof(EditorGUI).GetMethod("AdvancedPopup",
+                            PrimingBindingFlags, null, new[] { typeof(Rect), typeof(int), typeof(string[]) }, null);
+                        int picked = EditorSettings.Instance.useLegacyDropdown || advancedPopupMethod == null
+                            ? EditorGUI.Popup(parameterRect, parameterIndex, parameterNames)
+                            : (int)advancedPopupMethod.Invoke(null, new object[] { parameterRect, parameterIndex, parameterNames });
+                        if (picked >= 0 && picked < parameterNames.Length && picked != parameterIndex)
                         {
-                            EditorGUI.BeginChangeCheck();
-                            condition.parameter = ParameterNameAt(
-                                EditorGUI.Popup(parameterRect, parameterIndex, parameterNames));
-                            if (EditorGUI.EndChangeCheck())
-                            {
-                                parameterChanged = true;
-                            }
-                        }
-                        else
-                        {
-                            // EditorGUI.AdvancedPopup is internal; the MethodInfo is primed by
-                            // ControllerEditor.ReflectionPriming.cs. It reports the selection by
-                            // return value rather than through a change check.
-                            object[] arguments = { parameterRect, parameterIndex, parameterNames };
-                            int picked = (int)advancedPopupMethod.Invoke(null, arguments);
-                            if (picked != parameterIndex)
-                            {
-                                condition.parameter = ParameterNameAt(picked);
-                                parameterChanged = true;
-                            }
+                            condition.parameter = parameterNames[picked];
+                            parameterChanged = true;
                         }
                     }
                 }

@@ -75,7 +75,7 @@ namespace DreadScripts.ControllerEditor
     /// across the selection for free.
     /// </para>
     /// </remarks>
-    internal struct TrackingControlEditor
+    internal struct TrackingControlEditor : System.IDisposable
     {
         private readonly SerializedObject serializedObject;
 
@@ -166,9 +166,11 @@ namespace DreadScripts.ControllerEditor
         /// behaviour and gives undo for free.
         /// </para>
         /// </remarks>
+        public void Dispose() => serializedObject?.Dispose();
+
         internal void Draw()
         {
-            EditorGUI.BeginDisabledGroup(ControllerEditor.selectedStates.Count < 1);
+            using var disabled = new EditorGUI.DisabledScope(ControllerEditor.selectedStates.Count < 1);
             serializedObject.Update();
 
             using (new GUILayout.VerticalScope("helpbox"))
@@ -194,8 +196,11 @@ namespace DreadScripts.ControllerEditor
                             // The behaviours this editor was built over are about to be destroyed, so
                             // the drawing is abandoned rather than finished against dead objects. See
                             // the file header for what that early return skips.
-                            ControllerEditor.selectedStates.ForEach<AnimatorState>(
-                                s => s.RemoveBehaviourOfType(AnimatorTypeCache.TrackingControlType, withUndo: true));
+                            var targets = serializedObject.targetObjects;
+                            foreach (var state in ControllerEditor.selectedStates)
+                                foreach (var behaviour in targets)
+                                    if (behaviour && behaviour is StateMachineBehaviour item && state.IndexOfBehaviour(item) >= 0)
+                                        state.RemoveBehaviourAt(state.IndexOfBehaviour(item), true);
                             ControllerEditor.allStatesHaveTrackingControl = false;
                             return;
                         }
@@ -266,7 +271,7 @@ namespace DreadScripts.ControllerEditor
             }
 
             serializedObject.ApplyModifiedProperties();
-            EditorGUI.EndDisabledGroup();
+
         }
     }
 }

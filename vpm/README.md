@@ -64,7 +64,7 @@ Two properties worth knowing about the generator:
   breaks that project rather than tidying the file. For the same reason the generator exits non-zero
   if a published version's contents changed: the listed hash is what VCC checks the download
   against, so that version needs a new release instead.
-- **The archive is deterministic.** Members are written in sorted order with fixed timestamps, so an
+- **The archive is deterministic.** Members are written in sorted order with reproducible timestamps derived from file contents. Unity can detect changed files on an in-place upgrade. An
   unchanged package produces an unchanged zip and an unchanged hash, on any machine.
 
 ## Serving it
@@ -74,3 +74,20 @@ for updates, and a listing that points somewhere else silently stops updating. T
 assumes GitHub Pages on this repository. If Pages is served from a branch or a `docs/` folder rather
 than the root, `index.json` has to be reachable at that exact URL, and `LISTING_URL` in
 `build_listing.py` is the single line to change.
+
+## Local release candidates
+
+Run `python vpm/build_candidate.py 0.3.0-rc.10` to produce the three individual VPM
+packages, a combined archive and SHA-256 checksums in `vpm/dist/0.3.0-rc.10/`.
+The candidate pins internal dependencies to that same version and leaves the
+source manifests and published listing unchanged. The combined zip contains
+package directories for extraction into a disposable project’s Assets folder.
+Avoid installing a second copy alongside packages managed by VCC.
+
+## Release checks
+
+The validation workflow runs for pull requests and before release and publication.
+It fetches Git LFS objects, checks Unity metadata, rehearses a tag build in a
+temporary directory and verifies the resulting listing. It also builds a local
+candidate to check dependencies, archive contents and checksums. These jobs do
+not run Unity. See [the Unity checks](../tests/README.md) for editor validation.

@@ -75,6 +75,8 @@ namespace DreadScripts.ADOverhaul
     /// <summary>ADOverhaul's replacement inspector for <see cref="VRCContactSender"/>.</summary>
     internal sealed class ContactSenderEditor : Editor
     {
+        private readonly DreadScripts.Common.LicenseFooter footer = new DreadScripts.Common.LicenseFooter();
+
         /// <summary>
         /// Expansion animation for the "Shape" and "Filtering" sections, in that order. Shape starts
         /// open, Filtering closed.
@@ -119,7 +121,9 @@ namespace DreadScripts.ADOverhaul
             });
 
             serializedObject.ApplyModifiedProperties();
-            ADOverhaul.DrawToolHeader();
+            footer.Draw();
+            ADOverhaul.DrawToolHeader(extraMenuItems: menu =>
+                menu.AddItem(new GUIContent("Switch Editor"), false, ToggleEditorOverride));
         }
 
         /// <summary>Draws the sender's shape handles in the scene view. Component kind 1.</summary>

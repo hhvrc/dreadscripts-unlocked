@@ -127,10 +127,10 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private static void EditProperty(VRCPhysBone physBone, string propertyPath, Action<SerializedProperty> edit)
         {
-            SerializedObject serializedPhysBone = new SerializedObject(physBone);
+            using var serializedPhysBone = new SerializedObject(physBone);
             serializedPhysBone.UpdateIfRequiredOrScript();
             edit(serializedPhysBone.FindProperty(propertyPath));
-            serializedPhysBone.ApplyModifiedProperties();
+            ADOverhaul.CommitEdits(serializedPhysBone);
         }
     }
 }

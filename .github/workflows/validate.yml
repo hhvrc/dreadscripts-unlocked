@@ -1,0 +1,23 @@
+name: Validate Unity packages
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+      - name: Test package upgrades and rehearse publishing
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Verify the combined Unity archive and individual packages
+        run: |
+          python3 vpm/build_candidate.py 0.0.0-rc.1
+          python3 tests/verify_candidate.py vpm/dist/0.0.0-rc.1

@@ -176,7 +176,7 @@ namespace DreadScripts.ControllerEditor
         {
             foreach (StateMachineBehaviour behaviour in behaviours)
             {
-                if (behaviour.GetType() != AnimatorTypeCache.ParameterDriverType)
+                if (!behaviour || behaviour.GetType() != AnimatorTypeCache.ParameterDriverType)
                 {
                     continue;
                 }
@@ -225,6 +225,10 @@ namespace DreadScripts.ControllerEditor
 
             tree.blendParameter = Rewrite(tree.blendParameter);
             tree.blendParameterY = Rewrite(tree.blendParameterY);
+            var children = tree.children;
+            for (int i = 0; i < children.Length; i++)
+                children[i].directBlendParameter = Rewrite(children[i].directBlendParameter);
+            tree.children = children;
             EditorUtility.SetDirty(tree);
 
             foreach (Motion child in tree.children.Select(c => c.motion))

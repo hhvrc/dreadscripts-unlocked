@@ -52,6 +52,15 @@ namespace DreadScripts.ADOverhaul
                 return type;
             }
 
+            // Avoid enumerating all loaded assemblies for every SDK inspector on reload.
+            if (typeName.StartsWith("VRC", StringComparison.Ordinal))
+            {
+                var baseType = typeName.EndsWith("Editor", StringComparison.Ordinal)
+                    ? typeof(UnityEditor.Editor) : typeof(Component);
+                foreach (var candidate in UnityEditor.TypeCache.GetTypesDerivedFrom(baseType))
+                    if (candidate.Name == typeName) return candidate;
+            }
+
             foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 Type[] types = assembly.GetTypes();

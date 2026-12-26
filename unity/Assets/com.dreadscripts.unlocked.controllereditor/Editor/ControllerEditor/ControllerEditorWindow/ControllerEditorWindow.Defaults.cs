@@ -11,33 +11,6 @@
 // is a leaf helper and putting it beside the six call sites in ControllerEditorWindow.Cosmetics.cs
 // would have been the only reason to.
 //
-// This file used to record three omissions. One is now closed and two remain, and the reason the
-// two remain has changed -- none of them is waiting on unported code any more:
-//
-//   * CLOSED: the "Generated Assets Path" folder row (decompiled lines 3834-3838). Its blocker,
-//     EditorUtils.EnableRules, has landed as EditorUtils.FolderField (EditorUtils.FolderField.cs)
-//     and is `internal`, so the row is restored at the end of DrawOtherDefaults with the shipped
-//     write-back guard intact.
-//   * STILL OMITTED: the transition copy/paste buttons (lines 3634-3649).
-//   * STILL OMITTED: the "Sample From Active StateMachine" button (lines 3822-3829).
-//
-// Both remaining omissions are blocked on VISIBILITY, not on missing code. Every member they call
-// -- CopyTransitionSettings, copiedTransitionSettings, ActiveStateMachine -- is now ported, but all
-// three are `private static` on ControllerEditor while this window is a separate top-level type
-// here; the shipped build had it nested inside ControllerEditor, which is what gave it access.
-// Compiling the calls produces five CS0122 "inaccessible due to its protection level" errors with
-// every name resolving, which is the evidence. Closing them needs those three members widened to
-// `internal` in ControllerEditor's own files. Each call site below carries the detail.
-//
-// Audit status: VERIFIED -- all five members this file declares were diffed statement by statement
-// against export ControllerEditor.cs on 2026-08-05: DrawDefaultsTab (3610), DrawTransitionDefaults
-// (3628), DrawStateDefaults (3690), DrawOtherDefaults (3794) and DrawNodeColorField (3909). Two
-// deliberate, behaviour-preserving rewrites are worth naming rather than leaving implicit: the
-// switch in DrawDefaultsTab and the mirror / cycle-offset branches in DrawStateDefaults are written
-// in ascending / positive-test order where the decompiler emitted them inverted, which changes
-// nothing at runtime. The restored folder row was diffed against 3834-3838. The two omitted buttons
-// were diffed too -- that is how their blockers were re-derived -- but they are not written here.
-
 using DreadScripts.Common;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -84,23 +57,31 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void DrawTransitionDefaults()
         {
+            EditorSettings.Instance.useTransitionDefaults.value = EditorGUILayout.ToggleLeft("Apply to new transitions", EditorSettings.Instance.useTransitionDefaults.value);
             transitionObject.Update();
 
             using (new GUILayout.HorizontalScope())
             {
                 GUILayout.FlexibleSpace();
 
-                // DEFERRED: the copy and paste buttons that sat here (decompiled lines 3634-3649).
-                // The blocker has changed and is now purely one of visibility, not of missing code.
-                // Both members they need HAVE landed:
-                //   ControllerEditor.CopyTransitionSettings   (line 14693, ControllerEditor.TransitionCopy.cs)
-                //   ControllerEditor.copiedTransitionSettings (line 8040,  ControllerEditor.State.cs, line 627)
-                // but both are declared `private static` on ControllerEditor, and this window is a
-                // separate top-level type here where the shipped build had it nested inside
-                // ControllerEditor -- which is exactly what gave it access. Verified by compiling
-                // the call: four CS0122 "inaccessible due to its protection level" errors, one per
-                // reference, with the names resolving correctly. Writing the buttons therefore needs
-                // those two members widened to `internal`, an edit to files this port does not own.
+                if (GUILayout.Button("Copy", EditorStyles.miniButton))
+                {
+                    if (!ControllerEditor.copiedTransitionSettings)
+                        ControllerEditor.copiedTransitionSettings = new AnimatorStateTransition();
+                    ControllerEditor.CopyTransitionSettings(EditorSettings.Instance.defaultTransition,
+                        ControllerEditor.copiedTransitionSettings);
+                }
+                using (new EditorGUI.DisabledScope(!ControllerEditor.copiedTransitionSettings))
+                {
+                    if (GUILayout.Button("Paste", EditorStyles.miniButton))
+                    {
+                        Undo.RecordObject(EditorSettings.Instance.defaultTransition, "Paste Transition Defaults");
+                        ControllerEditor.CopyTransitionSettings(ControllerEditor.copiedTransitionSettings,
+                            EditorSettings.Instance.defaultTransition);
+                        transitionObject.Update();
+                        SettingsPersistence.Save();
+                    }
+                }
 
                 if (EditorUtils.Button(EditorUtils.contents.restoreDefaults, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f))
                     && EditorUtility.DisplayDialog("Restoring Default Settings", "Are you sure you want to restore the default settings?", "Restore", "Cancel"))
@@ -164,6 +145,7 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void DrawStateDefaults()
         {
+            EditorSettings.Instance.useStateDefaults.value = EditorGUILayout.ToggleLeft("Apply to new states", EditorSettings.Instance.useStateDefaults.value);
             stateObject.Update();
 
             using (new GUILayout.HorizontalScope())
@@ -309,6 +291,7 @@ namespace DreadScripts.ControllerEditor
 
             using (new GUILayout.VerticalScope(GUI.skin.box))
             {
+                EditorSettings.Instance.useLayerDefaults.value = EditorGUILayout.ToggleLeft("Apply to new layers", EditorSettings.Instance.useLayerDefaults.value);
                 defaultLayerOptionsExpanded = EditorGUILayout.Foldout(defaultLayerOptionsExpanded, "Default Layer Options");
                 if (defaultLayerOptionsExpanded)
                 {
@@ -332,14 +315,20 @@ namespace DreadScripts.ControllerEditor
                             EditorSettings.Instance.defaultExitPosition.DrawVector2Field("Exit Position");
                         }
 
-                        // DEFERRED: the "Sample From Active StateMachine" button (decompiled lines
-                        // 3822-3829), which copies the three positions off whichever state machine
-                        // the Animator window is currently showing. Same visibility blocker as the
-                        // copy/paste buttons above, and no longer a missing-code one: the accessor
-                        // has landed as ControllerEditor.ActiveStateMachine (line 8552,
-                        // ControllerEditor.ControllerContext.cs, line 226) but is `private static`
-                        // on ControllerEditor. Verified by compiling the reference: CS0122, name
-                        // resolved. Needs widening to `internal` in a file this port does not own.
+                        if (GUILayout.Button("Sample from active state machine"))
+                        {
+                            var machine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
+                            if (machine)
+                            {
+                                using (new SettingsDeferScope())
+                                {
+                                    EditorSettings.Instance.defaultEntryPosition.value = machine.entryPosition;
+                                    EditorSettings.Instance.defaultAnyPosition.value = machine.anyStatePosition;
+                                    EditorSettings.Instance.defaultExitPosition.value = machine.exitPosition;
+                                }
+                            }
+                            else EditorUtility.DisplayDialog("Layer Defaults", "Open a state machine in the Animator first.", "OK");
+                        }
                     }
                 }
             }

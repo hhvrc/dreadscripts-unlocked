@@ -149,8 +149,7 @@ namespace DreadScripts.ControllerEditor
         /// repeated entry name makes <see cref="Dictionary{TKey,TValue}.Add"/> throw rather than
         /// discarding the block. And the loop over <see cref="nonSerializedSettingFields"/> assumes
         /// the cache is already filled, which holds only because every path to here runs the
-        /// instance constructor first -- <see cref="JsonUtility.FromJson{T}(string)"/> invokes the
-        /// parameterless constructor, and the fallback constructs directly.
+        /// instance constructor first, before overwriting stored fields.
         /// </para>
         /// </remarks>
         private static void Load()
@@ -174,7 +173,8 @@ namespace DreadScripts.ControllerEditor
 
             if (entries.TryGetValue(mainEntry, out string main))
             {
-                instance = JsonUtility.FromJson<EditorSettings>(main);
+                instance = new EditorSettings();
+                JsonUtility.FromJsonOverwrite(main, instance);
             }
 
             if (instance == null)

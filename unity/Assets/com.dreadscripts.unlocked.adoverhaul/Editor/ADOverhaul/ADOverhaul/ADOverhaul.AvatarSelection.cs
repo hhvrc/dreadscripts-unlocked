@@ -343,7 +343,7 @@ namespace DreadScripts.ADOverhaul
             }
 
             VRCAvatarDescriptor.CustomAnimLayer[] baseAnimationLayers = avatar.baseAnimationLayers;
-            if (baseAnimationLayers.Length <= 3)
+            if (baseAnimationLayers == null || baseAnimationLayers.Length <= 3)
             {
                 if (warnNonHumanoid)
                 {

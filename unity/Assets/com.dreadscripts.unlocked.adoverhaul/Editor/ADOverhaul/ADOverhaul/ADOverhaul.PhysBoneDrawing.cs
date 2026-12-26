@@ -291,7 +291,7 @@ namespace DreadScripts.ADOverhaul
                 return;
             }
 
-            Handles.color = handleColor;
+            using var handleScope = new Handles.DrawingScope(handleColor);
 
             int activeIndex = 0;
             for (int i = 0; i < targets.Length; i++)
@@ -318,7 +318,10 @@ namespace DreadScripts.ADOverhaul
             }
 
             Transform root = snapshots[activeIndex].rootTransform;
-            float scale = Mathf.Max(root.lossyScale.x, root.lossyScale.y, root.lossyScale.z);
+            if (!root) return;
+            var axis = root.lossyScale;
+            float scale = Mathf.Max(Mathf.Abs(axis.x), Mathf.Abs(axis.y), Mathf.Abs(axis.z));
+            if (scale < .000001f) return;
             int shapeType = snapshots[activeIndex].shapeType;
 
             Quaternion worldRotation = root.rotation * snapshots[activeIndex].rotation;
@@ -502,10 +505,11 @@ namespace DreadScripts.ADOverhaul
             // its diameter and lengthening a capsule by the same amount at both ends.
             void ResizeToRadius(ref PhysBoneColliderSnapshot snapshot, float radiusDelta)
             {
-                float newRadius = snapshot.radius + radiusDelta;
+                float newRadius = Mathf.Max(0, snapshot.radius + radiusDelta);
+                radiusDelta = newRadius - snapshot.radius;
                 float newHeight = snapshot.shapeType != 0 ? snapshot.height + radiusDelta * 2f : newRadius * 2f;
                 snapshot.radius = newRadius;
-                snapshot.height = newHeight;
+                snapshot.height = Mathf.Max(2 * newRadius, newHeight);
             }
 
             void ApplyRadius(bool changed, float draggedRadius)
@@ -530,19 +534,7 @@ namespace DreadScripts.ADOverhaul
                                 continue;
                             }
 
-                            // SHIPPED INCONSISTENCY: the radius is equalised to the active object's
-                            // but the height is not -- a capsule keeps its own length and merely
-                            // grows by the same delta, and a sphere is re-derived from the new
-                            // shared radius. Shift on the height slider equalises outright.
-                            snapshots[i].radius = snapshots[activeIndex].radius;
-                            if (snapshots[i].shapeType == 0)
-                            {
-                                snapshots[i].height = snapshots[i].radius * 2f;
-                            }
-                            else
-                            {
-                                snapshots[i].height += radiusDelta * 2f;
-                            }
+                            ResizeToRadius(ref snapshots[i], snapshots[activeIndex].radius - snapshots[i].radius);
                         }
 
                         break;

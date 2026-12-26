@@ -1,0 +1,593 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using VRC.SDK3.Avatars.Components;
+using VRC.SDK3.Avatars.ScriptableObjects;
+using VRC.SDK3.Dynamics.Contact.Components;
+using VRC.SDK3.Dynamics.PhysBone.Components;
+using Object = UnityEngine.Object;
+using Avatar = VRC.SDK3.Avatars.Components.VRCAvatarDescriptor;
+using Params = VRC.SDK3.Avatars.ScriptableObjects.VRCExpressionParameters;
+
+namespace DreadScripts.ControllerEditor
+{
+    internal sealed class AvatarTools : EditorWindow
+    {
+        [SerializeField] Avatar avatar;
+        string oldName = "", newName = "", status;
+        Vector2 scroll;
+        AnimatorController source, destination;
+        bool sync;
+        VRC.SDKBase.VRC_AnimatorLayerControl.BlendableLayer playable = VRC.SDKBase.VRC_AnimatorLayerControl.BlendableLayer.FX;
+        readonly Dictionary<string,string> names = new Dictionary<string,string>();
+        readonly Dictionary<VRCAnimatorLayerControl, AnimatorStateMachine> links = new Dictionary<VRCAnimatorLayerControl, AnimatorStateMachine>();
+        int tab;
+
+        [MenuItem("DreadTools/Controller Editor/Avatar tools")]
+        static void Open()
+        {
+            var w = GetWindow<AvatarTools>("Avatar tools");
+            if (Selection.activeGameObject) w.avatar = Selection.activeGameObject.GetComponentInParent<Avatar>();
+            w.links.Clear();
+        }
+
+        static IEnumerable<Avatar.CustomAnimLayer> Slots(Avatar a) =>
+            (a.baseAnimationLayers ?? Array.Empty<Avatar.CustomAnimLayer>()).Concat(a.specialAnimationLayers ?? Array.Empty<Avatar.CustomAnimLayer>())
+                .Where(l => !l.isDefault && l.animatorController);
+        static IEnumerable<AnimatorController> Controllers(Avatar a) =>
+            Slots(a).Select(l => l.animatorController).OfType<AnimatorController>().Distinct();
+
+        static IEnumerable<StateMachineBehaviour> Behaviours(AnimatorController controller) =>
+            Behaviours(controller.layers);
+
+        static IEnumerable<StateMachineBehaviour> Behaviours(IEnumerable<AnimatorControllerLayer> layers)
+        {
+            var result = new HashSet<StateMachineBehaviour>();
+            foreach (var layer in layers)
+                if (layer.stateMachine) layer.stateMachine.ForEachStateMachine(m =>
+                {
+                    result.UnionWith(m.behaviours);
+                    foreach (var s in m.states) result.UnionWith(s.state.behaviours);
+                });
+            return result.Where(b => b);
+        }
+
+        static IEnumerable<VRCAnimatorLayerControl> Controls(Avatar a, AnimatorController target)
+        {
+            var types = Slots(a).GroupBy(l => l.type).Where(g => g.Count() == 1 && g.First().animatorController == target)
+                .Select(g => g.Key.ToString()).ToHashSet();
+            return Controllers(a).SelectMany(Behaviours).OfType<VRCAnimatorLayerControl>()
+                .Where(c => types.Contains(c.playable.ToString())).Distinct();
+        }
+
+        // VRLabs' Control <layer name> convention can recover a stale index without a snapshot.
+        internal static Dictionary<VRCAnimatorLayerControl, int> NamedTargets(Avatar avatar, AnimatorController target)
+        {
+            const string prefix = "Control ";
+            var allowed = Controls(avatar, target).ToHashSet();
+            var targets = target.layers;
+            var result = new Dictionary<VRCAnimatorLayerControl, int>();
+            var seen = new HashSet<VRCAnimatorLayerControl>();
+            foreach (var layer in Controllers(avatar).SelectMany(c => c.layers))
+            {
+                if (!layer.name.StartsWith(prefix, StringComparison.Ordinal)) continue;
+                string name = layer.name.Substring(prefix.Length);
+                if (string.IsNullOrWhiteSpace(name)) continue;
+                int index = Array.FindIndex(targets, l => l.name == name);
+                if (index >= 0 && Array.FindLastIndex(targets, l => l.name == name) != index) index = -1;
+                foreach (var control in Behaviours(new[] { layer }).OfType<VRCAnimatorLayerControl>())
+                {
+                    if (!allowed.Contains(control)) continue;
+                    if (!seen.Add(control)) result.Remove(control);
+                    else if (index >= 0 && index != control.layer) result.Add(control, index);
+                }
+            }
+            return result;
+        }
+
+        internal static Dictionary<VRCAnimatorLayerControl, int> BatchTargets(IEnumerable<Avatar> avatars)
+        {
+            var changes = new Dictionary<VRCAnimatorLayerControl, int>();
+            var blocked = new HashSet<VRCAnimatorLayerControl>();
+            foreach (var current in avatars.Where(a => a).Distinct())
+            {
+                var controllers = Controllers(current).ToArray();
+                var proposals = controllers.SelectMany(target => NamedTargets(current, target))
+                    .ToDictionary(p => p.Key, p => p.Value);
+                foreach (var control in controllers.SelectMany(Behaviours).OfType<VRCAnimatorLayerControl>().Distinct())
+                {
+                    if (!proposals.TryGetValue(control, out int index) ||
+                        (changes.TryGetValue(control, out int previous) && previous != index) ||
+                        !AssetDatabase.IsOpenForEdit(control))
+                        blocked.Add(control);
+                    else changes[control] = index;
+                }
+            }
+            foreach (var control in blocked) changes.Remove(control);
+            return changes;
+        }
+
+        internal static void RepairBatch(Dictionary<VRCAnimatorLayerControl, int> changes) =>
+            Atomic(() =>
+            {
+                foreach (var pair in changes) SetTarget(pair.Key, pair.Value);
+            });
+
+        // Copy per avatar. Two avatars may share a source controller but use
+        // different FX controllers, so a single repaired copy can be wrong.
+        internal static int RepairCopies(IEnumerable<Avatar> avatars, string folder)
+        {
+            if (!AssetDatabase.IsValidFolder(folder) || !(folder == "Assets" || folder.StartsWith("Assets/", StringComparison.Ordinal)))
+                throw new InvalidOperationException("Choose a folder inside Assets.");
+            var created = new List<string>();
+            try
+            {
+                Atomic(() =>
+                {
+                    foreach (var current in avatars.Where(a => a && a.isActiveAndEnabled).Distinct())
+                    {
+                        var controllers = Controllers(current).ToArray();
+                        var changes = controllers.SelectMany(target => NamedTargets(current, target))
+                            .ToDictionary(p => p.Key, p => p.Value);
+                        if (changes.Count == 0) continue;
+                        var copies = new Dictionary<AnimatorController, AnimatorController>();
+                        foreach (var source in controllers)
+                        {
+                            var edits = Behaviours(source).OfType<VRCAnimatorLayerControl>().Where(changes.ContainsKey).ToArray();
+                            if (edits.Length == 0) continue;
+                            string path = AssetDatabase.GetAssetPath(source);
+                            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsMainAsset(source) ||
+                                AssetDatabase.LoadAllAssetsAtPath(path).Any(o => o && EditorUtility.IsDirty(o)))
+                                throw new InvalidOperationException($"Save {source.name} as a controller asset before copying.");
+                            var file = AssetDatabase.GenerateUniqueAssetPath(folder + "/" +
+                                System.IO.Path.GetFileNameWithoutExtension(path) + " Repaired.controller");
+                            if (!AssetDatabase.CopyAsset(path, file))
+                                throw new InvalidOperationException("Could not copy " + path);
+                            created.Add(file);
+                            var copy = AssetDatabase.LoadAssetAtPath<AnimatorController>(file);
+                            var byId = Behaviours(copy).OfType<VRCAnimatorLayerControl>()
+                                .Where(c => AssetDatabase.GetAssetPath(c) == file).ToDictionary(LocalId);
+                            foreach (var control in edits)
+                            {
+                                if (AssetDatabase.GetAssetPath(control) != path ||
+                                    !byId.TryGetValue(LocalId(control), out var cloned) || cloned == control)
+                                    throw new InvalidOperationException("Could not isolate control in " + path);
+                                cloned.layer = changes[control];
+                                EditorUtility.SetDirty(cloned);
+                                AssetDatabase.SaveAssetIfDirty(cloned);
+                            }
+                            copies.Add(source, copy);
+                        }
+                        if (copies.Count == 0) continue;
+                        Undo.RegisterCompleteObjectUndo(current, "Assign repaired controllers");
+                        void Reassign(Avatar.CustomAnimLayer[] slots)
+                        {
+                            if (slots == null) return;
+                            for (int i = 0; i < slots.Length; ++i)
+                                if (!slots[i].isDefault && slots[i].animatorController is AnimatorController original &&
+                                    copies.TryGetValue(original, out var copy))
+                                    slots[i].animatorController = copy;
+                        }
+                        Reassign(current.baseAnimationLayers);
+                        Reassign(current.specialAnimationLayers);
+                        if (PrefabUtility.IsPartOfPrefabInstance(current))
+                            PrefabUtility.RecordPrefabInstancePropertyModifications(current);
+                    }
+                });
+                return created.Count;
+            }
+            catch
+            {
+                foreach (string file in created) AssetDatabase.DeleteAsset(file);
+                throw;
+            }
+
+            long LocalId(VRCAnimatorLayerControl control)
+            {
+                if (!AssetDatabase.TryGetGUIDAndLocalFileIdentifier(control, out string _, out long id))
+                    throw new InvalidOperationException("Save the source controller before copying.");
+                return id;
+            }
+        }
+
+        static Avatar[] LoadedAvatars() => Resources.FindObjectsOfTypeAll<Avatar>()
+            .Where(a => a && a.gameObject.scene.isLoaded && !EditorUtility.IsPersistent(a) &&
+                (a.transform.root.gameObject.hideFlags & HideFlags.DontSaveInEditor) == 0 &&
+                !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(a.gameObject.scene)).ToArray();
+
+        static void SetTarget(VRCAnimatorLayerControl control, int index)
+        {
+            Undo.RecordObject(control, "Change layer target");
+            control.layer = index;
+            EditorUtility.SetDirty(control);
+        }
+
+        internal static void Remap(Avatar a, AnimatorController target, AnimatorControllerLayer[] before)
+        {
+            RemapControls(Controls(a, target), target.layers, before);
+        }
+
+        static void RemapControls(IEnumerable<VRCAnimatorLayerControl> controls, AnimatorControllerLayer[] after, AnimatorControllerLayer[] before)
+        {
+            foreach (var c in controls)
+            {
+                if (c.layer < 0 || c.layer >= before.Length) continue;
+                var machine = before[c.layer].stateMachine;
+                if (!machine || after.Count(l => l.stateMachine == machine) != 1) continue;
+                var index = Array.FindIndex(after, l => l.stateMachine == machine);
+                if (index == c.layer) continue;
+                Undo.RecordObject(c, "Repair layer index");
+                c.layer = index;
+                EditorUtility.SetDirty(c);
+            }
+        }
+
+        internal static void RemoveLayer(AnimatorController target, int index)
+        {
+            var before = target.layers;
+            if (before.Any(l => l.syncedLayerIndex == index) ||
+                Resources.FindObjectsOfTypeAll<Avatar>().Where(a => a && a.gameObject.scene.isLoaded)
+                    .Any(a => Controls(a, target).Any(c => c.layer == index)))
+                throw new InvalidOperationException("Retarget layer controls and synced layers before deleting this layer.");
+            target.RemoveLayer(index);
+            RepairLoaded(target, before);
+        }
+
+        internal static void RepairLoaded(AnimatorController target, AnimatorControllerLayer[] before)
+        {
+            var avatars = Resources.FindObjectsOfTypeAll<Avatar>().Where(a => a && a.gameObject.scene.isLoaded).ToArray();
+            var candidates = new HashSet<VRCAnimatorLayerControl>();
+            var ambiguous = new HashSet<VRCAnimatorLayerControl>();
+            foreach (var avatar in avatars)
+            {
+                var controls = Controllers(avatar).SelectMany(Behaviours).OfType<VRCAnimatorLayerControl>().ToHashSet();
+                var affected = Controls(avatar, target).ToHashSet();
+                candidates.UnionWith(affected);
+                ambiguous.UnionWith(controls.Except(affected));
+            }
+            if (candidates.Overlaps(ambiguous))
+                Debug.LogWarning("Skipped shared controls with conflicting playable targets. Review Avatar tools > Layers.", target);
+            RemapControls(candidates.Except(ambiguous), target.layers, before);
+        }
+
+        static IEnumerable<VRCExpressionsMenu> Menus(VRCExpressionsMenu root)
+        {
+            var pending = new Stack<VRCExpressionsMenu>();
+            var seen = new HashSet<VRCExpressionsMenu>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                var menu = pending.Pop();
+                if (!menu || !seen.Add(menu)) continue;
+                yield return menu;
+                foreach (var c in menu.controls) if (c.subMenu) pending.Push(c.subMenu);
+            }
+        }
+
+        static IEnumerable<Object> References(Avatar a)
+        {
+            if (a.expressionParameters) yield return a.expressionParameters;
+            foreach (var menu in Menus(a.expressionsMenu)) yield return menu;
+            foreach (var c in a.GetComponentsInChildren<VRCContactReceiver>(true)) yield return c;
+            foreach (var b in a.GetComponentsInChildren<VRCPhysBone>(true)) yield return b;
+        }
+
+        static int EditReferences(Object asset, string from, string to)
+        {
+            using var so = new SerializedObject(asset);
+            int count = 0;
+            var it = so.GetIterator();
+            while (it.Next(true))
+            {
+                if (it.propertyType != SerializedPropertyType.String || it.stringValue != from) continue;
+                bool match = asset is Params ? it.propertyPath.StartsWith("parameters.Array.") && it.name == "name" :
+                    asset is VRCExpressionsMenu ? it.name == "name" && (it.propertyPath.EndsWith(".parameter.name") ||
+                    it.propertyPath.Contains(".subParameters.Array.")) : it.name == "parameter";
+                if (!match) continue;
+                count++;
+                if (to != null) it.stringValue = to;
+            }
+            if (to != null && count > 0) so.ApplyModifiedProperties();
+            return count;
+        }
+
+        internal static void Rename(Avatar a, string from, string to)
+        {
+            if (string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(to) || from == to)
+                throw new InvalidOperationException("Enter two different parameter names.");
+            if (Slots(a).Any(s => !(s.animatorController is AnimatorController)))
+                throw new InvalidOperationException("Resolve override controllers before renaming.");
+            var controllers = Controllers(a).ToArray();
+            var assets = References(a).ToArray();
+            var names = new Dictionary<string,string> { [from] = to };
+            if (assets.OfType<VRCPhysBone>().Any(b => b.parameter == from))
+                foreach (var suffix in new[] { "_Angle", "_Stretch", "_Squish", "_IsGrabbed", "_IsPosed" })
+                    names.Add(from + suffix, to + suffix);
+            foreach (var target in names.Values)
+                if (controllers.Any(c => c.parameters.Any(p => p.name == target)) ||
+                    assets.Any(r => EditReferences(r, target, null) > 0))
+                    throw new InvalidOperationException("The destination name is already in use: " + target);
+            string Map(string name) => name != null && names.TryGetValue(name, out var replacement) ? replacement : name;
+            Atomic(() =>
+            {
+                foreach (var asset in assets)
+                    foreach (var pair in names)
+                        if (!(asset is VRCPhysBone) || pair.Key == from)
+                            EditReferences(asset, pair.Key, pair.Value);
+                foreach (var ctrl in controllers)
+                {
+                    Undo.RegisterCompleteObjectUndo(ctrl, "Rename avatar parameter");
+                    var ps = ctrl.parameters;
+                    foreach (var l in ctrl.layers)
+                        ControllerEditor.RewriteParameters(l.stateMachine, Map, false, names.Keys.ToHashSet());
+                    foreach (var p in ps) p.name = Map(p.name);
+                    ctrl.parameters = ps;
+                    EditorUtility.SetDirty(ctrl);
+                }
+            });
+        }
+
+        static void Atomic(Action apply)
+        {
+            Undo.IncrementCurrentGroup();
+            int id = Undo.GetCurrentGroup();
+            try { apply(); Undo.CollapseUndoOperations(id); }
+            catch { Undo.RevertAllDownToGroup(id); throw; }
+        }
+
+        internal static AnimatorController Merge(AnimatorController src, AnimatorController dst, Dictionary<string,string> mapping,
+            Params expressions, string path,
+            VRC.SDKBase.VRC_AnimatorLayerControl.BlendableLayer playable = VRC.SDKBase.VRC_AnimatorLayerControl.BlendableLayer.FX,
+            bool inPlace = false)
+        {
+            if (inPlace && (src == dst || !AssetDatabase.GetAssetPath(dst).StartsWith("Assets/", StringComparison.Ordinal)
+                || !AssetDatabase.IsOpenForEdit(dst)))
+                throw new InvalidOperationException("Choose a separate editable controller in Assets.");
+            var ps = src.parameters;
+            if (ps.Any(p => !mapping.ContainsKey(p.name) || string.IsNullOrWhiteSpace(mapping[p.name])) ||
+                ps.Select(p => mapping[p.name]).Distinct().Count() != ps.Length)
+                throw new InvalidOperationException("Every source parameter needs a unique destination name.");
+            foreach (var p in ps)
+                if (dst.parameters.Any(v => v.name == mapping[p.name] && v.type != p.type))
+                    throw new InvalidOperationException("Type conflict for " + p.name);
+            if (!inPlace && (string.IsNullOrEmpty(path) || System.IO.File.Exists(path) || !AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(dst), path)))
+                throw new InvalidOperationException("Choose a new controller path.");
+            var copy = inPlace ? dst : AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            try
+            {
+                Atomic(() =>
+                {
+                    if (inPlace) Undo.RegisterCompleteObjectUndo(copy, "Merge controller layers");
+                    int offset = copy.layers.Length;
+                    var prior = Behaviours(copy).ToHashSet();
+                    ControllerEditor.CopySelectedLayers(src, copy, src.layers, "", true, mapping);
+                    foreach (var c in Behaviours(copy).Except(prior).OfType<VRCAnimatorLayerControl>())
+                    {
+                        if (c.playable != playable || c.layer < 0 || c.layer >= src.layers.Length) continue;
+                        Undo.RegisterCompleteObjectUndo(c, "Offset merged layer control");
+                        c.layer += offset;
+                        EditorUtility.SetDirty(c);
+                    }
+                    var entries = expressions ? (expressions.parameters ?? Array.Empty<Params.Parameter>()).ToList() : null;
+                    foreach (var p in ps)
+                    {
+                        string name = mapping[p.name];
+                        if (!copy.parameters.Any(v => v.name == name))
+                        {
+                            var added = p.Clone();
+                            added.name = name;
+                            copy.AddParameter(added);
+                        }
+                        if (!expressions || p.type == AnimatorControllerParameterType.Trigger) continue;
+                        var type = (Params.ValueType)Enum.Parse(typeof(Params.ValueType), p.type.ToString());
+                        if (entries.Any(e => e.name == name && e.valueType != type)) throw new InvalidOperationException("Expression type conflict for " + name);
+                        if (!entries.Any(e => e.name == name))
+                            entries.Add(new Params.Parameter { name = name, valueType = type, networkSynced = true,
+                                defaultValue = type == Params.ValueType.Float ? p.defaultFloat : type == Params.ValueType.Int ? p.defaultInt : p.defaultBool ? 1 : 0 });
+                    }
+                    if (expressions)
+                    {
+                        Undo.RegisterCompleteObjectUndo(expressions, "Sync expressions");
+                        expressions.parameters = entries.ToArray();
+                        if (expressions.CalcTotalCost() > Params.MAX_PARAMETER_COST) throw new InvalidOperationException("Expression budget exceeded.");
+                        EditorUtility.SetDirty(expressions);
+                    }
+                    if (!inPlace) AssetDatabase.SaveAssetIfDirty(copy);
+                });
+                return copy;
+            }
+            catch { if (!inPlace) AssetDatabase.DeleteAsset(path); throw; }
+        }
+
+        internal static bool Viewpoint(Avatar a, Transform left, Transform right)
+        {
+            if (!left || !right) return false;
+            Undo.RecordObject(a, "Set viewpoint");
+            a.ViewPosition = a.transform.InverseTransformPoint((left.position + right.position) * .5f);
+            EditorUtility.SetDirty(a);
+            return true;
+        }
+
+        internal static int Visemes(Avatar a, bool apply)
+        {
+            var tokens = new[] { "sil","pp","ff","th","dd","kk","ch","ss","nn","rr","aa","e","ih","oh","ou" };
+            var best = 0;
+            SkinnedMeshRenderer renderer = null;
+            string[] matches = null;
+            foreach (var r in a.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.sharedMesh))
+            {
+                var shapes = Enumerable.Range(0, r.sharedMesh.blendShapeCount).Select(r.sharedMesh.GetBlendShapeName).ToArray();
+                var names = tokens.Select(t => shapes.FirstOrDefault(n => new[] { "vrc.v_", "vrc_v_", "viseme_", "v_" }
+                    .Any(prefix => n.EndsWith(prefix + t, StringComparison.OrdinalIgnoreCase)))).ToArray();
+                int score = names.Count(n => n != null);
+                if (score > best) { best = score; renderer = r; matches = names; }
+            }
+            if (apply && best == tokens.Length)
+            {
+                Undo.RecordObject(a, "Assign visemes");
+                a.VisemeSkinnedMesh = renderer;
+                a.VisemeBlendShapes = matches;
+                a.lipSync = VRC.SDKBase.VRC_AvatarDescriptor.LipSyncStyle.VisemeBlendShape;
+                EditorUtility.SetDirty(a);
+            }
+            return best;
+        }
+
+        void OnGUI()
+        {
+            EditorGUI.BeginChangeCheck();
+            avatar = (Avatar)EditorGUILayout.ObjectField("Avatar", avatar, typeof(Avatar), true);
+            if (EditorGUI.EndChangeCheck()) { links.Clear(); status = ""; }
+            tab = GUILayout.Toolbar(tab, new[] { "Rename", "Merge", "Layers", "Descriptor" });
+            if (!string.IsNullOrEmpty(status)) EditorGUILayout.HelpBox(status, MessageType.Info);
+            if (!avatar && tab != 1) return;
+            scroll = EditorGUILayout.BeginScrollView(scroll);
+            try
+            {
+                if (tab == 0)
+                {
+                    oldName = EditorGUILayout.TextField("Current", oldName);
+                    newName = EditorGUILayout.TextField("Replacement", newName);
+                    if (!string.IsNullOrWhiteSpace(oldName))
+                    {
+                        foreach (var ctrl in Controllers(avatar)) GUILayout.Label(ctrl.name + " • playable controller");
+                        if (avatar.GetComponentsInChildren<VRCPhysBone>(true).Any(b => b.parameter == oldName))
+                            EditorGUILayout.HelpBox("This also updates the five generated PhysBone parameter names.", MessageType.Info);
+                        foreach (var r in References(avatar))
+                        {
+                            int count = EditReferences(r, oldName, null);
+                            if (count > 0) GUILayout.Label($"{r.name} • {r.GetType().Name} ({count})");
+                        }
+                    }
+                    if (GUILayout.Button("Rename across avatar") && EditorUtility.DisplayDialog("Rename parameter",
+                        "This edits shared controllers, menus, expressions and components. Other avatars may use these assets.", "Rename", "Cancel"))
+                    { Rename(avatar, oldName, newName); status = "Renamed " + oldName; }
+                }
+                else if (tab == 1)
+                {
+                    EditorGUI.BeginChangeCheck();
+                    source = (AnimatorController)EditorGUILayout.ObjectField("Source", source, typeof(AnimatorController), false);
+                    destination = (AnimatorController)EditorGUILayout.ObjectField("Destination", destination, typeof(AnimatorController), false);
+                    if (EditorGUI.EndChangeCheck()) names.Clear();
+                    if (!source || !destination) return;
+                    playable = (VRC.SDKBase.VRC_AnimatorLayerControl.BlendableLayer)EditorGUILayout.EnumPopup("Merged playable", playable);
+                    foreach (var p in source.parameters)
+                    {
+                        if (!names.ContainsKey(p.name)) names[p.name] = p.name;
+                        var existing = destination.parameters.FirstOrDefault(v => v.name == names[p.name]);
+                        names[p.name] = EditorGUILayout.TextField(p.name + (existing == null ? "" : existing.type == p.type ? " (shared)" : " (conflict)"), names[p.name]);
+                    }
+                    using (new EditorGUI.DisabledScope(!avatar || !avatar.expressionParameters))
+                        sync = EditorGUILayout.ToggleLeft("Add non-trigger parameters to the avatar expression asset", sync);
+                    if (!avatar || !avatar.expressionParameters) sync = false;
+                    if (GUILayout.Button("Merge into a new copy"))
+                    {
+                        string path = EditorUtility.SaveFilePanelInProject("Merged copy", destination.name + " merged", "controller", "Choose a new file");
+                        if (path.Length > 0) { Selection.activeObject = Merge(source, destination, names, sync ? avatar.expressionParameters : null, path, playable); status = path; }
+                    }
+                    using (new EditorGUI.DisabledScope(source == destination))
+                        if (GUILayout.Button("Merge into current destination…") &&
+                            EditorUtility.DisplayDialog("Merge controller layers",
+                                $"Append {source.layers.Length} layers to {AssetDatabase.GetAssetPath(destination)}? " +
+                                "This affects every avatar using that controller.", "Merge", "Cancel"))
+                        {
+                            Merge(source, destination, names, sync ? avatar.expressionParameters : null, null, playable, inPlace: true);
+                            status = "Merged into " + destination.name;
+                        }
+                }
+                else if (tab == 2)
+                {
+                    foreach (var group in Slots(avatar).GroupBy(l => l.type).Where(g => g.Count() > 1))
+                        EditorGUILayout.HelpBox("Multiple controllers assigned to " + group.Key + ". Resolve this before repair.", MessageType.Warning);
+                    if (GUILayout.Button("Review named layer repairs across loaded avatars…"))
+                    {
+                        var changes = BatchTargets(LoadedAvatars());
+                        status = $"{changes.Count} unambiguous Control layer repairs";
+                        if (changes.Count > 0)
+                        {
+                            var summary = string.Join("\n", changes.Take(12).Select(p =>
+                                $"{AssetDatabase.GetAssetPath(p.Key)} / {p.Key.playable} [{p.Key.layer}] → [{p.Value}]"));
+                            if (changes.Count > 12) summary += $"\n… and {changes.Count - 12} more";
+                            if (EditorUtility.DisplayDialog(status, "Edits shared controller assets.\n" + summary, "Repair all", "Cancel"))
+                            {
+                                RepairBatch(changes);
+                                links.Clear();
+                                status = $"Repaired {changes.Count} layer controls. Use Undo to restore.";
+                            }
+                        }
+                    }
+                    using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                    if (GUILayout.Button("Create repaired copies for enabled avatars…"))
+                    {
+                        var targets = LoadedAvatars().Where(a => a.isActiveAndEnabled &&
+                            Controllers(a).Any(c => NamedTargets(a, c).Count > 0)).ToArray();
+                        status = $"{targets.Length} avatars with named repairs";
+                        if (targets.Length > 0 && EditorUtility.DisplayDialog(status,
+                            "Assign separate controller copies to " + string.Join(", ", targets.Select(a => a.name)) +
+                            "? Undo restores assignments and keeps the generated files.", "Choose folder", "Cancel"))
+                        {
+                            var folder = EditorUtility.OpenFolderPanel("Repaired controllers", Application.dataPath, "");
+                            if (!string.IsNullOrEmpty(folder))
+                            {
+                                var count = RepairCopies(targets, FileUtil.GetProjectRelativePath(folder));
+                                links.Clear();
+                                status = $"Assigned {count} repaired copies. Save the scene to keep them.";
+                            }
+                        }
+                    }
+                    if (GUILayout.Button("Remember targets before reordering"))
+                    {
+                        links.Clear();
+                        foreach (var ctrl in Controllers(avatar))
+                            foreach (var c in Controls(avatar, ctrl))
+                                if (c.layer >= 0 && c.layer < ctrl.layers.Length) links[c] = ctrl.layers[c.layer].stateMachine;
+                    }
+                    foreach (var ctrl in Controllers(avatar))
+                    {
+                        var suggested = NamedTargets(avatar, ctrl);
+                        foreach (var c in Controls(avatar, ctrl))
+                        {
+                            int index = links.TryGetValue(c, out var machine) && machine ? Array.FindIndex(ctrl.layers, l => l.stateMachine == machine) : -1;
+                            GUILayout.Label($"{ctrl.name} / {c.playable} [{c.layer}] → " + (index < 0 ? "unknown" : ctrl.layers[index].name));
+                            int next = EditorGUILayout.Popup("Target", c.layer, ctrl.layers.Select(l => l.name).ToArray());
+                            if (next != c.layer) { SetTarget(c, next); links.Remove(c); }
+                            else if (suggested.TryGetValue(c, out int match) &&
+                                GUILayout.Button($"Use Control layer name → {ctrl.layers[match].name} [{match}]"))
+                            {
+                                SetTarget(c, match);
+                                links.Remove(c);
+                            }
+                        }
+                    }
+                    if (GUILayout.Button("Repair remembered indices"))
+                        foreach (var ctrl in Controllers(avatar))
+                            foreach (var c in Controls(avatar, ctrl))
+                                if (links.TryGetValue(c, out var m) && m)
+                                {
+                                    int i = Array.FindIndex(ctrl.layers, l => l.stateMachine == m);
+                                    if (i >= 0 && i != c.layer && ctrl.layers.Count(l => l.stateMachine == m) == 1) SetTarget(c, i);
+                                }
+                }
+                else
+                {
+                    if (GUILayout.Button("Place viewpoint between eyes"))
+                    {
+                        var animator = avatar.GetComponent<Animator>();
+                        status = animator && animator.isHuman && Viewpoint(avatar, animator.GetBoneTransform(HumanBodyBones.LeftEye),
+                            animator.GetBoneTransform(HumanBodyBones.RightEye)) ? "Viewpoint updated" : "Humanoid eye bones required";
+                    }
+                    if (GUILayout.Button("Assign matching visemes"))
+                    {
+                        int count = Visemes(avatar, true);
+                        status = count == 15 ? "Assigned all visemes" : $"Matched {count}/15. Descriptor unchanged.";
+                    }
+                }
+            }
+            catch (Exception e) when (!(e is ExitGUIException)) { status = e.Message; }
+            finally { EditorGUILayout.EndScrollView(); }
+        }
+    }
+}

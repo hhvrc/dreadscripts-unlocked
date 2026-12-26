@@ -21,7 +21,10 @@ defaults:
     shell: bash
 
 jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
   publish:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

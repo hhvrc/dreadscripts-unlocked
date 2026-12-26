@@ -134,6 +134,8 @@ namespace DreadScripts.ADOverhaul
     /// </summary>
     internal sealed class ADOverhaulWindow : EditorWindow
     {
+        private readonly DreadScripts.Common.LicenseFooter footer = new DreadScripts.Common.LicenseFooter();
+
         /// <summary>
         /// The avatar-dynamics setup the unfinished "Easy Dynamics" tab would generate.
         /// </summary>
@@ -198,14 +200,13 @@ namespace DreadScripts.ADOverhaul
         /// tool header row, the announcement banner and the artwork.
         /// </summary>
         /// <remarks>
-        /// See the file header: the shipped body wrapped all of this in the licence gate and drew
-        /// the licence strip between the separator and the header row. The gate and the strip are
-        /// dropped. The remaining three calls are the shipped ones, in the shipped order.
+        /// The shared cosmetic footer occupies the original licence strip's position.
         /// </remarks>
         private void OnGUI()
         {
             DrawSettingsGUI();
             ADOEditorUtility.Separator();
+            footer.Draw();
             ADOverhaul.DrawToolHeader();
             ADOverhaul.DrawAnnouncementBanner();
             banner.Draw(this);

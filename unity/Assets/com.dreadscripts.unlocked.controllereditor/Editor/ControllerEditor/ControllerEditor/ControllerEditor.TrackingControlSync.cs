@@ -108,7 +108,7 @@ namespace DreadScripts.ControllerEditor
                 // SDK, and a derived behaviour is not the one this editor's property paths fit.
                 foreach (StateMachineBehaviour behaviour in state.behaviours)
                 {
-                    if (behaviour.GetType() == AnimatorTypeCache.TrackingControlType)
+                    if (behaviour && behaviour.GetType() == AnimatorTypeCache.TrackingControlType)
                     {
                         stateHasOne = true;
                         found.Add(behaviour);

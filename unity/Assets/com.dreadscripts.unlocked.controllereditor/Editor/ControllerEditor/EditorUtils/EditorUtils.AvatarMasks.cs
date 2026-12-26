@@ -30,9 +30,7 @@
 // CreateMaskForLayer is the interesting one: it reads what a layer actually animates and builds the
 // mask that would allow exactly that. Bindings with a path name a transform, so the path is added
 // to the transform list; bindings with an empty path and an Animator type are muscle curves, so
-// TryGetBodyPart guesses the body part from the property name. When no avatar root is supplied it
-// materialises each path as a temporary GameObject chain instead, because AvatarMask.AddTransformPath
-// takes a Transform and there is no string overload.
+// TryGetBodyPart guesses the body part from the property name. Generic masks keep the authored paths without hierarchy filtering.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -87,8 +85,7 @@ namespace DreadScripts.ControllerEditor
         /// contents rather than from their masks.
         /// </summary>
         /// <param name="avatarRoot">
-        /// The hierarchy the animated paths are relative to. May be null, in which case each path
-        /// is materialised as a temporary object chain -- slower, but it works without an avatar.
+        /// The hierarchy the animated paths are relative to. May be null to include all paths.
         /// </param>
         internal static AvatarMask CreateCombinedMask(AnimatorController controller, Transform avatarRoot)
         {
@@ -97,7 +94,9 @@ namespace DreadScripts.ControllerEditor
 
             foreach (AnimatorControllerLayer layer in controller.layers)
             {
-                mask.MergeFrom(CreateMaskForLayer(layer, avatarRoot));
+                var partialMask = CreateMaskForLayer(layer, avatarRoot);
+                try { mask.MergeFrom(partialMask); }
+                finally { UnityEngine.Object.DestroyImmediate(partialMask); }
             }
 
             mask.EnsureTransformPaths();
@@ -109,29 +108,13 @@ namespace DreadScripts.ControllerEditor
         /// its clips touch, plus the humanoid body parts its Animator-level curves belong to.
         /// </summary>
         /// <param name="avatarRoot">
-        /// As <see cref="CreateCombinedMask"/>. When null, a single throwaway "Dummy" object stands
-        /// in for the root and each animated path gets its own temporary chain.
+        /// As <see cref="CreateCombinedMask"/>. Null includes every animated path.
         /// </param>
         internal static AvatarMask CreateMaskForLayer(AnimatorControllerLayer layer, Transform avatarRoot)
         {
-            AvatarMask mask = new AvatarMask();
-
-            Transform root = avatarRoot;
-            if (!avatarRoot)
-            {
-                root = new GameObject("Dummy").transform;
-            }
-
-            mask.AddTransformPath(root, recursive: false);
-            if (!avatarRoot)
-            {
-                UnityEngine.Object.DestroyImmediate(root.gameObject);
-            }
-
-            for (int i = 0; i < 13; i++)
-            {
-                mask.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, false);
-            }
+            AvatarMask mask = CreateEmptyMask();
+            mask.AddTransformPath(string.Empty);
+            if (layer.stateMachine == null) return mask;
 
             HashSet<string> added = new HashSet<string>();
             layer.stateMachine.ForEachState(s =>
@@ -154,25 +137,8 @@ namespace DreadScripts.ControllerEditor
                             continue;
                         }
 
-                        TempGameObjectHierarchy temporary = null;
-                        Transform target;
-                        if (!avatarRoot)
-                        {
-                            temporary = new TempGameObjectHierarchy(binding.path);
-                            target = temporary.gameObjects.Last().transform;
-                        }
-                        else
-                        {
-                            target = avatarRoot.Find(binding.path);
-                        }
-
-                        if (target && !added.Contains(binding.path))
-                        {
-                            mask.AddTransformPath(target, recursive: false);
-                            added.Add(binding.path);
-                        }
-
-                        temporary?.Destroy();
+                        if (added.Add(binding.path) && (!avatarRoot || avatarRoot.Find(binding.path)))
+                            mask.AddTransformPath(binding.path);
                     }
                 });
             });
@@ -217,18 +183,18 @@ namespace DreadScripts.ControllerEditor
             child.transform.parent = root.transform;
             mask.AddTransformPath(child.transform);
             UnityEngine.Object.DestroyImmediate(root);
-            UnityEngine.Object.DestroyImmediate(child);
+
         }
 
         /// <summary>
-        /// Adds a transform path by name. AvatarMask only accepts a live Transform, so the path is
-        /// materialised as a temporary object chain and destroyed again once recorded.
+        /// Append an active path directly without creating temporary scene objects.
         /// </summary>
         internal static void AddTransformPath(this AvatarMask mask, string path)
         {
-            TempGameObjectHierarchy temporary = new TempGameObjectHierarchy(path);
-            mask.AddTransformPath(temporary.gameObjects.Last().transform);
-            temporary.Destroy();
+            int index = mask.transformCount;
+            mask.transformCount = index + 1;
+            mask.SetTransformPath(index, path);
+            mask.SetTransformActive(index, true);
         }
 
         /// <summary>

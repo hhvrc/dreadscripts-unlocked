@@ -4,20 +4,6 @@
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference. See ControllerEditorWindow.cs for the full member map.
 //
-// Both members are ported in full. RebuildTransitionSerializedObject carries a shipped bug, which
-// is reproduced exactly and documented on the method.
-//
-// Audit status: VERIFIED -- both members were diffed statement by statement against export
-// ControllerEditor.cs lines 3853-3907 on 2026-08-05. All 16 FindProperty paths in
-// RebuildStateSerializedObject and all 10 in RebuildTransitionSerializedObject match string for
-// string and in order. The SHIPPED BUG is confirmed present in export exactly as described: the
-// null branch at 3855-3858 creates the transition without building a SerializedObject over it,
-// while the six FindProperty calls at 3867-3872 sit outside the if/else and run unconditionally.
-// The asymmetry against RebuildStateSerializedObject -- which creates the missing state and then
-// binds unconditionally -- is the original's. The requiresStateRename one-shot and its
-// ApplyModifiedPropertiesWithoutUndo match. The range contains no goto, no residual switch
-// dispatch, no `while (true)` and no unresolved smethod_N, so no deobfuscator fault applies here.
-
 using UnityEditor;
 using UnityEditor.Animations;
 
@@ -29,39 +15,18 @@ namespace DreadScripts.ControllerEditor
         /// Rebinds every <see cref="SerializedProperty"/> the transition-defaults tab draws, after
         /// the template transition has been created or replaced.
         /// </summary>
-        /// <remarks>
-        /// <para>
-        /// The property paths are Unity's internal serialised names for
-        /// <see cref="AnimatorStateTransition"/>, not its public API, which is what lets the tab
-        /// reuse the stock property drawers.
-        /// </para>
-        /// <para>
-        /// SHIPPED BUG, PRESERVED. The two branches are not symmetric. When the template transition
-        /// is missing, the shipped code creates one but does <em>not</em> build a
-        /// <see cref="SerializedObject"/> over it, then falls through to six unconditional
-        /// <c>FindProperty</c> calls against that object -- so the very first run after the setting
-        /// is cleared throws <see cref="System.NullReferenceException"/>, and on a later run leaves
-        /// the four properties in the else-branch bound to the previous, now-discarded transition.
-        /// Compare <see cref="RebuildStateSerializedObject"/>, which handles the same situation
-        /// correctly by creating the missing object and then binding unconditionally. The behaviour
-        /// is reproduced as shipped; the asymmetry below is the original's, not a transcription
-        /// error.
-        /// </para>
-        /// </remarks>
         internal static void RebuildTransitionSerializedObject()
         {
             if (EditorSettings.Instance.defaultTransition == null)
             {
                 EditorSettings.Instance.defaultTransition = new AnimatorStateTransition();
             }
-            else
-            {
-                transitionObject = new SerializedObject(EditorSettings.Instance.defaultTransition);
-                transitionSolo = transitionObject.FindProperty("m_Solo");
-                transitionMute = transitionObject.FindProperty("m_Mute");
-                transitionDuration = transitionObject.FindProperty("m_TransitionDuration");
-                transitionOffset = transitionObject.FindProperty("m_TransitionOffset");
-            }
+
+            transitionObject = new SerializedObject(EditorSettings.Instance.defaultTransition);
+            transitionSolo = transitionObject.FindProperty("m_Solo");
+            transitionMute = transitionObject.FindProperty("m_Mute");
+            transitionDuration = transitionObject.FindProperty("m_TransitionDuration");
+            transitionOffset = transitionObject.FindProperty("m_TransitionOffset");
 
             transitionExitTime = transitionObject.FindProperty("m_ExitTime");
             transitionHasExitTime = transitionObject.FindProperty("m_HasExitTime");

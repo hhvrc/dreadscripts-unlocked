@@ -85,19 +85,6 @@
 //   dismissed the banner for this session"). hasRetried below is the third and is kept because
 //   RetryPatching writes it.
 //
-// ── DELIBERATE DEVIATION ─────────────────────────────────────────────────────────────────────
-// patchAppliers is declared empty here. The decompiled initialiser is
-//
-//     internal static readonly (Action, bool)[] _TaskAlgo = new (Action, bool)[1] { (RevertWrapper, false) };
-//
-// and RetryPatching's last statement is a direct `RevertWrapper();`. ControllerEditor.RevertWrapper
-// (decompiled line 8906) is the god class's "wire up selection callbacks and apply every patch
-// set" entry point; it is not ported and lives outside this file's scope. Both references are
-// omitted, so ApplyPatches iterates nothing and RetryPatching re-applies nothing. Restoring them
-// is two lines once RevertWrapper exists -- put it back in the array initialiser and re-add the
-// call marked below. Nothing else in this type changes.
-//
-// Audit status: UNAUDITED
 
 using System;
 using System.Collections.Generic;
@@ -129,17 +116,20 @@ namespace DreadScripts.ControllerEditor
     /// remarks on the patch helpers.
     /// </para>
     /// <para>
-    /// Patches are applied and removed explicitly, not by <c>[InitializeOnLoad]</c>. Application is
-    /// driven by the <see cref="CallbackMethodAttribute"/> pipeline the tool runs when its window
-    /// opens, and removal by the <see cref="ControllerCallbackAttribute"/> pipeline; a domain
-    /// reload therefore drops every patch along with the appdomain and the window re-applies them
-    /// when it next opens. This is deliberate: patched editor internals must not stay patched while
-    /// the tool's window is closed.
+    /// The Animator creation defaults are installed at editor load so the settings also
+    /// work with the Controller Editor window closed. Unpatch before each domain reload.
     /// </para>
     /// </remarks>
     internal static partial class HarmonyPatchManager
     {
         /// <summary>The Harmony id used for every patch that does not name its own.</summary>
+        private static void ReportPatchFailure(string message)
+        {
+            patchingFailed = true;
+            patchErrorLog += message + "\n";
+            UnityEngine.Debug.LogWarning(message);
+        }
+
         private const string defaultHarmonyId = "com.dreadscripts.controllereditor.tool";
 
         /// <summary>
@@ -182,10 +172,10 @@ namespace DreadScripts.ControllerEditor
         /// invokes it runs on every tool window that opens, and applying a Harmony patch twice would
         /// stack two copies of every prefix.
         /// <para>
-        /// Empty in this port -- see the DELIBERATE DEVIATION note in the file header.
+        /// Register only implemented editor integrations.
         /// </para>
         /// </remarks>
-        internal static readonly (Action apply, bool applied)[] patchAppliers = new (Action apply, bool applied)[0];
+        internal static readonly (Action apply, bool applied)[] patchAppliers = { (InstallCreationDefaults, false), (InstallGraphTools, false) };
 
         /// <summary>The Harmony instance every patch that does not name an id lands on.</summary>
         private static Harmony defaultHarmony
@@ -199,6 +189,7 @@ namespace DreadScripts.ControllerEditor
         /// <summary>
         /// Runs every patch-application entry point that has not run yet.
         /// </summary>
+        [UnityEditor.InitializeOnLoadMethod]
         [CallbackMethod(0)]
         internal static void ApplyPatches()
         {
@@ -223,6 +214,8 @@ namespace DreadScripts.ControllerEditor
         [ControllerCallback(0)]
         internal static void RemoveAllPatches()
         {
+            UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RemoveAllPatches;
+            UnityEditor.Selection.selectionChanged -= SwitchClip;
             if (harmonyInstances != null)
             {
                 foreach (KeyValuePair<string, Harmony> instance in harmonyInstances)
@@ -261,21 +254,14 @@ namespace DreadScripts.ControllerEditor
         /// deferred patch that had not triggered yet. Ported as shipped.
         /// </para>
         /// </remarks>
-        private static void RetryPatching()
+        internal static void RetryPatching()
         {
             hasRetried = true;
             RemoveAllPatches();
             patchingFailed = false;
+            patchErrorLog = "";
 
-            // DELIBERATE DEVIATION: `RevertWrapper();` -- the god class's apply-everything entry
-            // point -- is the next and last statement in the decompiled source, and is omitted here
-            // because that member is not ported. See the file header.
-            //
-            // Note for whoever restores it: it is called directly rather than through
-            // patchAppliers, so the entry's `applied` flag stays false even though the patches are
-            // now applied. A subsequent ApplyPatches will therefore apply the whole set a second
-            // time, stacking duplicate prefixes. That is the shipped behaviour; restore the direct
-            // call, not an ApplyPatches call.
+            ApplyPatches();
         }
 
         /// <summary>

@@ -625,7 +625,7 @@ namespace DreadScripts.ControllerEditor
         /// button, pasted onto every selected transition by the paste button. Allocated on first
         /// use and reused thereafter.
         /// </summary>
-        private static AnimatorStateTransition copiedTransitionSettings;
+        internal static AnimatorStateTransition copiedTransitionSettings;
 
         /// <summary>
         /// The transitions the Redirect and Replicate modes will act on when they are confirmed --

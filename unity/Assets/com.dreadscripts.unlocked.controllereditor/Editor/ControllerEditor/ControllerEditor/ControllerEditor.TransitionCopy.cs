@@ -77,7 +77,7 @@ namespace DreadScripts.ControllerEditor
         /// transition setting added by a future Unity version is carried across automatically,
         /// where an explicit list would silently drop it.
         /// </remarks>
-        private static void CopyTransitionSettings(AnimatorStateTransition source, AnimatorStateTransition target)
+        internal static void CopyTransitionSettings(AnimatorStateTransition source, AnimatorStateTransition target)
         {
             AnimatorCondition[] conditions = target.conditions;
             AnimatorStateMachine destinationStateMachine = target.destinationStateMachine;

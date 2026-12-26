@@ -131,7 +131,7 @@ namespace DreadScripts.ControllerEditor
         /// <summary>Every tag on the layer, system and user alike.</summary>
         internal static IEnumerable<string> GetTags(this AnimatorControllerLayer layer)
         {
-            return layer.stateMachine.anyStateTransitions.Where(IsTagTransition).Select(t => t.name);
+            return layer.stateMachine.anyStateTransitions.Where(IsTagTransition).Select(t => t.name).Where(name => !string.IsNullOrEmpty(name));
         }
 
         /// <summary>The tool-written tags -- those whose name starts with '_'.</summary>

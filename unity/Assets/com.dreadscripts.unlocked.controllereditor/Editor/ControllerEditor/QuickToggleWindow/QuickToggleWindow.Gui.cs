@@ -50,7 +50,15 @@ namespace DreadScripts.ControllerEditor
                 root = (Transform)EditorGUILayout.ObjectField(labels[0], root, typeof(Transform), true);
             }
 
+            using (new GUILayout.HorizontalScope())
+            {
+                AdvancedMode = EditorGUILayout.ToggleLeft("Advanced properties", AdvancedMode);
+                MergeByDefault = EditorGUILayout.ToggleLeft("Merge by default", MergeByDefault);
+            }
             targetList.Draw();
+            canConfirm = ValidTargets();
+            if (!canConfirm)
+                EditorGUILayout.HelpBox("Choose a root and valid targets under it. Exclude blend trees and use Replace for read-only clips.", MessageType.Info);
 
             if (!hasExistingClips)
             {

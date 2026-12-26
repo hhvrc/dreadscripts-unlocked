@@ -48,7 +48,7 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static bool TryGetPlayableLayerController(this VRCAvatarDescriptor avatar, VRCAvatarDescriptor.AnimLayerType layerType, out AnimatorController controller)
         {
-            controller = (from layer in avatar.baseAnimationLayers.Concat(avatar.specialAnimationLayers)
+            controller = (from layer in (avatar.baseAnimationLayers ?? System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>()).Concat((avatar.specialAnimationLayers ?? System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>()))
                           where layer.type == layerType
                           select layer.animatorController).FirstOrDefault() as AnimatorController;
 
@@ -86,12 +86,12 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static bool SetPlayableLayerController(this VRCAvatarDescriptor avatar, VRCAvatarDescriptor.AnimLayerType layerType, RuntimeAnimatorController controller)
         {
-            if (TryAssignLayerController(avatar.baseAnimationLayers, avatar, layerType, controller))
+            if (TryAssignLayerController((avatar.baseAnimationLayers ?? System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>()), avatar, layerType, controller))
             {
                 return true;
             }
 
-            return TryAssignLayerController(avatar.specialAnimationLayers, avatar, layerType, controller);
+            return TryAssignLayerController((avatar.specialAnimationLayers ?? System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>()), avatar, layerType, controller);
         }
 
         /// <summary>

@@ -158,16 +158,9 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void SyncSelection()
         {
-            // DEFERRED: when the Animation window integration is enabled and set to auto-switch,
-            //           the selected state's clip is pushed into the Animation window here.
-            //           Needs StartInitializer (decompiled 15195), which is unported because
-            //           InitInitializer (15175) and FindInitializer (15160) are. Everything else
-            //           it touches -- activeAnimationClipProperty, animationWindow,
-            //           animationWindowType, animationWindowStateProperty -- is in the package.
-
             // A rename typed onto a graph node is committed, not discarded, when the selection moves
             // away from it -- so the overlay ends with acceptChanges: true.
-            stateRenameOverlay.EndRename(acceptChanges: true);
+            stateRenameOverlay?.EndRename(acceptChanges: true);
 
             // --- the graph's own selection -------------------------------------------------------
 
@@ -267,7 +260,7 @@ namespace DreadScripts.ControllerEditor
             AnimatorTransitionBase[] selectedTransitionAssets =
                 Selection.GetFiltered<AnimatorTransitionBase>(SelectionMode.Editable);
 
-            selectedTransitions = selectedTransitionEdits.Select(t => t.transition).ToList();
+            selectedTransitions = selectedTransitionEdits.Select(t => t.transition).Concat(selectedTransitionAssets).Where(t => t).Distinct().ToList();
 
             // The only writer of the "Shared Conditions" rows: the conditions every selected
             // transition has in common. The "All Conditions" rows are built inline further down.
@@ -286,7 +279,7 @@ namespace DreadScripts.ControllerEditor
 
             // --- the condition editors, diffed rather than rebuilt --------------------------------
 
-            if (selectedTransitionEdits.Count == 0)
+            if (selectedTransitions.Count == 0)
             {
                 allConditionEditors.Clear();
                 conditionEditorTransitions.Clear();
@@ -354,9 +347,6 @@ namespace DreadScripts.ControllerEditor
 
             if (AnimatorTypeCache.IsVRCSDKAvailable())
             {
-                // DEFERRED: CallAnnotation() -- the parameter-driver multi-editor, which the
-                //           shipped body calls here, before the tracking-control one. See the
-                //           file header for the two members it is blocked on.
                 RefreshTrackingControlEditor();
             }
 

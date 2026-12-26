@@ -103,7 +103,7 @@ namespace DreadScripts.ControllerEditor
         /// </para>
         /// </remarks>
         internal static AnimatorControllerLayer CopyLayer(AnimatorControllerLayer source,
-            AnimatorController destination, int index = -1, bool registerUndo = false)
+            AnimatorController destination, int index = -1, bool registerUndo = false, bool cloneSharedTrees = false, List<Object> created = null)
         {
             AnimatorControllerLayer copy = new AnimatorControllerLayer
             {
@@ -136,10 +136,8 @@ namespace DreadScripts.ControllerEditor
                 T clone = CloneSerialized(original);
                 AssetDatabase.AddObjectToAsset(clone, destination);
 
-                if (registerUndo)
-                {
-                    Undo.RegisterCreatedObjectUndo(clone, "Copy Layer");
-                }
+                if (created != null) created.Add(clone);
+                else if (registerUndo) Undo.RegisterCreatedObjectUndo(clone, "Copy Layer");
 
                 // Carried over rather than forced: a state machine's children are hidden in the
                 // project view by the animator editor, and a copy that showed them would litter the
@@ -184,7 +182,7 @@ namespace DreadScripts.ControllerEditor
                 // copy would be wrong; the test is whether the tree is the main asset at its own
                 // path. Animation clips are never copied at all -- they are always separate assets.
                 if (motion is BlendTree tree &&
-                    AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree)
+                    (cloneSharedTrees || AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree))
                 {
                     BlendTree treeCopy = Clone(tree);
 
@@ -251,7 +249,7 @@ namespace DreadScripts.ControllerEditor
                     stateCopy.behaviours = CloneAll(stateCopy.behaviours);
 
                     if (stateCopy.motion is BlendTree tree &&
-                        AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree)
+                        (cloneSharedTrees || AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree))
                     {
                         stateCopy.motion = CopyNestedTrees(tree);
                     }
@@ -278,12 +276,14 @@ namespace DreadScripts.ControllerEditor
                         CloneTransitions(((AnimatorState)sources[child.state]).transitions);
                 }
 
-                // Transitions into a nested machine are stored on the parent, keyed by the child, so
-                // they are read and written through the clone rather than off the child itself.
-                foreach (ChildAnimatorStateMachine child in clone.stateMachines)
+                // The serialized dictionary is keyed by the original child. Read it before
+                // remapping the key, or edges leaving nested machines disappear on paste.
+                foreach (ChildAnimatorStateMachine child in original.stateMachines)
                 {
-                    clone.SetStateMachineTransitions(child.stateMachine,
-                        CloneTransitions(clone.GetStateMachineTransitions(child.stateMachine)));
+                    var edges = original.GetStateMachineTransitions(child.stateMachine);
+                    if (edges.Length == 0) continue;
+                    clone.SetStateMachineTransitions(child.stateMachine, System.Array.Empty<AnimatorTransition>());
+                    clone.SetStateMachineTransitions(Clone(child.stateMachine), CloneTransitions(edges));
                 }
 
                 foreach (ChildAnimatorStateMachine child in clone.stateMachines)

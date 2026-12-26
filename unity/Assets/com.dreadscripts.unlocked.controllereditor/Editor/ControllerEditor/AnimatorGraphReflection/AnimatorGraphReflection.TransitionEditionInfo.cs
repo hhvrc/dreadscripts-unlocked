@@ -18,15 +18,6 @@
 // The [SpecialName] methods in the decompiled source are property accessors the deobfuscation pass
 // left as methods; they are restored to properties here.
 //
-// SHIPPED BUG
-// The constructor reproduces the vendor copy-paste bug where isDefaultTransition reads the
-// isAnyStateTransition ref (decompiled line 733, RE_NOTES 'Vendor bugs'). Preserved faithfully,
-// not corrected.
-//
-// Audit status: VERIFIED -- compared member by member against reverse-engineering/export/ControllerEditor/
-// DreadScripts/ControllerEditor/AnimatorGraphReflection.cs lines 664-778 on 2026-08-05; every line
-// number above lands on the member named, including the two unported ones.
-
 using System.Reflection;
 using UnityEditor.Animations;
 
@@ -124,12 +115,7 @@ namespace DreadScripts.ControllerEditor
 
                 isAnyStateTransition = (bool)isAnyStateTransitionRef.Member.GetValue(context);
 
-                // Ported literally: the original reads isAnyStateTransitionRef here too, so
-                // isDefaultTransition is in practice a second copy of isAnyStateTransition rather
-                // than the graph's own flag. It is almost certainly a copy-paste slip in the original
-                // — it also skews the sourceType classification below towards entry — but it is
-                // behaviour the shipped tool has, so it is reproduced rather than corrected.
-                isDefaultTransition = (bool)isAnyStateTransitionRef.Member.GetValue(context);
+                isDefaultTransition = (bool)isDefaultTransitionRef.Member.GetValue(context);
 
                 transition = (AnimatorTransitionBase)transitionRef.Member.GetValue(context);
 
