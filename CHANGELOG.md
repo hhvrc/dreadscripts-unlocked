@@ -1,3 +1,17 @@
+## [v0.3.1] - 2026-12-26
+
+### Fixed
+- Restore Animation window overrides and curve merging
+- Restore Animator graph commands and protect existing animation curves
+- Restore Animator layer controls and prevent duplicate indices
+- Restore Animator parameter menus and driver renaming
+- Restore state selection tools and protect Write Defaults exceptions
+- Preserve edited PhysBone references through preview Apply
+- Restore Quick Toggle targets and clip defaults
+- Keep PhysBone controls inside the Scene view
+
+**Full Changelog: [v0.3.0 -> v0.3.1](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.0...v0.3.1)**
+
 ## [v0.3.0] - 2026-12-26
 
 ### Added
