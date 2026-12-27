@@ -24,22 +24,9 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void CopyConditions()
         {
-            List<AnimatorCondition> conditions;
-
-            if (HasFocusedTransition)
-            {
-                conditions = focusedTransition.transition.conditions.ToList();
-            }
-            else if (showSharedConditions)
-            {
-                conditions = sharedConditionEditors.Select(e => e.condition).ToList();
-            }
-            else
-            {
-                conditions = allConditionEditors.Select(e => e.condition).ToList();
-            }
-
-            copiedConditions = conditions;
+            copiedConditions = HasFocusedTransition
+                ? focusedTransition.transition.conditions.ToList()
+                : CurrentConditionEditors.Select(editor => editor.condition).ToList();
         }
 
         private static IEnumerable<AnimatorTransitionBase> ConditionTargets =>

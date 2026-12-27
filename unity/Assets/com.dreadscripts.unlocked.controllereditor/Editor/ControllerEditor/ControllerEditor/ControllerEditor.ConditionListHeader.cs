@@ -174,23 +174,11 @@ namespace DreadScripts.ControllerEditor
                     RebuildAllConditionEditors();
                     sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
                 }
-                else if (showSharedConditions)
-                {
-                    foreach (ConditionMultiEditor editor in sharedConditionEditors)
-                    {
-                        editor.Invert();
-                    }
-
-                    RebuildAllConditionEditors();
-                }
                 else
                 {
-                    foreach (ConditionMultiEditor editor in allConditionEditors)
-                    {
-                        editor.Invert();
-                    }
-
-                    RefreshSharedConditions();
+                    foreach (var editor in CurrentConditionEditors) editor.Invert();
+                    if (showSharedConditions) RebuildAllConditionEditors();
+                    else RefreshSharedConditions();
                 }
             }
 

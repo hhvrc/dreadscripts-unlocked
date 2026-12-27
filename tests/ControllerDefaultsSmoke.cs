@@ -1937,6 +1937,10 @@ namespace DreadScripts.ControllerEditor
                     Check(!anyEdge.canTransitionToSelf && !settings.defaultTransition.canTransitionToSelf &&
                         anyEdge.destinationState == other && anyEdge.duration == .125f,
                         "Any State lost the template self transition setting");
+                    var originalFlags = anyEdge.hideFlags;
+                    ControllerEditor.CopyTransitionSettings(settings.defaultTransition, anyEdge);
+                    Check(anyEdge.hideFlags == originalFlags && anyEdge.destinationState == other,
+                        "Pasting temporary defaults must preserve transition ownership and destination");
                     machine.RemoveAnyStateTransition(anyEdge);
                     AccessTools.Method(node, "Connect").Invoke(a, new object[] { exit, null });
                     var exitEdge = state.transitions.Single(t => t.isExit);

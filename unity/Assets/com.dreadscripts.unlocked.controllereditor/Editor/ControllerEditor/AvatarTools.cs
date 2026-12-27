@@ -471,18 +471,13 @@ namespace DreadScripts.ControllerEditor
                     foreach (var p in ps)
                     {
                         string name = mapping[p.name];
-                        if (!copy.parameters.Any(v => v.name == name))
-                        {
-                            var added = p.Clone();
-                            added.name = name;
-                            copy.AddParameter(added);
-                        }
+                        ControllerEditor.AddParameterStrict(copy, p, name);
                         if (!expressions || p.type == AnimatorControllerParameterType.Trigger) continue;
                         var type = (Params.ValueType)Enum.Parse(typeof(Params.ValueType), p.type.ToString());
                         if (entries.Any(e => e.name == name && e.valueType != type)) throw new InvalidOperationException("Expression type conflict for " + name);
                         if (!entries.Any(e => e.name == name))
                             entries.Add(new Params.Parameter { name = name, valueType = type, networkSynced = true,
-                                defaultValue = type == Params.ValueType.Float ? p.defaultFloat : type == Params.ValueType.Int ? p.defaultInt : p.defaultBool ? 1 : 0 });
+                                defaultValue = p.GetDefaultValue() });
                     }
                     if (expressions)
                     {

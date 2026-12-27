@@ -141,3 +141,13 @@ These checks use ADOverhaul2022 and ControllerEditor under reverse-engineering/e
 - [ ] Check shape foldouts, mixed shape selection, picker icons, graph edge selection order, and live preview writeback in an interactive session.
 - [x] Corrected missing provenance, obsolete declarations and source mapping blocks. All 230 files pass check-headers.py with zero errors and warnings. Source attribution is tested separately from runtime parity.
 - [ ] Reconcile stale export line references separately. An unaudited header does not establish behavior parity.
+
+### Header and simplification review after e19f263
+
+- [x] Six reviewers covered SDK bindings, dynamics, layer and parameter operations, conditions, UI and lifecycle. Confirmed the header-only C# changes did not modify executable lines.
+- [x] Shared strict parameter creation and default conversion across merge and copy. Preserved focused condition reads and the different refresh rules for shared and all rows.
+- [x] Used the same owner grouping for focused and multi-selection splits. Preserved target flags when pasting transition defaults.
+- [x] Skipped idle shape snapshots and unchanged writeback. Restored alpha blending on the common scene panel.
+- [x] One disposable Unity 2022.3.22f1 batch passed controller smoke, synced layers and FBX extraction. The new transition paste assertion passed. All 27 Python tests and 577 candidate entries passed verification.
+- [ ] Exercise focused split and invert, shape handles and panel transparency in the interactive editor.
+- [ ] Review the tracking editor allocated on selection changes, repeated DynamicsTable scans and the section-height cache. Check indirect consumers before retiring SDK wrappers or serialized state.

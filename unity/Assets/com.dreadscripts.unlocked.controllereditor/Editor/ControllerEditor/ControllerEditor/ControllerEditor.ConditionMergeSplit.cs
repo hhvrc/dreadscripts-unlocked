@@ -16,12 +16,11 @@ namespace DreadScripts.ControllerEditor
         #region Transition merge and split
 
         // Explicit selections can include a route into a deeper child machine.
-        /// <summary>Filters the root machine's Any State transitions by the supplied list or the current selection.</summary>
+        /// <summary>Filters the root machine's Any State transitions by the supplied list.</summary>
         private static List<AnimatorStateTransition> SelectedAnyStateTransitions(
-            List<AnimatorStateTransition> transitions = null)
+            List<AnimatorStateTransition> transitions)
         {
-            var selected = transitions ?? selectedStateTransitions;
-            return RootStateMachine.anyStateTransitions.Where(selected.Contains).ToList();
+            return RootStateMachine.anyStateTransitions.Where(transitions.Contains).ToList();
         }
 
         private static IEnumerable<AnimatorStateTransition> VisibleAnyStateTransitions()
@@ -38,32 +37,26 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <summary>The selected transitions that are entry transitions of the machine on screen.</summary>
-        /// <param name="transitions">The set to filter; the current transition selection when omitted.</param>
         private static List<AnimatorTransitionBase> SelectedEntryTransitions(
-            List<AnimatorTransitionBase> transitions = null)
+            List<AnimatorTransitionBase> transitions)
         {
-            if (transitions == null)
-            {
-                transitions = selectedTransitions;
-            }
-
-            return transitions.Where(t => ActiveStateMachine.entryTransitions.Contains(t)).ToList();
+            var entries = ActiveStateMachine.entryTransitions;
+            return transitions.Where(t => entries.Contains(t)).ToList();
         }
 
         /// <summary>
         /// Buckets <paramref name="transitions"/> by the state they leave, dropping states that own
         /// none of them.
         /// </summary>
-        /// <param name="transitions">The set to bucket; the current state-transition selection when omitted.</param>
         /// <remarks>
         /// Each transition lands in exactly one bucket: the working set has each bucket's contents
         /// removed from it as the bucket is filled, so a transition already claimed cannot be
         /// claimed again by a later state. Only states of the machine on screen are considered.
         /// </remarks>
         private static (AnimatorState, List<AnimatorStateTransition>)[] GroupStateTransitionsBySource(
-            List<AnimatorStateTransition> transitions = null)
+            List<AnimatorStateTransition> transitions)
         {
-            var remaining = (transitions ?? selectedStateTransitions).Where(t => t).Distinct().ToList();
+            var remaining = transitions.Where(t => t).Distinct().ToList();
             var groups = new List<(AnimatorState, List<AnimatorStateTransition>)>();
             foreach (var child in ActiveStateMachine.states)
             {
@@ -133,8 +126,8 @@ namespace DreadScripts.ControllerEditor
 
             (AnimatorState, List<AnimatorStateTransition>)[] bySource =
                 GroupStateTransitionsBySource(selectedStateTransitions);
-            List<AnimatorStateTransition> anyStateTransitions = SelectedAnyStateTransitions();
-            List<AnimatorTransitionBase> entryTransitions = SelectedEntryTransitions();
+            List<AnimatorStateTransition> anyStateTransitions = SelectedAnyStateTransitions(selectedStateTransitions);
+            List<AnimatorTransitionBase> entryTransitions = SelectedEntryTransitions(selectedTransitions);
 
             // Snapshot every route before removing any edges. Exit and submachine
             // transitions both have a null destinationState.
@@ -220,36 +213,24 @@ namespace DreadScripts.ControllerEditor
         {
             List<AnimatorTransitionBase> created = new List<AnimatorTransitionBase>();
 
+            var transitions = selectedTransitions;
+            var stateTransitions = selectedStateTransitions;
             if (HasFocusedTransition)
             {
-                var edge = focusedTransition.transition;
-                if (ActiveStateMachine.entryTransitions.Contains(edge))
-                    SplitEntryTransition(edge, created);
-                else if (edge is AnimatorStateTransition stateEdge)
-                {
-                    if (RootStateMachine.anyStateTransitions.Contains(stateEdge))
-                        SplitAnyStateTransition(stateEdge, created);
-                    else
-                    {
-                        var source = ActiveStateMachine.states.FirstOrDefault(c => c.state.transitions.Contains(stateEdge)).state;
-                        if (source) SplitStateTransition(stateEdge, source, created);
-                    }
-                }
+                transitions = new List<AnimatorTransitionBase> { focusedTransition.transition };
+                stateTransitions = transitions.OfType<AnimatorStateTransition>().ToList();
             }
-            else
-            {
-                (AnimatorState, List<AnimatorStateTransition>)[] bySource =
-                    GroupStateTransitionsBySource(selectedStateTransitions);
-                List<AnimatorStateTransition> anyStateTransitions =
-                    SelectedAnyStateTransitions(selectedStateTransitions);
-                List<AnimatorTransitionBase> entryTransitions = SelectedEntryTransitions(selectedTransitions);
 
-                foreach (var (source, edges) in bySource)
-                    foreach (var edge in edges)
-                        SplitStateTransition(edge, source, created);
-                foreach (var edge in anyStateTransitions) SplitAnyStateTransition(edge, created);
-                foreach (var edge in entryTransitions) SplitEntryTransition(edge, created);
-            }
+            // Resolve all owners before splitting changes the source collections.
+            var bySource = GroupStateTransitionsBySource(stateTransitions);
+            var anyState = SelectedAnyStateTransitions(stateTransitions);
+            var entries = SelectedEntryTransitions(transitions);
+
+            foreach (var (source, edges) in bySource)
+                foreach (var edge in edges)
+                    SplitStateTransition(edge, source, created);
+            foreach (var edge in anyState) SplitAnyStateTransition(edge, created);
+            foreach (var edge in entries) SplitEntryTransition(edge, created);
 
             FinishMergeOrSplit(created);
         }

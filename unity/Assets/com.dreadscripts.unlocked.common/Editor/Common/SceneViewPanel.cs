@@ -107,7 +107,7 @@ namespace DreadScripts.Common
             Rect panelRect = Measure(sceneView, width, rows * rowHeight, position, resizeHandle, widthIsPercentage, avoid);
             resizeHandle?.HandleResize(panelRect, position.GetResizeEdges(true));
 
-            area = EditorGuiUtils.DrawRoundedBox(panelRect, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), 2f);
+            area = EditorGuiUtils.DrawRoundedBox(panelRect, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), 2f, alphaBlend: true);
 
             GUILayout.BeginArea(area);
         }

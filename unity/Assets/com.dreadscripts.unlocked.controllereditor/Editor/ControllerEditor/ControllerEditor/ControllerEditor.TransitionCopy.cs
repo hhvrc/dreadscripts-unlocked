@@ -84,6 +84,7 @@ namespace DreadScripts.ControllerEditor
             AnimatorState destinationState = target.destinationState;
             bool isExit = target.isExit;
             string name = target.name;
+            var flags = target.hideFlags;
 
             EditorUtility.CopySerialized(source, target);
 
@@ -92,6 +93,7 @@ namespace DreadScripts.ControllerEditor
             target.destinationState = destinationState;
             target.isExit = isExit;
             target.name = name;
+            if (target.hideFlags != flags) target.hideFlags = flags;
             EditorUtility.SetDirty(target);
         }
 

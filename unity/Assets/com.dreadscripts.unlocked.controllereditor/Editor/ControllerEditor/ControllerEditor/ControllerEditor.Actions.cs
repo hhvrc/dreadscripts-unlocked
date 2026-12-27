@@ -177,7 +177,7 @@ namespace DreadScripts.ControllerEditor
                 AddParameterStrict(destination, p, Map(p.name));
         }
 
-        private static void AddParameterStrict(AnimatorController destination, AnimatorControllerParameter parameter, string name)
+        internal static void AddParameterStrict(AnimatorController destination, AnimatorControllerParameter parameter, string name)
         {
             var existing = destination.parameters.FirstOrDefault(p => p.name == name);
             if (existing != null)

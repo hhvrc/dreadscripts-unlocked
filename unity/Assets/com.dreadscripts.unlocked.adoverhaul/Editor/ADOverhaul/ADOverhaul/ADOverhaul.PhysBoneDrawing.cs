@@ -83,7 +83,6 @@
 // prose were not re-checked. The member names are the durable reference either way.
 
 using System;
-using System.Linq;
 using DreadScripts.Common;
 using UnityEditor;
 using UnityEditorInternal;
@@ -284,7 +283,7 @@ namespace DreadScripts.ADOverhaul
         {
             HandleShapeExit();
 
-            if (!target)
+            if (!target || !EditingShape)
             {
                 return;
             }
@@ -294,9 +293,11 @@ namespace DreadScripts.ADOverhaul
             int activeIndex = Mathf.Max(0, Array.IndexOf(targets, target));
 
             // Contact senders and receivers share every field the snapshot reads.
-            PhysBoneColliderSnapshot[] snapshots = targets.Select(t => componentKind == 0
-                ? new PhysBoneColliderSnapshot((VRCPhysBoneCollider)t)
-                : new PhysBoneColliderSnapshot((VRC.Dynamics.ContactBase)t)).ToArray();
+            var snapshots = new PhysBoneColliderSnapshot[targets.Length];
+            for (int i = 0; i < targets.Length; i++)
+                snapshots[i] = componentKind == 0
+                    ? new PhysBoneColliderSnapshot((VRCPhysBoneCollider)targets[i])
+                    : new PhysBoneColliderSnapshot((VRC.Dynamics.ContactBase)targets[i]);
 
             Transform root = snapshots[activeIndex].rootTransform;
             if (!root) return;
@@ -433,13 +434,11 @@ namespace DreadScripts.ADOverhaul
                 HeightGrip(bottomCap - capOffset, -up);
             }
 
-            foreach (PhysBoneColliderSnapshot snapshot in snapshots)
-            {
-                snapshot.Restore();
-            }
-
+            // Unlike the export, skip writing unchanged snapshots on layout and repaint.
             if (edited)
             {
+                foreach (var snapshot in snapshots) snapshot.Restore();
+
                 // Restore writes the fields directly, so prefab overrides and preview edits have to
                 // be recorded here.
                 UnityEngine.Object[] editedTargets = activeOnly ? new[] { target } : targets;
