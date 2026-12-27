@@ -35,30 +35,30 @@ internal abstract class UtilityWindowBase<T> : EditorWindow where T : DreadScrip
 
 	private void OnGUI()
 	{
-		if (self == null)
+		if (!(self == null))
 		{
-			Close();
-			return;
-		}
-		using (new ScrollViewScope(ref scrollPosition))
-		{
-			if (!string.IsNullOrEmpty(helpMessage))
+			using (new ScrollViewScope(ref scrollPosition))
 			{
-				EditorGUILayout.HelpBox(helpMessage, MessageType.Info);
+				if (!string.IsNullOrEmpty(helpMessage))
+				{
+					EditorGUILayout.HelpBox(helpMessage, MessageType.Info);
+				}
+				DreadScripts_002EControllerEditor_002ECustomUtilityWindow_003CDreadScripts_002EControllerEditor_002EControllerEditor_002EParameterRenameWindow_003E_002EOnCustomGUI();
 			}
-			DreadScripts_002EControllerEditor_002ECustomUtilityWindow_003CDreadScripts_002EControllerEditor_002EControllerEditor_002EParameterRenameWindow_003E_002EOnCustomGUI();
-		}
-		if (!showConfirmButton)
-		{
-			return;
-		}
-		using (new EditorGUI.DisabledScope(!canConfirm))
-		{
-			if (EditorUtils.Button("Confirm"))
+			if (!showConfirmButton)
 			{
-				Confirm();
+				return;
+			}
+			using (new EditorGUI.DisabledScope(!canConfirm))
+			{
+				if (EditorUtils.Button("Confirm"))
+				{
+					Confirm();
+				}
+				return;
 			}
 		}
+		Close();
 	}
 
 	internal void ShowAt(Vector2 setup, Vector2 reg)

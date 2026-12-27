@@ -37,7 +37,7 @@ internal class SupporterEntry
 	{
 		rawEntry = spec;
 		TryExtractAttribute("onclick", out onClickUrl);
-		tooltip = ((!TryExtractAttribute("tooltip", out var col)) ? SupporterStrings.SupporterTooltips.RandomElement() : col);
+		tooltip = (TryExtractAttribute("tooltip", out var col) ? col : SupporterStrings.SupporterTooltips.RandomElement());
 		if (!TryExtractAttribute("bgtype", out var col2) || !Enum.TryParse<RemoteTexture.TextureLayoutMethod>(col2, ignoreCase: true, out backgroundLayout))
 		{
 			backgroundLayout = RemoteTexture.TextureLayoutMethod.Pattern;
@@ -56,7 +56,7 @@ internal class SupporterEntry
 		}
 		if (TryExtractAttribute("namecolor", out var col6))
 		{
-			nameColor = ((!ColorUtility.TryParseHtmlString(col6, out var color)) ? ((Color?)null) : new Color?(color));
+			nameColor = (ColorUtility.TryParseHtmlString(col6, out var color) ? new Color?(color) : ((Color?)null));
 		}
 		if (TryExtractAttribute("bgcolor", out var col7))
 		{
@@ -64,7 +64,7 @@ internal class SupporterEntry
 		}
 		if (TryExtractAttribute("bordercolor", out var col8))
 		{
-			borderColor = ((!ColorUtility.TryParseHtmlString(col8, out var color3)) ? ((Color?)null) : new Color?(color3));
+			borderColor = (ColorUtility.TryParseHtmlString(col8, out var color3) ? new Color?(color3) : ((Color?)null));
 		}
 		if (TryExtractAttribute("bgimage", out var col9))
 		{
@@ -75,7 +75,7 @@ internal class SupporterEntry
 	internal void DrawCard(float v = 20f)
 	{
 		Rect rect = cardRect.Shrink(2f);
-		using (new GuiColorScope(GuiColorScope.ColoringType.General, (!backgroundColor.HasValue) ? GUI.color : GUI.color.AlphaBlend(backgroundColor.Value)))
+		using (new GuiColorScope(GuiColorScope.ColoringType.General, backgroundColor.HasValue ? GUI.color.AlphaBlend(backgroundColor.Value) : GUI.color))
 		{
 			backgroundTexture?.Draw(rect, backgroundLayout);
 		}
@@ -119,16 +119,16 @@ internal class SupporterEntry
 				using (new GUILayout.HorizontalScope())
 				{
 					GUILayout.FlexibleSpace();
-					if (suffixFragments == null)
-					{
-						GUILayout.Label(GUIContent.none);
-					}
-					else
+					if (suffixFragments != null)
 					{
 						foreach (TextFragment suffixFragment in suffixFragments)
 						{
 							suffixFragment.DrawLayout(SupportWindowAssets.GetStyles().Suffix, v);
 						}
+					}
+					else
+					{
+						GUILayout.Label(GUIContent.none);
 					}
 					GUILayout.Space(8f);
 				}

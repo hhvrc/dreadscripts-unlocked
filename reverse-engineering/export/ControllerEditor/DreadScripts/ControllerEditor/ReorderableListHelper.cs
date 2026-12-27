@@ -72,17 +72,15 @@ internal class ReorderableListHelper<T>
 	{
 		if (list.Count != 0 && pol_low >= 0 && pol_low < list.Count)
 		{
-			if (!GUI.Button(new Rect(param.x + param.width - 28f, param.y + param.height / 2f - 8f, 32f, 18f), EditorUtils.contents().removeSelection, EditorUtils.styles().footerButton))
-			{
-				Rect rect = new Rect(param);
-				rect.width = param.width - 29f;
-				Rect rect2 = rect;
-				drawElement(rect2, pol_low, allowcomp, skipfirst2);
-			}
-			else
+			if (GUI.Button(new Rect(param.x + param.width - 28f, param.y + param.height / 2f - 8f, 32f, 18f), EditorUtils.contents().removeSelection, EditorUtils.styles().footerButton))
 			{
 				list.RemoveAt(pol_low);
+				return;
 			}
+			Rect rect = new Rect(param);
+			rect.width = param.width - 29f;
+			Rect rect2 = rect;
+			drawElement(rect2, pol_low, allowcomp, skipfirst2);
 		}
 	}
 
@@ -91,7 +89,7 @@ internal class ReorderableListHelper<T>
 		bool flag = list.Count == 0;
 		if (onSelectionChanged != null)
 		{
-			object obj = ((!flag) ? list[Index()] : null);
+			object obj = (flag ? null : list[Index()]);
 			if (obj != lastSelected)
 			{
 				lastSelected = obj;

@@ -77,26 +77,26 @@ internal sealed class RemoteTexture
 	[SpecialName]
 	internal Texture2D GetTexture()
 	{
-		if (_Registry)
+		if (!_Registry)
 		{
-			if (m_Exporter && !m_Database)
+			if (!importer)
 			{
-				TryLoadFromCache();
+				if (attr && !printer)
+				{
+					printer = true;
+					importer = true;
+					Download();
+					return null;
+				}
+				return null;
 			}
-			return m_Database;
-		}
-		if (importer)
-		{
 			return null;
 		}
-		if (attr && !printer)
+		if (m_Exporter && !m_Database)
 		{
-			printer = true;
-			importer = true;
-			Download();
-			return null;
+			TryLoadFromCache();
 		}
-		return null;
+		return m_Database;
 	}
 
 	internal RemoteTexture(string var1, bool overridesecond, string control)
@@ -118,28 +118,28 @@ internal sealed class RemoteTexture
 		};
 		creator.SendWebRequest().completed += delegate
 		{
-			if (!creator.isDone || creator.isHttpError || creator.isNetworkError)
+			if (creator.isDone && !creator.isHttpError && !creator.isNetworkError)
 			{
-				creator.Dispose();
-				return;
-			}
-			try
-			{
-				byte[] data = creator.downloadHandler.data;
-				m_Database = new Texture2D(0, 0);
-				m_Database.LoadImage(data);
-				m_Database.Apply();
-				_Registry = true;
-				if (!string.IsNullOrWhiteSpace(_Dispatcher))
+				try
 				{
-					EditorGuiUtils.SaveTextureToSession(data, _Dispatcher);
-					m_Exporter = true;
+					byte[] data = creator.downloadHandler.data;
+					m_Database = new Texture2D(0, 0);
+					m_Database.LoadImage(data);
+					m_Database.Apply();
+					_Registry = true;
+					if (!string.IsNullOrWhiteSpace(_Dispatcher))
+					{
+						EditorGuiUtils.SaveTextureToSession(data, _Dispatcher);
+						m_Exporter = true;
+					}
+					return;
+				}
+				finally
+				{
+					creator.Dispose();
 				}
 			}
-			finally
-			{
-				creator.Dispose();
-			}
+			creator.Dispose();
 		};
 		importer = false;
 	}
@@ -156,47 +156,40 @@ internal sealed class RemoteTexture
 
 	internal void Draw(Rect spec, TextureLayoutMethod vis, TextureDisplayParams c = default(TextureDisplayParams))
 	{
-		if (!IsReady())
+		if (IsReady())
 		{
-			DrawPlaceholder(spec);
-			return;
-		}
-		int num;
-		switch (vis)
-		{
-		case TextureLayoutMethod.Pattern:
-		{
-			float num2;
-			float num3;
-			Vector2 position;
-			if (c._Params)
+			if (vis != TextureLayoutMethod.Pattern)
 			{
-				num2 = c._Listener;
-				num3 = c.getter;
-				position = c.interceptor;
+				GUI.DrawTexture(spec, GetTexture(), vis switch
+				{
+					TextureLayoutMethod.ScaleToFill => ScaleMode.ScaleAndCrop,
+					TextureLayoutMethod.ScaleToFit => ScaleMode.ScaleToFit,
+					_ => ScaleMode.StretchToFill,
+				});
+				return;
+			}
+			float num;
+			float num2;
+			Vector2 position;
+			if (!c._Params)
+			{
+				num = (num2 = ((float)GetTexture().width / 256f + (float)GetTexture().height / 256f) / 2f);
+				position = new Vector2((float)GetTexture().width / 2f, (float)GetTexture().height / 2f);
 			}
 			else
 			{
-				num2 = (num3 = ((float)GetTexture().width / 256f + (float)GetTexture().height / 256f) / 2f);
-				position = new Vector2((float)GetTexture().width / 2f, (float)GetTexture().height / 2f);
+				num = c._Listener;
+				num2 = c.getter;
+				position = c.interceptor;
 			}
-			float x = spec.width / (float)GetTexture().width * num2;
-			float y = spec.height / (float)GetTexture().height * num3;
+			float x = spec.width / (float)GetTexture().width * num;
+			float y = spec.height / (float)GetTexture().height * num2;
 			GUI.DrawTextureWithTexCoords(texCoords: new Rect(position, new Vector2(x, y)), position: spec, image: GetTexture());
-			return;
 		}
-		case TextureLayoutMethod.ScaleToFit:
-			num = 2;
-			break;
-		default:
-			num = 0;
-			break;
-		case TextureLayoutMethod.ScaleToFill:
-			num = 1;
-			break;
+		else
+		{
+			DrawPlaceholder(spec);
 		}
-		ScaleMode scaleMode = (ScaleMode)num;
-		GUI.DrawTexture(spec, GetTexture(), scaleMode);
 	}
 
 	internal void Clear()
@@ -237,17 +230,17 @@ internal sealed class RemoteTexture
 
 	internal bool IsReady()
 	{
-		if (!order)
+		if (order)
 		{
-			if (!(GetTexture() == null))
-			{
-				if (Event.current.type == EventType.Layout)
-				{
-					order = true;
-				}
-				return true;
-			}
+			return true;
+		}
+		if (GetTexture() == null)
+		{
 			return false;
+		}
+		if (Event.current.type == EventType.Layout)
+		{
+			order = true;
 		}
 		return true;
 	}

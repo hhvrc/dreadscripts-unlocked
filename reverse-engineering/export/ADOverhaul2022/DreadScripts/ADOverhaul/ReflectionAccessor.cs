@@ -94,12 +94,12 @@ internal class ReflectionAccessor
 	[SpecialName]
 	public object GetValue(string setup)
 	{
-		if (TryGetValue(setup, out var pol))
+		if (!TryGetValue(setup, out var pol))
 		{
-			return pol;
+			Debug.LogError("Member " + setup + " not found in " + targetType.Name);
+			return null;
 		}
-		Debug.LogError("Member " + setup + " not found in " + targetType.Name);
-		return null;
+		return pol;
 	}
 
 	[SpecialName]
@@ -113,22 +113,22 @@ internal class ReflectionAccessor
 
 	public bool TryGetValue(string key, out object pol)
 	{
-		if (!reflectionCache.fields.TryGetValue(key, out var value))
+		if (reflectionCache.fields.TryGetValue(key, out var value))
 		{
-			if (!reflectionCache.properties.TryGetValue(key, out var value2))
-			{
-				if (reflectionCache.methods.ContainsKey(key))
-				{
-					pol = Invoke(key);
-					return true;
-				}
-				pol = null;
-				return false;
-			}
+			pol = value.GetValue(target);
+			return true;
+		}
+		if (reflectionCache.properties.TryGetValue(key, out var value2))
+		{
 			pol = value2.GetValue(target);
 			return true;
 		}
-		pol = value.GetValue(target);
+		if (!reflectionCache.methods.ContainsKey(key))
+		{
+			pol = null;
+			return false;
+		}
+		pol = Invoke(key);
 		return true;
 	}
 
@@ -136,11 +136,12 @@ internal class ReflectionAccessor
 	{
 		if (!reflectionCache.fields.TryGetValue(param, out var value))
 		{
-			if (!reflectionCache.properties.TryGetValue(param, out var value2))
+			if (reflectionCache.properties.TryGetValue(param, out var value2))
 			{
-				return false;
+				value2.SetValue(target, second);
+				return true;
 			}
-			value2.SetValue(target, second);
+			return false;
 		}
 		value.SetValue(target, second);
 		return true;
@@ -158,7 +159,11 @@ internal class ReflectionAccessor
 
 	private object Invoke(string ident, Type second, params object[] args)
 	{
-		if (reflectionCache.methods.TryGetValue(ident, out var value))
+		if (!reflectionCache.methods.TryGetValue(ident, out var value))
+		{
+			Debug.LogError("Method " + ident + " not found in " + targetType.Name);
+		}
+		else
 		{
 			if (value.Count == 1)
 			{
@@ -180,43 +185,39 @@ internal class ReflectionAccessor
 			}
 			Debug.LogError("Multiple methods named " + ident + " found in " + targetType.Name);
 		}
-		else
-		{
-			Debug.LogError("Method " + ident + " not found in " + targetType.Name);
-		}
 		return null;
 	}
 
 	private static bool TryFilterByParameterCount(IEnumerable<MethodInfo> reference, int ID_reg, out MethodInfo[] rule)
 	{
 		rule = null;
-		if (reference == null)
+		if (reference != null)
 		{
-			return false;
+			rule = reference.Where((MethodInfo m) => m.GetParameters().Length == ID_reg).ToArray();
+			return rule.Length == 1;
 		}
-		rule = reference.Where((MethodInfo m) => m.GetParameters().Length == ID_reg).ToArray();
-		return rule.Length == 1;
+		return false;
 	}
 
 	private static bool TryFilterByParameterTypes(IEnumerable<MethodInfo> init, Type[] map, out MethodInfo[] serv)
 	{
 		serv = null;
-		if (init != null)
+		if (init == null)
 		{
-			serv = init.Where((MethodInfo m) => !map.Except(m.GetParameters().Select(_003C_003Ec.valueMethod.AssetPredicate)).Any()).ToArray();
-			return serv.Length == 1;
+			return false;
 		}
-		return false;
+		serv = init.Where((MethodInfo m) => !map.Except(m.GetParameters().Select(_003C_003Ec.valueMethod.AssetPredicate)).Any()).ToArray();
+		return serv.Length == 1;
 	}
 
 	private static bool TryFilterByReturnType(IEnumerable<MethodInfo> ident, Type second, out MethodInfo[] proc)
 	{
 		proc = null;
-		if (ident == null)
+		if (ident != null)
 		{
-			return false;
+			proc = ident.Where((MethodInfo m) => m.ReturnType == second).ToArray();
+			return proc.Length == 1;
 		}
-		proc = ident.Where((MethodInfo m) => m.ReturnType == second).ToArray();
-		return proc.Length == 1;
+		return false;
 	}
 }

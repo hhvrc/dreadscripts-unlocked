@@ -25,15 +25,15 @@ internal static class EditorGuiUtils
 	public static Rect FitAspectRatio(Rect var1, float cont)
 	{
 		Rect result = var1;
-		if (var1.width / var1.height > cont)
-		{
-			result.width = var1.height * cont;
-			result.x += (var1.width - result.width) / 2f;
-		}
-		else
+		if (var1.width / var1.height <= cont)
 		{
 			result.height = var1.width / cont;
 			result.y += (var1.height - result.height) / 2f;
+		}
+		else
+		{
+			result.width = var1.height * cont;
+			result.x += (var1.width - result.width) / 2f;
 		}
 		return result;
 	}
@@ -144,11 +144,11 @@ internal static class EditorGuiUtils
 	{
 		EditorGUIUtility.AddCursorRect(var1, MouseCursor.Link);
 		Event current = Event.current;
-		if (current.button == 0 && current.type == EventType.MouseDown)
+		if (current.button != 0 || current.type != EventType.MouseDown)
 		{
-			return var1.Contains(current.mousePosition);
+			return false;
 		}
-		return false;
+		return var1.Contains(current.mousePosition);
 	}
 
 	private static int[] BytesToInts(byte[] param)

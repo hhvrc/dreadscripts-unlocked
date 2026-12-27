@@ -53,7 +53,14 @@ internal class PhysBoneChainData
 		bool isEndBone;
 		if (isEndBone = list.Count == 0)
 		{
-			if (physBone.endpointPosition != Vector3.zero)
+			if (!(physBone.endpointPosition != Vector3.zero))
+			{
+				if (bones.Count != 0)
+				{
+					q = bones[bones.Count - 1].matrix.rotation;
+				}
+			}
+			else
 			{
 				Vector3 pos = info.TransformPoint(physBone.endpointPosition);
 				q = info.rotation * Quaternion.FromToRotation(Vector3.up, Vector3.Normalize(physBone.endpointPosition));
@@ -70,21 +77,10 @@ internal class PhysBoneChainData
 				child = obj;
 				boneTransformData2 = obj;
 			}
-			else if (bones.Count != 0)
-			{
-				q = bones[bones.Count - 1].matrix.rotation;
-			}
 		}
 		else if (list.Count > 1)
 		{
-			if (physBone.multiChildType != VRCPhysBoneBase.MultiChildType.Average)
-			{
-				if (physBone.multiChildType == VRCPhysBoneBase.MultiChildType.Ignore)
-				{
-					flag = true;
-				}
-			}
-			else
+			if (physBone.multiChildType == VRCPhysBoneBase.MultiChildType.Average)
 			{
 				Vector3 zero = Vector3.zero;
 				foreach (Transform item in list)
@@ -104,6 +100,10 @@ internal class PhysBoneChainData
 					isEndBone = true,
 					parent = boneTransformData
 				});
+			}
+			else if (physBone.multiChildType == VRCPhysBoneBase.MultiChildType.Ignore)
+			{
+				flag = true;
 			}
 		}
 		if (!flag)

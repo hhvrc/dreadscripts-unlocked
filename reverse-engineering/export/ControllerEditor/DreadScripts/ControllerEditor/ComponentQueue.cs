@@ -38,15 +38,15 @@ internal class ComponentQueue
 
 		internal void ComputePage()
 		{
-			if (expressionProperty.ComponentIndex() != -1)
+			if (expressionProperty.ComponentIndex() == -1)
+			{
+				expressionProperty.propertyNames = new string[1] { "m_IsActive" };
+			}
+			else
 			{
 				expressionProperty.propertyNames = (from b in AnimationUtility.GetAnimatableBindings(expressionProperty.GameObject(), expressionProperty.GameObject())
 					where b.type == expressionProperty.targetType
 					select b).Select(_003C_003Ec.m_WatcherProperty.PublishPage).OrderBy(_003C_003Ec.m_WatcherProperty.PopPage).ToArray();
-			}
-			else
-			{
-				expressionProperty.propertyNames = new string[1] { "m_IsActive" };
 			}
 			if (expressionProperty.propertyIndex >= expressionProperty.propertyNames.Length)
 			{
@@ -62,12 +62,12 @@ internal class ComponentQueue
 		internal bool ConcatPage()
 		{
 			int num = expressionProperty.propertyNames.FindIndex((string s) => s == m_SystemProperty);
-			if (num < 0)
+			if (num >= 0)
 			{
-				return false;
+				expressionProperty.propertyIndex = num;
+				return true;
 			}
-			expressionProperty.propertyIndex = num;
-			return true;
+			return false;
 		}
 
 		internal bool CallPage(string s)
@@ -102,11 +102,11 @@ internal class ComponentQueue
 	[SpecialName]
 	public bool IsValid()
 	{
-		if ((bool)gameObject && componentIndex < components.Length)
+		if (!gameObject || componentIndex >= components.Length)
 		{
-			return propertyIndex < propertyNames.Length;
+			return false;
 		}
-		return false;
+		return propertyIndex < propertyNames.Length;
 	}
 
 	[SpecialName]
@@ -151,11 +151,11 @@ internal class ComponentQueue
 	[SpecialName]
 	public string PropertyName()
 	{
-		if (!propertyNames.Any() || propertyIndex >= propertyNames.Length)
+		if (propertyNames.Any() && propertyIndex < propertyNames.Length)
 		{
-			return string.Empty;
+			return propertyNames[propertyIndex];
 		}
-		return propertyNames[propertyIndex];
+		return string.Empty;
 	}
 
 	public ComponentQueue()
@@ -195,29 +195,34 @@ internal class ComponentQueue
 	private void Refresh()
 	{
 		RefreshComponents();
-		if ((bool)gameObject)
+		if (!gameObject)
 		{
-			for (int i = 0; i < components.Length; i++)
+			UpdateTarget();
+			return;
+		}
+		int num = 0;
+		while (true)
+		{
+			if (num < components.Length)
 			{
-				if (components[i].GetType() == targetType)
+				if (components[num].GetType() == targetType)
 				{
-					ComponentIndex(i);
-					UpdateTarget();
-					return;
+					break;
 				}
+				num++;
+				continue;
 			}
 			componentIndex = -1;
 			UpdateTarget();
+			return;
 		}
-		else
-		{
-			UpdateTarget();
-		}
+		ComponentIndex(num);
+		UpdateTarget();
 	}
 
 	private void RefreshComponents()
 	{
-		components = (GameObject() ? GameObject().GetComponents<Component>() : Array.Empty<Component>());
+		components = ((!GameObject()) ? Array.Empty<Component>() : GameObject().GetComponents<Component>());
 	}
 
 	private void WrapComponentIndex()
@@ -226,13 +231,16 @@ internal class ComponentQueue
 		{
 			RefreshComponents();
 		}
-		if (componentIndex >= components.Length)
+		if (componentIndex < components.Length)
+		{
+			if (componentIndex < -1)
+			{
+				componentIndex = components.Length - 1;
+			}
+		}
+		else
 		{
 			componentIndex = -1;
-		}
-		else if (componentIndex < -1)
-		{
-			componentIndex = components.Length - 1;
 		}
 	}
 
@@ -240,27 +248,29 @@ internal class ComponentQueue
 	{
 		_003C_003Ec__DisplayClass27_0 _003C_003Ec__DisplayClass27_ = new _003C_003Ec__DisplayClass27_0();
 		_003C_003Ec__DisplayClass27_.expressionProperty = this;
-		target = ((!GameObject()) ? null : ((ComponentIndex() != -1) ? ((UnityEngine.Object)components[ComponentIndex()]) : ((UnityEngine.Object)GameObject())));
+		target = ((!GameObject()) ? null : ((ComponentIndex() == -1) ? ((UnityEngine.Object)GameObject()) : ((UnityEngine.Object)components[ComponentIndex()])));
 		Type type = targetType;
-		targetType = (target ? target.GetType() : null);
+		targetType = ((!target) ? null : target.GetType());
 		if (!target || type == targetType)
 		{
 			return;
 		}
-		if (propertyNames == null || propertyIndex >= propertyNames.Length || ComponentIndex() == -1)
+		if (propertyNames != null && propertyIndex < propertyNames.Length && ComponentIndex() != -1)
+		{
+			_003C_003Ec__DisplayClass27_.m_SystemProperty = propertyNames[propertyIndex];
+			_003C_003Ec__DisplayClass27_.ComputePage();
+			if (propertyNames.Length != 0 && !_003C_003Ec__DisplayClass27_.ConcatPage())
+			{
+				_003C_003Ec__DisplayClass27_.m_SystemProperty = ((_003C_003Ec__DisplayClass27_.m_SystemProperty == "m_IsActive") ? "m_Enabled" : ((_003C_003Ec__DisplayClass27_.m_SystemProperty == "m_Enabled") ? "m_IsActive" : string.Empty));
+				if (!_003C_003Ec__DisplayClass27_.ConcatPage())
+				{
+					propertyIndex = 0;
+				}
+			}
+		}
+		else
 		{
 			_003C_003Ec__DisplayClass27_.ComputePage();
-			return;
-		}
-		_003C_003Ec__DisplayClass27_.m_SystemProperty = propertyNames[propertyIndex];
-		_003C_003Ec__DisplayClass27_.ComputePage();
-		if (propertyNames.Length != 0 && !_003C_003Ec__DisplayClass27_.ConcatPage())
-		{
-			_003C_003Ec__DisplayClass27_.m_SystemProperty = ((_003C_003Ec__DisplayClass27_.m_SystemProperty == "m_IsActive") ? "m_Enabled" : ((_003C_003Ec__DisplayClass27_.m_SystemProperty == "m_Enabled") ? "m_IsActive" : string.Empty));
-			if (!_003C_003Ec__DisplayClass27_.ConcatPage())
-			{
-				propertyIndex = 0;
-			}
 		}
 	}
 

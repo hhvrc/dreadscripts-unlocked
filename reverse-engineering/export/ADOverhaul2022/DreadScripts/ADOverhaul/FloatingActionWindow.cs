@@ -48,86 +48,78 @@ internal class FloatingActionWindow : EditorWindow
 
 	public void OnGUI()
 	{
-		if (isInitialized)
+		if (!isInitialized)
 		{
-			Event current = Event.current;
-			using (new ScrollViewScope(ref scrollPosition))
+			Close();
+			return;
+		}
+		Event current = Event.current;
+		using (new ScrollViewScope(ref scrollPosition))
+		{
+			EventType type = current.type;
+			bool flag2;
+			bool flag;
+			switch (passIndex)
 			{
-				EventType type = current.type;
-				int num = passIndex;
-				bool flag;
-				bool flag2;
-				if (num != 0)
+			case 0:
+				flag2 = true;
+				flag = false;
+				break;
+			case 1:
+				flag2 = false;
+				flag = true;
+				break;
+			default:
+				flag = false;
+				flag2 = false;
+				break;
+			}
+			passIndex++;
+			using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
+			{
+				if (flag2)
 				{
-					if (num != 1)
+					Color backgroundColor = GUI.backgroundColor;
+					Color contentColor = GUI.contentColor;
+					Color color = GUI.color;
+					try
 					{
-						flag = false;
-						flag2 = false;
+						GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
+						if (measureAction == null)
+						{
+							drawAction();
+						}
+						else
+						{
+							measureAction();
+						}
 					}
-					else
+					finally
 					{
-						flag2 = false;
-						flag = true;
+						GUI.backgroundColor = backgroundColor;
+						GUI.contentColor = contentColor;
+						GUI.color = color;
 					}
 				}
 				else
 				{
-					flag2 = true;
-					flag = false;
+					drawAction();
 				}
-				passIndex++;
-				using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
-				{
-					if (flag2)
-					{
-						Color backgroundColor = GUI.backgroundColor;
-						Color contentColor = GUI.contentColor;
-						Color color = GUI.color;
-						try
-						{
-							GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
-							if (measureAction != null)
-							{
-								measureAction();
-							}
-							else
-							{
-								drawAction();
-							}
-						}
-						finally
-						{
-							GUI.backgroundColor = backgroundColor;
-							GUI.contentColor = contentColor;
-							GUI.color = color;
-						}
-					}
-					else
-					{
-						drawAction();
-					}
-				}
-				if (type != EventType.Repaint)
-				{
-					return;
-				}
-				if (!flag2)
-				{
-					if (flag)
-					{
-						base.position = new Rect(base.position.x, base.position.y, measuredWidth, measuredHeight);
-					}
-				}
-				else
+			}
+			if (type == EventType.Repaint)
+			{
+				if (flag2)
 				{
 					Rect lastRect = GUILayoutUtility.GetLastRect();
 					measuredWidth = lastRect.width;
 					measuredHeight = lastRect.height;
 				}
-				return;
+				else if (flag)
+				{
+					base.position = new Rect(base.position.x, base.position.y, measuredWidth, measuredHeight);
+				}
 			}
 		}
-		Close();
 	}
 
 	private void OnLostFocus()

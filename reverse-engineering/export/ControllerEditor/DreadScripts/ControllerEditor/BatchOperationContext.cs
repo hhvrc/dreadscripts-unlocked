@@ -103,7 +103,7 @@ internal struct BatchOperationContext
 		currentStep = 0;
 		errorLog.Clear();
 		hasError = false;
-		while (progressBarActive)
+		if (progressBarActive)
 		{
 			EditorUtility.ClearProgressBar();
 		}

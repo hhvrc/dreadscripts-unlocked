@@ -32,39 +32,39 @@ internal readonly struct AnimatorStateTransitionSet
 	{
 		switch (sourceType)
 		{
-		case TransitionSourceType.AnyTransition:
-			return "AnyState";
 		default:
-			if (sourceState != null)
+			if (!(sourceState != null))
 			{
-				return sourceState.name;
+				return "!AnyState";
 			}
-			return "!AnyState";
+			return sourceState.name;
 		case TransitionSourceType.MachineTransition:
-			if (sourceStateMachine != null)
+			if (!(sourceStateMachine != null))
 			{
-				return sourceStateMachine.name;
+				return "!AnyState";
 			}
-			return "!AnyState";
+			return sourceStateMachine.name;
 		case TransitionSourceType.EntryTransition:
 			return "Entry";
+		case TransitionSourceType.AnyTransition:
+			return "AnyState";
 		}
 	}
 
 	[SpecialName]
 	internal string GetDestinationName()
 	{
-		if (GetIsExit())
+		if (!GetIsExit())
 		{
-			return "Exit";
-		}
-		if (GetHasDestinationStateMachine())
-		{
+			if (!GetHasDestinationStateMachine())
+			{
+				if (!GetHasDestinationState())
+				{
+					return "Exit";
+				}
+				return GetDestinationState().name;
+			}
 			return GetDestinationStateMachine().name;
-		}
-		if (GetHasDestinationState())
-		{
-			return GetDestinationState().name;
 		}
 		return "Exit";
 	}
@@ -72,11 +72,11 @@ internal readonly struct AnimatorStateTransitionSet
 	[SpecialName]
 	internal string GetDisplayName()
 	{
-		if (!string.IsNullOrEmpty(transition.name))
+		if (string.IsNullOrEmpty(transition.name))
 		{
-			return transition.name;
+			return GetSourceName() + " -> " + GetDestinationName();
 		}
-		return GetSourceName() + " -> " + GetDestinationName();
+		return transition.name;
 	}
 
 	[SpecialName]
@@ -173,18 +173,6 @@ internal readonly struct AnimatorStateTransitionSet
 	{
 		switch (sourceType)
 		{
-		case TransitionSourceType.AnyTransition:
-			if (sourceStateMachine != null)
-			{
-				sourceStateMachine.RemoveAnyStateTransition(stateTransition);
-			}
-			break;
-		case TransitionSourceType.EntryTransition:
-			if (sourceStateMachine != null)
-			{
-				sourceStateMachine.RemoveEntryTransition((AnimatorTransition)transition);
-			}
-			break;
 		case TransitionSourceType.StateTransition:
 			if (sourceState != null)
 			{
@@ -195,6 +183,18 @@ internal readonly struct AnimatorStateTransitionSet
 			if (parentStateMachine != null && sourceStateMachine != null)
 			{
 				parentStateMachine.RemoveStateMachineTransition(sourceStateMachine, (AnimatorTransition)transition);
+			}
+			break;
+		case TransitionSourceType.EntryTransition:
+			if (sourceStateMachine != null)
+			{
+				sourceStateMachine.RemoveEntryTransition((AnimatorTransition)transition);
+			}
+			break;
+		case TransitionSourceType.AnyTransition:
+			if (sourceStateMachine != null)
+			{
+				sourceStateMachine.RemoveAnyStateTransition(stateTransition);
 			}
 			break;
 		}

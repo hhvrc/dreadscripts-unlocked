@@ -51,18 +51,18 @@ internal sealed class SemVer
 
 	public static bool operator >(SemVer config, SemVer counter)
 	{
-		if (config.Major() <= counter.Major())
+		if (config.Major() > counter.Major())
 		{
-			if (config.Major() >= counter.Major())
+			return true;
+		}
+		if (config.Major() < counter.Major())
+		{
+			return false;
+		}
+		if (config.Minor() <= counter.Minor())
+		{
+			if (config.Minor() >= counter.Minor())
 			{
-				if (config.Minor() > counter.Minor())
-				{
-					return true;
-				}
-				if (config.Minor() < counter.Minor())
-				{
-					return false;
-				}
 				return config.Patch() > counter.Patch();
 			}
 			return false;
@@ -87,11 +87,11 @@ internal sealed class SemVer
 
 	public static bool operator ==(SemVer spec, SemVer result)
 	{
-		if (spec.Major() != result.Major() || spec.Minor() != result.Minor())
+		if (spec.Major() == result.Major() && spec.Minor() == result.Minor())
 		{
-			return false;
+			return spec.Patch() == result.Patch();
 		}
-		return spec.Patch() == result.Patch();
+		return false;
 	}
 
 	public static bool operator !=(SemVer value, SemVer ivk)
@@ -106,15 +106,15 @@ internal sealed class SemVer
 
 	public override bool Equals(object i)
 	{
-		if (this == i)
+		if (this != i)
 		{
-			return true;
-		}
-		if (!(i is SemVer semVer))
-		{
+			if (i is SemVer semVer)
+			{
+				return this == semVer;
+			}
 			return false;
 		}
-		return this == semVer;
+		return true;
 	}
 
 	public override int GetHashCode()

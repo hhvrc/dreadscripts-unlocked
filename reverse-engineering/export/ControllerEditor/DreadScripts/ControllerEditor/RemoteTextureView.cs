@@ -31,26 +31,26 @@ internal sealed class RemoteTextureView
 	[SpecialName]
 	internal Texture2D texture()
 	{
-		if (isLoaded)
+		if (!isLoaded)
 		{
-			if (cacheLookupAllowed && !cachedTexture)
+			if (!isDownloading)
 			{
-				TryLoadFromCache();
+				if (autoDownload && !downloadAttempted)
+				{
+					downloadAttempted = true;
+					isDownloading = true;
+					Download();
+					return null;
+				}
+				return null;
 			}
-			return cachedTexture;
-		}
-		if (isDownloading)
-		{
 			return null;
 		}
-		if (!autoDownload || downloadAttempted)
+		if (cacheLookupAllowed && !cachedTexture)
 		{
-			return null;
+			TryLoadFromCache();
 		}
-		downloadAttempted = true;
-		isDownloading = true;
-		Download();
-		return null;
+		return cachedTexture;
 	}
 
 	internal RemoteTextureView(string item, bool checkselection, string res, bool isident2 = false)
@@ -81,28 +81,28 @@ internal sealed class RemoteTextureView
 		};
 		m_ExporterPolicy.SendWebRequest().completed += delegate
 		{
-			if (!m_ExporterPolicy.isDone || m_ExporterPolicy.isHttpError || m_ExporterPolicy.isNetworkError)
+			if (m_ExporterPolicy.isDone && !m_ExporterPolicy.isHttpError && !m_ExporterPolicy.isNetworkError)
 			{
-				m_ExporterPolicy.Dispose();
-				return;
-			}
-			try
-			{
-				byte[] data = m_ExporterPolicy.downloadHandler.data;
-				cachedTexture = new Texture2D(0, 0);
-				cachedTexture.LoadImage(data);
-				cachedTexture.Apply();
-				isLoaded = true;
-				if (!string.IsNullOrWhiteSpace(sessionKey))
+				try
 				{
-					CachedTextureContent.SaveTextureToSession(data, sessionKey);
-					cacheLookupAllowed = true;
+					byte[] data = m_ExporterPolicy.downloadHandler.data;
+					cachedTexture = new Texture2D(0, 0);
+					cachedTexture.LoadImage(data);
+					cachedTexture.Apply();
+					isLoaded = true;
+					if (!string.IsNullOrWhiteSpace(sessionKey))
+					{
+						CachedTextureContent.SaveTextureToSession(data, sessionKey);
+						cacheLookupAllowed = true;
+					}
+					return;
+				}
+				finally
+				{
+					m_ExporterPolicy.Dispose();
 				}
 			}
-			finally
-			{
-				m_ExporterPolicy.Dispose();
-			}
+			m_ExporterPolicy.Dispose();
 		};
 		isDownloading = false;
 	}
@@ -126,46 +126,50 @@ internal sealed class RemoteTextureView
 
 	internal void Draw(float instance = 7f)
 	{
-		if (!IsReady())
+		if (IsReady())
+		{
+			Rect aspectRect = GUILayoutUtility.GetAspectRect((float)texture().width / (float)texture().height);
+			DrawTexture(aspectRect);
+		}
+		else
 		{
 			DrawPlaceholderLayout(instance);
-			return;
 		}
-		Rect aspectRect = GUILayoutUtility.GetAspectRect((float)texture().width / (float)texture().height);
-		DrawTexture(aspectRect);
 	}
 
 	internal void PopHelper(EditorWindow res, float result = 0f, float serv = 60f, float first2 = 7f)
 	{
-		if (res == null)
+		if (!(res == null))
 		{
-			Draw(first2);
+			ComputeHelper(res.position.width, res.position.height, result, serv, first2);
 		}
 		else
 		{
-			ComputeHelper(res.position.width, res.position.height, result, serv, first2);
+			Draw(first2);
 		}
 	}
 
 	internal void ComputeHelper(float key, float ivk, float dir = 0f, float col2 = 60f, float x3 = 7f)
 	{
-		if (!IsReady())
+		if (IsReady())
+		{
+			float num = (float)texture().height / (float)texture().width;
+			float num2 = key;
+			float num3 = num2 * num;
+			float num4 = ivk - col2;
+			if (!(num3 <= num4))
+			{
+				num3 = num4;
+				num2 = num3 / num;
+			}
+			Rect rect = GUILayoutUtility.GetRect(num2, num3, GUILayout.ExpandWidth(expand: false));
+			rect.x += (key - num2) / 2f + dir;
+			DrawTexture(rect);
+		}
+		else
 		{
 			DrawPlaceholderLayout(x3);
-			return;
 		}
-		float num = (float)texture().height / (float)texture().width;
-		float num2 = key;
-		float num3 = num2 * num;
-		float num4 = ivk - col2;
-		if (num3 > num4)
-		{
-			num3 = num4;
-			num2 = num3 / num;
-		}
-		Rect rect = GUILayoutUtility.GetRect(num2, num3, GUILayout.ExpandWidth(expand: false));
-		rect.x += (key - num2) / 2f + dir;
-		DrawTexture(rect);
 	}
 
 	private void DrawTexture(Rect init)
@@ -190,18 +194,18 @@ internal sealed class RemoteTextureView
 
 	internal bool IsReady()
 	{
-		if (!layoutSettled)
+		if (layoutSettled)
 		{
-			if (texture() == null)
-			{
-				return false;
-			}
+			return true;
+		}
+		if (!(texture() == null))
+		{
 			if (Event.current.type == EventType.Layout)
 			{
 				layoutSettled = true;
 			}
 			return true;
 		}
-		return true;
+		return false;
 	}
 }

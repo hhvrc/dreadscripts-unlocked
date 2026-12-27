@@ -49,29 +49,29 @@ internal class ReflectionMemberRef<T> where T : MemberInfo
 	[SpecialName]
 	public T GetMember()
 	{
-		if (!memberResolved)
+		if (memberResolved)
 		{
-			memberResolved = true;
-			if (GetMembers().Length == 0)
-			{
-				return null;
-			}
-			if (GetMembers().Length != 1 && !(GetFirstParameterType() == null))
-			{
-				foreach (MethodInfo item in GetMembers().Cast<MethodInfo>())
-				{
-					ParameterInfo[] parameters = item.GetParameters();
-					if ((!matchExactSignature && parameters.Any((ParameterInfo asset) => asset.ParameterType == GetFirstParameterType())) || (matchExactSignature && parameters.Select((ParameterInfo p) => p.ParameterType).SequenceEqual(parameterTypes)))
-					{
-						cachedMember = (T)(MemberInfo)item;
-						break;
-					}
-				}
-				return cachedMember;
-			}
-			return cachedMember = GetMembers()[0];
+			return cachedMember;
 		}
-		return cachedMember;
+		memberResolved = true;
+		if (GetMembers().Length != 0)
+		{
+			if (GetMembers().Length == 1 || GetFirstParameterType() == null)
+			{
+				return cachedMember = GetMembers()[0];
+			}
+			foreach (MethodInfo item in GetMembers().Cast<MethodInfo>())
+			{
+				ParameterInfo[] parameters = item.GetParameters();
+				if ((!matchExactSignature && parameters.Any((ParameterInfo asset) => asset.ParameterType == GetFirstParameterType())) || (matchExactSignature && parameters.Select((ParameterInfo p) => p.ParameterType).SequenceEqual(parameterTypes)))
+				{
+					cachedMember = (T)(MemberInfo)item;
+					break;
+				}
+			}
+			return cachedMember;
+		}
+		return null;
 	}
 
 	public static implicit operator T(DreadScripts.ControllerEditor.ReflectionMemberRef<T> first)

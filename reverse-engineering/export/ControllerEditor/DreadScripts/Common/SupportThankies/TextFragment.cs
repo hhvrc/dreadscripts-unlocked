@@ -30,25 +30,25 @@ internal struct TextFragment
 
 	internal void DrawLayout(GUIStyle last, float b = 20f)
 	{
-		if (isImage)
+		if (!isImage)
 		{
-			GUILayout.Label(image.GetTexture(), last, GUILayout.Width(b), GUILayout.Height(b));
+			GUILayout.Label(content, last, GUILayout.ExpandWidth(expand: false), GUILayout.Height(b));
 		}
 		else
 		{
-			GUILayout.Label(content, last, GUILayout.ExpandWidth(expand: false), GUILayout.Height(b));
+			GUILayout.Label(image.GetTexture(), last, GUILayout.Width(b), GUILayout.Height(b));
 		}
 	}
 
 	internal void DrawRect(Rect spec)
 	{
-		if (isImage)
+		if (!isImage)
 		{
-			image.Draw(spec);
+			GUI.Label(spec, content, SupportWindowAssets.GetStyles().Name);
 		}
 		else
 		{
-			GUI.Label(spec, content, SupportWindowAssets.GetStyles().Name);
+			image.Draw(spec);
 		}
 	}
 

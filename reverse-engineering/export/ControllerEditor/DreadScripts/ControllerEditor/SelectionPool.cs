@@ -24,13 +24,13 @@ internal sealed class SelectionPool
 		}
 		if (selectedIndex > 0)
 		{
-			if (selectedIndex < selections.Length)
+			if (selectedIndex >= selections.Length)
 			{
-				selections[selectedIndex] = true;
+				selectedIndex = -1;
 			}
 			else
 			{
-				selectedIndex = -1;
+				selections[selectedIndex] = true;
 			}
 		}
 	}

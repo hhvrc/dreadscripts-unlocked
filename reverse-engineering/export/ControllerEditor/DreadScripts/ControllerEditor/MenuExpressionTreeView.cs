@@ -36,60 +36,60 @@ internal class MenuExpressionTreeView : TreeView
 			depth = -1,
 			displayName = "Root"
 		};
-		if (!(rootMenu == null))
+		if (rootMenu == null)
 		{
-			VRCExpressionsMenu.Control control = new VRCExpressionsMenu.Control
+			return menuControlTreeItem;
+		}
+		VRCExpressionsMenu.Control control = new VRCExpressionsMenu.Control
+		{
+			type = VRCExpressionsMenu.Control.ControlType.SubMenu,
+			subMenu = rootMenu,
+			name = rootMenu.name
+		};
+		MenuControlTreeItem menuControlTreeItem2 = new MenuControlTreeItem(control)
+		{
+			id = 1
+		};
+		menuControlTreeItem.AddChild(menuControlTreeItem2);
+		controlMap.Add(1, control);
+		Stack<MenuControlTreeItem> stack = new Stack<MenuControlTreeItem>();
+		stack.Push(menuControlTreeItem2);
+		bool flag = true;
+		int num = 2;
+		while (stack.Count > 0)
+		{
+			MenuControlTreeItem menuControlTreeItem3 = stack.Pop();
+			VRCExpressionsMenu vRCExpressionsMenu = (flag ? rootMenu : menuControlTreeItem3.control?.subMenu);
+			flag = false;
+			if (vRCExpressionsMenu == null)
 			{
-				type = VRCExpressionsMenu.Control.ControlType.SubMenu,
-				subMenu = rootMenu,
-				name = rootMenu.name
-			};
-			MenuControlTreeItem menuControlTreeItem2 = new MenuControlTreeItem(control)
+				continue;
+			}
+			hashSet.Add(vRCExpressionsMenu);
+			foreach (VRCExpressionsMenu.Control control2 in vRCExpressionsMenu.controls)
 			{
-				id = 1
-			};
-			menuControlTreeItem.AddChild(menuControlTreeItem2);
-			controlMap.Add(1, control);
-			Stack<MenuControlTreeItem> stack = new Stack<MenuControlTreeItem>();
-			stack.Push(menuControlTreeItem2);
-			bool flag = true;
-			int num = 2;
-			while (stack.Count > 0)
-			{
-				MenuControlTreeItem menuControlTreeItem3 = stack.Pop();
-				VRCExpressionsMenu vRCExpressionsMenu = (flag ? rootMenu : menuControlTreeItem3.control?.subMenu);
-				flag = false;
-				if (vRCExpressionsMenu == null)
+				if (control2 == null)
 				{
 					continue;
 				}
-				hashSet.Add(vRCExpressionsMenu);
-				foreach (VRCExpressionsMenu.Control control2 in vRCExpressionsMenu.controls)
+				bool flag2 = control2.type == VRCExpressionsMenu.Control.ControlType.SubMenu;
+				if (showAllControls || flag2)
 				{
-					if (control2 == null)
+					MenuControlTreeItem menuControlTreeItem4 = new MenuControlTreeItem(control2)
 					{
-						continue;
-					}
-					bool flag2 = control2.type == VRCExpressionsMenu.Control.ControlType.SubMenu;
-					if (showAllControls || flag2)
+						id = num++
+					};
+					controlMap.Add(menuControlTreeItem4.id, control2);
+					if (flag2 && control2.subMenu != null && !hashSet.Contains(control2.subMenu))
 					{
-						MenuControlTreeItem menuControlTreeItem4 = new MenuControlTreeItem(control2)
-						{
-							id = num++
-						};
-						controlMap.Add(menuControlTreeItem4.id, control2);
-						if (flag2 && control2.subMenu != null && !hashSet.Contains(control2.subMenu))
-						{
-							stack.Push(menuControlTreeItem4);
-						}
-						menuControlTreeItem3.AddChild(menuControlTreeItem4);
+						stack.Push(menuControlTreeItem4);
 					}
+					menuControlTreeItem3.AddChild(menuControlTreeItem4);
 				}
 			}
-			TreeView.SetupDepthsFromParentsAndChildren(menuControlTreeItem);
-			menuStack = hashSet.ToArray();
-			return menuControlTreeItem;
 		}
+		TreeView.SetupDepthsFromParentsAndChildren(menuControlTreeItem);
+		menuStack = hashSet.ToArray();
 		return menuControlTreeItem;
 	}
 
@@ -107,27 +107,27 @@ internal class MenuExpressionTreeView : TreeView
 		using (new EditorGUI.DisabledScope(control == null || control.type != VRCExpressionsMenu.Control.ControlType.SubMenu))
 		{
 			bool num = control == null;
-			string text = ((!num) ? control.name : "[Missing]");
-			string tooltip = ((!num) ? control.type.ToString() : "Null");
+			string text = (num ? "[Missing]" : control.name);
+			string tooltip = (num ? "Null" : control.type.ToString());
 			bool disabled = false;
 			int num2;
 			int num3;
-			if (!num)
+			if (num)
+			{
+				num2 = 0;
+			}
+			else
 			{
 				num2 = ((control.type == VRCExpressionsMenu.Control.ControlType.SubMenu) ? 1 : 0);
 				if (num2 != 0)
 				{
 					num3 = ((control.subMenu != null) ? 1 : 0);
-					goto IL_00a4;
+					goto IL_00de;
 				}
 			}
-			else
-			{
-				num2 = 0;
-			}
 			num3 = 0;
-			goto IL_00a4;
-			IL_00a4:
+			goto IL_00de;
+			IL_00de:
 			bool flag = (byte)num3 != 0;
 			if (num2 != 0)
 			{
@@ -142,7 +142,7 @@ internal class MenuExpressionTreeView : TreeView
 			Rect position2 = new Rect(rowRect.x + vector.x + 4f, rowRect.y, rowRect.height, rowRect.height);
 			using (new EditorGUI.DisabledScope(disabled))
 			{
-				Texture2D texture2D = ((!flag) ? null : control.icon);
+				Texture2D texture2D = (flag ? control.icon : null);
 				if (texture2D != null)
 				{
 					GUI.DrawTexture(position2, texture2D, ScaleMode.ScaleToFit);
@@ -156,25 +156,23 @@ internal class MenuExpressionTreeView : TreeView
 			string text2 = control.subMenu.name;
 			Vector2 vector2 = GUI.skin.label.CalcSize(new GUIContent("[" + text2 + "]"));
 			int num6 = 0;
-			while (true)
+			do
 			{
 				num6++;
-				if (!(vector2.x + vector.x + rowRect.height >= rowRect.width))
+				if (!(vector2.x + vector.x + rowRect.height < rowRect.width))
 				{
-					break;
+					text2 = text2.Substring(0, Mathf.FloorToInt((float)text2.Length / 2f)) ?? "";
+					vector2 = GUI.skin.label.CalcSize(new GUIContent("[" + text2 + "...]"));
+					continue;
 				}
-				text2 = text2.Substring(0, Mathf.FloorToInt((float)text2.Length / 2f)) ?? "";
-				vector2 = GUI.skin.label.CalcSize(new GUIContent("[" + text2 + "...]"));
-				if (num6 >= 30 || text2.Length <= 1)
-				{
-					return;
-				}
+				Rect rect = new Rect(rowRect);
+				rect.width = vector2.x;
+				Rect rect2 = rect;
+				rect2.x = rowRect.x + rowRect.width - vector2.x;
+				GUI.Label(rowRect, "[" + ((num6 > 1) ? (text2 + "...") : text2) + "]", EditorUtils.styles().noteRight);
+				break;
 			}
-			Rect rect = new Rect(rowRect);
-			rect.width = vector2.x;
-			Rect rect2 = rect;
-			rect2.x = rowRect.x + rowRect.width - vector2.x;
-			GUI.Label(rowRect, "[" + ((num6 > 1) ? (text2 + "...") : text2) + "]", EditorUtils.styles().noteRight);
+			while (num6 < 30 && text2.Length > 1);
 		}
 	}
 
@@ -185,25 +183,25 @@ internal class MenuExpressionTreeView : TreeView
 
 	protected override bool DoesItemMatchSearch(TreeViewItem spec, string caller)
 	{
-		if (string.IsNullOrEmpty(caller))
+		if (!string.IsNullOrEmpty(caller))
 		{
-			return true;
+			return ((MenuControlTreeItem)spec).control?.name.ToLower().Contains(caller.ToLower()) ?? false;
 		}
-		return ((MenuControlTreeItem)spec).control?.name.ToLower().Contains(caller.ToLower()) ?? false;
+		return true;
 	}
 
 	protected override bool CanChangeExpandedState(TreeViewItem config)
 	{
 		VRCExpressionsMenu.Control control = ((MenuControlTreeItem)config).control;
-		if (control != null)
+		if (control == null)
 		{
-			if (control.type != VRCExpressionsMenu.Control.ControlType.SubMenu || !(control.subMenu != null))
-			{
-				return base.CanChangeExpandedState(config);
-			}
+			return false;
+		}
+		if (control.type == VRCExpressionsMenu.Control.ControlType.SubMenu && control.subMenu != null)
+		{
 			return true;
 		}
-		return false;
+		return base.CanChangeExpandedState(config);
 	}
 
 	protected override void DoubleClickedItem(int num_item)

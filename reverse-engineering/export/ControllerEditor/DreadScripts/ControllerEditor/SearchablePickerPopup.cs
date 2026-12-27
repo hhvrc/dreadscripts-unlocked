@@ -92,7 +92,7 @@ internal class SearchablePickerPopup<T> : PopupWindowContent
 
 	public void SortBy(Func<T, object> param)
 	{
-		entries = ((param == null) ? entries : entries.OrderBy((PickerEntry item) => param(item.value)).ToArray());
+		entries = ((param != null) ? entries.OrderBy((PickerEntry item) => param(item.value)).ToArray() : entries);
 	}
 
 	public void SetExtraData(Func<T, object[]> ident)
@@ -153,7 +153,7 @@ internal class SearchablePickerPopup<T> : PopupWindowContent
 					if (type == EventType.Repaint)
 					{
 						entryRects[j] = GUILayoutUtility.GetLastRect();
-						if (isFirstFrame && entryRects[j].width > maxWidth)
+						if (isFirstFrame && !(entryRects[j].width <= maxWidth))
 						{
 							maxWidth = entryRects[j].width;
 						}

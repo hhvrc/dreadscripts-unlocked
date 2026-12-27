@@ -19,13 +19,13 @@ internal sealed class ExclusiveSelectionState
 		}
 		if (activeIndex > 0)
 		{
-			if (activeIndex >= toggles.Length)
+			if (activeIndex < toggles.Length)
 			{
-				activeIndex = -1;
+				toggles[activeIndex] = true;
 			}
 			else
 			{
-				toggles[activeIndex] = true;
+				activeIndex = -1;
 			}
 		}
 	}

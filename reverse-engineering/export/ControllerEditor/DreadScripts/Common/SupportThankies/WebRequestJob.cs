@@ -18,11 +18,11 @@ internal readonly struct WebRequestJob : IDisposable
 	[SpecialName]
 	internal bool IsError()
 	{
-		if (!Request.isNetworkError)
+		if (Request.isNetworkError)
 		{
-			return Request.isHttpError;
+			return true;
 		}
-		return true;
+		return Request.isHttpError;
 	}
 
 	internal WebRequestJob(string info, string token = null, int indexOf_util = 100)

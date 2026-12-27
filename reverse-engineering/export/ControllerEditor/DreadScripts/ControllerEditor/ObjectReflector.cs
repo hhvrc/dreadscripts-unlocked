@@ -94,12 +94,12 @@ internal class ObjectReflector
 	[SpecialName]
 	public object ResolveContext(string init)
 	{
-		if (LoginContext(init, out var attr))
+		if (!LoginContext(init, out var attr))
 		{
-			return attr;
+			Debug.LogError("Member " + init + " not found in " + _PredicateThread.Name);
+			return null;
 		}
-		Debug.LogError("Member " + init + " not found in " + _PredicateThread.Name);
-		return null;
+		return attr;
 	}
 
 	[SpecialName]
@@ -113,37 +113,37 @@ internal class ObjectReflector
 
 	public bool LoginContext(string v, out object attr)
 	{
-		if (!m_RulesThread.fields.TryGetValue(v, out var value))
+		if (m_RulesThread.fields.TryGetValue(v, out var value))
 		{
-			if (!m_RulesThread.properties.TryGetValue(v, out var value2))
-			{
-				if (!m_RulesThread.methods.ContainsKey(v))
-				{
-					attr = null;
-					return false;
-				}
-				attr = DeleteContext(v);
-				return true;
-			}
+			attr = value.GetValue(m_ResolverThread);
+			return true;
+		}
+		if (m_RulesThread.properties.TryGetValue(v, out var value2))
+		{
 			attr = value2.GetValue(m_ResolverThread);
 			return true;
 		}
-		attr = value.GetValue(m_ResolverThread);
-		return true;
+		if (m_RulesThread.methods.ContainsKey(v))
+		{
+			attr = DeleteContext(v);
+			return true;
+		}
+		attr = null;
+		return false;
 	}
 
 	public bool ReflectContext(string first, object cust)
 	{
-		if (m_RulesThread.fields.TryGetValue(first, out var value))
+		if (!m_RulesThread.fields.TryGetValue(first, out var value))
 		{
-			value.SetValue(m_ResolverThread, cust);
+			if (!m_RulesThread.properties.TryGetValue(first, out var value2))
+			{
+				return false;
+			}
+			value2.SetValue(m_ResolverThread, cust);
 			return true;
 		}
-		if (!m_RulesThread.properties.TryGetValue(first, out var value2))
-		{
-			return false;
-		}
-		value2.SetValue(m_ResolverThread, cust);
+		value.SetValue(m_ResolverThread, cust);
 		return true;
 	}
 
@@ -159,11 +159,7 @@ internal class ObjectReflector
 
 	private object NewContext(string last, Type pol, params object[] args)
 	{
-		if (!m_RulesThread.methods.TryGetValue(last, out var value))
-		{
-			Debug.LogError("Method " + last + " not found in " + _PredicateThread.Name);
-		}
-		else
+		if (m_RulesThread.methods.TryGetValue(last, out var value))
 		{
 			if (value.Count == 1)
 			{
@@ -185,39 +181,43 @@ internal class ObjectReflector
 			}
 			Debug.LogError("Multiple methods named " + last + " found in " + _PredicateThread.Name);
 		}
+		else
+		{
+			Debug.LogError("Method " + last + " not found in " + _PredicateThread.Name);
+		}
 		return null;
 	}
 
 	private static bool PushContext(IEnumerable<MethodInfo> info, int cust_counter, out MethodInfo[] c)
 	{
 		c = null;
-		if (info != null)
+		if (info == null)
 		{
-			c = info.Where((MethodInfo m) => m.GetParameters().Length == cust_counter).ToArray();
-			return c.Length == 1;
+			return false;
 		}
-		return false;
+		c = info.Where((MethodInfo m) => m.GetParameters().Length == cust_counter).ToArray();
+		return c.Length == 1;
 	}
 
 	private static bool ViewContext(IEnumerable<MethodInfo> res, Type[] pol, out MethodInfo[] control)
 	{
 		control = null;
-		if (res == null)
+		if (res != null)
 		{
-			return false;
+			control = res.Where((MethodInfo m) => !pol.Except(m.GetParameters().Select(_003C_003Ec._QueueThread.CheckContext)).Any()).ToArray();
+			return control.Length == 1;
 		}
-		control = res.Where((MethodInfo m) => !pol.Except(m.GetParameters().Select(_003C_003Ec._QueueThread.CheckContext)).Any()).ToArray();
-		return control.Length == 1;
+		return false;
 	}
 
 	private static bool CollectContext(IEnumerable<MethodInfo> asset, Type cont, out MethodInfo[] c)
 	{
 		c = null;
-		if (asset == null)
+		if (asset != null)
 		{
-			return false;
+			c = asset.Where((MethodInfo m) => m.ReturnType == cont).ToArray();
+			return c.Length == 1;
 		}
-		c = asset.Where((MethodInfo m) => m.ReturnType == cont).ToArray();
-		return c.Length == 1;
+		return false;
 	}
 }

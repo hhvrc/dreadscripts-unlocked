@@ -28,31 +28,31 @@ internal sealed class ReflectionRestoreScope : IDisposable
 		savedValues = valuesToRestore.ToDictionary((string s) => s, delegate(string s)
 		{
 			object token;
-			if (removecounter)
-			{
-				token = _MessageDic.accessor.Item(s);
-			}
-			else
+			if (!removecounter)
 			{
 				_MessageDic.accessor.TryGetValue(s, out token);
 			}
-			if (token == null)
+			else
 			{
-				return (object)null;
+				token = _MessageDic.accessor.Item(s);
 			}
-			Type type = token.GetType();
-			if (!type.IsGenericType)
+			if (token != null)
 			{
-				return token;
-			}
-			Type genericTypeDefinition = type.GetGenericTypeDefinition();
-			if (genericTypeDefinition == typeof(List<>) || genericTypeDefinition == typeof(Array))
-			{
+				Type type = token.GetType();
+				if (!type.IsGenericType)
+				{
+					return token;
+				}
+				Type genericTypeDefinition = type.GetGenericTypeDefinition();
+				if (!(genericTypeDefinition == typeof(List<>)) && !(genericTypeDefinition == typeof(Array)))
+				{
+					return token;
+				}
 				Type type2 = type.GetGenericArguments().Single();
 				IEnumerable<object> enumerable = ((IEnumerable)token).Cast<object>();
 				return genericTypeDefinition.MakeGenericType(type2).GetConstructor(new Type[1] { typeof(IEnumerable<>).MakeGenericType(type2) }).Invoke(new object[1] { enumerable });
 			}
-			return token;
+			return (object)null;
 		});
 	}
 
@@ -62,17 +62,17 @@ internal sealed class ReflectionRestoreScope : IDisposable
 		{
 			return;
 		}
-		if (logMissingMembers)
+		if (!logMissingMembers)
 		{
 			foreach (KeyValuePair<string, object> savedValue in savedValues)
 			{
-				accessor.Item(savedValue.Key, savedValue.Value);
+				accessor.TrySetValue(savedValue.Key, savedValue.Value);
 			}
 			return;
 		}
 		foreach (KeyValuePair<string, object> savedValue2 in savedValues)
 		{
-			accessor.TrySetValue(savedValue2.Key, savedValue2.Value);
+			accessor.Item(savedValue2.Key, savedValue2.Value);
 		}
 	}
 }

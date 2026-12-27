@@ -28,31 +28,31 @@ internal sealed class PropertyRestoreScope : IDisposable
 		savedValues = valuesToRestore.ToDictionary((string s) => s, delegate(string s)
 		{
 			object attr;
-			if (!iscfg)
-			{
-				_IteratorThread.reflector.LoginContext(s, out attr);
-			}
-			else
+			if (iscfg)
 			{
 				attr = _IteratorThread.reflector.ResolveContext(s);
 			}
-			if (attr != null)
+			else
 			{
-				Type type = attr.GetType();
-				if (!type.IsGenericType)
+				_IteratorThread.reflector.LoginContext(s, out attr);
+			}
+			if (attr == null)
+			{
+				return (object)null;
+			}
+			Type type = attr.GetType();
+			if (type.IsGenericType)
+			{
+				Type genericTypeDefinition = type.GetGenericTypeDefinition();
+				if (!(genericTypeDefinition == typeof(List<>)) && !(genericTypeDefinition == typeof(Array)))
 				{
 					return attr;
 				}
-				Type genericTypeDefinition = type.GetGenericTypeDefinition();
-				if (genericTypeDefinition == typeof(List<>) || genericTypeDefinition == typeof(Array))
-				{
-					Type type2 = type.GetGenericArguments().Single();
-					IEnumerable<object> enumerable = ((IEnumerable)attr).Cast<object>();
-					return genericTypeDefinition.MakeGenericType(type2).GetConstructor(new Type[1] { typeof(IEnumerable<>).MakeGenericType(type2) }).Invoke(new object[1] { enumerable });
-				}
-				return attr;
+				Type type2 = type.GetGenericArguments().Single();
+				IEnumerable<object> enumerable = ((IEnumerable)attr).Cast<object>();
+				return genericTypeDefinition.MakeGenericType(type2).GetConstructor(new Type[1] { typeof(IEnumerable<>).MakeGenericType(type2) }).Invoke(new object[1] { enumerable });
 			}
-			return (object)null;
+			return attr;
 		});
 	}
 
@@ -62,17 +62,17 @@ internal sealed class PropertyRestoreScope : IDisposable
 		{
 			return;
 		}
-		if (logMissingMembers)
+		if (!logMissingMembers)
 		{
 			foreach (KeyValuePair<string, object> savedValue in savedValues)
 			{
-				reflector.ListContext(savedValue.Key, savedValue.Value);
+				reflector.ReflectContext(savedValue.Key, savedValue.Value);
 			}
 			return;
 		}
 		foreach (KeyValuePair<string, object> savedValue2 in savedValues)
 		{
-			reflector.ReflectContext(savedValue2.Key, savedValue2.Value);
+			reflector.ListContext(savedValue2.Key, savedValue2.Value);
 		}
 	}
 }

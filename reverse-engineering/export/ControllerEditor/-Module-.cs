@@ -21,26 +21,26 @@ internal class _003CModule_003E
 		internal uint method_1(Class0 rangeDecoder)
 		{
 			uint num = (rangeDecoder.uint_1 >> 11) * uint_0;
-			if (rangeDecoder.uint_0 < num)
+			if (rangeDecoder.uint_0 >= num)
 			{
-				rangeDecoder.uint_1 = num;
-				uint_0 += 2048 - uint_0 >> 5;
+				rangeDecoder.uint_1 -= num;
+				rangeDecoder.uint_0 -= num;
+				uint_0 -= uint_0 >> 5;
 				if (rangeDecoder.uint_1 < 16777216)
 				{
 					rangeDecoder.uint_0 = (rangeDecoder.uint_0 << 8) | (byte)rangeDecoder.stream_0.ReadByte();
 					rangeDecoder.uint_1 <<= 8;
 				}
-				return 0u;
+				return 1u;
 			}
-			rangeDecoder.uint_1 -= num;
-			rangeDecoder.uint_0 -= num;
-			uint_0 -= uint_0 >> 5;
+			rangeDecoder.uint_1 = num;
+			uint_0 += 2048 - uint_0 >> 5;
 			if (rangeDecoder.uint_1 < 16777216)
 			{
 				rangeDecoder.uint_0 = (rangeDecoder.uint_0 << 8) | (byte)rangeDecoder.stream_0.ReadByte();
 				rangeDecoder.uint_1 <<= 8;
 			}
-			return 1u;
+			return 0u;
 		}
 
 		internal static bool CalculateCode()
@@ -215,17 +215,17 @@ internal class _003CModule_003E
 
 			internal uint method_2(Class0 rangeDecoder, uint posState)
 			{
-				if (struct0_0.method_1(rangeDecoder) == 0)
+				if (struct0_0.method_1(rangeDecoder) != 0)
 				{
-					return struct1_0[posState].method_1(rangeDecoder);
-				}
-				uint num = 8u;
-				if (struct0_1.method_1(rangeDecoder) != 0)
-				{
+					uint num = 8u;
+					if (struct0_1.method_1(rangeDecoder) == 0)
+					{
+						return num + struct1_1[posState].method_1(rangeDecoder);
+					}
 					num += 8;
 					return num + struct1_2.method_1(rangeDecoder);
 				}
-				return num + struct1_1[posState].method_1(rangeDecoder);
+				return struct1_0[posState].method_1(rangeDecoder);
 			}
 
 			internal Class2()
@@ -467,86 +467,84 @@ internal class _003CModule_003E
 			while (num5 < (ulong)outSize)
 			{
 				uint num6 = (uint)(int)num5 & uint_2;
-				if (struct0_0[(@struct.uint_0 << 4) + num6].method_1(class0_0) != 0)
-				{
-					uint num7;
-					if (struct0_2[@struct.uint_0].method_1(class0_0) != 1)
-					{
-						num4 = num3;
-						num3 = num2;
-						num2 = num;
-						num7 = 2 + class2_0.method_2(class0_0, num6);
-						@struct.method_2();
-						uint num8 = struct1_0[smethod_0(num7)].method_1(class0_0);
-						if (num8 >= 4)
-						{
-							int num9 = (int)((num8 >> 1) - 1);
-							num = (2 | (num8 & 1)) << num9;
-							if (num8 >= 14)
-							{
-								num += class0_0.method_3(num9 - 4) << 4;
-								num += struct1_1.method_2(class0_0);
-							}
-							else
-							{
-								num += Struct1.smethod_0(struct0_6, num - num8 - 1, class0_0, num9);
-							}
-						}
-						else
-						{
-							num = num8;
-						}
-					}
-					else
-					{
-						if (struct0_3[@struct.uint_0].method_1(class0_0) != 0)
-						{
-							uint num10;
-							if (struct0_4[@struct.uint_0].method_1(class0_0) == 0)
-							{
-								num10 = num2;
-							}
-							else
-							{
-								if (struct0_5[@struct.uint_0].method_1(class0_0) == 0)
-								{
-									num10 = num3;
-								}
-								else
-								{
-									num10 = num4;
-									num4 = num3;
-								}
-								num3 = num2;
-							}
-							num2 = num;
-							num = num10;
-						}
-						else if (struct0_1[(@struct.uint_0 << 4) + num6].method_1(class0_0) == 0)
-						{
-							@struct.method_4();
-							class4_0.method_5(class4_0.method_6(num));
-							num5++;
-							continue;
-						}
-						num7 = class2_1.method_2(class0_0, num6) + 2;
-						@struct.method_3();
-					}
-					if ((num >= num5 || num >= uint_1) && num == uint.MaxValue)
-					{
-						break;
-					}
-					class4_0.method_4(num, num7);
-					num5 += num7;
-				}
-				else
+				if (struct0_0[(@struct.uint_0 << 4) + num6].method_1(class0_0) == 0)
 				{
 					byte prevByte = class4_0.method_6(0u);
 					byte b2 = (@struct.method_5() ? class3_0.method_3(class0_0, (uint)num5, prevByte) : class3_0.method_4(class0_0, (uint)num5, prevByte, class4_0.method_6(num)));
 					class4_0.method_5(b2);
 					@struct.method_1();
 					num5++;
+					continue;
 				}
+				uint num8;
+				if (struct0_2[@struct.uint_0].method_1(class0_0) == 1)
+				{
+					if (struct0_3[@struct.uint_0].method_1(class0_0) != 0)
+					{
+						uint num7;
+						if (struct0_4[@struct.uint_0].method_1(class0_0) != 0)
+						{
+							if (struct0_5[@struct.uint_0].method_1(class0_0) != 0)
+							{
+								num7 = num4;
+								num4 = num3;
+							}
+							else
+							{
+								num7 = num3;
+							}
+							num3 = num2;
+						}
+						else
+						{
+							num7 = num2;
+						}
+						num2 = num;
+						num = num7;
+					}
+					else if (struct0_1[(@struct.uint_0 << 4) + num6].method_1(class0_0) == 0)
+					{
+						@struct.method_4();
+						class4_0.method_5(class4_0.method_6(num));
+						num5++;
+						continue;
+					}
+					num8 = class2_1.method_2(class0_0, num6) + 2;
+					@struct.method_3();
+				}
+				else
+				{
+					num4 = num3;
+					num3 = num2;
+					num2 = num;
+					num8 = 2 + class2_0.method_2(class0_0, num6);
+					@struct.method_2();
+					uint num9 = struct1_0[smethod_0(num8)].method_1(class0_0);
+					if (num9 < 4)
+					{
+						num = num9;
+					}
+					else
+					{
+						int num10 = (int)((num9 >> 1) - 1);
+						num = (2 | (num9 & 1)) << num10;
+						if (num9 < 14)
+						{
+							num += Struct1.smethod_0(struct0_6, num - num9 - 1, class0_0, num10);
+						}
+						else
+						{
+							num += class0_0.method_3(num10 - 4) << 4;
+							num += struct1_1.method_2(class0_0);
+						}
+					}
+				}
+				if ((num >= num5 || num >= uint_1) && num == uint.MaxValue)
+				{
+					break;
+				}
+				class4_0.method_4(num, num8);
+				num5 += num8;
 			}
 			class4_0.method_3();
 			class4_0.method_2();
@@ -572,11 +570,11 @@ internal class _003CModule_003E
 		internal static uint smethod_0(uint len)
 		{
 			len -= 2;
-			if (len >= 4)
+			if (len < 4)
 			{
-				return 3u;
+				return len;
 			}
-			return len;
+			return 3u;
 		}
 	}
 
@@ -694,36 +692,33 @@ internal class _003CModule_003E
 
 		internal void method_1()
 		{
-			if (uint_0 >= 4)
+			if (uint_0 < 4)
 			{
-				if (uint_0 < 10)
-				{
-					uint_0 -= 3u;
-				}
-				else
-				{
-					uint_0 -= 6u;
-				}
+				uint_0 = 0u;
+			}
+			else if (uint_0 >= 10)
+			{
+				uint_0 -= 6u;
 			}
 			else
 			{
-				uint_0 = 0u;
+				uint_0 -= 3u;
 			}
 		}
 
 		internal void method_2()
 		{
-			uint_0 = ((uint_0 >= 7) ? 10u : 7u);
+			uint_0 = ((uint_0 < 7) ? 7u : 10u);
 		}
 
 		internal void method_3()
 		{
-			uint_0 = ((uint_0 < 7) ? 8u : 11u);
+			uint_0 = ((uint_0 >= 7) ? 11u : 8u);
 		}
 
 		internal void method_4()
 		{
-			uint_0 = ((uint_0 >= 7) ? 11u : 9u);
+			uint_0 = ((uint_0 < 7) ? 9u : 11u);
 		}
 
 		internal bool method_5()
@@ -1162,177 +1157,177 @@ internal class _003CModule_003E
 
 	internal static T smethod_1<T>(int id)
 	{
-		if (!Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
+		if (Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
 		{
-			return default(T);
+			id = (id * 1553271299) ^ -1677909072;
+			int num = id >>> 30;
+			id = (id & 0x3FFFFFFF) << 2;
+			switch (num)
+			{
+			case 3:
+			{
+				int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
+				Array array2 = Array.CreateInstance(typeof(T).GetElementType(), length);
+				Buffer.BlockCopy(byte_0, id + 8, array2, 0, num2 - 4);
+				return (T)(object)array2;
+			}
+			default:
+				return default(T);
+			case 1:
+			{
+				T[] array = new T[1];
+				Buffer.BlockCopy(byte_0, id, array, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+				return array[0];
+			}
+			case 2:
+			{
+				int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
+			}
+			}
 		}
-		id = (id * 1553271299) ^ -1677909072;
-		int num = id >>> 30;
-		id = (id & 0x3FFFFFFF) << 2;
-		switch (num)
-		{
-		case 2:
-		{
-			int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
-		}
-		default:
-			return default(T);
-		case 1:
-		{
-			T[] array2 = new T[1];
-			Buffer.BlockCopy(byte_0, id, array2, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
-			return array2[0];
-		}
-		case 3:
-		{
-			int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
-			Array array = Array.CreateInstance(typeof(T).GetElementType(), length);
-			Buffer.BlockCopy(byte_0, id + 8, array, 0, num2 - 4);
-			return (T)(object)array;
-		}
-		}
+		return default(T);
 	}
 
 	internal static T smethod_2<T>(int id)
 	{
-		if (!Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
+		if (Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
 		{
-			return default(T);
+			id = (id * 1034558559) ^ -2111195616;
+			int num = id >>> 30;
+			id = (id & 0x3FFFFFFF) << 2;
+			switch (num)
+			{
+			default:
+				return default(T);
+			case 2:
+			{
+				int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
+				Array array2 = Array.CreateInstance(typeof(T).GetElementType(), length);
+				Buffer.BlockCopy(byte_0, id + 8, array2, 0, num2 - 4);
+				return (T)(object)array2;
+			}
+			case 3:
+			{
+				T[] array = new T[1];
+				Buffer.BlockCopy(byte_0, id, array, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+				return array[0];
+			}
+			case 1:
+			{
+				int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
+			}
+			}
 		}
-		id = (id * 1034558559) ^ -2111195616;
-		int num = id >>> 30;
-		id = (id & 0x3FFFFFFF) << 2;
-		switch (num)
-		{
-		case 1:
-		{
-			int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
-		}
-		default:
-			return default(T);
-		case 2:
-		{
-			int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
-			Array array2 = Array.CreateInstance(typeof(T).GetElementType(), length);
-			Buffer.BlockCopy(byte_0, id + 8, array2, 0, num2 - 4);
-			return (T)(object)array2;
-		}
-		case 3:
-		{
-			T[] array = new T[1];
-			Buffer.BlockCopy(byte_0, id, array, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
-			return array[0];
-		}
-		}
+		return default(T);
 	}
 
 	internal static T smethod_3<T>(int id)
 	{
-		if (!Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
+		if (Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
 		{
-			return default(T);
+			id = (id * 2075742147) ^ -222258040;
+			int num = id >>> 30;
+			id = (id & 0x3FFFFFFF) << 2;
+			switch (num)
+			{
+			case 3:
+			{
+				int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
+			}
+			case 2:
+			{
+				T[] array2 = new T[1];
+				Buffer.BlockCopy(byte_0, id, array2, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+				return array2[0];
+			}
+			default:
+				return default(T);
+			case 0:
+			{
+				int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
+				Array array = Array.CreateInstance(typeof(T).GetElementType(), length);
+				Buffer.BlockCopy(byte_0, id + 8, array, 0, num2 - 4);
+				return (T)(object)array;
+			}
+			}
 		}
-		id = (id * 2075742147) ^ -222258040;
-		int num = id >>> 30;
-		id = (id & 0x3FFFFFFF) << 2;
-		switch (num)
-		{
-		case 0:
-		{
-			int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
-			Array array2 = Array.CreateInstance(typeof(T).GetElementType(), length);
-			Buffer.BlockCopy(byte_0, id + 8, array2, 0, num2 - 4);
-			return (T)(object)array2;
-		}
-		case 3:
-		{
-			int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
-		}
-		case 2:
-		{
-			T[] array = new T[1];
-			Buffer.BlockCopy(byte_0, id, array, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
-			return array[0];
-		}
-		default:
-			return default(T);
-		}
+		return default(T);
 	}
 
 	internal static T smethod_4<T>(int id)
 	{
-		if (!Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
+		if (Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
 		{
-			return default(T);
+			id = (id * -847612911) ^ 0x7433B0A4;
+			int num = id >>> 30;
+			id = (id & 0x3FFFFFFF) << 2;
+			switch (num)
+			{
+			case 3:
+			{
+				int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
+			}
+			case 0:
+			{
+				T[] array2 = new T[1];
+				Buffer.BlockCopy(byte_0, id, array2, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+				return array2[0];
+			}
+			case 1:
+			{
+				int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
+				Array array = Array.CreateInstance(typeof(T).GetElementType(), length);
+				Buffer.BlockCopy(byte_0, id + 8, array, 0, num2 - 4);
+				return (T)(object)array;
+			}
+			default:
+				return default(T);
+			}
 		}
-		id = (id * -847612911) ^ 0x7433B0A4;
-		int num = id >>> 30;
-		id = (id & 0x3FFFFFFF) << 2;
-		switch (num)
-		{
-		default:
-			return default(T);
-		case 1:
-		{
-			int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
-			Array array2 = Array.CreateInstance(typeof(T).GetElementType(), length);
-			Buffer.BlockCopy(byte_0, id + 8, array2, 0, num2 - 4);
-			return (T)(object)array2;
-		}
-		case 0:
-		{
-			T[] array = new T[1];
-			Buffer.BlockCopy(byte_0, id, array, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
-			return array[0];
-		}
-		case 3:
-		{
-			int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
-		}
-		}
+		return default(T);
 	}
 
 	internal static T smethod_5<T>(int id)
 	{
-		if (!Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
+		if (Assembly.GetExecutingAssembly().Equals(Assembly.GetCallingAssembly()))
 		{
-			return default(T);
+			id = (id * -1528922027) ^ -1347067868;
+			int num = id >>> 30;
+			id = (id & 0x3FFFFFFF) << 2;
+			switch (num)
+			{
+			case 0:
+			{
+				T[] array2 = new T[1];
+				Buffer.BlockCopy(byte_0, id, array2, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
+				return array2[0];
+			}
+			case 2:
+			{
+				int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
+				Array array = Array.CreateInstance(typeof(T).GetElementType(), length);
+				Buffer.BlockCopy(byte_0, id + 8, array, 0, num2 - 4);
+				return (T)(object)array;
+			}
+			default:
+				return default(T);
+			case 3:
+			{
+				int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
+				return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
+			}
+			}
 		}
-		id = (id * -1528922027) ^ -1347067868;
-		int num = id >>> 30;
-		id = (id & 0x3FFFFFFF) << 2;
-		switch (num)
-		{
-		case 3:
-		{
-			int count = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			return (T)(object)string.Intern(Encoding.UTF8.GetString(byte_0, id + 4, count));
-		}
-		case 0:
-		{
-			T[] array2 = new T[1];
-			Buffer.BlockCopy(byte_0, id, array2, 0, System.Runtime.CompilerServices.Unsafe.SizeOf<T>());
-			return array2[0];
-		}
-		default:
-			return default(T);
-		case 2:
-		{
-			int num2 = byte_0[id] | (byte_0[id + 1] << 8) | (byte_0[id + 2] << 16) | (byte_0[id + 3] << 24);
-			int length = byte_0[id + 4] | (byte_0[id + 5] << 8) | (byte_0[id + 6] << 16) | (byte_0[id + 7] << 24);
-			Array array = Array.CreateInstance(typeof(T).GetElementType(), length);
-			Buffer.BlockCopy(byte_0, id + 8, array, 0, num2 - 4);
-			return (T)(object)array;
-		}
-		}
+		return default(T);
 	}
 
 	internal static void smethod_6()
@@ -1403,10 +1398,10 @@ internal class _003CModule_003E
 
 	internal static Assembly smethod_7(object sender, ResolveEventArgs args)
 	{
-		if (!(assembly_0.FullName == args.Name))
+		if (assembly_0.FullName == args.Name)
 		{
-			return null;
+			return assembly_0;
 		}
-		return assembly_0;
+		return null;
 	}
 }

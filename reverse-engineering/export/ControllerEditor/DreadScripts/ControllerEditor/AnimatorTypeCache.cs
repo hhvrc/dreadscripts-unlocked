@@ -216,11 +216,11 @@ internal static class AnimatorTypeCache
 			parameters.RemoveAt(init);
 			parametersProperty.DeleteArrayElementAtIndex(init);
 			serializedObject.ApplyModifiedProperties();
-			if (parametersProperty.arraySize != 0)
+			if (parametersProperty.arraySize == 0)
 			{
-				return false;
+				return true;
 			}
-			return true;
+			return false;
 		}
 
 		internal ParameterEntry AddParameter()
@@ -532,16 +532,16 @@ internal static class AnimatorTypeCache
 				typeCache.Add(text, type);
 			}
 		}
-		if (sdkAvailable)
+		if (!sdkAvailable)
 		{
-			if (typeCache.TryGetValue(spec, out var value))
-			{
-				return value;
-			}
+			return null;
+		}
+		if (!typeCache.TryGetValue(spec, out var value))
+		{
 			Type type2 = EditorUtils.FindType(spec);
 			typeCache.Add(spec, type2);
 			return type2;
 		}
-		return null;
+		return value;
 	}
 }

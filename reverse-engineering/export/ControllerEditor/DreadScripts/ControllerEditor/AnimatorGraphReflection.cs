@@ -118,11 +118,11 @@ internal static class AnimatorGraphReflection
 		[SpecialName]
 		public static EditorWindow Tool()
 		{
-			if (!(cachedTool != null))
+			if (cachedTool != null)
 			{
-				return cachedTool = (EditorWindow)MemberRefs.tool.GetMember().GetValue(null);
+				return cachedTool;
 			}
-			return cachedTool;
+			return cachedTool = (EditorWindow)MemberRefs.tool.GetMember().GetValue(null);
 		}
 
 		[SpecialName]
@@ -134,206 +134,206 @@ internal static class AnimatorGraphReflection
 		[SpecialName]
 		public static AnimatorController AnimatorController()
 		{
-			if (Tool() == null)
+			if (!(Tool() == null))
 			{
-				return null;
+				return (AnimatorController)MemberRefs.animatorController.GetMember().GetValue(Tool());
 			}
-			return (AnimatorController)MemberRefs.animatorController.GetMember().GetValue(Tool());
+			return null;
 		}
 
 		[SpecialName]
 		public static Graph StateMachineGraph()
 		{
-			if (Tool() == null)
+			if (!(Tool() == null))
 			{
-				return null;
+				return (Graph)MemberRefs.stateMachineGraph.GetMember().GetValue(Tool());
 			}
-			return (Graph)MemberRefs.stateMachineGraph.GetMember().GetValue(Tool());
+			return null;
 		}
 
 		[SpecialName]
 		public static Graph BlendTreeGraph()
 		{
-			if (Tool() == null)
+			if (!(Tool() == null))
 			{
-				return null;
+				return (Graph)MemberRefs.blendTreeGraph.GetMember().GetValue(Tool());
 			}
-			return (Graph)MemberRefs.blendTreeGraph.GetMember().GetValue(Tool());
+			return null;
 		}
 
 		[SpecialName]
 		public static GraphGUI StateMachineGraphGUI()
 		{
-			if (!(Tool() == null))
+			if (Tool() == null)
 			{
-				return (GraphGUI)MemberRefs.stateMachineGraphGUI.GetMember().GetValue(Tool());
+				return null;
 			}
-			return null;
+			return (GraphGUI)MemberRefs.stateMachineGraphGUI.GetMember().GetValue(Tool());
 		}
 
 		[SpecialName]
 		public static GraphGUI BlendTreeGraphGUI()
 		{
-			if (Tool() == null)
+			if (!(Tool() == null))
 			{
-				return null;
+				return (GraphGUI)MemberRefs.blendTreeGraphGUI.GetMember().GetValue(Tool());
 			}
-			return (GraphGUI)MemberRefs.blendTreeGraphGUI.GetMember().GetValue(Tool());
+			return null;
 		}
 
 		[SpecialName]
 		public static Graph ActiveGraph()
 		{
-			if (!(Tool() == null))
+			if (Tool() == null)
 			{
-				if (IsInBlendTree())
-				{
-					return BlendTreeGraph();
-				}
+				return null;
+			}
+			if (!IsInBlendTree())
+			{
 				return StateMachineGraph();
 			}
-			return null;
+			return BlendTreeGraph();
 		}
 
 		[SpecialName]
 		public static GraphGUI ActiveGraphGUI()
 		{
-			if (!(Tool() == null))
+			if (Tool() == null)
 			{
-				if (IsInBlendTree())
-				{
-					return BlendTreeGraphGUI();
-				}
+				return null;
+			}
+			if (!IsInBlendTree())
+			{
 				return StateMachineGraphGUI();
 			}
-			return null;
+			return BlendTreeGraphGUI();
 		}
 
 		[SpecialName]
 		public static IEdgeGUI EdgeGUI()
 		{
-			if (!(StateMachineGraphGUI() == null))
+			if (StateMachineGraphGUI() == null)
 			{
-				return (IEdgeGUI)MemberRefs.edgeGUI.GetMember().GetValue(StateMachineGraphGUI());
+				return null;
 			}
-			return null;
+			return (IEdgeGUI)MemberRefs.edgeGUI.GetMember().GetValue(StateMachineGraphGUI());
 		}
 
 		[SpecialName]
 		public static AnimatorStateMachine ActiveStateMachine()
 		{
-			if (!(StateMachineGraph() == null))
+			if (StateMachineGraph() == null)
 			{
-				return (AnimatorStateMachine)MemberRefs.m_ActiveStateMachine.GetMember().GetValue(StateMachineGraph());
+				return null;
 			}
-			return null;
+			return (AnimatorStateMachine)MemberRefs.m_ActiveStateMachine.GetMember().GetValue(StateMachineGraph());
 		}
 
 		[SpecialName]
 		public static AnimatorStateMachine RootStateMachine()
 		{
-			if (StateMachineGraph() == null)
+			if (!(StateMachineGraph() == null))
 			{
-				return null;
+				return (AnimatorStateMachine)MemberRefs.rootStateMachine.GetMember().GetValue(StateMachineGraph());
 			}
-			return (AnimatorStateMachine)MemberRefs.rootStateMachine.GetMember().GetValue(StateMachineGraph());
+			return null;
 		}
 
 		[SpecialName]
 		public static AnimatorStateMachine ParentStateMachine()
 		{
-			if (!(StateMachineGraph() == null))
+			if (StateMachineGraph() == null)
 			{
-				return (AnimatorStateMachine)MemberRefs.parentStateMachine.GetMember().GetValue(StateMachineGraph());
+				return null;
 			}
-			return null;
+			return (AnimatorStateMachine)MemberRefs.parentStateMachine.GetMember().GetValue(StateMachineGraph());
 		}
 
 		[SpecialName]
 		public static GraphNodeRef EntryNode()
 		{
-			if (!(StateMachineGraph() == null))
+			if (StateMachineGraph() == null)
 			{
-				return new GraphNodeRef((Node)MemberRefs.m_EntryNode.GetMember().GetValue(StateMachineGraph()));
+				return null;
 			}
-			return null;
+			return new GraphNodeRef((Node)MemberRefs.m_EntryNode.GetMember().GetValue(StateMachineGraph()));
 		}
 
 		[SpecialName]
 		public static GraphNodeRef ExitNode()
 		{
-			if (StateMachineGraph() == null)
-			{
-				return null;
-			}
-			return new GraphNodeRef((Node)MemberRefs.m_ExitNode.GetMember().GetValue(StateMachineGraph()));
-		}
-
-		[SpecialName]
-		public static GraphNodeRef AnyStateNode()
-		{
 			if (!(StateMachineGraph() == null))
 			{
-				return new GraphNodeRef((Node)MemberRefs.m_AnyStateNode.GetMember().GetValue(StateMachineGraph()));
+				return new GraphNodeRef((Node)MemberRefs.m_ExitNode.GetMember().GetValue(StateMachineGraph()));
 			}
 			return null;
 		}
 
 		[SpecialName]
-		public static IEnumerable<GraphNodeRef> Nodes()
+		public static GraphNodeRef AnyStateNode()
 		{
-			if (ActiveGraph() == null)
+			if (StateMachineGraph() == null)
 			{
 				return null;
 			}
-			return from Node n in (IList)MemberRefs.nodes.GetMember().GetValue(ActiveGraph())
-				select new GraphNodeRef(n);
+			return new GraphNodeRef((Node)MemberRefs.m_AnyStateNode.GetMember().GetValue(StateMachineGraph()));
+		}
+
+		[SpecialName]
+		public static IEnumerable<GraphNodeRef> Nodes()
+		{
+			if (!(ActiveGraph() == null))
+			{
+				return from Node n in (IList)MemberRefs.nodes.GetMember().GetValue(ActiveGraph())
+					select new GraphNodeRef(n);
+			}
+			return null;
 		}
 
 		[SpecialName]
 		public static IEnumerable<GraphEdgeRef> Edges()
 		{
-			if (ActiveGraph() == null)
+			if (!(ActiveGraph() == null))
 			{
-				return null;
+				return from Edge e in (IList)MemberRefs.edges.GetMember().GetValue(ActiveGraph())
+					select new GraphEdgeRef(e);
 			}
-			return from Edge e in (IList)MemberRefs.edges.GetMember().GetValue(ActiveGraph())
-				select new GraphEdgeRef(e);
+			return null;
 		}
 
 		[SpecialName]
 		public static IEnumerable<GraphNodeRef> SelectedNodes()
 		{
-			if (ActiveGraphGUI() == null)
+			if (!(ActiveGraphGUI() == null))
 			{
-				return null;
+				return from Node n in (IList)MemberRefs.selection.GetMember().GetValue(ActiveGraphGUI())
+					select new GraphNodeRef(n);
 			}
-			return from Node n in (IList)MemberRefs.selection.GetMember().GetValue(ActiveGraphGUI())
-				select new GraphNodeRef(n);
+			return null;
 		}
 
 		[SpecialName]
 		public static ConcurrentBag<GraphEdgeRef> SelectedEdges()
 		{
-			if (StateMachineGraph() == null || EdgeGUI() == null)
+			if (!(StateMachineGraph() == null) && EdgeGUI() != null)
 			{
-				return null;
-			}
-			GraphEdgeRef[] _ModelTests = Edges().ToArray();
-			HashSet<int> roleTests = new HashSet<int>();
-			foreach (int item in EdgeGUI().edgeSelection)
-			{
-				roleTests.Add(item);
-			}
-			ConcurrentBag<GraphEdgeRef> _ParamTests = new ConcurrentBag<GraphEdgeRef>();
-			Parallel.For(0, _ModelTests.Length, delegate(int i)
-			{
-				if (roleTests.Contains(i))
+				GraphEdgeRef[] _ModelTests = Edges().ToArray();
+				HashSet<int> roleTests = new HashSet<int>();
+				foreach (int item in EdgeGUI().edgeSelection)
 				{
-					_ParamTests.Add(_ModelTests[i]);
+					roleTests.Add(item);
 				}
-			});
-			return _ParamTests;
+				ConcurrentBag<GraphEdgeRef> _ParamTests = new ConcurrentBag<GraphEdgeRef>();
+				Parallel.For(0, _ModelTests.Length, delegate(int i)
+				{
+					if (roleTests.Contains(i))
+					{
+						_ParamTests.Add(_ModelTests[i]);
+					}
+				});
+				return _ParamTests;
+			}
+			return null;
 		}
 
 		[SpecialName]
@@ -352,11 +352,11 @@ internal static class AnimatorGraphReflection
 		public static bool IsInBlendTree()
 		{
 			IList breadCrumbs = GetBreadCrumbs();
-			if (breadCrumbs.Count == 0)
+			if (breadCrumbs.Count != 0)
 			{
-				return false;
+				return !(MemberRefs.m_Target.GetMember().GetValue(breadCrumbs[breadCrumbs.Count - 1]) is AnimatorStateMachine);
 			}
-			return !(MemberRefs.m_Target.GetMember().GetValue(breadCrumbs[breadCrumbs.Count - 1]) is AnimatorStateMachine);
+			return false;
 		}
 
 		public static IList GetBreadCrumbs()
@@ -367,16 +367,16 @@ internal static class AnimatorGraphReflection
 		public static UnityEngine.Object[] GetBreadCrumbTargets()
 		{
 			IList breadCrumbs = GetBreadCrumbs();
-			if (breadCrumbs.Count == 0)
+			if (breadCrumbs.Count != 0)
 			{
-				return Array.Empty<UnityEngine.Object>();
+				UnityEngine.Object[] array = new UnityEngine.Object[breadCrumbs.Count];
+				for (int i = 0; i < breadCrumbs.Count; i++)
+				{
+					array[i] = (UnityEngine.Object)MemberRefs.m_Target.GetMember().GetValue(breadCrumbs[i]);
+				}
+				return array;
 			}
-			UnityEngine.Object[] array = new UnityEngine.Object[breadCrumbs.Count];
-			for (int i = 0; i < breadCrumbs.Count; i++)
-			{
-				array[i] = (UnityEngine.Object)MemberRefs.m_Target.GetMember().GetValue(breadCrumbs[i]);
-			}
-			return array;
+			return Array.Empty<UnityEngine.Object>();
 		}
 
 		public static Dictionary<AnimatorTransitionBase, GraphEdgeRef> GetTransitionToEdgeMap()
@@ -434,30 +434,28 @@ internal static class AnimatorGraphReflection
 		[SpecialName]
 		public Node Node()
 		{
-			if (nodeResolved || cachedNode != null)
+			if (!nodeResolved && !(cachedNode != null))
 			{
+				nodeResolved = true;
+				switch (nodeType)
+				{
+				case NodeType.state:
+					cachedNode = FindNode(state).Node();
+					break;
+				case NodeType.machine:
+					cachedNode = FindNode(stateMachine).Node();
+					break;
+				case NodeType.entry:
+					cachedNode = GraphAccessors.EntryNode().Node();
+					break;
+				case NodeType.exit:
+					cachedNode = GraphAccessors.ExitNode().Node();
+					break;
+				case NodeType.any:
+					cachedNode = GraphAccessors.AnyStateNode().Node();
+					break;
+				}
 				return cachedNode;
-			}
-			nodeResolved = true;
-			switch (nodeType)
-			{
-			case NodeType.any:
-				cachedNode = GraphAccessors.AnyStateNode().Node();
-				break;
-			case NodeType.exit:
-				cachedNode = GraphAccessors.ExitNode().Node();
-				break;
-			default:
-				cachedNode = FindNode(stateMachine).Node();
-				break;
-			case NodeType.entry:
-				cachedNode = GraphAccessors.EntryNode().Node();
-				break;
-			case NodeType.state:
-				cachedNode = FindNode(state).Node();
-				break;
-			case NodeType.tree:
-				break;
 			}
 			return cachedNode;
 		}
@@ -531,37 +529,40 @@ internal static class AnimatorGraphReflection
 				return;
 			}
 			Type type = init.GetType();
-			if (type == TypeResolvers.stateNode.ResolvedType())
+			if (!(type == TypeResolvers.stateNode.ResolvedType()))
 			{
-				nodeType = NodeType.state;
-				state = (AnimatorState)MemberRefs.state.GetMember().GetValue(init);
-			}
-			else if (!(type == TypeResolvers.stateMachineNode.ResolvedType()))
-			{
-				if (type == TypeResolvers.entryNode.ResolvedType())
+				if (type == TypeResolvers.stateMachineNode.ResolvedType())
 				{
-					nodeType = NodeType.entry;
+					nodeType = NodeType.machine;
+					stateMachine = (AnimatorStateMachine)MemberRefs.stateMachine.GetMember().GetValue(init);
 				}
-				else if (type == TypeResolvers.exitNode.ResolvedType())
+				else if (!(type == TypeResolvers.entryNode.ResolvedType()))
 				{
-					nodeType = NodeType.exit;
-				}
-				else if (!(type == TypeResolvers.anyStateNode.ResolvedType()))
-				{
-					if (type == TypeResolvers.blendTreeNode.ResolvedType())
+					if (!(type == TypeResolvers.exitNode.ResolvedType()))
 					{
-						nodeType = NodeType.tree;
+						if (type == TypeResolvers.anyStateNode.ResolvedType())
+						{
+							nodeType = NodeType.any;
+						}
+						else if (type == TypeResolvers.blendTreeNode.ResolvedType())
+						{
+							nodeType = NodeType.tree;
+						}
+					}
+					else
+					{
+						nodeType = NodeType.exit;
 					}
 				}
 				else
 				{
-					nodeType = NodeType.any;
+					nodeType = NodeType.entry;
 				}
 			}
 			else
 			{
-				nodeType = NodeType.machine;
-				stateMachine = (AnimatorStateMachine)MemberRefs.stateMachine.GetMember().GetValue(init);
+				nodeType = NodeType.state;
+				state = (AnimatorState)MemberRefs.state.GetMember().GetValue(init);
 			}
 		}
 
@@ -618,12 +619,12 @@ internal static class AnimatorGraphReflection
 		[SpecialName]
 		private object GetEdgeInfo()
 		{
-			if (!edgeInfoCached)
+			if (edgeInfoCached)
 			{
-				edgeInfoCached = true;
-				edgeInfo = MemberRefs.GetEdgeInfo.GetMember().Invoke(GraphAccessors.StateMachineGraph(), new object[1] { edge });
 				return edgeInfo;
 			}
+			edgeInfoCached = true;
+			edgeInfo = MemberRefs.GetEdgeInfo.GetMember().Invoke(GraphAccessors.StateMachineGraph(), new object[1] { edge });
 			return edgeInfo;
 		}
 
@@ -733,26 +734,23 @@ internal static class AnimatorGraphReflection
 			isDefaultTransition = (bool)isAnyStateTransitionRef.GetMember().GetValue(config);
 			transition = (AnimatorTransitionBase)transitionRef.GetMember().GetValue(config);
 			bool flag = transition != null;
-			destinationState = ((!flag) ? null : transition.destinationState);
-			destinationStateMachine = ((!flag) ? null : transition.destinationStateMachine);
+			destinationState = (flag ? transition.destinationState : null);
+			destinationStateMachine = (flag ? transition.destinationStateMachine : null);
 			ownerStateMachine = (AnimatorStateMachine)ownerStateMachineRef.GetMember().GetValue(config);
 			sourceState = (AnimatorState)sourceStateRef.GetMember().GetValue(config);
-			sourceStateMachine = (AnimatorStateMachine)((!isAnyStateTransition && !isDefaultTransition) ? sourceStateMachineRef.GetMember().GetValue(config) : ownerStateMachine);
-			sourceType = ((sourceState != null) ? GraphNodeRef.NodeType.state : ((!(sourceStateMachine == null)) ? ((!isAnyStateTransition) ? ((!isDefaultTransition && !(ownerStateMachine != null)) ? GraphNodeRef.NodeType.machine : GraphNodeRef.NodeType.entry) : GraphNodeRef.NodeType.any) : GraphNodeRef.NodeType.unknown));
+			sourceStateMachine = (AnimatorStateMachine)((isAnyStateTransition || isDefaultTransition) ? ownerStateMachine : sourceStateMachineRef.GetMember().GetValue(config));
+			sourceType = ((sourceState != null) ? GraphNodeRef.NodeType.state : ((sourceStateMachine == null) ? GraphNodeRef.NodeType.unknown : (isAnyStateTransition ? GraphNodeRef.NodeType.any : ((isDefaultTransition || ownerStateMachine != null) ? GraphNodeRef.NodeType.entry : GraphNodeRef.NodeType.machine))));
 			destinationType = ((destinationState != null) ? GraphNodeRef.NodeType.state : ((destinationStateMachine != null) ? GraphNodeRef.NodeType.machine : GraphNodeRef.NodeType.exit));
 			isExplicitEntryTransition = sourceType == GraphNodeRef.NodeType.entry && !isDefaultTransition;
 			isExitTransition = destinationType == GraphNodeRef.NodeType.exit;
-			stateTransition = ((!isAnyStateTransition && sourceType != GraphNodeRef.NodeType.state) ? null : ((AnimatorStateTransition)transition));
-			animatorTransition = ((!isExplicitEntryTransition && sourceType != GraphNodeRef.NodeType.machine) ? null : ((AnimatorTransition)transition));
+			stateTransition = ((isAnyStateTransition || sourceType == GraphNodeRef.NodeType.state) ? ((AnimatorStateTransition)transition) : null);
+			animatorTransition = ((isExplicitEntryTransition || sourceType == GraphNodeRef.NodeType.machine) ? ((AnimatorTransition)transition) : null);
 		}
 
 		public void Remove()
 		{
 			switch (sourceType)
 			{
-			case GraphNodeRef.NodeType.any:
-				sourceStateMachine.RemoveAnyStateTransition(stateTransition);
-				break;
 			case GraphNodeRef.NodeType.state:
 				sourceState.RemoveTransition(stateTransition);
 				break;
@@ -767,6 +765,9 @@ internal static class AnimatorGraphReflection
 				break;
 			case GraphNodeRef.NodeType.tree:
 			case GraphNodeRef.NodeType.exit:
+				break;
+			case GraphNodeRef.NodeType.any:
+				sourceStateMachine.RemoveAnyStateTransition(stateTransition);
 				break;
 			}
 		}
@@ -830,11 +831,11 @@ internal static class AnimatorGraphReflection
 	{
 		return spec.nodeType switch
 		{
-			GraphNodeRef.NodeType.any => GraphAccessors.RootStateMachine(), 
-			GraphNodeRef.NodeType.entry => (AnimatorStateMachine)MemberRefs.m_StateMachine.GetMember().GetValue(spec.Node()), 
-			GraphNodeRef.NodeType.state => GetOwningStateMachine(spec.state), 
-			GraphNodeRef.NodeType.machine => GetOwningStateMachine(spec.stateMachine), 
-			_ => null, 
+			GraphNodeRef.NodeType.state => GetOwningStateMachine(spec.state),
+			GraphNodeRef.NodeType.machine => GetOwningStateMachine(spec.stateMachine),
+			GraphNodeRef.NodeType.entry => (AnimatorStateMachine)MemberRefs.m_StateMachine.GetMember().GetValue(spec.Node()),
+			GraphNodeRef.NodeType.any => GraphAccessors.RootStateMachine(),
+			_ => null,
 		};
 	}
 }

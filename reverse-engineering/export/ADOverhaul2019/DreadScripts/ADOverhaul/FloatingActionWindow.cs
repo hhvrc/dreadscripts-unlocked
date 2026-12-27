@@ -48,86 +48,82 @@ internal class FloatingActionWindow : EditorWindow
 
 	public void OnGUI()
 	{
-		if (!resolverTemplate)
+		if (resolverTemplate)
 		{
-			Close();
-			return;
-		}
-		Event current = Event.current;
-		using (new ScrollViewScope(ref methodTemplate))
-		{
-			EventType type = current.type;
-			int producerTemplate = _ProducerTemplate;
-			bool flag;
-			bool flag2;
-			if (producerTemplate != 0)
+			Event current = Event.current;
+			using (new ScrollViewScope(ref methodTemplate))
 			{
-				if (producerTemplate == 1)
+				EventType type = current.type;
+				bool flag;
+				bool flag2;
+				switch (_ProducerTemplate)
 				{
-					flag = false;
-					flag2 = true;
-				}
-				else
-				{
+				case 0:
+					flag = true;
+					flag2 = false;
+					break;
+				default:
 					flag2 = false;
 					flag = false;
+					break;
+				case 1:
+					flag = false;
+					flag2 = true;
+					break;
 				}
-			}
-			else
-			{
-				flag = true;
-				flag2 = false;
-			}
-			_ProducerTemplate++;
-			using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
-			{
-				if (flag)
+				_ProducerTemplate++;
+				using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
 				{
-					Color backgroundColor = GUI.backgroundColor;
-					Color contentColor = GUI.contentColor;
-					Color color = GUI.color;
-					try
+					if (flag)
 					{
-						GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
-						if (_RulesTemplate == null)
+						Color backgroundColor = GUI.backgroundColor;
+						Color contentColor = GUI.contentColor;
+						Color color = GUI.color;
+						try
 						{
-							_IteratorTemplate();
+							GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
+							if (_RulesTemplate != null)
+							{
+								_RulesTemplate();
+							}
+							else
+							{
+								_IteratorTemplate();
+							}
 						}
-						else
+						finally
 						{
-							_RulesTemplate();
+							GUI.backgroundColor = backgroundColor;
+							GUI.contentColor = contentColor;
+							GUI.color = color;
 						}
 					}
-					finally
+					else
 					{
-						GUI.backgroundColor = backgroundColor;
-						GUI.contentColor = contentColor;
-						GUI.color = color;
+						_IteratorTemplate();
+					}
+				}
+				if (type != EventType.Repaint)
+				{
+					return;
+				}
+				if (!flag)
+				{
+					if (flag2)
+					{
+						base.position = new Rect(base.position.x, base.position.y, _ErrorTemplate, taskTemplate);
 					}
 				}
 				else
 				{
-					_IteratorTemplate();
+					Rect lastRect = GUILayoutUtility.GetLastRect();
+					_ErrorTemplate = lastRect.width;
+					taskTemplate = lastRect.height;
 				}
-			}
-			if (type != EventType.Repaint)
-			{
 				return;
 			}
-			if (!flag)
-			{
-				if (flag2)
-				{
-					base.position = new Rect(base.position.x, base.position.y, _ErrorTemplate, taskTemplate);
-				}
-			}
-			else
-			{
-				Rect lastRect = GUILayoutUtility.GetLastRect();
-				_ErrorTemplate = lastRect.width;
-				taskTemplate = lastRect.height;
-			}
 		}
+		Close();
 	}
 
 	private void OnLostFocus()

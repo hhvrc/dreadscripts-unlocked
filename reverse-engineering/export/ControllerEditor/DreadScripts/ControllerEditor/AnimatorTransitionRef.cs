@@ -21,21 +21,21 @@ internal struct AnimatorTransitionRef
 	[SpecialName]
 	internal AnimatorStateTransition[] StateTransitions()
 	{
-		if (isState)
+		if (!isState)
 		{
-			return state.transitions;
+			return null;
 		}
-		return null;
+		return state.transitions;
 	}
 
 	[SpecialName]
 	internal AnimatorTransition[] StateMachineTransitions()
 	{
-		if (!isState)
+		if (isState)
 		{
-			return parentStateMachine.GetStateMachineTransitions(stateMachine);
+			return null;
 		}
-		return null;
+		return parentStateMachine.GetStateMachineTransitions(stateMachine);
 	}
 
 	internal AnimatorTransitionRef(AnimatorState def)

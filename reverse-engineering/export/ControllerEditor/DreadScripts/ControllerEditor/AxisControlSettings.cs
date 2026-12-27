@@ -49,24 +49,24 @@ internal struct AxisControlSettings
 
 	public bool IsEnabled(bool islast)
 	{
-		if (axis > Axis.None && state > OptionState.Off)
+		if (axis <= Axis.None || state <= OptionState.Off)
 		{
-			if (state != OptionState.Forced)
-			{
-				return state == OptionState.Allowed && islast;
-			}
+			return false;
+		}
+		if (state == OptionState.Forced)
+		{
 			return true;
 		}
-		return false;
+		return state == OptionState.Allowed && islast;
 	}
 
 	public PivotRotation ResolvePivotRotation(PivotRotation instance)
 	{
 		return orientation switch
 		{
-			OrientationState.Local => PivotRotation.Local, 
-			OrientationState.Global => PivotRotation.Global, 
-			_ => instance, 
+			OrientationState.Global => PivotRotation.Global,
+			OrientationState.Local => PivotRotation.Local,
+			_ => instance,
 		};
 	}
 

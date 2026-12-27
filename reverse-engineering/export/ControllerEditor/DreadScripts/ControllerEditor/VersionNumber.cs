@@ -51,23 +51,23 @@ internal sealed class VersionNumber
 
 	public static bool operator >(VersionNumber init, VersionNumber ord)
 	{
-		if (init.Major() > ord.Major())
+		if (init.Major() <= ord.Major())
 		{
-			return true;
-		}
-		if (init.Major() >= ord.Major())
-		{
-			if (init.Minor() > ord.Minor())
-			{
-				return true;
-			}
-			if (init.Minor() < ord.Minor())
+			if (init.Major() < ord.Major())
 			{
 				return false;
 			}
-			return init.Patch() > ord.Patch();
+			if (init.Minor() <= ord.Minor())
+			{
+				if (init.Minor() < ord.Minor())
+				{
+					return false;
+				}
+				return init.Patch() > ord.Patch();
+			}
+			return true;
 		}
-		return false;
+		return true;
 	}
 
 	public static bool operator <(VersionNumber task, VersionNumber vis)
@@ -87,11 +87,11 @@ internal sealed class VersionNumber
 
 	public static bool operator ==(VersionNumber res, VersionNumber col)
 	{
-		if (res.Major() != col.Major() || res.Minor() != col.Minor())
+		if (res.Major() == col.Major() && res.Minor() == col.Minor())
 		{
-			return false;
+			return res.Patch() == col.Patch();
 		}
-		return res.Patch() == col.Patch();
+		return false;
 	}
 
 	public static bool operator !=(VersionNumber config, VersionNumber ivk)
@@ -106,15 +106,15 @@ internal sealed class VersionNumber
 
 	public override bool Equals(object param)
 	{
-		if (this == param)
+		if (this != param)
 		{
-			return true;
-		}
-		if (!(param is VersionNumber versionNumber))
-		{
+			if (param is VersionNumber versionNumber)
+			{
+				return this == versionNumber;
+			}
 			return false;
 		}
-		return this == versionNumber;
+		return true;
 	}
 
 	public override int GetHashCode()

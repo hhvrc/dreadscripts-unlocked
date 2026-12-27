@@ -86,7 +86,7 @@ internal class EditorPrefsConfig
 			}
 			object value = keyValuePair.Value;
 			string value2;
-			GUIContent label = new GUIContent(ObjectNames.NicifyVariableName(key), (!hasTooltips || !tooltips.TryGetValue(key, out value2)) ? string.Empty : value2);
+			GUIContent label = new GUIContent(ObjectNames.NicifyVariableName(key), (hasTooltips && tooltips.TryGetValue(key, out value2)) ? value2 : string.Empty);
 			if (!settingTypes.TryGetValue(key, out var value3))
 			{
 				continue;
@@ -96,24 +96,27 @@ internal class EditorPrefsConfig
 			{
 				continue;
 			}
-			if (type == typeof(bool))
+			if (!(type == typeof(bool)))
 			{
-				values[key] = EditorGUILayout.Toggle(label, (bool)value);
-			}
-			else if (!(type == typeof(int)))
-			{
-				if (type == typeof(float))
+				if (type == typeof(int))
+				{
+					values[key] = EditorGUILayout.IntField(label, (int)value);
+				}
+				else if (!(type == typeof(float)))
+				{
+					if (type == typeof(string))
+					{
+						values[key] = EditorGUILayout.TextField(label, (string)value);
+					}
+				}
+				else
 				{
 					values[key] = EditorGUILayout.FloatField(label, (float)value);
-				}
-				else if (type == typeof(string))
-				{
-					values[key] = EditorGUILayout.TextField(label, (string)value);
 				}
 			}
 			else
 			{
-				values[key] = EditorGUILayout.IntField(label, (int)value);
+				values[key] = EditorGUILayout.Toggle(label, (bool)value);
 			}
 		}
 		if (EditorGUI.EndChangeCheck())
@@ -188,17 +191,20 @@ internal class EditorPrefsConfig
 
 	private void LoadDefault(string info)
 	{
-		if (settingTypes.TryGetValue(info, out var value))
+		if (!settingTypes.TryGetValue(info, out var value))
 		{
-			object cust;
-			if (defaultValues != null && defaultValues.TryGetValue(info, out var value2))
-			{
-				values[info] = value2;
-			}
-			else if (TryGetDefaultValue(value, out cust))
+			return;
+		}
+		if (defaultValues == null || !defaultValues.TryGetValue(info, out var value2))
+		{
+			if (TryGetDefaultValue(value, out var cust))
 			{
 				values[info] = cust;
 			}
+		}
+		else
+		{
+			values[info] = value2;
 		}
 	}
 
@@ -284,11 +290,7 @@ internal class EditorPrefsConfig
 
 	internal void Load()
 	{
-		if (!EditorPrefs.HasKey(prefsKey))
-		{
-			LoadDefaults();
-		}
-		else
+		if (EditorPrefs.HasKey(prefsKey))
 		{
 			string ident = EditorPrefs.GetString(prefsKey);
 			try
@@ -307,27 +309,24 @@ internal class EditorPrefsConfig
 						{
 							continue;
 						}
-						if (!(type == typeof(bool)))
+						if (type == typeof(bool))
 						{
-							if (!(type == typeof(int)))
+							values[key] = registryObserver._RequestObserver;
+						}
+						else if (type == typeof(int))
+						{
+							values[key] = (int)registryObserver._PrinterObserver;
+						}
+						else if (!(type == typeof(float)))
+						{
+							if (type == typeof(string))
 							{
-								if (type == typeof(float))
-								{
-									values[key] = registryObserver._PrinterObserver;
-								}
-								else if (type == typeof(string))
-								{
-									values[key] = registryObserver.importerObserver;
-								}
-							}
-							else
-							{
-								values[key] = (int)registryObserver._PrinterObserver;
+								values[key] = registryObserver.importerObserver;
 							}
 						}
 						else
 						{
-							values[key] = registryObserver._RequestObserver;
+							values[key] = registryObserver._PrinterObserver;
 						}
 					}
 					else
@@ -341,6 +340,10 @@ internal class EditorPrefsConfig
 				$"Failed to load settings from {prefsKey}:\n{arg}".Log(LogType.Error);
 				LoadDefaults();
 			}
+		}
+		else
+		{
+			LoadDefaults();
 		}
 		isDirty = false;
 	}

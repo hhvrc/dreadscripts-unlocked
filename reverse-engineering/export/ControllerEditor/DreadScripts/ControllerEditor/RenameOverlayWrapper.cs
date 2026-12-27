@@ -45,31 +45,30 @@ internal class RenameOverlayWrapper
 
 	private static void EnsureInitialized()
 	{
-		if (initialized)
+		if (!initialized)
 		{
-			return;
-		}
-		initialized = true;
-		try
-		{
-			renameOverlayType = EditorUtils.RequireQualifiedType("UnityEditor.RenameOverlay, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			beginRenameMethod = renameOverlayType.GetMethod("BeginRename");
-			endRenameMethod = renameOverlayType.GetMethod("EndRename");
-			isRenamingMethod = renameOverlayType.GetMethod("IsRenaming");
-			onGUIMethod = renameOverlayType.GetMethod("OnGUI", new Type[1] { typeof(GUIStyle) });
-			onEventMethod = renameOverlayType.GetMethod("OnEvent");
-			clearMethod = renameOverlayType.GetMethod("Clear");
-			editFieldRectField = renameOverlayType.GetAnyField("m_EditFieldRect");
-			userAcceptedRenameField = renameOverlayType.GetAnyField("m_UserAcceptedRename");
-			originalNameField = renameOverlayType.GetAnyField("m_OriginalName");
-			nameField = renameOverlayType.GetAnyField("m_Name");
-			userDataField = renameOverlayType.GetAnyField("m_UserData");
-			isWaitingForDelayField = renameOverlayType.GetAnyField("m_IsWaitingForDelay");
-		}
-		catch (Exception)
-		{
-			Debug.LogError("Rename Overlay Wrapper has failed to initialize!");
-			throw;
+			initialized = true;
+			try
+			{
+				renameOverlayType = EditorUtils.RequireQualifiedType("UnityEditor.RenameOverlay, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+				beginRenameMethod = renameOverlayType.GetMethod("BeginRename");
+				endRenameMethod = renameOverlayType.GetMethod("EndRename");
+				isRenamingMethod = renameOverlayType.GetMethod("IsRenaming");
+				onGUIMethod = renameOverlayType.GetMethod("OnGUI", new Type[1] { typeof(GUIStyle) });
+				onEventMethod = renameOverlayType.GetMethod("OnEvent");
+				clearMethod = renameOverlayType.GetMethod("Clear");
+				editFieldRectField = renameOverlayType.GetAnyField("m_EditFieldRect");
+				userAcceptedRenameField = renameOverlayType.GetAnyField("m_UserAcceptedRename");
+				originalNameField = renameOverlayType.GetAnyField("m_OriginalName");
+				nameField = renameOverlayType.GetAnyField("m_Name");
+				userDataField = renameOverlayType.GetAnyField("m_UserData");
+				isWaitingForDelayField = renameOverlayType.GetAnyField("m_IsWaitingForDelay");
+			}
+			catch (Exception)
+			{
+				Debug.LogError("Rename Overlay Wrapper has failed to initialize!");
+				throw;
+			}
 		}
 	}
 
@@ -101,12 +100,12 @@ internal class RenameOverlayWrapper
 	[SpecialName]
 	internal object Instance()
 	{
-		if (instance != null || instanceResolved)
+		if (instance == null && !instanceResolved)
 		{
+			EnsureInitialized();
+			ResolveInstance();
 			return instance;
 		}
-		EnsureInitialized();
-		ResolveInstance();
 		return instance;
 	}
 

@@ -94,12 +94,12 @@ internal class ReflectionAccessor
 	[SpecialName]
 	public object Item(string key)
 	{
-		if (!TryGetValue(key, out var token))
+		if (TryGetValue(key, out var token))
 		{
-			Debug.LogError("Member " + key + " not found in " + type.Name);
-			return null;
+			return token;
 		}
-		return token;
+		Debug.LogError("Member " + key + " not found in " + type.Name);
+		return null;
 	}
 
 	[SpecialName]
@@ -113,38 +113,38 @@ internal class ReflectionAccessor
 
 	public bool TryGetValue(string first, out object token)
 	{
-		if (reflectionCache.fields.TryGetValue(first, out var value))
+		if (!reflectionCache.fields.TryGetValue(first, out var value))
 		{
-			token = value.GetValue(target);
-			return true;
-		}
-		if (reflectionCache.properties.TryGetValue(first, out var value2))
-		{
+			if (!reflectionCache.properties.TryGetValue(first, out var value2))
+			{
+				if (!reflectionCache.methods.ContainsKey(first))
+				{
+					token = null;
+					return false;
+				}
+				token = Invoke(first);
+				return true;
+			}
 			token = value2.GetValue(target);
 			return true;
 		}
-		if (!reflectionCache.methods.ContainsKey(first))
-		{
-			token = null;
-			return false;
-		}
-		token = Invoke(first);
+		token = value.GetValue(target);
 		return true;
 	}
 
 	public bool TrySetValue(string setup, object result)
 	{
-		if (!reflectionCache.fields.TryGetValue(setup, out var value))
+		if (reflectionCache.fields.TryGetValue(setup, out var value))
 		{
-			if (!reflectionCache.properties.TryGetValue(setup, out var value2))
-			{
-				return false;
-			}
+			value.SetValue(target, result);
+			return true;
+		}
+		if (reflectionCache.properties.TryGetValue(setup, out var value2))
+		{
 			value2.SetValue(target, result);
 			return true;
 		}
-		value.SetValue(target, result);
-		return true;
+		return false;
 	}
 
 	internal object Invoke(string task, params object[] args)
@@ -159,11 +159,7 @@ internal class ReflectionAccessor
 
 	private object Invoke(string spec, Type cont, params object[] args)
 	{
-		if (!reflectionCache.methods.TryGetValue(spec, out var value))
-		{
-			Debug.LogError("Method " + spec + " not found in " + type.Name);
-		}
-		else
+		if (reflectionCache.methods.TryGetValue(spec, out var value))
 		{
 			if (value.Count == 1)
 			{
@@ -185,39 +181,43 @@ internal class ReflectionAccessor
 			}
 			Debug.LogError("Multiple methods named " + spec + " found in " + type.Name);
 		}
+		else
+		{
+			Debug.LogError("Method " + spec + " not found in " + type.Name);
+		}
 		return null;
 	}
 
 	private static bool TryMatchByParameterCount(IEnumerable<MethodInfo> info, int positioncaller, out MethodInfo[] dir)
 	{
 		dir = null;
-		if (info != null)
+		if (info == null)
 		{
-			dir = info.Where((MethodInfo m) => m.GetParameters().Length == positioncaller).ToArray();
-			return dir.Length == 1;
+			return false;
 		}
-		return false;
+		dir = info.Where((MethodInfo m) => m.GetParameters().Length == positioncaller).ToArray();
+		return dir.Length == 1;
 	}
 
 	private static bool TryMatchByParameterTypes(IEnumerable<MethodInfo> param, Type[] b, out MethodInfo[] comp)
 	{
 		comp = null;
-		if (param != null)
+		if (param == null)
 		{
-			comp = param.Where((MethodInfo m) => !b.Except(m.GetParameters().Select(_003C_003Ec.m_PolicyDic.CreateParser)).Any()).ToArray();
-			return comp.Length == 1;
+			return false;
 		}
-		return false;
+		comp = param.Where((MethodInfo m) => !b.Except(m.GetParameters().Select(_003C_003Ec.m_PolicyDic.CreateParser)).Any()).ToArray();
+		return comp.Length == 1;
 	}
 
 	private static bool TryMatchByReturnType(IEnumerable<MethodInfo> config, Type result, out MethodInfo[] state)
 	{
 		state = null;
-		if (config != null)
+		if (config == null)
 		{
-			state = config.Where((MethodInfo m) => m.ReturnType == result).ToArray();
-			return state.Length == 1;
+			return false;
 		}
-		return false;
+		state = config.Where((MethodInfo m) => m.ReturnType == result).ToArray();
+		return state.Length == 1;
 	}
 }

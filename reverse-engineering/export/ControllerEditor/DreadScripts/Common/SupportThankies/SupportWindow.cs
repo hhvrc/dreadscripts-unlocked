@@ -41,11 +41,11 @@ internal class SupportWindow : EditorWindow
 	[SpecialName]
 	private static bool IsDone()
 	{
-		if (_Callback)
+		if (!_Callback)
 		{
-			return true;
+			return m_Indexer;
 		}
-		return m_Indexer;
+		return true;
 	}
 
 	private static void InitHeaderContent()
@@ -106,17 +106,14 @@ internal class SupportWindow : EditorWindow
 	{
 		Event current = Event.current;
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.Height(60f), GUILayout.ExpandWidth(expand: true), GUILayout.ExpandHeight(expand: true));
-		EventType type = current.type;
-		if (type != EventType.Repaint)
+		switch (current.type)
 		{
-			if (type == EventType.Layout)
-			{
-				_Factory = _Account;
-			}
-		}
-		else
-		{
+		case EventType.Repaint:
 			_Account = controlRect;
+			break;
+		case EventType.Layout:
+			_Factory = _Account;
+			break;
 		}
 		int num = rule.Length;
 		float f = _Factory.width / _Factory.height;
@@ -149,13 +146,13 @@ internal class SupportWindow : EditorWindow
 						EditorLayoutUtils.BeginSplit(code, null, true);
 						for (int j = 0; j < num3; j++)
 						{
-							if (num4 < rule.Length)
+							if (num4 >= rule.Length)
 							{
-								rule[num4++].DrawCard(v);
+								GUILayout.Label(GUIContent.none);
 							}
 							else
 							{
-								GUILayout.Label(GUIContent.none);
+								rule[num4++].DrawCard(v);
 							}
 						}
 						EditorLayoutUtils.EndSplit();
@@ -205,24 +202,24 @@ internal class SupportWindow : EditorWindow
 			request.timeout = 10;
 			await awb.Process();
 			m_Advisor = false;
-			if (awb.IsError())
+			if (!awb.IsError())
 			{
-				m_Indexer = true;
-				issuer = request.error;
+				try
+				{
+					m_Singleton = request.downloadHandler.text;
+					ParseRawData();
+					_Callback = true;
+				}
+				catch (Exception ex)
+				{
+					m_Indexer = true;
+					issuer = ex.ToString();
+					throw;
+				}
 				return;
 			}
-			try
-			{
-				m_Singleton = request.downloadHandler.text;
-				ParseRawData();
-				_Callback = true;
-			}
-			catch (Exception ex)
-			{
-				m_Indexer = true;
-				issuer = ex.ToString();
-				throw;
-			}
+			m_Indexer = true;
+			issuer = request.error;
 		}
 		finally
 		{

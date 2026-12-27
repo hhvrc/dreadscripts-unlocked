@@ -43,10 +43,10 @@ internal class BoneTransformData
 
 	internal float EvaluateCurve(AnimationCurve item)
 	{
-		if (item == null || item.length < 2)
+		if (item != null && item.length >= 2)
 		{
-			return 1f;
+			return item.Evaluate(GetNormalizedDepth());
 		}
-		return item.Evaluate(GetNormalizedDepth());
+		return 1f;
 	}
 }

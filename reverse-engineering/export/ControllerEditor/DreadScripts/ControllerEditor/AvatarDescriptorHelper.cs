@@ -73,31 +73,31 @@ internal static class AvatarDescriptorHelper
 
 	public static bool RefreshIssues(int version_res = 0, bool isconnection = true, bool fieldinstall = true)
 	{
-		if (!selectedAvatars[version_res])
+		if ((bool)selectedAvatars[version_res])
 		{
-			return false;
-		}
-		isHumanoid[version_res] = selectedAvatars[version_res].IsHumanoid();
-		hasActionLayerBug[version_res] = selectedAvatars[version_res].baseAnimationLayers.Length > 3 && selectedAvatars[version_res].baseAnimationLayers[3].type == selectedAvatars[version_res].baseAnimationLayers[4].type;
-		if (!fieldinstall || !hasActionLayerBug[version_res])
-		{
-			if (isconnection)
+			isHumanoid[version_res] = selectedAvatars[version_res].IsHumanoid();
+			hasActionLayerBug[version_res] = selectedAvatars[version_res].baseAnimationLayers.Length > 3 && selectedAvatars[version_res].baseAnimationLayers[3].type == selectedAvatars[version_res].baseAnimationLayers[4].type;
+			if (fieldinstall && hasActionLayerBug[version_res])
 			{
-				return !isHumanoid[version_res];
+				return true;
 			}
-			return false;
+			if (!isconnection)
+			{
+				return false;
+			}
+			return !isHumanoid[version_res];
 		}
-		return true;
+		return false;
 	}
 
 	public static bool DrawAvatarSelector(int res = 0, bool addb = true, bool includec = true, string pred2 = "Avatar", string spec3 = "The Targeted VRCAvatar", Action pred4 = null)
 	{
 		selectedAvatars[res] = DrawAvatarPopup(res, pred2, spec3, pred4);
-		if ((bool)selectedAvatars[res])
+		if (!selectedAvatars[res])
 		{
-			return DrawWarnings(res, addb, includec);
+			return false;
 		}
-		return false;
+		return DrawWarnings(res, addb, includec);
 	}
 
 	public static VRCAvatarDescriptor DrawAvatarPopup(int v = 0, string ord = "Avatar", string res = "The Targeted VRCAvatar", Action res2 = null)
@@ -108,7 +108,7 @@ internal static class AvatarDescriptorHelper
 			if (sceneAvatars != null && sceneAvatars.Length != 0)
 			{
 				using EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope();
-				int num = EditorGUILayout.Popup(label, selectedAvatars[v] ? Array.IndexOf(sceneAvatars, selectedAvatars[v]) : (-1), (from x in sceneAvatars
+				int num = EditorGUILayout.Popup(label, (!selectedAvatars[v]) ? (-1) : Array.IndexOf(sceneAvatars, selectedAvatars[v]), (from x in sceneAvatars
 					where x
 					select x.name).ToArray());
 				if (changeCheckScope.changed)
@@ -129,50 +129,50 @@ internal static class AvatarDescriptorHelper
 
 	private static bool DrawWarnings(int idx_def = 0, bool testsecond = true, bool allowpool = true)
 	{
-		if (!allowpool || !DrawActionLayerWarning(idx_def))
+		if (allowpool && DrawActionLayerWarning(idx_def))
 		{
-			if (!testsecond)
-			{
-				return false;
-			}
+			return true;
+		}
+		if (testsecond)
+		{
 			return DrawHumanoidWarning(idx_def);
 		}
-		return true;
+		return false;
 	}
 
 	private static bool DrawActionLayerWarning(int flagsv = 0)
 	{
 		VRCAvatarDescriptor vRCAvatarDescriptor = selectedAvatars[flagsv];
-		if ((bool)vRCAvatarDescriptor)
+		if (!vRCAvatarDescriptor)
 		{
-			VRCAvatarDescriptor.CustomAnimLayer[] baseAnimationLayers = vRCAvatarDescriptor.baseAnimationLayers;
-			if (baseAnimationLayers.Length > 3)
-			{
-				if (baseAnimationLayers[3].type != baseAnimationLayers[4].type)
-				{
-					return false;
-				}
-				EditorGUILayout.HelpBox("Your Avatar's Action playable layer is set as FX. This is an uncommon bug.", MessageType.Error);
-				if (EditorUtils.Button("Fix"))
-				{
-					vRCAvatarDescriptor.baseAnimationLayers[3].type = VRCAvatarDescriptor.AnimLayerType.Action;
-					EditorUtility.SetDirty(vRCAvatarDescriptor);
-				}
-				return true;
-			}
 			return false;
+		}
+		VRCAvatarDescriptor.CustomAnimLayer[] baseAnimationLayers = vRCAvatarDescriptor.baseAnimationLayers;
+		if (baseAnimationLayers.Length <= 3)
+		{
+			return false;
+		}
+		if (baseAnimationLayers[3].type == baseAnimationLayers[4].type)
+		{
+			EditorGUILayout.HelpBox("Your Avatar's Action playable layer is set as FX. This is an uncommon bug.", MessageType.Error);
+			if (EditorUtils.Button("Fix"))
+			{
+				vRCAvatarDescriptor.baseAnimationLayers[3].type = VRCAvatarDescriptor.AnimLayerType.Action;
+				EditorUtility.SetDirty(vRCAvatarDescriptor);
+			}
+			return true;
 		}
 		return false;
 	}
 
 	private static bool DrawHumanoidWarning(int setup = 0)
 	{
-		if (!selectedAvatars[setup])
+		if ((bool)selectedAvatars[setup])
 		{
-			return false;
-		}
-		if (!isHumanoid[setup])
-		{
+			if (isHumanoid[setup])
+			{
+				return false;
+			}
 			EditorGUILayout.HelpBox("Your Avatar's descriptor is set as Non-Humanoid! Please make sure that your Avatar's rig is Humanoid.", MessageType.Error);
 			return true;
 		}

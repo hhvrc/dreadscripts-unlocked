@@ -48,83 +48,82 @@ internal class AutoSizedPopupWindow : EditorWindow
 
 	public void OnGUI()
 	{
-		if (!_TokenThread)
+		if (_TokenThread)
 		{
-			Close();
-			return;
-		}
-		Event current = Event.current;
-		using (new ScrollViewScope(ref m_StatusThread))
-		{
-			EventType type = current.type;
-			int num = refThread;
-			bool flag;
-			bool flag2;
-			if (num == 0)
+			Event current = Event.current;
+			using (new ScrollViewScope(ref m_StatusThread))
 			{
-				flag = true;
-				flag2 = false;
-			}
-			else if (num == 1)
-			{
-				flag = false;
-				flag2 = true;
-			}
-			else
-			{
-				flag2 = false;
-				flag = false;
-			}
-			refThread++;
-			using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
-			{
-				if (flag)
+				EventType type = current.type;
+				bool flag;
+				bool flag2;
+				switch (refThread)
 				{
-					Color backgroundColor = GUI.backgroundColor;
-					Color contentColor = GUI.contentColor;
-					Color color = GUI.color;
-					try
+				case 1:
+					flag = false;
+					flag2 = true;
+					break;
+				default:
+					flag2 = false;
+					flag = false;
+					break;
+				case 0:
+					flag = true;
+					flag2 = false;
+					break;
+				}
+				refThread++;
+				using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
+				{
+					if (flag)
 					{
-						GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
-						if (dicThread == null)
+						Color backgroundColor = GUI.backgroundColor;
+						Color contentColor = GUI.contentColor;
+						Color color = GUI.color;
+						try
 						{
-							codeThread();
+							GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
+							if (dicThread != null)
+							{
+								dicThread();
+							}
+							else
+							{
+								codeThread();
+							}
 						}
-						else
+						finally
 						{
-							dicThread();
+							GUI.backgroundColor = backgroundColor;
+							GUI.contentColor = contentColor;
+							GUI.color = color;
 						}
 					}
-					finally
+					else
 					{
-						GUI.backgroundColor = backgroundColor;
-						GUI.contentColor = contentColor;
-						GUI.color = color;
+						codeThread();
+					}
+				}
+				if (type != EventType.Repaint)
+				{
+					return;
+				}
+				if (!flag)
+				{
+					if (flag2)
+					{
+						base.position = new Rect(base.position.x, base.position.y, factoryThread, _AccountThread);
 					}
 				}
 				else
 				{
-					codeThread();
+					Rect lastRect = GUILayoutUtility.GetLastRect();
+					factoryThread = lastRect.width;
+					_AccountThread = lastRect.height;
 				}
-			}
-			if (type != EventType.Repaint)
-			{
 				return;
 			}
-			if (!flag)
-			{
-				if (flag2)
-				{
-					base.position = new Rect(base.position.x, base.position.y, factoryThread, _AccountThread);
-				}
-			}
-			else
-			{
-				Rect lastRect = GUILayoutUtility.GetLastRect();
-				factoryThread = lastRect.width;
-				_AccountThread = lastRect.height;
-			}
 		}
+		Close();
 	}
 
 	private void OnLostFocus()

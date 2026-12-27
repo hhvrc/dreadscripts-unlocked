@@ -50,22 +50,22 @@ internal struct PhysBoneColliderSnapshot
 
 	internal void Apply()
 	{
-		if (!isPhysBoneCollider)
+		if (isPhysBoneCollider)
 		{
-			ContactBase obj = (ContactBase)source;
+			VRCPhysBoneColliderBase obj = (VRCPhysBoneColliderBase)source;
 			obj.radius = radius;
 			obj.height = height;
 			obj.position = position;
 			obj.rotation = rotation;
-			obj.shapeType = (ContactBase.ShapeType)shapeType;
 		}
 		else
 		{
-			VRCPhysBoneColliderBase obj2 = (VRCPhysBoneColliderBase)source;
+			ContactBase obj2 = (ContactBase)source;
 			obj2.radius = radius;
 			obj2.height = height;
 			obj2.position = position;
 			obj2.rotation = rotation;
+			obj2.shapeType = (ContactBase.ShapeType)shapeType;
 		}
 	}
 

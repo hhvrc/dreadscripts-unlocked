@@ -19,41 +19,41 @@
   </ItemGroup>
   <ItemGroup>
     <Reference Include="VRC.Dynamics">
-      <HintPath>../../deps/vrchat/VRC.Dynamics.dll</HintPath>
+      <HintPath>..\..\deps\vrchat\VRC.Dynamics.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
-      <HintPath>../../deps/unity/UnityEngine.CoreModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.CoreModule.dll</HintPath>
     </Reference>
     <Reference Include="VRC.SDK3.Dynamics.PhysBone">
-      <HintPath>../../deps/vrchat/VRC.SDK3.Dynamics.PhysBone.dll</HintPath>
+      <HintPath>..\..\deps\vrchat\VRC.SDK3.Dynamics.PhysBone.dll</HintPath>
     </Reference>
     <Reference Include="VRCSDK3A">
-      <HintPath>../../deps/vrchat/VRCSDK3A.dll</HintPath>
+      <HintPath>..\..\deps\vrchat\VRCSDK3A.dll</HintPath>
     </Reference>
     <Reference Include="UnityEditor">
-      <HintPath>../../deps/unity/UnityEditor.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEditor.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.IMGUIModule">
-      <HintPath>../../deps/unity/UnityEngine.IMGUIModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.IMGUIModule.dll</HintPath>
     </Reference>
     <Reference Include="System.Core" />
     <Reference Include="UnityEngine.AnimationModule">
-      <HintPath>../../deps/unity/UnityEngine.AnimationModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.AnimationModule.dll</HintPath>
     </Reference>
     <Reference Include="VRC.SDK3.Dynamics.Contact">
-      <HintPath>../../deps/vrchat/VRC.SDK3.Dynamics.Contact.dll</HintPath>
+      <HintPath>..\..\deps\vrchat\VRC.SDK3.Dynamics.Contact.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.UnityWebRequestModule">
-      <HintPath>../../deps/unity/UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.UnityWebRequestModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.JSONSerializeModule">
-      <HintPath>../../deps/unity/UnityEngine.JSONSerializeModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.JSONSerializeModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.TextRenderingModule">
-      <HintPath>../../deps/unity/UnityEngine.TextRenderingModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.TextRenderingModule.dll</HintPath>
     </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">
-      <HintPath>../../deps/unity/UnityEngine.ImageConversionModule.dll</HintPath>
+      <HintPath>..\..\deps\unity\UnityEngine.ImageConversionModule.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

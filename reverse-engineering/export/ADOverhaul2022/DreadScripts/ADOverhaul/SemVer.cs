@@ -51,23 +51,23 @@ internal sealed class SemVer
 
 	public static bool operator >(SemVer first, SemVer visitor)
 	{
-		if (first.Major() <= visitor.Major())
+		if (first.Major() > visitor.Major())
 		{
-			if (first.Major() >= visitor.Major())
-			{
-				if (first.Minor() <= visitor.Minor())
-				{
-					if (first.Minor() < visitor.Minor())
-					{
-						return false;
-					}
-					return first.Patch() > visitor.Patch();
-				}
-				return true;
-			}
+			return true;
+		}
+		if (first.Major() < visitor.Major())
+		{
 			return false;
 		}
-		return true;
+		if (first.Minor() > visitor.Minor())
+		{
+			return true;
+		}
+		if (first.Minor() >= visitor.Minor())
+		{
+			return first.Patch() > visitor.Patch();
+		}
+		return false;
 	}
 
 	public static bool operator <(SemVer spec, SemVer attr)
@@ -87,11 +87,11 @@ internal sealed class SemVer
 
 	public static bool operator ==(SemVer ident, SemVer second)
 	{
-		if (ident.Major() != second.Major() || ident.Minor() != second.Minor())
+		if (ident.Major() == second.Major() && ident.Minor() == second.Minor())
 		{
-			return false;
+			return ident.Patch() == second.Patch();
 		}
-		return ident.Patch() == second.Patch();
+		return false;
 	}
 
 	public static bool operator !=(SemVer value, SemVer attr)
@@ -106,15 +106,15 @@ internal sealed class SemVer
 
 	public override bool Equals(object init)
 	{
-		if (this == init)
+		if (this != init)
 		{
-			return true;
-		}
-		if (!(init is SemVer semVer))
-		{
+			if (init is SemVer semVer)
+			{
+				return this == semVer;
+			}
 			return false;
 		}
-		return this == semVer;
+		return true;
 	}
 
 	public override int GetHashCode()
