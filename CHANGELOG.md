@@ -1,3 +1,24 @@
+## [v0.3.2] - 2026-12-27
+
+### Fixed
+- Restore live Animation window override selection and drop feedback
+- Restore Blend Tree drag and drop defaults
+- Persist shared motions on embed
+- Preserve SDK expression parameter settings when copying and budgeting
+- Keep Animator rename and transition gestures in their originating graph
+- Restore live weights and category controls in the Animator layer list
+- Keep generated masks attached to the intended layer
+- Restore parameter conversion warnings and menu ordering
+- Restore weighted PhysBone joint drag behavior
+- Restore PhysBone scene selection and copy handles
+- Include checkbox and external inspector edits in PhysBone preview Apply
+- Restore compact Quick Toggle target selection
+- Preserve native tool visibility across overlapping ADOverhaul tools
+- Restore State panel controls and multi-selection layout
+- Rejoin split transitions after Undo and Redo
+
+**Full Changelog: [v0.3.1 -> v0.3.2](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.1...v0.3.2)**
+
 ## [v0.3.1] - 2026-12-26
 
 ### Fixed
