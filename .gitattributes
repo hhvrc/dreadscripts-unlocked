@@ -62,10 +62,10 @@ unity/** text=auto eol=crlf
 *.mat text merge=unityyamlmerge eol=lf
 *.physicMaterial text merge=unityyamlmerge eol=lf
 
-# ── Left exactly as generated, and last so it wins ───────────────────────────
-# reverse-engineering/export/ is decompiler output, byte-compared against dreadful-re's export/ by
-# sync_public.py. Any line-ending normalisation makes the published copy differ from what the
-# decompiler emits and fails that check for a reason nobody would connect to line endings -- its
-# .resx files are CRLF. This rule is last because later rules win, so it overrides the *.cs entry
-# above for this tree only.
+# Generated exports: store source as LF and reproduce the Windows decompiler's
+# CRLF on checkout. Leave embedded resources and mixed-ending RESX files alone.
+# The decompiler emits trailing spaces in C# object initializers.
 reverse-engineering/export/** -text
+reverse-engineering/export/**/*.cs text eol=crlf whitespace=-blank-at-eol
+reverse-engineering/export/**/*.csproj text eol=crlf
+reverse-engineering/export/.renames-applied text eol=crlf
