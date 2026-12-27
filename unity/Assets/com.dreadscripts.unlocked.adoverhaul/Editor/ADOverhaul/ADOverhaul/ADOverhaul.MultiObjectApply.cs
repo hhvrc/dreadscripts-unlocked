@@ -113,7 +113,6 @@ namespace DreadScripts.ADOverhaul
         private static void RefreshPendingChanges()
         {
             if (!isTesting || cloneHasUnappliedChanges == null) return;
-            hasUnappliedTestChanges = false;
             foreach (var clone in cloneHasUnappliedChanges.Keys.ToArray())
             {
                 bool pending = false;
@@ -123,7 +122,6 @@ namespace DreadScripts.ADOverhaul
                     pending = !StageTestValues(clone, destination) || destination.hasModifiedProperties;
                 }
                 cloneHasUnappliedChanges[clone] = pending;
-                hasUnappliedTestChanges |= pending;
             }
             SceneView.RepaintAll();
         }
@@ -257,7 +255,6 @@ namespace DreadScripts.ADOverhaul
         private static void MarkPreviewComponent(UnityEngine.Object target)
         {
             cloneHasUnappliedChanges[target] = true;
-            hasUnappliedTestChanges = true;
             if (target is VRC.Dynamics.VRCPhysBoneColliderBase) colliderChangedDuringTest = true;
         }
 
@@ -282,18 +279,22 @@ namespace DreadScripts.ADOverhaul
             if (!isTesting || cloneHasUnappliedChanges == null) return;
             foreach (var clone in (selection ?? cloneHasUnappliedChanges.Keys).ToArray())
             {
-                if (!clone || !cloneHasUnappliedChanges.TryGetValue(clone, out bool changed) || (!changed && !HeaderChanged(clone)) ||
-                    !cloneToOriginal.TryGetValue(clone, out var original) || !original) continue;
+                if (!clone || !cloneHasUnappliedChanges.TryGetValue(clone, out bool changed) || (!changed && !HeaderChanged(clone))) continue;
+                if (!cloneToOriginal.TryGetValue(clone, out var original) || !original)
+                {
+                    EditorLog.ADOverhaul.Write($"Cannot apply edits to {clone.name} because its original is missing. " +
+                        "The preview remains open. Restore the original or discard these edits to restart.", UnityEngine.LogType.Warning);
+                    continue;
+                }
                 bool complete = ApplyTestValues(clone, original);
                 cloneHasUnappliedChanges[clone] = !complete;
                 if (!complete)
-                    Log($"Some references on {original.name} point to missing or preview-only objects and were not applied.",
-                        CustomLogType.Warning);
+                    EditorLog.ADOverhaul.Write($"Some references on {original.name} point to missing or preview-only objects and were not applied.",
+                        UnityEngine.LogType.Warning);
             }
             // Prefab Stage may save in this same event. A delayed Undo flush would
             // otherwise mark the already saved prefab as modified again.
             if (previewStage) Undo.FlushUndoRecordObjects();
-            hasUnappliedTestChanges = cloneHasUnappliedChanges.Any(pair => pair.Key && pair.Value);
         }
 
         /// <summary>
@@ -322,7 +323,7 @@ namespace DreadScripts.ADOverhaul
         {
             using (new GUILayout.HorizontalScope())
             {
-                using (new GUIColorScope(GUIColorScope.ColoringType.BG, isTesting, ADOEditorUtility.errorColor))
+                using (new GUIColorScope(GUIColorScope.ColoringType.BG, isTesting, EditorPalette.Error))
                 {
                     bool isPlaying = Application.isPlaying;
                     string label = isPlaying
@@ -333,7 +334,7 @@ namespace DreadScripts.ADOverhaul
 
                     using (new EditorGUI.DisabledScope(isPlaying))
                     {
-                        if (ADOEditorUtility.Button(label))
+                        if (Common.EditorGuiUtils.Button(label))
                         {
                             ToggleTestMode();
                         }
@@ -345,9 +346,9 @@ namespace DreadScripts.ADOverhaul
                     return false;
                 }
 
-                using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
+                using (new GUIColorScope(GUIColorScope.ColoringType.BG, EditorPalette.Secondary))
                 {
-                    if (ADOEditorUtility.Button("Restart", null, GUILayout.ExpandWidth(false)))
+                    if (Common.EditorGuiUtils.Button("Restart", null, GUILayout.ExpandWidth(false)))
                     {
                         RestartTestMode();
                     }
@@ -359,11 +360,11 @@ namespace DreadScripts.ADOverhaul
 
                 bool anyUnapplied = clones.Any(clone => cloneHasUnappliedChanges[clone] || HeaderChanged(clone));
 
-                using (new GUIColorScope(GUIColorScope.ColoringType.BG, anyUnapplied, ADOEditorUtility.validColor))
+                using (new GUIColorScope(GUIColorScope.ColoringType.BG, anyUnapplied, EditorPalette.Valid))
                 {
                     using (new EditorGUI.DisabledScope(!anyUnapplied))
                     {
-                        if (ADOEditorUtility.Button("Apply Changes", null, GUILayout.ExpandWidth(false)))
+                        if (Common.EditorGuiUtils.Button("Apply Changes", null, GUILayout.ExpandWidth(false)))
                         {
                             ApplyPendingChanges(clones);
                             return true;

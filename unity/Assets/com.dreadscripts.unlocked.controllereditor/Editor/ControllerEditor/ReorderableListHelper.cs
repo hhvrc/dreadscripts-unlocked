@@ -174,7 +174,7 @@ namespace DreadScripts.ControllerEditor
 
             if (!string.IsNullOrEmpty(tooltip))
             {
-                GUILayout.Label(new GUIContent(EditorUtils.contents.help.texture, tooltip),
+                GUILayout.Label(new GUIContent(EditorUtils.contents.help.Texture, tooltip),
                                 GUILayout.Width(14f), GUILayout.Height(18f));
             }
         }
@@ -206,7 +206,7 @@ namespace DreadScripts.ControllerEditor
 
             if (drawVisibilityToggle)
             {
-                expanded = EditorUtils.ToggleButton(expanded,
+                expanded = Common.EditorGuiUtils.ToggleButton(expanded,
                                                     expanded ? EditorUtils.contents.visible : EditorUtils.contents.hidden,
                                                     EditorStyles.label,
                                                     GUILayout.Width(18f), GUILayout.Height(18f));
@@ -215,7 +215,7 @@ namespace DreadScripts.ControllerEditor
             // Adding to a collapsed list would put the new element out of sight.
             using (new EditorGUI.DisabledScope(!expanded))
             {
-                if (EditorUtils.Button(EditorGUIUtility.IconContent("d_ol_plus"), GUI.skin.label, GUILayout.Width(18f)))
+                if (Common.EditorGuiUtils.Button(EditorGUIUtility.IconContent("d_ol_plus"), GUI.skin.label, GUILayout.Width(18f)))
                 {
                     reorderableList.onAddCallback(reorderableList);
                 }

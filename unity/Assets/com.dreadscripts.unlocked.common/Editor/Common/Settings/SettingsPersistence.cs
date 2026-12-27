@@ -44,6 +44,8 @@
 // (both builds) and lands on the member named; the bodies were not re-diffed.
 
 using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEditor;
 
 namespace DreadScripts.Common
@@ -70,6 +72,24 @@ namespace DreadScripts.Common
     /// </remarks>
     internal static class SettingsPersistence
     {
+        /// <summary>Entry name for the main settings object in each tool’s preferences.</summary>
+        internal const string MainEntry = "MAIN";
+        /// <summary>Three zero-width spaces terminate each serialized settings entry.</summary>
+        private const string Separator = "\u200B\u200B\u200B";
+        /// <summary>Matches a setting name and its bracketed JSON payload up to the entry separator.</summary>
+        private const string EntryPattern = @"(\w+)\[(.*?)\]" + Separator;
+
+        internal static string FormatEntry(string name, string json) => name + "[" + json + "]" + Separator;
+
+        // Keep file order. ADOverhaul reads the first MAIN, while Controller Editor
+        // indexes all entries by name, including its separately serialized templates.
+        internal static IEnumerable<(string name, string json)> ReadEntries(string key)
+        {
+            string stored = EditorPrefs.GetString(key, string.Empty);
+            foreach (Match match in Regex.Matches(stored, EntryPattern))
+                yield return (match.Groups[1].Value, match.Groups[2].Value);
+        }
+
         /// <summary>
         /// Invoked to actually serialize settings. Each product's settings class subscribes its own
         /// writer, which is what decides the EditorPrefs key and the JSON envelope.
@@ -77,8 +97,6 @@ namespace DreadScripts.Common
         internal static event Action onSave;
 
         private static bool pendingSave;
-
-        private static bool isDeferred;
 
         /// <summary>
         /// Suppresses saving outright. Never assigned in either shipped build — it survives as the
@@ -90,13 +108,7 @@ namespace DreadScripts.Common
         /// <summary>
         /// Whether saves are currently being collapsed rather than written through.
         /// </summary>
-        internal static bool deferred
-        {
-            get
-            {
-                return isDeferred;
-            }
-        }
+        internal static bool deferred { get; private set; }
 
         /// <summary>
         /// Turns deferral on or off. Turning it off flushes a save that was requested while it was
@@ -109,9 +121,9 @@ namespace DreadScripts.Common
         /// </remarks>
         internal static void SetDeferred(bool value)
         {
-            bool wasDeferred = isDeferred;
-            isDeferred = value;
-            if (wasDeferred && !isDeferred && pendingSave)
+            bool wasDeferred = deferred;
+            deferred = value;
+            if (wasDeferred && !deferred && pendingSave)
             {
                 Save();
             }
@@ -123,7 +135,7 @@ namespace DreadScripts.Common
         internal static void Save()
         {
             pendingSave = false;
-            if (isDeferred)
+            if (deferred)
             {
                 pendingSave = true;
                 return;
@@ -149,14 +161,14 @@ namespace DreadScripts.Common
     /// one write happens on dispose.
     /// </para>
     /// <para>
-    /// The previous deferral state is captured rather than assumed false, so these scopes nest.
+    /// <see cref="SettingsDeferScope"/> restores the previous deferral state, so these scopes nest.
     /// </para>
     /// </remarks>
     internal class SettingsChangeScope : IDisposable
     {
         private readonly Action onChanged;
 
-        private readonly bool previousDeferred;
+        private readonly SettingsDeferScope deferScope;
 
         private readonly EditorGUI.ChangeCheckScope changeCheck;
 
@@ -167,8 +179,7 @@ namespace DreadScripts.Common
         public SettingsChangeScope(Action onChanged = null)
         {
             this.onChanged = onChanged;
-            previousDeferred = SettingsPersistence.deferred;
-            SettingsPersistence.SetDeferred(true);
+            deferScope = new SettingsDeferScope();
             changeCheck = new EditorGUI.ChangeCheckScope();
         }
 
@@ -190,15 +201,14 @@ namespace DreadScripts.Common
 
         public void Dispose()
         {
-            bool wasChanged = changeCheck.changed;
-            changeCheck.Dispose();
-            if (wasChanged)
+            using (deferScope)
             {
+                bool wasChanged = changeCheck.changed;
+                changeCheck.Dispose();
+                if (!wasChanged) return;
                 onChanged?.Invoke();
                 SettingsPersistence.Save();
             }
-
-            SettingsPersistence.SetDeferred(previousDeferred);
         }
 
         /// <summary>Lets the scope be tested directly: <c>using (var scope = ...) if (scope)</c>.</summary>

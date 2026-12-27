@@ -36,20 +36,20 @@
 //   ADOEditorUtility.CustomizeRef().prototypeSerializer -> ADOEditorUtility.contents.customTool
 //   ADOEditorUtility.MapRef().utilsMethod               -> ADOEditorUtility.styles.footerButton
 //   ADOEditorUtility.MapRef().m_WriterSerializer        -> ADOEditorUtility.styles.centeredBoldRichLabel
-//   ADOEditorUtility._ObserverSerializer / _BroadcasterSerializer / m_RecordSerializer -> ADOEditorUtility.validColor / errorColor / secondaryActionColor
+//   ADOEditorUtility._ObserverSerializer / _BroadcasterSerializer / m_RecordSerializer -> EditorPalette.Valid / EditorPalette.Error / EditorPalette.Secondary
 //   ADOEditorUtility.ListStatus    -> ADOEditorUtility.IconButton
 //   ADOEditorUtility.PatchStatus   -> ADOEditorUtility.Button
 //   ADOEditorUtility.QueryStatus   -> ADOEditorUtility.CancelPressed
 //   ADOEditorUtility.ComputeStatus -> ADOEditorUtility.SubmitPressed
 //   ADOEditorUtility.AssetStatus   -> ADOEditorUtility.IconSpacer
 //   ADOEditorUtility.InsertStatus  -> ADOEditorUtility.AddCursorRect
-//   ADOEditorUtility.VisitStatus   -> ADOEditorUtility.HasMouseCapture
+//   ADOEditorUtility.VisitStatus   -> Common.SceneViewPanel.CaptureTitle
 //   ADOEditorUtility.DisableStatus -> ADOEditorUtility.Separator
 //   ADOEditorUtility.RunStatus     -> ADOEditorUtility.AnchorPicker
 //   ADOEditorUtility.ConnectStatus -> ADOEditorUtility.TransformHandles
 //   ADOEditorUtility.SetupStatus   -> ADOEditorUtility.MapComponents
-//   ADOEditorUtility.PositionFlag / SceneViewPanel / SceneView.AddStatus -> DreadScripts.Common.PositionFlag / SceneViewPanel / SceneViewExtensions.GetSceneViewRect
-//   NewIdentifier (7806)           -> ADOverhaul.Log (ADOverhaul.Logging.cs)
+//   ADOEditorUtility.PositionFlag / SceneViewPanel / SceneView.AddStatus -> DreadScripts.Common.PositionFlag / SceneViewPanel
+//   NewIdentifier (7806)           -> Common.EditorLog.ADOverhaul.Write
 //   PublishIdentifier (8290)       -> ADOverhaul.DrawSettingsButton (ADOverhaul.Menus.cs)
 //   ADOSettings.instance() / .GetValue() / .SetValue(x) -> ADOSettings.instance (a property) / .value
 //
@@ -83,8 +83,9 @@
 //
 // The shared overlay frame and titled header live in ADOverhaul.Menus.cs.
 //
-//   PatchConfiguration  6735  } a GUIContent-wrapping shim and the tinted toggle button under it.
-//   CheckConfiguration  6740  } Folded together as DrawShapeEditToggles' `EditToggle` local.
+//   PatchConfiguration and CheckConfiguration are not inlined: DrawShapeEditToggles calls their
+//   shared ports, the DrawToggleButton overloads in ADOverhaul.AvatarSelection.cs.
+//
 //   InsertConfiguration 6949  the collider restart prompt (ADOverhaul.MultiObjectApply.cs's region,
 //                             deferred there). Folded into DrawTestModeOverlay's apply handler.
 //
@@ -240,29 +241,19 @@ namespace DreadScripts.ADOverhaul
         {
             if (shapeHasRadius)
             {
-                EditToggle("Radius", ref editingRadius);
+                DrawToggleButton("Radius", ref editingRadius);
             }
 
             if (shapeHasHeight)
             {
-                EditToggle("Height", ref editingHeight);
+                DrawToggleButton("Height", ref editingHeight);
             }
 
-            EditToggle("Position", ref editingPosition);
+            DrawToggleButton("Position", ref editingPosition);
 
             if (shapeHasRotation)
             {
-                EditToggle("Rotation", ref editingRotation);
-            }
-
-            // Local copy of PatchConfiguration (6735) / CheckConfiguration (6740); see the file
-            // header for why it is not a shared method.
-            void EditToggle(string label, ref bool state)
-            {
-                using (new GUIColorScope(GUIColorScope.ColoringType.BG, state, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
-                {
-                    state = ADOEditorUtility.ToggleButton(state, new GUIContent(label), GUI.skin.button);
-                }
+                DrawToggleButton("Rotation", ref editingRotation);
             }
         }
 
@@ -323,7 +314,6 @@ namespace DreadScripts.ADOverhaul
             if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return;
 
             ResolvePhysBoneReflection();
-            isTesting = true;
             try { StartTestMode(); }
             catch
             {
@@ -337,19 +327,35 @@ namespace DreadScripts.ADOverhaul
         /// edits, chiefly -- take effect.
         /// </summary>
         /// <remarks>
-        /// The double call is deliberate and is what shipped: the first toggle only happens when a
-        /// session is running, and tears it down; the second always runs and starts a fresh one. The
-        /// guard is there so that pressing "Restart" while not testing starts a session rather than
-        /// stopping one that does not exist. Confirmed against the 2019 build, which is identical.
+        /// Pending edits require an explicit decision. A partial apply leaves the
+        /// current session open so the user can resolve missing references.
         /// </remarks>
         internal static void RestartTestMode()
         {
-            if (isTesting)
+            if (isTesting && HasPendingPreviewEdits)
             {
-                ToggleTestMode();
+                int choice = EditorUtility.DisplayDialogComplex("Restart PhysBone testing?",
+                    "Restarting discards unapplied edits on the preview. Apply them to the original first?",
+                    "Apply All and Restart", "Cancel", "Discard and Restart");
+                if (choice == 1) return;
+                if (choice == 0)
+                {
+                    ApplyPendingChanges(null);
+                    // A reference may still point at an object that exists only in preview.
+                    if (HasPendingPreviewEdits) return;
+                }
             }
-
+            EndTestSession();
             ToggleTestMode();
+        }
+
+        private static bool HasPendingPreviewEdits => HasUnappliedTestChanges ||
+            (cloneHasUnappliedChanges != null && cloneHasUnappliedChanges.Keys.Any(HeaderChanged));
+
+        internal static void WarnIfPreviewContact(UnityEngine.Object[] inspected)
+        {
+            if (isTesting && testRoot && inspected.OfType<Component>().Any(c => c && c.transform.IsChildOf(testRoot.transform)))
+                EditorGUILayout.HelpBox("Contact edits on the preview are temporary. Edit the original to keep them.", MessageType.Info);
         }
 
         private static Dictionary<GameObject, bool> previousRootStates;
@@ -470,7 +476,6 @@ namespace DreadScripts.ADOverhaul
             // even when the persisted "don't ask again" is off.
             hasShownColliderRestartPrompt |= ADOSettings.instance.hasReadColliderTestingWarning;
 
-            previousManager = PhysBoneManager.Inst;
             selectedObjectsBeforeTest = Selection.gameObjects;
             activeObjectBeforeTest = Selection.activeGameObject;
 
@@ -481,17 +486,16 @@ namespace DreadScripts.ADOverhaul
             if (testSourceRoots.Length == 0 || !activeObjectBeforeTest ||
                 !testSourceRoots.Contains(activeObjectBeforeTest.transform.root.gameObject))
             {
-                isTesting = false;
-                previousManager = null;
-                Log("No Active Objects with PhysBones found in the scene.", CustomLogType.Error);
+                EditorLog.ADOverhaul.Write("No Active Objects with PhysBones found in the scene.", UnityEngine.LogType.Error);
                 return;
             }
 
+            previousManager = PhysBoneManager.Inst;
+            isTesting = true;
             previousRootStates = new Dictionary<GameObject, bool>();
             originalToClone = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
             cloneToOriginal = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
             cloneHasUnappliedChanges = new Dictionary<UnityEngine.Object, bool>();
-            hasUnappliedTestChanges = false;
             var clonesToSelect = new List<Transform>();
 
             VRCPhysBone[] sourcePhysBones = testSourceRoots
@@ -647,7 +651,7 @@ namespace DreadScripts.ADOverhaul
         /// deleted during the session is skipped rather than throwing.
         /// <para>
         /// Unapplied edits are discarded silently: the dictionaries are dropped without consulting
-        /// <see cref="hasUnappliedTestChanges"/>. That is what shipped, and it is why the overlay
+        /// <see cref="HasUnappliedTestChanges"/>. That is what shipped, and it is why the overlay
         /// puts "Apply All Changes" next to "Stop Testing".
         /// </para>
         /// </remarks>
@@ -698,7 +702,6 @@ namespace DreadScripts.ADOverhaul
             originalToClone = cloneToOriginal = null;
             cloneHasUnappliedChanges = null;
             colliderChangedDuringTest = false;
-            hasUnappliedTestChanges = false;
         }
 
         /// <summary>
@@ -853,9 +856,9 @@ namespace DreadScripts.ADOverhaul
                     ? "Native tools are hidden during test."
                     : "Native tools are visible during test.";
 
-                using (new GUIColorScope(GUIColorScope.ColoringType.FG, toolsHidden, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+                using (new GUIColorScope(GUIColorScope.ColoringType.FG, toolsHidden, EditorPalette.Valid, EditorPalette.Error))
                 {
-                    if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.contents.customTool) { tooltip = tooltip }))
+                    if (ADOEditorUtility.styles.IconButton(new GUIContent(ADOEditorUtility.contents.customTool) { tooltip = tooltip }))
                     {
                         ADOSettings.instance.hideToolsDuringTesting.Toggle();
 
@@ -905,31 +908,30 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private static void DrawTestModeButtons()
         {
-            using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, EditorPalette.Error))
             {
                 bool canStopWithKey = Event.current.keyCode != toolExitKey &&
                     !PhysBoneEditor.HasActiveTool && !EditingShape && !EditorGUIUtility.editingTextField;
-                if (ADOEditorUtility.Button("Stop Testing") ||
+                if (Common.EditorGuiUtils.Button("Stop Testing") ||
                     (canStopWithKey && (ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())))
                 {
                     ToggleTestMode();
                 }
             }
 
-            using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, EditorPalette.Secondary))
             {
-                if (ADOEditorUtility.Button("Restart"))
+                if (Common.EditorGuiUtils.Button("Restart"))
                 {
                     RestartTestMode();
                 }
             }
 
-            bool pending = hasUnappliedTestChanges ||
-                (cloneHasUnappliedChanges != null && cloneHasUnappliedChanges.Keys.Any(HeaderChanged));
-            using (new GUIColorScope(GUIColorScope.ColoringType.BG, pending, ADOEditorUtility.validColor))
+            bool pending = HasPendingPreviewEdits;
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, pending, EditorPalette.Valid))
             using (new EditorGUI.DisabledScope(!pending))
             {
-                if (ADOEditorUtility.Button("Apply All Changes"))
+                if (Common.EditorGuiUtils.Button("Apply All Changes"))
                 {
                     ApplyPendingChanges(null);
                     PromptForColliderRestart();
@@ -984,36 +986,36 @@ namespace DreadScripts.ADOverhaul
         #region Shape-handle capabilities
 
         /// <summary>
-        /// Declares which of the shape properties the component currently being drawn actually has,
-        /// and clears the matching edit toggle for any it does not.
+        /// Commits pending edits, works out which shape properties the selection supports, and clears
+        /// the matching edit toggle for any it does not. A mixed selection gets the union.
         /// </summary>
         /// <remarks>
+        /// The commit comes first because the shapes are read from the components themselves.
         /// Called from the inspectors as the shape type changes -- a sphere has a radius but no
         /// height and no meaningful orientation, a plane has neither radius nor height. Clearing the
         /// toggle alongside the capability is what stops a handle the user left switched on for a
         /// capsule from reappearing when they switch that collider to a sphere. Position is
         /// unconditional and so has no capability flag.
         /// </remarks>
-        internal static void SetShapeCapabilities(bool hasRadius, bool hasHeight, bool hasRotation)
+        internal static void SetShapeCapabilities(SerializedObject serialized)
         {
-            shapeHasRadius = hasRadius;
-            shapeHasHeight = hasHeight;
-            shapeHasRotation = hasRotation;
+            CommitEdits(serialized);
 
-            if (!shapeHasRadius)
+            shapeHasRadius = shapeHasHeight = shapeHasRotation = false;
+            foreach (var target in serialized.targetObjects)
             {
-                editingRadius = false;
+                int shape = target is VRCPhysBoneCollider collider
+                    ? (int)collider.shapeType : (int)((ContactBase)target).shapeType;
+                // Contacts and PhysBone colliders use the same sphere and capsule ordinals.
+                shapeHasRadius |= shape == Sphere || shape == Capsule;
+                shapeHasHeight |= shape == Capsule;
+                shapeHasRotation |= shape != Sphere;
+                if (shapeHasHeight) break;
             }
 
-            if (!shapeHasHeight)
-            {
-                editingHeight = false;
-            }
-
-            if (!shapeHasRotation)
-            {
-                editingRotation = false;
-            }
+            editingRadius &= shapeHasRadius;
+            editingHeight &= shapeHasHeight;
+            editingRotation &= shapeHasRotation;
         }
 
         #endregion

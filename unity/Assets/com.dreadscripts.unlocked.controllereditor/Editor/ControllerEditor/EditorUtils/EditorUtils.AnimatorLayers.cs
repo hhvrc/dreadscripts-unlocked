@@ -148,27 +148,28 @@ namespace DreadScripts.ControllerEditor
 
         /// <summary>
         /// Copies every parameter of <paramref name="source"/> onto <paramref name="target"/>.
-        /// Entries are null under the same rule as <see cref="CopyLayersAndParameters"/>.
+        /// Existing names leave a null entry unless includeExisting is set.
         /// </summary>
-        /// <remarks>
-        /// Unlike the two above this one clears the progress bar on the success path only -- an
-        /// exception thrown mid-copy leaves it on screen. Transcribed as the vendor wrote it.
-        /// </remarks>
         internal static AnimatorControllerParameter[] CopyParameters(AnimatorController source,
             AnimatorController target, bool includeExisting = false)
         {
             AnimatorControllerParameter[] parameters = source.parameters;
             AnimatorControllerParameter[] copies = new AnimatorControllerParameter[parameters.Length];
-            for (int i = 0; i < parameters.Length; i++)
+            try
             {
-                EditorUtility.DisplayProgressBar("Copying Parameters",
-                    $"Copying parameter {i + 1} of {parameters.Length}", (float)i / parameters.Length);
-                AnimatorControllerParameter parameter = target.GetOrAddParameter(parameters[i], out bool added);
-                copies[i] = (added || includeExisting) ? parameter : null;
+                for (int i = 0; i < parameters.Length; i++)
+                {
+                    EditorUtility.DisplayProgressBar("Copying Parameters",
+                        $"Copying parameter {i + 1} of {parameters.Length}", (float)i / parameters.Length);
+                    var parameter = target.GetOrAddParameter(parameters[i], out bool added);
+                    copies[i] = added || includeExisting ? parameter : null;
+                }
+                return copies;
             }
-
-            EditorUtility.ClearProgressBar();
-            return copies;
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
         }
     }
 }

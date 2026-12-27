@@ -33,9 +33,6 @@
 //     IsBottom/GetResizeEdges when this file was drafted landed as IsAnchoredRight/IsAnchoredLeft/
 //     IsAnchoredTop/IsAnchoredBottom/GetResizeEdges, and are called by those names below.
 //   ResizeHandle (class) -- Common/ResizeHandle/, GetResizedRect and HandleResize.
-//   SceneView.AddStatus() (ControllerEditor: SortQueue) -- landed as
-//     SceneViewExtensions.GetSceneViewRect in Common/SceneViewExtensions.cs, keeping the name this
-//     file drafted.
 // The rounded background (ADOverhaul ResetProcess / ControllerEditor SetResolver) is a thin wrapper
 // over the already-ported EditorGuiUtils.DrawRoundedBox, so it is called directly with the shipped
 // colours instead.
@@ -121,7 +118,7 @@ namespace DreadScripts.Common
         {
             // Use local camera bounds in both Layout and Repaint. ScreenToGUIRect
             // can include different tab/toolbar offsets between the two events.
-            Rect sceneViewRect = sceneView.GetSceneViewRect();
+            Rect sceneViewRect = sceneView.cameraViewport;
 
             // The area the panel is allowed to be dragged within: the scene view inset by the same
             // 4-pixel margin the anchoring uses, so a resized panel cannot be pushed against the edge.
@@ -133,10 +130,10 @@ namespace DreadScripts.Common
                 height = sceneViewRect.height - 8f
             };
 
-            Rect panelRect = GetAnchoredRect(sceneViewRect, width, 1, height, position, widthIsPercentage);
-#if UNITY_2022_1_OR_NEWER
+            Rect panelRect = GetAnchoredRect(dragBounds, width, height, position, widthIsPercentage);
+
             AvoidSceneToolbar(sceneView, position, ref panelRect);
-#endif
+
             panelRect = resizeHandle?.GetResizedRect(panelRect, position, dragBounds) ?? panelRect;
             if (avoid is Rect obstacle && panelRect.Overlaps(obstacle))
             {
@@ -152,7 +149,6 @@ namespace DreadScripts.Common
             return panelRect;
         }
 
-#if UNITY_2022_1_OR_NEWER
         // The tool palette and orientation gizmo receive clicks before IMGUI.
         // Follow their actual docked bounds, including when the user hides them.
         private static void AvoidSceneToolbar(SceneView view, PositionFlag anchor, ref Rect panel)
@@ -174,7 +170,7 @@ namespace DreadScripts.Common
             if (fitsBeside && (!fitsBelow || obstacle.width < obstacle.height * .5f)) panel.x = x;
             else if (fitsBelow) panel.y = y;
         }
-#endif
+
 
         /// <summary>Opens a single-row panel of the given pixel height.</summary>
         public SceneViewPanel(SceneView sceneView, float width, float height = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null, Rect? avoid = null)
@@ -190,7 +186,7 @@ namespace DreadScripts.Common
         public SceneViewPanel(SceneView sceneView, string title, float width, int rows, float rowHeight = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null)
             : this(sceneView, width, rows + 2, rowHeight, position, resizeHandle)
         {
-            GUILayout.Label(title, SharedEditorUtils.styles.centeredBoldRichLabel);
+            GUILayout.Label(title, SharedEditorUtils.PanelTitle);
             SharedEditorUtils.Separator(2, 0);
         }
 
@@ -202,8 +198,35 @@ namespace DreadScripts.Common
         public SceneViewPanel(SceneView sceneView, string title, float width = 200f, float height = 20f, PositionFlag position = PositionFlag.BottomRight, ResizeHandle resizeHandle = null)
             : this(sceneView, width, height + 40f, position, resizeHandle)
         {
-            GUILayout.Label(title, SharedEditorUtils.styles.centeredBoldRichLabel);
+            GUILayout.Label(title, SharedEditorUtils.PanelTitle);
             SharedEditorUtils.Separator(2, 0);
+        }
+
+        private Rect? hoveredTitle;
+
+        internal bool CaptureTitle(Rect rect, int hint)
+        {
+            int controlID = GUIUtility.GetControlID(hint, FocusType.Passive);
+            // A combined panel can draw two titles. Only the hovered one needs
+            // a cursor, and the area origin changes when we leave BeginArea.
+            if (Event.current.type == EventType.Repaint && rect.Contains(Event.current.mousePosition))
+                hoveredTitle = new Rect(GUIUtility.GUIToScreenPoint(rect.position), rect.size);
+            if (GUIUtility.hotControl == controlID)
+            {
+                if (Event.current.rawType != EventType.MouseUp) return true;
+                GUIUtility.hotControl = 0;
+                Event.current.Use();
+                return false;
+            }
+
+            Event current = Event.current;
+            if (current.type == EventType.MouseDown && current.button == 0 && rect.Contains(current.mousePosition))
+            {
+                GUIUtility.hotControl = controlID;
+                current.Use();
+            }
+
+            return false;
         }
 
         public void Dispose()
@@ -215,29 +238,22 @@ namespace DreadScripts.Common
                 current.Use();
 
             GUILayout.EndArea();
+            if (hoveredTitle is Rect title)
+            {
+                title.position = GUIUtility.ScreenToGUIPoint(title.position);
+                SharedEditorUtils.AddCursorRect(title, MouseCursor.Pan);
+            }
             Handles.EndGUI();
         }
 
         /// <summary>
         /// Places a panel of the requested size against the edge or corner of
-        /// <paramref name="sceneViewRect"/> named by <paramref name="position"/>, centring it on any
-        /// axis the position does not pin.
+        /// <paramref name="bounds"/> named by <paramref name="position"/>, centring it on any axis the
+        /// position does not pin.
         /// </summary>
-        /// <remarks>
-        /// The 4-pixel margin is applied to a local copy while the returned rect keeps the scene
-        /// view's own origin, which is what lets a right- or bottom-anchored panel sit inset from
-        /// the edge rather than flush against it.
-        /// </remarks>
-        private static Rect GetAnchoredRect(Rect sceneViewRect, float width, int rows, float rowHeight = 20f, PositionFlag position = PositionFlag.Bottom, bool widthIsPercentage = false)
+        private static Rect GetAnchoredRect(Rect bounds, float width, float height, PositionFlag position, bool widthIsPercentage)
         {
-            Rect result = sceneViewRect;
-            sceneViewRect.y += 4f;
-            sceneViewRect.height -= 8f;
-            sceneViewRect.x += 4f;
-            sceneViewRect.width -= 8f;
-
-            float panelWidth = widthIsPercentage ? (width * sceneViewRect.width / 100f) : width;
-            float panelHeight = rows * rowHeight;
+            float panelWidth = widthIsPercentage ? (width * bounds.width / 100f) : width;
 
             bool isRight = position.IsAnchoredRight();
             bool isLeft = position.IsAnchoredLeft();
@@ -245,17 +261,13 @@ namespace DreadScripts.Common
             bool isBottom = position.IsAnchoredBottom();
 
             float x = isLeft
-                ? sceneViewRect.x
-                : (isRight ? (sceneViewRect.x + sceneViewRect.width - panelWidth) : (sceneViewRect.x + sceneViewRect.width / 2f - panelWidth / 2f));
+                ? bounds.x
+                : (isRight ? (bounds.x + bounds.width - panelWidth) : (bounds.x + bounds.width / 2f - panelWidth / 2f));
             float y = isTop
-                ? sceneViewRect.y
-                : (isBottom ? (sceneViewRect.y + sceneViewRect.height - panelHeight) : (sceneViewRect.y + sceneViewRect.height / 2f - panelHeight / 2f));
+                ? bounds.y
+                : (isBottom ? (bounds.y + bounds.height - height) : (bounds.y + bounds.height / 2f - height / 2f));
 
-            result.x = x;
-            result.y = y;
-            result.width = panelWidth;
-            result.height = panelHeight;
-            return result;
+            return new Rect(x, y, panelWidth, height);
         }
     }
 }

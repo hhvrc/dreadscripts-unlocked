@@ -91,7 +91,7 @@ namespace DreadScripts.ControllerEditor
                 EditorGUILayout.SelectableLabel(path, EditorStyles.objectField, GUILayout.Height(16f),
                     GUILayout.ExpandWidth(true));
 
-                if (IconButton(contents.selectFolder))
+                if (styles.IconButton(contents.selectFolder))
                 {
                     string startingFolder = path;
                     if (!startingFolder.StartsWith("Assets"))
@@ -126,7 +126,7 @@ namespace DreadScripts.ControllerEditor
 
                 using (new EditorGUI.DisabledScope(!AssetDatabase.IsValidFolder(path)))
                 {
-                    if (IconButton(contents.ping))
+                    if (styles.IconButton(contents.ping))
                     {
                         EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<Object>(path));
                     }

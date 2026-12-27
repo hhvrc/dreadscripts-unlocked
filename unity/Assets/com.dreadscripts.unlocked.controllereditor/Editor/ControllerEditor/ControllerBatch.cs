@@ -52,10 +52,9 @@ namespace DreadScripts.ControllerEditor
             if (auto && !root) throw new InvalidOperationException("Choose the animation root first.");
             foreach (var clip in clips.Where(c => c).Distinct())
             {
-                var bindings = AnimationUtility.GetCurveBindings(clip).Concat(AnimationUtility.GetObjectReferenceCurveBindings(clip)).Distinct().ToArray();
-                var targets = bindings.ToHashSet();
-                bool locked = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip)) is ModelImporter ||
-                    !AssetDatabase.IsOpenForEdit(clip) || (clip.hideFlags & HideFlags.NotEditable) != 0;
+                var bindings = ClipBindingEditor.Bindings(clip).Distinct().ToArray();
+                var targets = bindings.Select(ClipBindingEditor.BindingKey).ToHashSet();
+                bool locked = !ClipBindingEditor.CanEdit(clip, pathRepair: true);
                 foreach (var binding in bindings)
                 {
                     var next = binding;
@@ -77,7 +76,7 @@ namespace DreadScripts.ControllerEditor
                         if (path == next.path) continue;
                     }
                     string problem = locked ? "Read-only" : root && next.path != "" && !root.Find(next.path) ? "Missing target" :
-                        !targets.Add(next) ? "Collision" : null;
+                        !targets.Add(ClipBindingEditor.BindingKey(next)) ? "Collision" : null;
                     result.Add(new Move { clip = clip, before = binding, after = next, problem = problem });
                 }
             }
@@ -86,16 +85,12 @@ namespace DreadScripts.ControllerEditor
 
         internal static void ApplyMoves(IEnumerable<Move> changes)
         {
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
-            try
+            Common.UndoGroup.Run(() =>
             {
                 foreach (var m in changes.Where(m => m.problem == null))
-                    if (!m.clip || !ClipBindingEditor.MoveBinding(m.clip, m.before, m.after, false))
+                    if (!ClipBindingEditor.CanEdit(m.clip, pathRepair: true) || !ClipBindingEditor.MoveBinding(m.clip, m.before, m.after, false))
                         throw new InvalidOperationException("The preview is stale or duplicate curves disagree. Rescan.");
-                Undo.CollapseUndoOperations(group);
-            }
-            catch { Undo.RevertAllDownToGroup(group); throw; }
+            });
         }
 
         internal sealed class Plan
@@ -279,15 +274,8 @@ namespace DreadScripts.ControllerEditor
                 EditorGUILayout.EndScrollView();
                 if ((plans.Count > 0 || moves.Any(m => m.problem == null)) && GUILayout.Button(layout ? $"Apply all {plans.Count} machines" : "Apply preview"))
                 {
-                    Undo.IncrementCurrentGroup();
-                    int group = Undo.GetCurrentGroup();
-                    try
-                    {
-                        if (layout) foreach (var p in plans) p.Apply();
-                        else ApplyMoves(moves);
-                        Undo.CollapseUndoOperations(group);
-                    }
-                    catch { Undo.RevertAllDownToGroup(group); throw; }
+                    if (layout) Common.UndoGroup.Run(() => plans.ForEach(p => p.Apply()));
+                    else ApplyMoves(moves);
                     Clear();
                     message = "Applied. Use Undo to restore.";
                 }

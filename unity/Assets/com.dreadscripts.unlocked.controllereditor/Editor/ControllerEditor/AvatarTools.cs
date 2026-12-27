@@ -1,3 +1,4 @@
+using DreadScripts.Common;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,24 +35,29 @@ namespace DreadScripts.ControllerEditor
             w.links.Clear();
         }
 
-        static IEnumerable<Avatar.CustomAnimLayer> Slots(Avatar a) =>
-            (a.baseAnimationLayers ?? Array.Empty<Avatar.CustomAnimLayer>()).Concat(a.specialAnimationLayers ?? Array.Empty<Avatar.CustomAnimLayer>())
+        static IEnumerable<Avatar.CustomAnimLayer> Slots(Avatar a) => a.PlayableLayers()
                 .Where(l => !l.isDefault && l.animatorController);
         static IEnumerable<AnimatorController> Controllers(Avatar a) =>
             Slots(a).Select(l => l.animatorController).OfType<AnimatorController>().Distinct();
 
-        internal static IEnumerable<StateMachineBehaviour> Behaviours(AnimatorController controller) =>
-            Behaviours(controller.layers);
-
-        static IEnumerable<StateMachineBehaviour> Behaviours(IEnumerable<AnimatorControllerLayer> layers)
+        internal static IEnumerable<StateMachineBehaviour> Behaviours(AnimatorControllerLayer[] layers, AnimatorControllerLayer only = null)
         {
             var result = new HashSet<StateMachineBehaviour>();
             foreach (var layer in layers)
+            {
+                if (only != null && layer != only) continue;
+                var leader = ControllerEditor.SyncLeader(layers, layer);
+                if (leader) leader.ForEachState(state =>
+                {
+                    var overrides = layer.GetOverrideBehaviours(state);
+                    if (overrides != null) result.UnionWith(overrides);
+                });
                 if (layer.stateMachine) layer.stateMachine.ForEachStateMachine(m =>
                 {
                     result.UnionWith(m.behaviours);
                     foreach (var s in m.states) result.UnionWith(s.state.behaviours);
                 });
+            }
             return result.Where(b => b);
         }
 
@@ -59,7 +65,7 @@ namespace DreadScripts.ControllerEditor
         {
             var types = Slots(a).GroupBy(l => l.type).Where(g => g.Count() == 1 && g.First().animatorController == target)
                 .Select(g => g.Key.ToString()).ToHashSet();
-            return Controllers(a).SelectMany(Behaviours).OfType<VRCAnimatorLayerControl>()
+            return Controllers(a).SelectMany(controller => Behaviours(controller.layers)).OfType<VRCAnimatorLayerControl>()
                 .Where(c => types.Contains(c.playable.ToString())).Distinct();
         }
 
@@ -71,14 +77,15 @@ namespace DreadScripts.ControllerEditor
             var targets = target.layers;
             var result = new Dictionary<VRCAnimatorLayerControl, int>();
             var seen = new HashSet<VRCAnimatorLayerControl>();
-            foreach (var layer in Controllers(avatar).SelectMany(c => c.layers))
+            foreach (var layers in Controllers(avatar).Select(c => c.layers))
+            foreach (var layer in layers)
             {
                 if (!layer.name.StartsWith(prefix, StringComparison.Ordinal)) continue;
                 string name = layer.name.Substring(prefix.Length);
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 int index = Array.FindIndex(targets, l => l.name == name);
                 if (index >= 0 && Array.FindLastIndex(targets, l => l.name == name) != index) index = -1;
-                foreach (var control in Behaviours(new[] { layer }).OfType<VRCAnimatorLayerControl>())
+                foreach (var control in Behaviours(layers, layer).OfType<VRCAnimatorLayerControl>())
                 {
                     if (!allowed.Contains(control)) continue;
                     if (!seen.Add(control)) result.Remove(control);
@@ -97,7 +104,7 @@ namespace DreadScripts.ControllerEditor
                 var controllers = Controllers(current).ToArray();
                 var proposals = controllers.SelectMany(target => NamedTargets(current, target))
                     .ToDictionary(p => p.Key, p => p.Value);
-                foreach (var control in controllers.SelectMany(Behaviours).OfType<VRCAnimatorLayerControl>().Distinct())
+                foreach (var control in controllers.SelectMany(controller => Behaviours(controller.layers)).OfType<VRCAnimatorLayerControl>().Distinct())
                 {
                     if (!proposals.TryGetValue(control, out int index) ||
                         (changes.TryGetValue(control, out int previous) && previous != index) ||
@@ -111,7 +118,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         internal static void RepairBatch(Dictionary<VRCAnimatorLayerControl, int> changes) =>
-            Atomic(() =>
+            Common.UndoGroup.Run(() =>
             {
                 foreach (var pair in changes) SetTarget(pair.Key, pair.Value);
             });
@@ -125,7 +132,7 @@ namespace DreadScripts.ControllerEditor
             var created = new List<string>();
             try
             {
-                Atomic(() =>
+                Common.UndoGroup.Run(() =>
                 {
                     foreach (var current in avatars.Where(a => a && a.isActiveAndEnabled).Distinct())
                     {
@@ -136,7 +143,7 @@ namespace DreadScripts.ControllerEditor
                         var copies = new Dictionary<AnimatorController, AnimatorController>();
                         foreach (var source in controllers)
                         {
-                            var edits = Behaviours(source).OfType<VRCAnimatorLayerControl>().Where(changes.ContainsKey).ToArray();
+                            var edits = Behaviours(source.layers).OfType<VRCAnimatorLayerControl>().Where(changes.ContainsKey).ToArray();
                             if (edits.Length == 0) continue;
                             string path = AssetDatabase.GetAssetPath(source);
                             if (string.IsNullOrEmpty(path) || !AssetDatabase.IsMainAsset(source) ||
@@ -148,7 +155,7 @@ namespace DreadScripts.ControllerEditor
                                 throw new InvalidOperationException("Could not copy " + path);
                             created.Add(file);
                             var copy = AssetDatabase.LoadAssetAtPath<AnimatorController>(file);
-                            var byId = Behaviours(copy).OfType<VRCAnimatorLayerControl>()
+                            var byId = Behaviours(copy.layers).OfType<VRCAnimatorLayerControl>()
                                 .Where(c => AssetDatabase.GetAssetPath(c) == file).ToDictionary(LocalId);
                             foreach (var control in edits)
                             {
@@ -225,13 +232,40 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        // Plan against the original indices. Removing a lower-index follower shifts
+        // every remaining index, including that of its own leader.
+        internal static int[] LayerRemovalOrder(AnimatorControllerLayer[] layers, IEnumerable<int> indices)
+        {
+            var pending = indices.ToHashSet();
+            if (pending.Any(i => i <= 0 || i >= layers.Length))
+                throw new InvalidOperationException("Cannot remove the base layer or a missing layer.");
+            var remaining = Enumerable.Range(0, layers.Length).ToList();
+            var order = new List<int>();
+            while (pending.Count > 0)
+            {
+                var leaders = remaining.Select(i => layers[i].syncedLayerIndex).ToHashSet();
+                int next = remaining.FindLastIndex(i => pending.Contains(i) && !leaders.Contains(i));
+                if (next < 0)
+                    throw new InvalidOperationException("Retarget synced layers outside the selection before removing their leaders.");
+                order.Add(next);
+                pending.Remove(remaining[next]);
+                remaining.RemoveAt(next);
+            }
+            return order.ToArray();
+        }
+
+        internal static bool CanDeleteLayer(AnimatorController target, int index)
+        {
+            var layers = target.layers;
+            return index > 0 && index < layers.Length && !layers.Any(l => l.syncedLayerIndex == index) &&
+                !LoadedAvatars().Any(a => Controls(a, target).Any(c => c.layer == index));
+        }
+
         internal static void RemoveLayer(AnimatorController target, int index)
         {
-            var before = target.layers;
-            if (before.Any(l => l.syncedLayerIndex == index) ||
-                Resources.FindObjectsOfTypeAll<Avatar>().Where(a => a && a.gameObject.scene.isLoaded)
-                    .Any(a => Controls(a, target).Any(c => c.layer == index)))
+            if (!CanDeleteLayer(target, index))
                 throw new InvalidOperationException("Retarget layer controls and synced layers before deleting this layer.");
+            var before = target.layers;
             PreserveSelectedLayer(target, () =>
             {
                 // Unity can silently drop a follower when its old index becomes a self-reference.
@@ -301,12 +335,12 @@ namespace DreadScripts.ControllerEditor
 
         internal static void RepairLoaded(AnimatorController target, AnimatorControllerLayer[] before)
         {
-            var avatars = Resources.FindObjectsOfTypeAll<Avatar>().Where(a => a && a.gameObject.scene.isLoaded).ToArray();
+            var avatars = LoadedAvatars().ToArray();
             var candidates = new HashSet<VRCAnimatorLayerControl>();
             var ambiguous = new HashSet<VRCAnimatorLayerControl>();
             foreach (var avatar in avatars)
             {
-                var controls = Controllers(avatar).SelectMany(Behaviours).OfType<VRCAnimatorLayerControl>().ToHashSet();
+                var controls = Controllers(avatar).SelectMany(controller => Behaviours(controller.layers)).OfType<VRCAnimatorLayerControl>().ToHashSet();
                 var affected = Controls(avatar, target).ToHashSet();
                 candidates.UnionWith(affected);
                 ambiguous.UnionWith(controls.Except(affected));
@@ -374,7 +408,7 @@ namespace DreadScripts.ControllerEditor
                     assets.Any(r => EditReferences(r, target, null) > 0))
                     throw new InvalidOperationException("The destination name is already in use: " + target);
             string Map(string name) => name != null && names.TryGetValue(name, out var replacement) ? replacement : name;
-            Atomic(() =>
+            Common.UndoGroup.Run(() =>
             {
                 foreach (var asset in assets)
                     foreach (var pair in names)
@@ -384,21 +418,14 @@ namespace DreadScripts.ControllerEditor
                 {
                     Undo.RegisterCompleteObjectUndo(ctrl, "Rename avatar parameter");
                     var ps = ctrl.parameters;
-                    foreach (var l in ctrl.layers)
-                        ControllerEditor.RewriteParameters(l.stateMachine, Map, false, names.Keys.ToHashSet());
+                    var layers = ctrl.layers;
+                    ControllerEditor.RewriteLayerParameters(layers, layers, Map, names.Keys.ToHashSet());
+                    ctrl.layers = layers;
                     foreach (var p in ps) p.name = Map(p.name);
                     ctrl.parameters = ps;
                     EditorUtility.SetDirty(ctrl);
                 }
             });
-        }
-
-        static void Atomic(Action apply)
-        {
-            Undo.IncrementCurrentGroup();
-            int id = Undo.GetCurrentGroup();
-            try { apply(); Undo.CollapseUndoOperations(id); }
-            catch { Undo.RevertAllDownToGroup(id); throw; }
         }
 
         internal static AnimatorController Merge(AnimatorController src, AnimatorController dst, Dictionary<string,string> mapping,
@@ -421,13 +448,13 @@ namespace DreadScripts.ControllerEditor
             var copy = inPlace ? dst : AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
             try
             {
-                Atomic(() =>
+                Common.UndoGroup.Run(() =>
                 {
                     if (inPlace) Undo.RegisterCompleteObjectUndo(copy, "Merge controller layers");
                     int offset = copy.layers.Length;
-                    var prior = Behaviours(copy).ToHashSet();
+                    var prior = Behaviours(copy.layers).ToHashSet();
                     ControllerEditor.CopySelectedLayers(src, copy, src.layers, "", true, mapping);
-                    foreach (var c in Behaviours(copy).Except(prior).OfType<VRCAnimatorLayerControl>())
+                    foreach (var c in Behaviours(copy.layers).Except(prior).OfType<VRCAnimatorLayerControl>())
                     {
                         if (c.playable != playable || c.layer < 0 || c.layer >= src.layers.Length) continue;
                         Undo.RegisterCompleteObjectUndo(c, "Offset merged layer control");
@@ -455,7 +482,7 @@ namespace DreadScripts.ControllerEditor
                     {
                         Undo.RegisterCompleteObjectUndo(expressions, "Sync expressions");
                         expressions.parameters = entries.ToArray();
-                        if (expressions.CalcTotalCost() > Params.MAX_PARAMETER_COST) throw new InvalidOperationException("Expression budget exceeded.");
+                        if (expressions.CalcTotalCost() > EditorUtils.MaxParameterCost) throw new InvalidOperationException("Expression budget exceeded.");
                         EditorUtility.SetDirty(expressions);
                     }
                     if (!inPlace) AssetDatabase.SaveAssetIfDirty(copy);

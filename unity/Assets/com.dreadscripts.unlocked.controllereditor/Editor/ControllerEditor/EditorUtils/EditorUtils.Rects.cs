@@ -1,5 +1,4 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static SortResolver      -> SliceLeft(this ref Rect, float, bool, float, bool, bool),  line 2943
 //   static PatchResolver     -> SliceRight(this ref Rect, float, bool, float, bool, bool), line 2982
 //   static RegisterResolver  -> SliceTop(this ref Rect, float, bool, float, bool, bool),   line 2959
 //   static ChangeResolver    -> SliceLeftIf,                                               line 2934
@@ -28,57 +27,13 @@
 // pair reads the same way at a call site whichever direction is wanted.
 // Audit status: VERIFIED against reverse-engineering/export/
 
+using DreadScripts.Common;
 using UnityEngine;
 
 namespace DreadScripts.ControllerEditor
 {
     internal static partial class EditorUtils
     {
-        /// <summary>
-        /// Cuts a column off the left of <paramref name="rect"/> and returns it, by default shrinking
-        /// <paramref name="rect"/> to the space that is left.
-        /// </summary>
-        /// <param name="amount">
-        /// Width of the slice: pixels when <paramref name="absolute"/> is true, otherwise a
-        /// percentage of the current width of <paramref name="rect"/>.
-        /// </param>
-        /// <param name="absolute">Whether <paramref name="amount"/> is in pixels rather than percent.</param>
-        /// <param name="offset">
-        /// Gap left between the rect's left edge and the slice, measured the same way as
-        /// <paramref name="amount"/> but switched by <paramref name="offsetAbsolute"/>. The value
-        /// -1 is a sentinel for "no gap"; any other negative number is applied literally and pulls
-        /// the slice out to the left of the rect.
-        /// </param>
-        /// <param name="consume">
-        /// Whether the slice is taken out of <paramref name="rect"/>. When false the caller's rect is
-        /// untouched and this is only a measurement, which is how several slices can be laid over the
-        /// same row.
-        /// </param>
-        /// <remarks>
-        /// Consuming advances the left edge past both the gap and the slice, but only subtracts the
-        /// slice's width, so a non-zero <paramref name="offset"/> pushes the remaining rect's right
-        /// edge outwards by that much. That is the shipped behaviour and callers lay out against it,
-        /// so it is kept as-is rather than made symmetric with <see cref="SliceRight"/>, which does
-        /// charge the gap to the remaining width.
-        /// </remarks>
-        internal static Rect SliceLeft(this ref Rect rect, float amount, bool absolute = false, float offset = -1f, bool offsetAbsolute = false, bool consume = true)
-        {
-            Rect result = rect;
-            result.width = absolute ? amount : (amount * rect.width / 100f);
-
-            float gap = (offset == -1f) ? 0f : (offsetAbsolute ? offset : (offset * rect.width / 100f));
-            result.x = rect.x + gap;
-            result.y = rect.y;
-
-            if (consume)
-            {
-                rect.x = result.x + result.width;
-                rect.width -= result.width;
-            }
-
-            return result;
-        }
-
         /// <summary>
         /// Cuts a column off the right of <paramref name="rect"/> and returns it, by default shrinking
         /// <paramref name="rect"/> to the space that is left.
@@ -95,7 +50,7 @@ namespace DreadScripts.ControllerEditor
         /// the slice out past the right edge.
         /// </param>
         /// <param name="consume">
-        /// Whether the slice is taken out of <paramref name="rect"/>. Unlike <see cref="SliceLeft"/>
+        /// Whether the slice is taken out of <paramref name="rect"/>. Unlike <see cref="EditorGuiUtils.SliceLeft"/>
         /// the gap is consumed along with the slice, so repeated right slices with the same offset
         /// stay evenly spaced.
         /// </param>
@@ -121,7 +76,7 @@ namespace DreadScripts.ControllerEditor
         /// <summary>
         /// Cuts a row off the top of <paramref name="rect"/> and returns it, by default shrinking
         /// <paramref name="rect"/> to the space that is left. The vertical counterpart of
-        /// <see cref="SliceLeft"/>.
+        /// <see cref="EditorGuiUtils.SliceLeft"/>.
         /// </summary>
         /// <param name="amount">
         /// Height of the slice: pixels when <paramref name="absolute"/> is true, otherwise a
@@ -140,14 +95,14 @@ namespace DreadScripts.ControllerEditor
         /// <remarks>
         /// The slice keeps the rect's x and width, so this only divides a column vertically.
         /// <para>
-        /// Consuming shares the asymmetry of <see cref="SliceLeft"/> rather than of
+        /// Consuming shares the asymmetry of <see cref="EditorGuiUtils.SliceLeft"/> rather than of
         /// <see cref="SliceRight"/>: the top edge advances past both the gap and the slice, but only
         /// the slice's height is subtracted, so a non-zero <paramref name="offset"/> pushes the
         /// remaining rect's bottom edge down by that much. That is the shipped behaviour.
         /// </para>
         /// <para>
         /// The decompiled source writes this method's offset ternary in the mirrored form
-        /// (<c>absolute ? offset : percent</c>) compared to <see cref="SliceLeft"/>'s
+        /// (<c>absolute ? offset : percent</c>) compared to <see cref="EditorGuiUtils.SliceLeft"/>'s
         /// (<c>!absolute ? percent : offset</c>). That is a difference in spelling only -- the two
         /// select the same branch for the same flag, and this port was checked against both. There is
         /// no inversion of the flag's meaning to preserve.
@@ -171,7 +126,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <summary>
-        /// Runs <see cref="SliceLeft"/> only when <paramref name="condition"/> holds, and otherwise
+        /// Runs <see cref="EditorGuiUtils.SliceLeft"/> only when <paramref name="condition"/> holds, and otherwise
         /// returns <paramref name="rect"/> as it stands without consuming anything from it.
         /// </summary>
         /// <remarks>

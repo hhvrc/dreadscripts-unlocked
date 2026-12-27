@@ -65,6 +65,7 @@
 // contains a `goto`, a residual `switch` dispatch, a `while (true)` or an unresolved `smethod_N`,
 // so no deobfuscator fault applies to either.
 
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -103,36 +104,28 @@ namespace DreadScripts.ControllerEditor
             if (HasFocusedTransition)
             {
                 focusedConditionEditors = BuildConditionEditors(focusedTransition.transition);
-                focusedConditionList = new ReorderableList(focusedConditionEditors, typeof(ConditionMultiEditor),
-                    draggable: false, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
-                {
-                    drawElementCallback = DrawConditionRow,
-                    drawHeaderCallback = DrawConditionListHeader,
-                    onAddCallback = AddCondition
-                };
+                focusedConditionList = CreateConditionList(focusedConditionEditors);
             }
             else if (showSharedConditions)
             {
-                sharedConditionList = new ReorderableList(sharedConditionEditors, typeof(ConditionMultiEditor),
-                    draggable: false, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
-                {
-                    drawElementCallback = DrawConditionRow,
-                    drawHeaderCallback = DrawConditionListHeader,
-                    onAddCallback = AddCondition
-                };
+                sharedConditionList = CreateConditionList(sharedConditionEditors);
             }
             else
             {
                 // The add button is offered only for a single transition; see the file header.
-                allConditionList = new ReorderableList(allConditionEditors, typeof(ConditionMultiEditor),
-                    draggable: false, displayHeader: true, selectedTransitionEdits.Count == 1,
-                    displayRemoveButton: false)
-                {
-                    drawElementCallback = DrawConditionRow,
-                    drawHeaderCallback = DrawConditionListHeader,
-                    onAddCallback = AddCondition
-                };
+                allConditionList = CreateConditionList(allConditionEditors, selectedTransitionEdits.Count == 1);
             }
+        }
+
+        private static ReorderableList CreateConditionList(List<ConditionMultiEditor> editors, bool displayAddButton = true)
+        {
+            return new ReorderableList(editors, typeof(ConditionMultiEditor),
+                draggable: false, displayHeader: true, displayAddButton: displayAddButton, displayRemoveButton: false)
+            {
+                drawElementCallback = DrawConditionRow,
+                drawHeaderCallback = DrawConditionListHeader,
+                onAddCallback = AddCondition
+            };
         }
 
         /// <summary>
@@ -183,16 +176,10 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
-            if (HasFocusedTransition)
+            foreach (var target in ConditionTargets)
             {
-                focusedTransition.transition.AddCondition(condition.mode, condition.threshold, condition.parameter);
-            }
-            else
-            {
-                for (int i = 0; i < selectedTransitions.Count; i++)
-                {
-                    selectedTransitions[i].AddCondition(condition.mode, condition.threshold, condition.parameter);
-                }
+                Undo.RecordObject(target, "Add condition");
+                target.AddCondition(condition.mode, condition.threshold, condition.parameter);
             }
 
             RefreshSharedConditions();

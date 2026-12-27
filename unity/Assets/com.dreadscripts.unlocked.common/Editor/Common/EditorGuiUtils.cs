@@ -1,40 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/Common/SupportThankies/EditorGuiUtils.cs
-//
-//   facade                  -> colorTexture,             line 9
-//   RandomElement<T>        -> same,                     line 11
-//   Shrink                  -> same,                     line 16
-//   FitAspectRatio          -> same,                     line 25
-//   AlphaBlend              -> same,                     line 41
-//   DrawRoundedBox          -> same,                     line 50
-//   GetColorTexture         -> same,                     line 79
-//   SaveTextureToSession    -> same,                     line 97
-//   LoadTextureFromSession  -> same,                     line 103
-//   Button(string, GUILayoutOption[])           -> Button(string, GUIStyle, GUILayoutOption[]), line 125
-//   Button(string, GUIStyle, GUILayoutOption[]) -> Button(string, GUIStyle, GUILayoutOption[]), line 130
-//   Button(GUIContent, GUIStyle, GUILayoutOption[]) -> Button(GUIContent, GUIStyle, GUILayoutOption[]), line 135
-//   IsClicked               -> same,                     line 146
-//   BytesToInts             -> same,                     line 157
-//   IntsToBytes             -> same,                     line 168
-//
-// Line numbers are relative to the decompiled snapshot at the time of the port;
-// the member names are the durable reference.
-//
-// NOTES
-// The three decompiled Button overloads are collapsed into two here by giving the style parameter
-// a default of null: the string/GUILayoutOption[] overload and the string/GUIStyle overload
-// become one method, and the GUIContent overload keeps its own body.
-//
-// The companion file EditorLayoutUtils.cs from the same folder is NOT ported: every member of it
-// already exists on DreadScripts.Common.GUILayoutUtils (splitter reflection, CreateSplitterState,
-// Begin/EndSplit, and the separator helpers, which that class spells TitleField,
-// DrawHorizontalSeparator, DrawVerticalSeparator and DrawUnderline). Callers here use
-// GUILayoutUtils.
-//
-// Audit status: PARTIAL -- the member list and line numbers above were checked against reverse-engineering/export/
-// ControllerEditor/DreadScripts/Common/SupportThankies/EditorGuiUtils.cs; the method bodies were
-// not re-diffed.
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -46,58 +16,32 @@ namespace DreadScripts.Common
     /// </summary>
     internal static class EditorGuiUtils
     {
-        private static Texture2D colorTexture;
-
-        internal static T RandomElement<T>(this T[] source)
-        {
-            return source[UnityEngine.Random.Range(0, source.Length)];
-        }
-
-        /// <summary>Insets <paramref name="rect"/> by <paramref name="amount"/> on every side.</summary>
-        public static Rect Shrink(this Rect rect, float amount)
-        {
-            rect.x += amount;
-            rect.y += amount;
-            rect.width -= amount * 2f;
-            rect.height -= amount * 2f;
-            return rect;
-        }
-
-        /// <summary>
-        /// The largest rect of the given width-to-height ratio that fits inside
-        /// <paramref name="rect"/>, centred on the axis that had to give way.
-        /// </summary>
-        public static Rect FitAspectRatio(Rect rect, float aspectRatio)
+        // Amount and offset are percentages unless marked absolute. The gap advances
+        // the origin but does not reduce remaining width, matching the original rows.
+        /// <summary>Takes a slice from the left edge using a percentage or fixed width and optionally advances the remaining rectangle.</summary>
+        internal static Rect SliceLeft(this ref Rect rect, float amount, bool absolute = false,
+            float offset = -1f, bool offsetAbsolute = false, bool consume = true)
         {
             Rect result = rect;
-
-            if (rect.width / rect.height > aspectRatio)
+            result.width = absolute ? amount : amount * rect.width / 100f;
+            if (offset != -1f) result.x += offsetAbsolute ? offset : offset * rect.width / 100f;
+            if (consume)
             {
-                result.width = rect.height * aspectRatio;
-                result.x += (rect.width - result.width) / 2f;
+                rect.x = result.xMax;
+                rect.width -= result.width;
             }
-            else
-            {
-                result.height = rect.width / aspectRatio;
-                result.y += (rect.height - result.height) / 2f;
-            }
-
             return result;
         }
 
-        /// <summary>
-        /// Composites <paramref name="over"/> onto this colour with standard source-over alpha
-        /// blending, so that a translucent supporter tint reads the same as it would if the GUI had
-        /// actually blended it.
-        /// </summary>
-        internal static Color AlphaBlend(this Color under, Color over)
-        {
-            float a = over.a + under.a * (1f - over.a);
-            float r = (over.r * over.a + under.r * under.a * (1f - over.a)) / a;
-            float g = (over.g * over.a + under.g * under.a * (1f - over.a)) / a;
-            float b = (over.b * over.a + under.b * under.a * (1f - over.a)) / a;
-            return new Color(r, g, b, a);
-        }
+        private static Texture2D colorTexture;
+        /// <summary>Cached binding for the internal EditorGUI text field with suggestions.</summary>
+        private static readonly MethodInfo DropDown = typeof(EditorGUI).GetMethod(
+            "TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, null,
+            new[] { typeof(Rect), typeof(GUIContent), typeof(string), typeof(string[]) }, null);
+
+        /// <summary>Draws a labelled text field with suggestions, returning the original text when Unity lacks the dropdown method.</summary>
+        internal static string TextFieldDropDown(Rect rect, string label, string text, string[] suggestions) =>
+            DropDown == null ? text : (string)DropDown.Invoke(null, new object[] { rect, new GUIContent(label), text, suggestions });
 
         /// <summary>
         /// Draws a rounded fill and/or a rounded border around <paramref name="rect"/> and returns
@@ -109,7 +53,7 @@ namespace DreadScripts.Common
         /// irrelevant since the colour argument tints it wholesale. <see cref="Color.clear"/> is the
         /// caller's way of saying "skip this pass".
         /// </remarks>
-        internal static Rect DrawRoundedBox(Rect rect, Color fillColor = default(Color), Color borderColor = default(Color), float borderWidth = 3f)
+        internal static Rect DrawRoundedBox(Rect rect, Color fillColor = default(Color), Color borderColor = default(Color), float borderWidth = 3f, bool alphaBlend = false)
         {
             bool hasFill = fillColor != Color.clear;
             bool hasBorder = borderColor != Color.clear;
@@ -127,12 +71,12 @@ namespace DreadScripts.Common
 
                 if (hasFill)
                 {
-                    GUI.DrawTexture(rect, GetColorTexture(fillColor), ScaleMode.StretchToFill, false, 0f, fillColor, 0f, 8f);
+                    GUI.DrawTexture(rect, GetColorTexture(fillColor), ScaleMode.StretchToFill, alphaBlend, 0f, fillColor, 0f, 8f);
                 }
 
                 if (hasBorder)
                 {
-                    GUI.DrawTexture(borderRect, GetColorTexture(borderColor), ScaleMode.StretchToFill, false, 0f, borderColor, borderWidth, 8f);
+                    GUI.DrawTexture(borderRect, GetColorTexture(borderColor), ScaleMode.StretchToFill, alphaBlend, 0f, borderColor, borderWidth, 8f);
                 }
             }
 
@@ -183,91 +127,167 @@ namespace DreadScripts.Common
         /// </remarks>
         internal static void SaveTextureToSession(byte[] data, string key)
         {
-            SessionState.SetIntArray(key, BytesToInts(data));
+            SessionState.SetIntArray(key, Array.ConvertAll(data, value => (int)value));
         }
 
         /// <summary>
         /// Decodes an image previously stored by <see cref="SaveTextureToSession"/>, or null when
-        /// there is none. A corrupt entry is logged and erased so it cannot fail twice.
+        /// there is none. A corrupt entry is erased so it cannot fail twice.
         /// </summary>
         internal static Texture2D LoadTextureFromSession(string key)
         {
             int[] stored = SessionState.GetIntArray(key, null);
-            if (stored != null)
-            {
-                try
-                {
-                    Texture2D texture = new Texture2D(0, 0);
-                    texture.LoadImage(IntsToBytes(stored));
-                    texture.Apply();
-                    return texture;
-                }
-                catch (Exception exception)
-                {
-                    Debug.LogException(exception);
-                    SessionState.EraseIntArray(key);
-                }
-            }
+            if (stored == null) return null;
+            var image = DecodeTexture(Array.ConvertAll(stored, value => (byte)value));
+            if (!image) SessionState.EraseIntArray(key);
+            return image;
+        }
 
+        internal static Texture2D DecodeTexture(byte[] bytes)
+        {
+            var image = new Texture2D(2, 2);
+            try
+            {
+                if (image.LoadImage(bytes)) return KeepUntilReload(image);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            UnityEngine.Object.DestroyImmediate(image);
             return null;
         }
 
-        /// <summary>A layout button that shows the link cursor while hovered.</summary>
+        private static readonly List<Texture2D> ownedTextures = new List<Texture2D>();
+
+        private static Texture2D KeepUntilReload(Texture2D image)
+        {
+            if (ownedTextures.Count == 0)
+                AssemblyReloadEvents.beforeAssemblyReload += () =>
+                {
+                    foreach (var owned in ownedTextures)
+                        if (owned) UnityEngine.Object.DestroyImmediate(owned);
+                    ownedTextures.Clear();
+                };
+            image.hideFlags = HideFlags.HideAndDontSave;
+            ownedTextures.Add(image);
+            return image;
+        }
+
+        /// <summary>Draws a text button using the inactive toggle style and returns whether it was clicked.</summary>
         internal static bool Button(string text, GUIStyle style = null, params GUILayoutOption[] options)
         {
-            return Button(new GUIContent(text), style, options);
+            return ToggleButton(false, new GUIContent(text), style, options);
         }
 
         /// <inheritdoc cref="Button(string, GUIStyle, GUILayoutOption[])"/>
         internal static bool Button(GUIContent content, GUIStyle style = null, params GUILayoutOption[] options)
+        {
+            return ToggleButton(false, content, style, options);
+        }
+
+        /// <summary>
+        /// A layout button that stays visibly held down while <paramref name="value"/> is true.
+        /// Returns the toggle's new value, so it reads true for as long as it is on rather than
+        /// only on the click.
+        /// </summary>
+        internal static bool ToggleButton(bool value, string text, GUIStyle style = null, params GUILayoutOption[] options)
+        {
+            return ToggleButton(value, new GUIContent(text), style, options);
+        }
+
+        /// <inheritdoc cref="ToggleButton(bool, string, GUIStyle, GUILayoutOption[])"/>
+        internal static bool ToggleButton(bool value, GUIContent content, GUIStyle style = null, params GUILayoutOption[] options)
         {
             if (style == null)
             {
                 style = GUI.skin.button;
             }
 
-            bool clicked = GUILayout.Button(content, style, options);
-            EditorGUIUtility.AddCursorRect(GUILayoutUtility.GetLastRect(), MouseCursor.Link);
-            return clicked;
+            // A toggle drawn with the button style, rather than GUILayout.Button, so that the same
+            // method covers both the plain and the held-down case.
+            bool result = GUILayout.Toggle(value, content, style, options);
+            SharedEditorUtils.AddLinkCursor();
+            return result;
         }
 
         /// <summary>
-        /// Whether <paramref name="rect"/> was left-clicked this event, and marks it as a link for
-        /// cursor purposes. Used to make arbitrary drawn areas behave like hyperlinks.
+        /// A button placed at an explicit <paramref name="rect"/> rather than by the layout system,
+        /// for use inside manually laid out rows.
         /// </summary>
-        internal static bool IsClicked(Rect rect)
+        internal static bool Button(Rect rect, string text, GUIStyle style = null)
         {
-            EditorGUIUtility.AddCursorRect(rect, MouseCursor.Link);
-
-            Event current = Event.current;
-            if (current.button == 0 && current.type == EventType.MouseDown)
-            {
-                return rect.Contains(current.mousePosition);
-            }
-
-            return false;
+            return Button(rect, new GUIContent(text), style);
         }
 
-        private static int[] BytesToInts(byte[] bytes)
+        /// <inheritdoc cref="Button(Rect, string, GUIStyle)"/>
+        internal static bool Button(Rect rect, GUIContent content, GUIStyle style = null)
         {
-            int[] ints = new int[bytes.Length];
-            for (int i = 0; i < bytes.Length; i++)
+            if (style == null)
             {
-                ints[i] = bytes[i];
+                style = GUI.skin.button;
             }
 
-            return ints;
+            bool result = GUI.Button(rect, content, style);
+            SharedEditorUtils.AddLinkCursor(rect);
+            return result;
         }
-
-        private static byte[] IntsToBytes(int[] ints)
+        /// <summary>Crops to pixels meeting the alpha threshold and adds padding. Returns null if no pixels qualify.</summary>
+        internal static Texture2D TrimTransparentBorder(Texture2D texture, float alphaThreshold = 0.2f, int padding = 1)
         {
-            byte[] bytes = new byte[ints.Length];
-            for (int i = 0; i < ints.Length; i++)
+            if (texture == null)
             {
-                bytes[i] = (byte)ints[i];
+                throw new ArgumentNullException(nameof(texture));
             }
 
-            return bytes;
+            // Built-in icons are not import-flagged readable, so go through a readback copy.
+            using (ReadableTextureScope readable = new ReadableTextureScope(texture))
+            {
+                Texture2D source = readable.texture;
+                int width = source.width;
+                int height = source.height;
+
+                int minX = width, maxX = 0, minY = height, maxY = 0;
+                for (int y = 0; y < height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        if (source.GetPixel(x, y).a < alphaThreshold)
+                        {
+                            continue;
+                        }
+
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+
+                int trimmedWidth = maxX - minX + 1;
+                int trimmedHeight = maxY - minY + 1;
+
+                if (trimmedWidth < 1 || trimmedHeight < 1)
+                {
+                    Debug.LogError("Trimmed texture has zero size.");
+                    return null;
+                }
+
+                int resultWidth = trimmedWidth + padding * 2;
+                int resultHeight = trimmedHeight + padding * 2;
+
+                Texture2D result = new Texture2D(resultWidth, resultHeight);
+
+                // A fresh Texture2D holds whatever the graphics driver left there, so the padding
+                // ring has to be written explicitly. default(Color) is (0,0,0,0), so one bulk clear
+                // costs less than the per-pixel border loop the shipped build used.
+                result.SetPixels(new Color[resultWidth * resultHeight]);
+                result.SetPixels(padding, padding, trimmedWidth, trimmedHeight,
+                                 source.GetPixels(minX, minY, trimmedWidth, trimmedHeight));
+                result.Apply();
+
+                return KeepUntilReload(result);
+            }
         }
     }
 }

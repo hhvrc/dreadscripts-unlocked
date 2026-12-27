@@ -122,7 +122,16 @@ namespace DreadScripts.ControllerEditor
     /// </remarks>
     internal static partial class HarmonyPatchManager
     {
-        /// <summary>The Harmony id used for every patch that does not name its own.</summary>
+        internal static void TryInstallPatch(string target, System.Action install)
+        {
+            try { install(); }
+            catch (System.Exception error)
+            {
+                ReportPatchFailure($"Controller Editor could not patch {target}: {error}");
+            }
+        }
+
+        /// <summary>Marks patching as failed, records the message and logs a Unity warning.</summary>
         private static void ReportPatchFailure(string message)
         {
             patchingFailed = true;

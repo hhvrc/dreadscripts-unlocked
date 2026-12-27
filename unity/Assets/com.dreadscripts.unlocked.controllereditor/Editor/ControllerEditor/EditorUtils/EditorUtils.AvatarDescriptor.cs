@@ -1,6 +1,4 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static UpdateList    -> TryGetPlayableLayerController, line 7639
-//   static ChangeList    -> GetPlayableLayerController,    line 7647
 //   static SortList      -> SetPlayableLayerController,    line 7656
 //   static ValidateError -> TryAssignLayerController,      line 8489
 //   static CallError     -> SetExpressionParameters,       line 8000
@@ -33,42 +31,6 @@ namespace DreadScripts.ControllerEditor
 {
     internal static partial class EditorUtils
     {
-        /// <summary>
-        /// Finds the animator controller the avatar has assigned to one playable layer.
-        /// </summary>
-        /// <returns>True when the layer exists and holds a controller.</returns>
-        /// <remarks>
-        /// Base and special layers are searched as one sequence, so the caller does not have to know
-        /// which of the two arrays a given <see cref="VRCAvatarDescriptor.AnimLayerType"/> lives in.
-        ///
-        /// The descriptor stores a <see cref="RuntimeAnimatorController"/>, but everything the editor
-        /// does with it -- reading layers, parameters, state machines -- needs the editor-only
-        /// <see cref="AnimatorController"/>. The cast is therefore a filter as much as a conversion:
-        /// an override controller in the slot yields null and reads as "no controller here".
-        /// </remarks>
-        internal static bool TryGetPlayableLayerController(this VRCAvatarDescriptor avatar, VRCAvatarDescriptor.AnimLayerType layerType, out AnimatorController controller)
-        {
-            controller = (from layer in (avatar.baseAnimationLayers ?? System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>()).Concat((avatar.specialAnimationLayers ?? System.Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>()))
-                          where layer.type == layerType
-                          select layer.animatorController).FirstOrDefault() as AnimatorController;
-
-            return controller != null;
-        }
-
-        /// <summary>
-        /// The animator controller assigned to one playable layer, or null when the layer is missing,
-        /// empty, or holds something that is not an <see cref="AnimatorController"/>.
-        /// </summary>
-        internal static AnimatorController GetPlayableLayerController(this VRCAvatarDescriptor avatar, VRCAvatarDescriptor.AnimLayerType layerType)
-        {
-            if (avatar.TryGetPlayableLayerController(layerType, out AnimatorController controller))
-            {
-                return controller;
-            }
-
-            return null;
-        }
-
         /// <summary>
         /// Assigns <paramref name="controller"/> to the avatar's playable layer of the given type.
         /// </summary>

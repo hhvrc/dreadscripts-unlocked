@@ -37,9 +37,7 @@ namespace DreadScripts.ControllerEditor
 
         internal static void Import(AnimatorController controller, AnimatorStateMachine machine, AnimationClip[] clips, bool triggers)
         {
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
-            try
+            Common.UndoGroup.Run(() =>
             {
                 Undo.RegisterCompleteObjectUndo(new UnityEngine.Object[] { controller, machine }, "Import clips");
                 var used = machine.states.Select(s => s.state.motion).ToHashSet();
@@ -78,13 +76,7 @@ namespace DreadScripts.ControllerEditor
                     Undo.RegisterCompleteObjectUndo(machine, "Import clip triggers");
                     machine.anyStateTransitions = routes.ToArray();
                 }
-                Undo.CollapseUndoOperations(group);
-            }
-            catch
-            {
-                Undo.RevertAllDownToGroup(group);
-                throw;
-            }
+            });
         }
 
         private void OnGUI()

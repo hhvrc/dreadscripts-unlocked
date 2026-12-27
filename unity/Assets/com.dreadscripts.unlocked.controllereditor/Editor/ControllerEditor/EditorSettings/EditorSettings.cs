@@ -64,6 +64,7 @@ namespace DreadScripts.ControllerEditor
     {
         static EditorSettings()
         {
+            AssemblyReloadEvents.beforeAssemblyReload += ReleaseTemplates;
             // The framework's Save() fans out to whoever is listening; this is where this product's
             // serializer joins in. Running from the static constructor is enough because nothing can
             // reach a setting -- and so nothing can request a save -- without first touching this
@@ -95,14 +96,6 @@ namespace DreadScripts.ControllerEditor
         private EditorSettings()
         {
             CacheNonSerializedSettingFields();
-        }
-
-        /// <summary>
-        /// The state-decoration flags currently enabled, as an enum rather than the stored int.
-        /// </summary>
-        internal StateCosmeticOptions GetStateCosmetics()
-        {
-            return stateCosmetics.GetEnumValue<StateCosmeticOptions>();
         }
     }
 }

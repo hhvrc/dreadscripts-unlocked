@@ -7,7 +7,7 @@
 // ControllerEditor line and the ADOverhaul2022 line it was read from:
 //   VectorSetting                                       -> VectorSetting,                  768 / 1065
 //   VectorSetting.DeleteDefinition/CreateDefinition, GetValue/SetValue -> VectorSetting.value, 786 / 1083
-//   VectorSetting.IncludeDefinition / Initialize        -> VectorSetting.Initialize,       810 / 1110
+//   VectorSetting.IncludeDefinition / Initialize        -> VectorSetting constructor,      810 / 1110
 //   VectorSetting.RunDefinition / DrawVector2FieldContent -> DrawVector2Field(GUIContent, ...), 834 / 1134
 //   VectorSetting.CloneDefinition / DrawVector2Field    -> DrawVector2Field(string, ...),  847 / 1147
 //   VectorSetting.LoginDefinition / DrawVector3FieldContent -> DrawVector3Field(GUIContent, ...), 852 / 1152
@@ -62,8 +62,6 @@ namespace DreadScripts.Common
         [SerializeField]
         private float _valueZ;
 
-        internal Action onChange;
-
         internal bool isCached;
 
         internal Vector3 cachedValue;
@@ -103,40 +101,32 @@ namespace DreadScripts.Common
                     _valueX = value.x;
                     _valueY = value.y;
                     _valueZ = value.z;
-                    onChange?.Invoke();
-                    SettingsPersistence.Save();
+                    CommitChange();
                 }
             }
         }
 
         /// <remarks>
-        /// Shared by the constructors rather than chained through one of them, as shipped. Note that
-        /// it writes the components without priming the cache, which is what leaves the first write
+        /// Writes the components without priming the cache, which is what leaves the first write
         /// comparing against zero — see <see cref="value"/>.
         /// </remarks>
-        internal void Initialize(Vector3 defaultValue, Action onChange)
+        internal VectorSetting(Vector3 defaultValue, Action onChange = null)
+            : base(defaultValue, onChange)
         {
-            this.defaultValue = defaultValue;
-            this.onChange = onChange;
             _valueX = defaultValue.x;
             _valueY = defaultValue.y;
             _valueZ = defaultValue.z;
         }
 
-        internal VectorSetting(Vector3 defaultValue, Action onChange = null)
-        {
-            Initialize(defaultValue, onChange);
-        }
-
         internal VectorSetting(float x, float y, float z, Action onChange = null)
+            : this(new Vector3(x, y, z), onChange)
         {
-            Initialize(new Vector3(x, y, z), onChange);
         }
 
         /// <summary>Creates a setting whose Z stays zero, for the many settings that are really 2D.</summary>
         internal VectorSetting(float x, float y, Action onChange = null)
+            : this(new Vector3(x, y), onChange)
         {
-            Initialize(new Vector3(x, y), onChange);
         }
 
         /// <summary>
@@ -199,8 +189,6 @@ namespace DreadScripts.Common
     [Serializable]
     internal class ColorSetting : SettingBase
     {
-        internal readonly Action onChange;
-
         [SerializeField]
         private float r;
 
@@ -232,31 +220,24 @@ namespace DreadScripts.Common
                 g = value.g;
                 b = value.b;
                 a = value.a;
-                onChange?.Invoke();
-                SettingsPersistence.Save();
+                CommitChange();
             }
         }
 
         public static implicit operator Color(ColorSetting setting) => setting.value;
 
         internal ColorSetting(float r, float g, float b, float a = 1f, Action onChange = null)
+            : this(new Color(r, g, b, a), onChange)
         {
-            defaultValue = new Color(r, g, b, a);
-            this.r = r;
-            this.g = g;
-            this.b = b;
-            this.a = a;
-            this.onChange = onChange;
         }
 
         internal ColorSetting(Color defaultValue, Action onChange = null)
+            : base(defaultValue, onChange)
         {
-            this.defaultValue = defaultValue;
             r = defaultValue.r;
             g = defaultValue.g;
             b = defaultValue.b;
             a = defaultValue.a;
-            this.onChange = onChange;
         }
 
         internal void Draw(string label, bool showReset = true, params GUILayoutOption[] options)
@@ -295,8 +276,6 @@ namespace DreadScripts.Common
     [Serializable]
     internal class ObjectReferenceSetting : SettingBase
     {
-        internal readonly Action onChange;
-
         /// <summary>Constrains the object field; not enforced on the stored id.</summary>
         private readonly Type objectType;
 
@@ -349,20 +328,19 @@ namespace DreadScripts.Common
                         AssetDatabase.TryGetGUIDAndLocalFileIdentifier(value, out guid, out localID);
                     }
 
-                    onChange?.Invoke();
-                    SettingsPersistence.Save();
+                    CommitChange();
                 }
             }
         }
 
         internal ObjectReferenceSetting(Type objectType, string defaultGuid = "", long defaultLocalID = 0L, Action onChange = null)
+            : base(null, onChange)
         {
             this.objectType = objectType;
             this.defaultGuid = defaultGuid;
             this.defaultLocalID = defaultLocalID;
             guid = defaultGuid;
             localID = defaultLocalID;
-            this.onChange = onChange;
         }
 
         internal void Draw(string label, bool showReset = true, params GUILayoutOption[] options)

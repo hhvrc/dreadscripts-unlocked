@@ -20,6 +20,8 @@
 using System;
 using UnityEngine;
 
+using DreadScripts.Common;
+
 namespace DreadScripts.ControllerEditor
 {
     internal static partial class EditorUtils
@@ -47,11 +49,11 @@ namespace DreadScripts.ControllerEditor
                 case LogType.Error:
                 case LogType.Assert:
                 case LogType.Exception:
-                    return message.Colorize(errorColor);
+                    return message.Colorize(EditorPalette.Error);
                 case LogType.Warning:
-                    return message.Colorize(warningColor);
+                    return message.Colorize(EditorPalette.Warning);
                 default:
-                    return message.Colorize(validColor);
+                    return message.Colorize(EditorPalette.Valid);
             }
         }
 

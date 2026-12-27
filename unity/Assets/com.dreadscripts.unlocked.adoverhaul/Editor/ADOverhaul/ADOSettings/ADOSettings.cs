@@ -108,15 +108,8 @@ namespace DreadScripts.ADOverhaul
             }
         }
 
-        /// <remarks>
-        /// Private so that the singleton is the only way in. The constructor's one job is to fill the
-        /// static <see cref="nonSerializedFields"/> cache, which every save and load then
-        /// reads -- see <see cref="Load"/> for why that coupling is more delicate than it looks.
-        /// </remarks>
-        private ADOSettings()
-        {
-            CacheNonSerializedSettingFields();
-        }
+        /// <summary>Creates settings with the field defaults. Callers use the shared instance.</summary>
+        private ADOSettings() { }
 
         /// <summary>
         /// The three membership colours in the order the membership-state codes index them:

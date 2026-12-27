@@ -108,11 +108,11 @@ namespace DreadScripts.ControllerEditor
         // from other tools share Unity's AddLayer helper and must stay untouched.
         private static void BeforeNewLayer(object __instance, out (AnimatorController controller, int count) __state)
         {
-            var controller = AccessTools.Property(__instance.GetType(), "animatorController")
-                .GetValue(__instance) as AnimatorController;
+            var controller = HostController(__instance);
             __state = (controller, controller ? controller.layers.Length : 0);
         }
 
+        /// <summary>Reveals a newly added layer and applies the open category and configured defaults when applicable.</summary>
         private static void AfterNewLayer(object __instance, (AnimatorController controller, int count) __state)
         {
             var controller = __state.controller;
@@ -125,7 +125,7 @@ namespace DreadScripts.ControllerEditor
             var view = AccessTools.Field(__instance.GetType(), "m_LayerEditor")?.GetValue(__instance);
             if (view != null)
             {
-                AccessTools.Field(view.GetType(), "m_LayerScroll")?.SetValue(view, new Vector2(0, layers.Length * 40));
+                AccessTools.Field(view.GetType(), "m_LayerScroll")?.SetValue(view, new Vector2(0, layers.Length * CurrentLayerRowHeight));
                 if (view == layerViewInstance && categoryMode != 0)
                     revealLayer = layers[layers.Length - 1].stateMachine;
             }

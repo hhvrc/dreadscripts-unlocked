@@ -13,7 +13,6 @@
 //   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2304
 //   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2315
 //   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2324
-//   static MarkScenesDirty()            -> MarkScenesDirty,             line 2359
 //   static IsEmbedded(Object)           -> IsEmbedded,                  line 2374
 //   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2388
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
@@ -36,7 +35,6 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace DreadScripts.ControllerEditor
@@ -79,15 +77,7 @@ namespace DreadScripts.ControllerEditor
         // its GUID or local ID would invalidate those references on reload.
         private static bool HasOtherReferences(AnimatorState state, string controllerPath, string motionPath)
         {
-            foreach (var item in AssetDatabase.LoadAllAssetsAtPath(controllerPath))
-            {
-                if (!item || item == state || item == state.motion) continue;
-                using var data = new SerializedObject(item);
-                var field = data.GetIterator();
-                while (field.Next(true))
-                    if (field.propertyType == SerializedPropertyType.ObjectReference && field.objectReferenceValue == state.motion)
-                        return true;
-            }
+            if (ControllerAudit.FileReferences(controllerPath, state.motion, except: state)) return true;
             var paths = AssetDatabase.GetAllAssetPaths();
             try
             {
@@ -120,7 +110,7 @@ namespace DreadScripts.ControllerEditor
             bool move;
             try { move = standalone && !HasOtherReferences(state, owner, path); }
             catch (System.OperationCanceledException) { return; }
-            var embedded = string.IsNullOrEmpty(path) ? source : Object.Instantiate(source);
+            var embedded = string.IsNullOrEmpty(path) ? source : EditorUtils.CloneSerialized(source);
             embedded.name = source.name;
             AssetDatabase.AddObjectToAsset(embedded, owner);
             if (AssetDatabase.GetAssetPath(embedded) != owner)
@@ -128,7 +118,8 @@ namespace DreadScripts.ControllerEditor
                 if (embedded != source && !AssetDatabase.Contains(embedded)) Object.DestroyImmediate(embedded);
                 return;
             }
-            embedded.hideFlags |= HideFlags.HideInHierarchy;
+            if (embedded != source) embedded.hideFlags = HideFlags.HideInHierarchy;
+            else embedded.hideFlags |= HideFlags.HideInHierarchy;
             state.motion = embedded;
             EditorUtility.SetDirty(embedded);
             EditorUtility.SetDirty(state);
@@ -173,9 +164,9 @@ namespace DreadScripts.ControllerEditor
             catch (System.OperationCanceledException) { return; }
             // NativeFormatImporter cannot remap a controller clip with ExtractAsset.
             // Write and verify the standalone copy before changing the state.
-            var copy = Object.Instantiate(motion);
+            var copy = EditorUtils.CloneSerialized(motion);
             copy.name = motion.name;
-            copy.hideFlags &= ~HideFlags.HideInHierarchy;
+            copy.hideFlags = HideFlags.None;
             AssetDatabase.CreateAsset(copy, path);
             if (AssetDatabase.LoadMainAssetAtPath(path) != copy)
             {
@@ -213,7 +204,7 @@ namespace DreadScripts.ControllerEditor
         {
             AnimatorState state = command.context as AnimatorState;
 
-            if (!(state == null) && !(state.motion == null))
+            if (state != null)
             {
                 RenameMotion(state.motion);
             }
@@ -269,19 +260,7 @@ namespace DreadScripts.ControllerEditor
             window.position = new Rect(position, size);
         }
 
-        /// <summary>
-        /// Marks every open scene dirty.
-        /// </summary>
-        /// <remarks>
-        /// Called after a motion moves files. Nothing in a scene actually changed, but a scene may
-        /// hold an Animator pointing at the affected controller, and dirtying the scenes is the
-        /// blunt way to make sure the editor does not keep serving stale references from an
-        /// unsaved-but-clean scene.
-        /// </remarks>
-        internal static void MarkScenesDirty()
-        {
-            EditorSceneManager.MarkAllScenesDirty();
-        }
+
 
         /// <summary>
         /// True when <paramref name="asset"/> is stored inside another asset's file rather than

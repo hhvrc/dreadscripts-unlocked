@@ -30,7 +30,7 @@
 // build, but it would quietly make the two products inseparable.
 // The de-duplication that IS correct is to promote the label helper into Common, the way the
 // scene-view rect pair already was (ADOverhaul AddStatus/ValidateStatus and ControllerEditor
-// SortQueue/RegisterQueue -> Common.SceneViewExtensions), and have both products' utility classes
+// SortQueue/RegisterQueue -> SceneView.cameraViewport), and have both products' utility classes
 // call that. Whoever does it should note that the two shipped copies are not quite identical: the
 // depth guard is `vector.z > 0f` in ADOverhaul and `!(vector.z <= 0f)` in ControllerEditor, which
 // differ when WorldToGUIPointWithDepth returns NaN -- ADOverhaul skips the label, ControllerEditor
@@ -59,7 +59,7 @@ namespace DreadScripts.Common
     /// </summary>
     /// <remarks>
     /// Callers build one per object they want to expose in the scene (a PhysBone, a collider, a
-    /// bone position), then drive selection themselves from <see cref="GetDistances"/> rather than
+    /// bone position), then drive selection themselves from <see cref="distanceFunc"/> rather than
     /// letting Unity's handle system own the picking. Both <see cref="onDraw"/> and
     /// <see cref="distanceFunc"/> are fields rather than virtual members so a call site can swap in
     /// its own drawing -- typically to tint the sphere by selection state -- and still delegate to
@@ -121,11 +121,6 @@ namespace DreadScripts.Common
         internal void Draw()
         {
             onDraw(this);
-        }
-
-        internal float[] GetDistances()
-        {
-            return distanceFunc(this);
         }
 
         /// <summary>

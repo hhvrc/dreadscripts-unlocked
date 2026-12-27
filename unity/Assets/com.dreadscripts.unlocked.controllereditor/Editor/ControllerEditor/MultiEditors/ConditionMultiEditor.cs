@@ -41,9 +41,10 @@
 //
 // Audit status: VERIFIED -- every member re-diffed statement by statement against decompiled lines
 // 109-232 on the pass that added Invert, after the member-rename sweep that renumbered the file;
-// all fifteen line numbers above still land on the member named. The two ApplyToAll overloads
-// destructure the tuple where the decompilation reads Item1/Item2, and removal now records Undo
-// and uses each mapped index to handle duplicates and mixed rows.
+// all fifteen line numbers above still land on the member named. The constant ApplyToAll overload
+// delegates to the per-target one, and the setters assign one field on a copy of the struct instead
+// of rebuilding all three. Removal records Undo and uses each mapped index to handle duplicates and
+// mixed rows.
 
 using System;
 using System.Collections.Generic;
@@ -112,18 +113,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <summary>Replaces the condition on every target outright.</summary>
-        internal void ApplyToAll(AnimatorCondition value)
-        {
-            UnityEngine.Object[] objectsToUndo = targets.Select(t => t.transition).ToArray();
-            Undo.RecordObjects(objectsToUndo, "Multi-Edit condition");
-
-            foreach ((AnimatorTransitionBase transition, int index) in targets)
-            {
-                AnimatorCondition[] conditions = transition.conditions;
-                conditions[index] = value;
-                transition.conditions = conditions;
-            }
-        }
+        internal void ApplyToAll(AnimatorCondition value) => ApplyToAll(_ => value);
 
         /// <summary>
         /// Rewrites each target's condition through <paramref name="edit"/>, so a change to one field
@@ -144,57 +134,24 @@ namespace DreadScripts.ControllerEditor
 
         internal void SetParameter(string value)
         {
-            condition = new AnimatorCondition
-            {
-                parameter = value,
-                mode = condition.mode,
-                threshold = condition.threshold
-            };
-
-            ApplyToAll(c => new AnimatorCondition
-            {
-                parameter = value,
-                mode = c.mode,
-                threshold = c.threshold
-            });
+            condition.parameter = value;
+            ApplyToAll(c => { c.parameter = value; return c; });
 
             mixedValues[0] = false;
         }
 
         internal void SetMode(AnimatorConditionMode value)
         {
-            condition = new AnimatorCondition
-            {
-                parameter = condition.parameter,
-                mode = value,
-                threshold = condition.threshold
-            };
-
-            ApplyToAll(c => new AnimatorCondition
-            {
-                parameter = c.parameter,
-                mode = value,
-                threshold = c.threshold
-            });
+            condition.mode = value;
+            ApplyToAll(c => { c.mode = value; return c; });
 
             mixedValues[1] = false;
         }
 
         internal void SetThreshold(float value)
         {
-            condition = new AnimatorCondition
-            {
-                parameter = condition.parameter,
-                mode = condition.mode,
-                threshold = value
-            };
-
-            ApplyToAll(c => new AnimatorCondition
-            {
-                parameter = c.parameter,
-                mode = c.mode,
-                threshold = value
-            });
+            condition.threshold = value;
+            ApplyToAll(c => { c.threshold = value; return c; });
 
             mixedValues[2] = false;
         }

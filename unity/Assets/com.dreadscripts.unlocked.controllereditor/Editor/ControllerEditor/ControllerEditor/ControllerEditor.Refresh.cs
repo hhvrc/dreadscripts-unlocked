@@ -42,10 +42,14 @@ namespace DreadScripts.ControllerEditor
             foreach (var obj in Resources.FindObjectsOfTypeAll(type))
             {
                 if (!(obj is EditorWindow window) || !window) continue;
-                if (rebuild && AnimatorGraphReflection.MemberRefs.animatorController.Member.GetValue(window)
-                    is AnimatorController controller && controller)
-                    RebuildAnimatorGraph(window);
-                window.Repaint();
+                try
+                {
+                    if (rebuild && AnimatorGraphReflection.MemberRefs.animatorController.Member.GetValue(window)
+                        is AnimatorController controller && controller)
+                        RebuildAnimatorGraph(window);
+                    window.Repaint();
+                }
+                catch (System.Exception error) { Debug.LogException(error, window); }
             }
         }
     }

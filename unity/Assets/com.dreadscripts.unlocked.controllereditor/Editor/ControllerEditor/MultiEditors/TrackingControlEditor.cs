@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   TrackingControlEditor                    -> TrackingControlEditor,   line 284
 //     serializedObject                       -> serializedObject,        line 286
-//     head .. mouth                          -> head .. mouth,           lines 288-305
+//     head .. mouth                          -> NOT PORTED, lines 288-305 -- folded into properties
 //     properties                             -> properties,              line 308
 //     labels                                 -> labels,                  line 310
 //     .ctor(StateMachineBehaviour[])         -> .ctor,                   line 314
@@ -39,14 +39,12 @@
 // fourth member would contradict Draw, which uses index 3 as an out-of-range "mixed" marker. The
 // invented member list is gone; the enum is described by role only.
 //
-// SHIPPED BUG
-// The remove button's early return (decompiled line 364) leaves the frame's
-// EditorGUI.BeginDisabledGroup (line 341) unclosed and skips ApplyModifiedProperties, since the
-// matching calls are the last two statements of the method. Reproduced as shipped.
+// Removal skips ApplyModifiedProperties because the targets have been destroyed.
+// DisabledScope still restores the GUI state when Draw returns early.
 //
 // Audit status: VERIFIED -- every member here was compared statement by statement against
-// ControllerEditor.cs lines 284-421, and the two omissions above are the only members in that
-// range the file does not declare.
+// ControllerEditor.cs lines 284-421, and the omissions above are the only members in that range
+// the file does not declare. The ten named property fields were read only by the constructor.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -79,26 +77,6 @@ namespace DreadScripts.ControllerEditor
     {
         private readonly SerializedObject serializedObject;
 
-        private SerializedProperty head;
-
-        private SerializedProperty leftHand;
-
-        private SerializedProperty rightHand;
-
-        private SerializedProperty hip;
-
-        private SerializedProperty leftFoot;
-
-        private SerializedProperty rightFoot;
-
-        private SerializedProperty leftFingers;
-
-        private SerializedProperty rightFingers;
-
-        private SerializedProperty eyes;
-
-        private SerializedProperty mouth;
-
         /// <summary>
         /// The ten target properties in display order, so the drawer can treat them uniformly.
         /// </summary>
@@ -113,22 +91,11 @@ namespace DreadScripts.ControllerEditor
         internal TrackingControlEditor(StateMachineBehaviour[] behaviours)
         {
             serializedObject = new SerializedObject(behaviours);
-            head = serializedObject.FindProperty("trackingHead");
-            leftHand = serializedObject.FindProperty("trackingLeftHand");
-            rightHand = serializedObject.FindProperty("trackingRightHand");
-            hip = serializedObject.FindProperty("trackingHip");
-            leftFoot = serializedObject.FindProperty("trackingLeftFoot");
-            rightFoot = serializedObject.FindProperty("trackingRightFoot");
-            leftFingers = serializedObject.FindProperty("trackingLeftFingers");
-            rightFingers = serializedObject.FindProperty("trackingRightFingers");
-            eyes = serializedObject.FindProperty("trackingEyes");
-            mouth = serializedObject.FindProperty("trackingMouth");
-
-            properties = new List<SerializedProperty>
+            properties = new[]
             {
-                head, leftHand, rightHand, hip, leftFoot,
-                rightFoot, leftFingers, rightFingers, eyes, mouth
-            };
+                "trackingHead", "trackingLeftHand", "trackingRightHand", "trackingHip", "trackingLeftFoot",
+                "trackingRightFoot", "trackingLeftFingers", "trackingRightFingers", "trackingEyes", "trackingMouth"
+            }.Select(serializedObject.FindProperty).ToList();
 
             // The SDK names every field "Tracking <part>"; the prefix is already the group's header,
             // so it is stripped to keep the rows narrow. The tooltip is taken as-is.
@@ -168,8 +135,39 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         public void Dispose() => serializedObject?.Dispose();
 
+        /// <summary>
+        /// Draws the whole tracking-control group: the header with its remove button, the "All" row,
+        /// and one row per tracking target.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Value 3 is used throughout as a fourth, out-of-range enum index meaning "the targets
+        /// disagree". It selects the mixed colour from <c>colors</c> and drives
+        /// <see cref="EditorGUI.showMixedValue"/>; it is never written to a property, because the two
+        /// places that could write it - the "All" click and the popup - both replace it first.
+        /// </para>
+        /// <para>
+        /// Every label doubles as a click target, and the click is read off
+        /// <see cref="Event.current"/>'s button: the left button toggles the target between
+        /// <c>Tracking</c> and <c>NoChange</c>, any other button between <c>Animation</c> and
+        /// <c>NoChange</c>. Clicking a value that is already set therefore clears it.
+        /// </para>
+        /// <para>
+        /// The whole group is disabled when nothing is selected, and the edits are made through the
+        /// multi-object <see cref="SerializedObject"/>, so one
+        /// <see cref="SerializedObject.ApplyModifiedProperties"/> at the end covers every selected
+        /// behaviour and gives undo for free.
+        /// </para>
+        /// </remarks>
         internal void Draw()
         {
+            // Left click toggles Tracking, any other button toggles Animation.
+            static int Toggle(int current)
+            {
+                int target = Event.current.button == 0 ? 1 : 2;
+                return current == target ? 0 : target;
+            }
+
             using var disabled = new EditorGUI.DisabledScope(ControllerEditor.selectedStates.Count < 1);
             serializedObject.Update();
 
@@ -190,7 +188,7 @@ namespace DreadScripts.ControllerEditor
 
                     using (new GUIColorScope(GUIColorScope.ColoringType.BG, Color.red))
                     {
-                        if (EditorUtils.Button(EditorUtils.styles.remove, EditorUtils.styles.paddedBox,
+                        if (Common.EditorGuiUtils.Button(EditorUtils.styles.remove, EditorUtils.styles.paddedBox,
                             GUILayout.Width(25f), GUILayout.Height(20f)))
                         {
                             // The behaviours this editor was built over are about to be destroyed, so
@@ -199,8 +197,11 @@ namespace DreadScripts.ControllerEditor
                             var targets = serializedObject.targetObjects;
                             foreach (var state in ControllerEditor.selectedStates)
                                 foreach (var behaviour in targets)
-                                    if (behaviour && behaviour is StateMachineBehaviour item && state.IndexOfBehaviour(item) >= 0)
-                                        state.RemoveBehaviourAt(state.IndexOfBehaviour(item), true);
+                                {
+                                    if (!behaviour || !(behaviour is StateMachineBehaviour item)) continue;
+                                    int index = state.IndexOfBehaviour(item);
+                                    if (index >= 0) state.RemoveBehaviourAt(index, true);
+                                }
                             ControllerEditor.allStatesHaveTrackingControl = false;
                             return;
                         }
@@ -221,12 +222,9 @@ namespace DreadScripts.ControllerEditor
                     {
                         using (new GUILayout.HorizontalScope())
                         {
-                            if (EditorUtils.Button("All", GUI.skin.label, GUILayout.ExpandWidth(expand: false)))
+                            if (Common.EditorGuiUtils.Button("All", GUI.skin.label, GUILayout.ExpandWidth(expand: false)))
                             {
-                                int toggled = (Event.current.button == 0)
-                                    ? ((commonValue != 1) ? 1 : 0)
-                                    : ((commonValue != 2) ? 2 : 0);
-                                SetAll(toggled);
+                                SetAll(Toggle(commonValue));
                             }
 
                             GUILayout.FlexibleSpace();
@@ -245,7 +243,7 @@ namespace DreadScripts.ControllerEditor
                     }
                 }
 
-                EditorUtils.Separator();
+                Common.SharedEditorUtils.Separator();
 
                 for (int i = 0; i < properties.Count; i++)
                 {
@@ -256,11 +254,9 @@ namespace DreadScripts.ControllerEditor
                     {
                         using (new GUILayout.HorizontalScope())
                         {
-                            if (EditorUtils.Button(labels[i], GUI.skin.label, GUILayout.ExpandWidth(expand: false)))
+                            if (Common.EditorGuiUtils.Button(labels[i], GUI.skin.label, GUILayout.ExpandWidth(expand: false)))
                             {
-                                property.enumValueIndex = (Event.current.button == 0)
-                                    ? ((property.enumValueIndex != 1) ? 1 : 0)
-                                    : ((property.enumValueIndex != 2) ? 2 : 0);
+                                property.enumValueIndex = Toggle(property.enumValueIndex);
                             }
 
                             GUILayout.FlexibleSpace();

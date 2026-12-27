@@ -139,6 +139,7 @@
 // 2094, 2343 and 6686 were read; the three pre-existing members and the prose sections above were
 // not re-verified in that pass.
 
+using DreadScripts.Common;
 using System;
 using System.Linq;
 using UnityEditor;
@@ -194,21 +195,16 @@ namespace DreadScripts.ADOverhaul
 
         /// <summary>
         /// Brings up the shared state a shape inspector needs on enable: the scene-view overlay, the
-        /// inspector's own initialisation, and the avatar tables its fields read from.
+        /// selection's shape capabilities, and the avatar tables its fields read from.
         /// </summary>
-        /// <param name="onEnable">
-        /// The inspector's own enable work, run between the two. For the collider inspector this is
-        /// the shape-capability recompute, which has to happen before anything draws and after the
-        /// overlay is live.
-        /// </param>
         /// <remarks>
-        /// Shared by the three shape inspectors -- collider, contact sender and contact receiver --
-        /// which all need the same three steps in the same order and differ only in the middle one.
+        /// Shared by the three shape inspectors -- collider, contact sender and contact receiver.
+        /// The capabilities have to be set before anything draws and after the overlay is live.
         /// </remarks>
-        internal static void BeginShapeInspectorSession(Action onEnable)
+        internal static void BeginShapeInspectorSession(SerializedObject shape)
         {
             SetShapeEditOverlayActive(true);
-            onEnable();
+            SetShapeCapabilities(shape);
             RefreshSceneAvatars(ref selectedAvatar, ref sceneAvatars);
             RefreshAvatarTables();
         }
@@ -221,14 +217,12 @@ namespace DreadScripts.ADOverhaul
         internal static void RefreshAvatarTables()
         {
             ADOEditorUtility.GetPopulatedPlayableLayers(selectedAvatar, ref avatarPlayableLayerNames, ref avatarPlayableLayerTypes);
+            RefreshAvatarParameterNames();
             if (!selectedAvatar)
             {
-                avatarParameterNames = Array.Empty<string>();
                 avatarCollisionTags = Array.Empty<string>();
                 return;
             }
-
-            RefreshAvatarParameterNames();
 
             // VRChat's built-in tags are removed and re-added under a "Default/" prefix so the
             // dropdown separates them from the avatar's own tags; the prefix is stripped again when
@@ -237,8 +231,8 @@ namespace DreadScripts.ADOverhaul
                 .SelectMany(sender => sender.collisionTags)
                 .Concat(selectedAvatar.GetComponentsInChildren<VRCContactReceiver>()
                     .SelectMany(receiver => receiver.collisionTags))
-                .Except(ADOEditorUtility.defaultCollisionTags)
-                .Concat(ADOEditorUtility.defaultCollisionTags.Select(tag => "Default/" + tag))
+                .Except(Common.AvatarVocabulary.CollisionTags)
+                .Concat(Common.AvatarVocabulary.CollisionTags.Select(tag => "Default/" + tag))
                 .Distinct()
                 .ToArray();
         }
@@ -267,7 +261,7 @@ namespace DreadScripts.ADOverhaul
                 .Where(controller => controller)
                 .SelectMany(controller => controller.parameters)
                 .Select(parameter => parameter.name)
-                .Where(name => !ADOEditorUtility.reservedAvatarParameters.Contains(name))
+                .Where(name => !Common.AvatarVocabulary.DynamicsParameters.Contains(name))
                 .Distinct()
                 .ToArray();
         }

@@ -54,46 +54,37 @@ namespace DreadScripts.ADOverhaul
         /// edit to the dragged PhysBone, and Shift offsets the dragged one and then assigns its
         /// resulting absolute endpoint to all the others, levelling them up rather than nudging them.
         /// <para>
-        /// Written as a chain rather than a switch because the single-target case has to win over the
-        /// modifiers; ported in the original's order.
+        /// The dragged-only case comes first so that a single selection, or Alt, wins over Shift.
         /// </para>
         /// </remarks>
         internal static void ApplyEndpointOffset(Vector3 offset, VRCPhysBone[] physBones, VRCPhysBone draggedPhysBone)
         {
             Event current = Event.current;
-            bool alt = current.alt;
 
-            if (physBones.Length == 1)
+            if (current.alt || physBones.Length == 1)
             {
                 OffsetEndpoint(draggedPhysBone, offset);
             }
-            else if (!alt)
+            else if (current.shift)
             {
-                if (current.shift)
+                Vector3 endpoint = OffsetEndpoint(draggedPhysBone, offset);
+                foreach (VRCPhysBone physBone in physBones)
                 {
-                    Vector3 endpoint = OffsetEndpoint(draggedPhysBone, offset);
-                    foreach (VRCPhysBone physBone in physBones)
+                    if (physBone != draggedPhysBone)
                     {
-                        if (physBone != draggedPhysBone)
+                        EditProperty(physBone, endpointPosition.propertyPath, delegate(SerializedProperty property)
                         {
-                            EditProperty(physBone, endpointPosition.propertyPath, delegate(SerializedProperty property)
-                            {
-                                property.vector3Value = endpoint;
-                            });
-                        }
-                    }
-                }
-                else
-                {
-                    foreach (VRCPhysBone physBone in physBones)
-                    {
-                        OffsetEndpoint(physBone, offset);
+                            property.vector3Value = endpoint;
+                        });
                     }
                 }
             }
             else
             {
-                OffsetEndpoint(draggedPhysBone, offset);
+                foreach (VRCPhysBone physBone in physBones)
+                {
+                    OffsetEndpoint(physBone, offset);
+                }
             }
         }
 

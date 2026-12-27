@@ -51,8 +51,9 @@ and the code they shared is a third package that either one brings in.
 ## What is different from the originals
 
 **No licence check.** The activation, verification and transfer flow is gone, along with
-the hardware fingerprinting that read disk and board serials. Opening ADOverhaul can
-request its banner image from `raw.githubusercontent.com` when the image is uncached.
+the hardware fingerprinting that read disk and board serials. Opening either settings window can
+request the shared `DreadBanner.png` image from `raw.githubusercontent.com` when it is missing
+from the editor session cache.
 
 Also removed, because each existed only to talk to a server that is gone: the update check, the bug
 reporter, and the supporter window.

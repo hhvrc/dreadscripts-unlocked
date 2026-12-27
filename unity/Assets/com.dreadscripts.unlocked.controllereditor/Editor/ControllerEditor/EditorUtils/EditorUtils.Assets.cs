@@ -106,8 +106,7 @@ namespace DreadScripts.ControllerEditor
             AssetDatabase.AddObjectToAsset(asset, parent);
             if (hide)
             {
-                asset.hideFlags |= HideFlags.HideInHierarchy;
-                asset.hideFlags |= HideFlags.HideInInspector;
+                asset.hideFlags |= HideFlags.HideInHierarchy | HideFlags.HideInInspector;
             }
 
             if (lockEditing)
@@ -134,7 +133,8 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static T LoadByGuid<T>(string guid, long localId) where T : UnityEngine.Object
         {
-            T mainAsset = AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guid));
+            string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+            T mainAsset = AssetDatabase.LoadAssetAtPath<T>(assetPath);
             if (mainAsset != null)
             {
                 if (localId == 0L)
@@ -149,8 +149,7 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
-            foreach (UnityEngine.Object candidate in AssetDatabase.LoadAllAssetsAtPath(
-                         AssetDatabase.GUIDToAssetPath(guid)))
+            foreach (UnityEngine.Object candidate in AssetDatabase.LoadAllAssetsAtPath(assetPath))
             {
                 AssetDatabase.TryGetGUIDAndLocalFileIdentifier(candidate, out string _, out long candidateLocalId);
                 if (candidateLocalId == localId && candidate is T match)
@@ -187,13 +186,21 @@ namespace DreadScripts.ControllerEditor
                 return null;
             }
 
-            Type type = original.GetType();
-            UnityEngine.Object copy = (type.IsSubclassOf(typeof(ScriptableObject)) || type == typeof(ScriptableObject))
+            T copy = (T)CreateUnityObject(original.GetType());
+            EditorUtility.CopySerialized(original, copy);
+            return copy;
+        }
+
+        /// <summary>
+        /// A new object of <paramref name="type"/>. ScriptableObjects must go through
+        /// <see cref="ScriptableObject.CreateInstance(Type)"/> to get their native half; anything
+        /// else (an AnimatorController, say) is a normal managed construction.
+        /// </summary>
+        private static UnityEngine.Object CreateUnityObject(Type type)
+        {
+            return typeof(ScriptableObject).IsAssignableFrom(type)
                 ? ScriptableObject.CreateInstance(type)
                 : (UnityEngine.Object)Activator.CreateInstance(type);
-
-            EditorUtility.CopySerialized(original, copy);
-            return (T)copy;
         }
 
         /// <summary>

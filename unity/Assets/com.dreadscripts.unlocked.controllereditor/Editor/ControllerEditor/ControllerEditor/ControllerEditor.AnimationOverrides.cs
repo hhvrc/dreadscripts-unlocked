@@ -24,9 +24,7 @@ namespace DreadScripts.ControllerEditor
 
         internal static bool HasAnimationOverride => animationWindow && (overrideAnimationRoot || HasAnimationControllerOverride);
 
-        internal static bool SkipClipSwitch(AnimationWindow window) => SequencerLinked(window);
-
-        private static bool SequencerLinked(AnimationWindow window)
+        internal static bool SequencerLinked(AnimationWindow window)
         {
             var state = WindowState(window);
             return state != null && (bool)AccessTools.Field(state.GetType(), "linkedWithSequencer").GetValue(state);
@@ -43,17 +41,22 @@ namespace DreadScripts.ControllerEditor
             var assembly = typeof(AnimationWindow).Assembly;
             void Patch(string type, string method, string prefix, string finalizer = null)
             {
-                var original = AccessTools.DeclaredMethod(assembly.GetType(type, true), method);
-                harmony.Patch(original, prefix: new HarmonyMethod(typeof(ControllerEditor), prefix),
-                    finalizer: finalizer == null ? null : new HarmonyMethod(typeof(ControllerEditor), finalizer));
+                HarmonyPatchManager.TryInstallPatch($"{type}.{method}", () =>
+                {
+                    var original = AccessTools.DeclaredMethod(assembly.GetType(type, true), method)
+                        ?? throw new MissingMethodException(type, method);
+                    harmony.Patch(original, prefix: new HarmonyMethod(typeof(ControllerEditor), prefix),
+                        finalizer: finalizer == null ? null : new HarmonyMethod(typeof(ControllerEditor), finalizer));
+                });
             }
             // TabSelectionOnGUI touches AnimationWindowStyles. Patching at domain load
             // can run its static initialiser before Unity has constructed EditorStyles.
-            HarmonyPatchManager.DeferPatch("AnimationWindowFieldsPatch",
-                AccessTools.DeclaredMethod(typeof(AnimationWindow), "OnGUI"),
-                AccessTools.Method(typeof(ControllerEditor), nameof(EnableAnimationFields)),
-                AccessTools.DeclaredMethod(assembly.GetType("UnityEditor.AnimEditor", true), "TabSelectionOnGUI"),
-                AccessTools.Method(typeof(ControllerEditor), nameof(DrawAnimationOverrides)));
+            HarmonyPatchManager.TryInstallPatch("AnimationWindowFieldsPatch", () =>
+                HarmonyPatchManager.DeferPatch("AnimationWindowFieldsPatch",
+                    AccessTools.DeclaredMethod(typeof(AnimationWindow), "OnGUI"),
+                    AccessTools.Method(typeof(ControllerEditor), nameof(EnableAnimationFields)),
+                    AccessTools.DeclaredMethod(assembly.GetType("UnityEditor.AnimEditor", true), "TabSelectionOnGUI"),
+                    AccessTools.Method(typeof(ControllerEditor), nameof(DrawAnimationOverrides))));
             Patch("UnityEditor.AnimationWindow", "EditSequencerClip", nameof(ReleaseForSequencer));
             Patch("UnityEditor.AnimationWindow", "ShouldUpdateGameObjectSelection", nameof(AllowAnimationSelection));
             Patch("UnityEditor.AnimationWindow", "ShouldUpdateSelection", nameof(AllowAnimationSelection));
@@ -64,12 +67,16 @@ namespace DreadScripts.ControllerEditor
                 nameof(BeginAnimationBinding), nameof(EndAnimationBinding));
             Patch("UnityEditorInternal.AddCurvesPopupHierarchyDataSource", "FetchData",
                 nameof(BeginPopupBinding), nameof(EndAnimationBinding));
+            AssemblyReloadEvents.beforeAssemblyReload -= ClearAnimationOverrides;
             AssemblyReloadEvents.beforeAssemblyReload += ClearAnimationOverrides;
-            EditorApplication.playModeStateChanged += state =>
-            {
-                if (state == PlayModeStateChange.ExitingEditMode || state == PlayModeStateChange.ExitingPlayMode)
-                    ClearAnimationOverrides();
-            };
+            EditorApplication.playModeStateChanged -= OnAnimationPlayModeChanged;
+            EditorApplication.playModeStateChanged += OnAnimationPlayModeChanged;
+        }
+
+        private static void OnAnimationPlayModeChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.ExitingEditMode || state == PlayModeStateChange.ExitingPlayMode)
+                ClearAnimationOverrides();
         }
 
         private static void EnableAnimationFields()
@@ -239,7 +246,7 @@ namespace DreadScripts.ControllerEditor
                                 !settings.aw_active || !settings.aw_enableOverride || SequencerLinked(owner)) return;
                             apply(obj as T);
                         }
-                        EditorUtils.ShowObjectPicker(null, typeof(T),
+                        Common.ObjectPicker.Show(null, typeof(T),
                             onSelectorClosed: Preview, onSelectionChanged: Preview);
                         e.Use();
                     }

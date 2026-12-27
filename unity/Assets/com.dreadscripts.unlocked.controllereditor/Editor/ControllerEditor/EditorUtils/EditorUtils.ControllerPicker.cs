@@ -15,7 +15,7 @@
 //
 // The three members that the first pass on this file left out are ported now that what they call
 // exists. They reach the rest of EditorUtils as:
-//   ChangeList, line 7647 -> GetPlayableLayerController, EditorUtils.AvatarDescriptor.cs
+//   ChangeList, line 7647 -> GetPlayableLayerController, Common/AvatarSelection.cs
 //   SortList,   line 7656 -> SetPlayableLayerController, EditorUtils.AvatarDescriptor.cs
 //   PopRules,   line 4302 -> AssetField<T>,              EditorUtils.Fields.cs
 //   CallRules,  line 4427 -> IsMissing,                  EditorUtils.Fields.cs
@@ -27,6 +27,7 @@
 // LoginCandidate/PublishCandidate on the neighbouring types.
 
 using System;
+using DreadScripts.Common;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -128,7 +129,7 @@ namespace DreadScripts.ControllerEditor
             internal ControllerPicker Set(VRCAvatarDescriptor avatar, VRCAvatarDescriptor.AnimLayerType layerType,
                 bool allowNull = false)
             {
-                return Set(avatar, layerType, avatar != null ? avatar.GetPlayableLayerController(layerType) : null, allowNull);
+                return Set(avatar, layerType, avatar != null ? avatar.GetPlayableLayerController(layerType, includeDefault: true) : null, allowNull);
             }
 
             /// <summary>
@@ -220,7 +221,7 @@ namespace DreadScripts.ControllerEditor
                 VRCAvatarDescriptor.AnimLayerType layerType = this.layerType;
                 string layerName = layerType.ToString();
 
-                AnimatorController assignedController = avatarIsMissing ? null : avatar.GetPlayableLayerController(layerType);
+                AnimatorController assignedController = avatarIsMissing ? null : avatar.GetPlayableLayerController(layerType, includeDefault: true);
                 bool isAvatarsController = useAvatarLayer && !avatarIsMissing && assignedController == controller;
 
                 if (label == null)
@@ -275,7 +276,7 @@ namespace DreadScripts.ControllerEditor
             {
                 onSelected(controller);
 
-                if (useAvatarLayer && avatar != null && avatar.GetPlayableLayerController(layerType) == null)
+                if (useAvatarLayer && avatar != null && avatar.GetPlayableLayerController(layerType, includeDefault: true) == null)
                 {
                     // Copied out of the struct for the same reason as in Draw: the menu item runs long
                     // after this call returns, so it cannot close over a field of `this`.

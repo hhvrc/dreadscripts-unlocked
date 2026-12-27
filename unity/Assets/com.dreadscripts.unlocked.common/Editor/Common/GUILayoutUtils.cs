@@ -20,8 +20,6 @@
 //   ExcludeIterator / BeginSplitMethod()     -> BeginSplitMethod (property), line 46
 //   ConnectIterator / EndLayoutGroupMethod() -> EndLayoutGroupMethod (property), line 62
 //   SearchIterator / CreateSplitterState     -> CreateSplitterState, line 71
-//   LoginIterator / BeginHorizontalSplit     -> BeginHorizontalSplit, line 76
-//   PatchIterator / BeginVerticalSplit       -> BeginVerticalSplit, line 81
 //   CheckIterator / BeginSplit               -> BeginSplit, line 86
 //   CallIterator / EndSplit                  -> EndSplit, line 97
 //   RegisterIterator / DrawTitle(string)     -> TitleField(string), line 102
@@ -102,26 +100,14 @@ namespace DreadScripts.Common
                 "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic));
 
         /// <summary>
-        /// Creates the opaque <c>SplitterState</c> to hand to <see cref="BeginHorizontalSplit"/> or
-        /// <see cref="BeginVerticalSplit"/>. <paramref name="relativeSizes"/> gives one weight per
+        /// Creates the opaque <c>SplitterState</c> to hand to
+        /// <see cref="BeginSplit"/>. <paramref name="relativeSizes"/> gives one weight per
         /// pane; the state must be kept alive across frames, since it carries the sizes the user has
         /// dragged the splitters to.
         /// </summary>
         public static object CreateSplitterState(params float[] relativeSizes)
         {
             return SplitterStateConstructor.Invoke(new object[] { relativeSizes });
-        }
-
-        /// <summary>Begins a row of horizontally split panes. Pair with <see cref="EndSplit"/>.</summary>
-        public static void BeginHorizontalSplit(object state, GUIStyle style = null, params GUILayoutOption[] options)
-        {
-            BeginSplit(state, style, vertical: false, options);
-        }
-
-        /// <summary>Begins a column of vertically split panes. Pair with <see cref="EndSplit"/>.</summary>
-        public static void BeginVerticalSplit(object state, GUIStyle style = null, params GUILayoutOption[] options)
-        {
-            BeginSplit(state, style, vertical: true, options);
         }
 
         public static void BeginSplit(object state, GUIStyle style = null, bool vertical = true, params GUILayoutOption[] options)

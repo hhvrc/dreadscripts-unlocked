@@ -1,8 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/SearchablePickerPopup.cs
 //   nested class PickerEntry -> unchanged,   lines 12-40
-//     index, value, extraData, isVisible -> unchanged
+//     index, value, isVisible -> unchanged
+//     extraData    -> content, line 18 -- every caller stored exactly one GUIContent
 //     constructor  -> PickerEntry(T, int),   line 30
-//     FirstExtra() -> firstExtra,            line 25
+//     FirstExtra() -> NOT PORTED, line 25 -- content is read directly
 //     MapSystem    -> NOT PORTED, line 22 -- obfuscator scaffolding: an always-null static, and
 //     AddSystem()  -> NOT PORTED, line 36 -- the "is it still null" method that reads it
 //   title, searchString, entries, drawEntry, onSelected, searchFilter, hasSearch, maxWidth,
@@ -13,23 +14,20 @@
 //   constructor      -> SearchablePickerPopup,   line 78
 //   EnableSearch     -> unchanged,   line 87
 //   SortBy           -> unchanged,   line 93
-//   SetExtraData     -> unchanged,   line 98
+//   SetExtraData     -> NOT PORTED, line 98 -- callers assign content directly
 //   OnGUI            -> unchanged,   line 107
 //   GetWindowSize    -> unchanged,   line 175
-//   Show             -> unchanged,   line 185
 //   Parameters, renamed from the decompiler's placeholders and read off their use sites:
 //     PickerEntry ctor spec/cust_size  -> value/index
 //     ctor param/attr/third/reference2 -> title/items/drawEntry/onSelected
 //     EnableSearch key                 -> searchFilter
 //     SortBy param                     -> keySelector
-//     SetExtraData ident               -> selector
-//     Show item                        -> activatorRect
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference. Nothing from the type is left unported apart from the
-// four scaffolding members named above.
+// four scaffolding members and the two extra-data helpers named above.
 //
 // NOTES
-// The four unported members are two always-null statics with a "is it still null" method each. The
+// The four scaffolding members are two always-null statics with a "is it still null" method each. The
 // only occurrences of any of the four identifiers in the whole ControllerEditor export are their
 // own declarations and the two null-checks; nothing calls or assigns them.
 //
@@ -50,7 +48,7 @@
 //
 // Audit status: VERIFIED -- compared member by member and statement by statement against
 // reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/SearchablePickerPopup.cs lines 1-194 on
-// 2026-08-05; every line number above lands on the member named, including the four unported ones.
+// 2026-08-05; every line number above lands on the member named, including the unported ones.
 
 using System;
 using System.Collections.Generic;
@@ -84,22 +82,13 @@ namespace DreadScripts.ControllerEditor
             internal readonly T value;
 
             /// <summary>
-            /// Anything the row-drawing delegate needs that is not derivable from
-            /// <see cref="value"/> — icons, display names — filled in by
-            /// <see cref="SetExtraData"/>.
+            /// Optional label cached by the caller. The drawing delegate runs for every visible row
+            /// on every repaint, which is too often to repeat icon lookups.
             /// </summary>
-            /// <remarks>
-            /// Computed once up front rather than in the drawing delegate because that delegate runs
-            /// for every visible row on every repaint, and the pickers use it for things like icon
-            /// lookups that are far too slow to repeat at that rate.
-            /// </remarks>
-            internal object[] extraData;
+            internal GUIContent content;
 
             /// <summary>False while the current search string filters this row out.</summary>
             internal bool isVisible = true;
-
-            /// <summary>Shorthand for the common case of a single piece of extra data.</summary>
-            internal object firstExtra => extraData[0];
 
             internal PickerEntry(T value, int index)
             {
@@ -145,6 +134,14 @@ namespace DreadScripts.ControllerEditor
             active = { background = EditorUtils.ColorTexture(new Color(0.1725f, 0.3647f, 0.5294f)) }
         };
 
+        public override void OnClose()
+        {
+            // Each popup creates its own two textures, separate from the skin.
+            UnityEngine.Object.DestroyImmediate(entryStyle.hover.background);
+            UnityEngine.Object.DestroyImmediate(entryStyle.active.background);
+            base.OnClose();
+        }
+
         /// <param name="title">Heading drawn above the list; pass empty for none.</param>
         /// <param name="items">The items to offer.</param>
         /// <param name="drawEntry">Draws one row. Called for every visible row, every repaint.</param>
@@ -177,21 +174,6 @@ namespace DreadScripts.ControllerEditor
             entries = keySelector == null ? entries : entries.OrderBy(entry => keySelector(entry.value)).ToArray();
         }
 
-        /// <summary>Fills in <see cref="PickerEntry.extraData"/> for every row.</summary>
-        public void SetExtraData(Func<T, object[]> selector)
-        {
-            foreach (PickerEntry entry in entries)
-            {
-                entry.extraData = selector(entry.value);
-            }
-        }
-
-        /// <summary>Opens the popup below <paramref name="activatorRect"/>.</summary>
-        public void Show(Rect activatorRect)
-        {
-            PopupWindow.Show(activatorRect, this);
-        }
-
         private Rect? sourceAnchor;
         private Vector2 sourcePoint;
 
@@ -201,7 +183,7 @@ namespace DreadScripts.ControllerEditor
             // picker, even if Unity first opened it on another monitor.
             sourceAnchor = activator;
             sourcePoint = click.position;
-            Show(GUIUtility.ScreenToGUIRect(activator));
+            PopupWindow.Show(GUIUtility.ScreenToGUIRect(activator), this);
         }
 
         public override void OnGUI(Rect rect)
@@ -215,7 +197,7 @@ namespace DreadScripts.ControllerEditor
                     if (!string.IsNullOrEmpty(title))
                     {
                         GUILayout.Label(title, EditorUtils.styles.centeredBoldRichLabel);
-                        EditorUtils.Separator();
+                        Common.SharedEditorUtils.Separator();
                     }
 
                     if (hasSearch)

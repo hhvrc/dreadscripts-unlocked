@@ -61,8 +61,6 @@ namespace DreadScripts.Common
         [SerializeField]
         private bool _value;
 
-        internal readonly Action onChange;
-
         internal bool value
         {
             get
@@ -75,17 +73,15 @@ namespace DreadScripts.Common
                 if (_value != value)
                 {
                     _value = value;
-                    onChange?.Invoke();
-                    SettingsPersistence.Save();
+                    CommitChange();
                 }
             }
         }
 
         internal BoolSetting(bool defaultValue, Action onChange = null)
+            : base(defaultValue, onChange)
         {
-            this.defaultValue = defaultValue;
             _value = defaultValue;
-            this.onChange = onChange;
         }
 
         internal void Toggle()
@@ -165,8 +161,6 @@ namespace DreadScripts.Common
         [SerializeField]
         private float _value;
 
-        internal readonly Action onChange;
-
         internal float Value
         {
             get => _value;
@@ -175,17 +169,15 @@ namespace DreadScripts.Common
                 if (_value != value)
                 {
                     _value = value;
-                    onChange?.Invoke();
-                    SettingsPersistence.Save();
+                    CommitChange();
                 }
             }
         }
 
         internal FloatSetting(float defaultValue, Action onChange = null)
+            : base(defaultValue, onChange)
         {
-            this.defaultValue = defaultValue;
             _value = defaultValue;
-            this.onChange = onChange;
         }
 
         /// <param name="showReset">Draws the revert button at the right of the row.</param>
@@ -223,9 +215,7 @@ namespace DreadScripts.Common
         /// </remarks>
         internal void DrawFieldWithLabelWidth(string label, float labelWidth, bool showReset = true, GUIStyle style = null, params GUILayoutOption[] options)
         {
-            EditorGUIUtility.labelWidth = labelWidth;
-            DrawField(new GUIContent(label), showReset, style, options);
-            EditorGUIUtility.labelWidth = 0f;
+            DrawFieldWithLabelWidth(new GUIContent(label), labelWidth, showReset, style, options);
         }
 
         /// <inheritdoc cref="DrawFieldWithLabelWidth(string, float, bool, GUIStyle, GUILayoutOption[])"/>
@@ -382,8 +372,6 @@ namespace DreadScripts.Common
         [SerializeField]
         private string _value;
 
-        internal readonly Action onChange;
-
         internal string Value
         {
             get => _value;
@@ -395,17 +383,15 @@ namespace DreadScripts.Common
                 if (_value != value)
                 {
                     _value = value;
-                    onChange?.Invoke();
-                    SettingsPersistence.Save();
+                    CommitChange();
                 }
             }
         }
 
         internal StringSetting(string defaultValue = "", Action onChange = null)
+            : base(defaultValue, onChange)
         {
-            this.defaultValue = defaultValue;
             _value = defaultValue;
-            this.onChange = onChange;
         }
 
         /// <param name="delayed">

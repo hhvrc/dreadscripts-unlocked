@@ -34,22 +34,45 @@ namespace DreadScripts.ADOverhaul
                 return;
             }
 
-            Install(PhysBoneEditor.InstallEditorOverride);
-            Install(PhysBoneColliderEditor.InstallEditorOverride);
-            Install(ContactSenderEditor.InstallEditorOverride);
-            Install(ContactReceiverEditor.InstallEditorOverride);
+            Install(PhysBoneEditor.Inspector);
+            Install(PhysBoneColliderEditor.Inspector);
+            Install(ContactSenderEditor.Inspector);
+            Install(ContactReceiverEditor.Inspector);
         }
 
-        private static void Install(Action<bool> install)
+        private static void Install(InspectorOverride inspector)
         {
             try
             {
-                install(false);
+                inspector.SetEnabled(true);
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
             }
+        }
+    }
+
+    internal sealed class InspectorOverride
+    {
+        private readonly Type component;
+        private readonly Type replacement;
+        private Type sdkEditor;
+        internal bool Enabled { get; private set; }
+
+        internal InspectorOverride(Type component, Type replacement)
+        {
+            this.component = component;
+            this.replacement = replacement;
+        }
+
+        internal void SetEnabled(bool enabled)
+        {
+            // Only the SDK inspector is internal. Resolve it on the first switch back.
+            var editor = enabled ? replacement : (sdkEditor ??= Common.EditorTypeLookup.Find(component.Name + "Editor"));
+            if (editor == null) throw new TypeLoadException(component.Name + "Editor");
+            ADOEditorUtility.OverrideCustomEditor(component, editor);
+            Enabled = enabled;
         }
     }
 }

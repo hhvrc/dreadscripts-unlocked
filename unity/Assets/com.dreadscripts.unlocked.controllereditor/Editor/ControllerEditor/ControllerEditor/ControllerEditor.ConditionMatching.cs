@@ -1,7 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
 //   WriteVisitor   -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 12859
-//   ForgotVisitor  -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool), line 12905
 //   StopVisitor    -> CurrentConditionEditors, line 12911
 //   CheckVisitor   -> IntersectConditionEditors, line 12924
 //   PrepareVisitor -> BuildConditionEditors, line 12951
@@ -54,25 +53,6 @@
 // None of the members in this file carries one. The scattered HMACSHA256 predicate that the rest of
 // this region is peppered with (see ControllerEditor.ConditionList.cs, .ConditionListHeader.cs and
 // .ConditionRow.cs) does not appear anywhere between decompiled lines 12859 and 13004.
-//
-// ==================================== SHIPPED BUG =============================================
-//
-// ConditionsMatch dereferences `parameter` after a test that only guarantees that *one* of the two
-// lookups found something. The decompiled body reads
-//
-//     if (animatorControllerParameter != null || animatorControllerParameter2 != null)
-//     {
-//         if (animatorControllerParameter.type != animatorControllerParameter2.type) return false;
-//
-// and the IL confirms that shape rather than it being an ILSpy inversion: at IL_0037 the first
-// lookup is tested with `brtrue` into the body and the second with `brfalse` to the `return true`,
-// so the fall-through case -- first lookup null, second non-null -- enters the body and throws a
-// NullReferenceException. It is written the same way here, as the equivalent "both null -> match"
-// early return, which is what that IL pair actually spells.
-//
-// The case is reachable only through the one path that lets the two parameter names differ: the
-// user turning "Match Parameter" off while one of the two conditions names a parameter that is not
-// in the controller. It is narrow, but it is the shipped behaviour and is not corrected here.
 //
 // ============================== DELIBERATE DEVIATION ==========================================
 //
@@ -138,8 +118,7 @@ namespace DreadScripts.ControllerEditor
         /// <para>
         /// A pair naming parameters that are both absent from the controller is treated as matching:
         /// there is no type to compare, so the parameter names having already been accepted is all
-        /// the agreement available. See the SHIPPED BUG note in the file header for what happens
-        /// when exactly one of them is absent.
+        /// the agreement available. A single missing parameter cannot match a resolved one.
         /// </para>
         /// </remarks>
         private static bool ConditionsMatch(AnimatorCondition condition, AnimatorCondition other,
@@ -163,13 +142,13 @@ namespace DreadScripts.ControllerEditor
             AnimatorControllerParameter parameter = FindParameter(condition.parameter, out _);
             AnimatorControllerParameter otherParameter = FindParameter(other.parameter, out _);
 
-            // Both names unresolvable: nothing left to compare. See SHIPPED BUG for the one-sided case.
+            // Both names unresolvable: nothing left to compare.
             if (parameter == null && otherParameter == null)
             {
                 return true;
             }
 
-            if (parameter.type != otherParameter.type)
+            if (parameter == null || otherParameter == null || parameter.type != otherParameter.type)
             {
                 return false;
             }
@@ -204,14 +183,6 @@ namespace DreadScripts.ControllerEditor
             }
 
             return true;
-        }
-
-        /// <inheritdoc cref="ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[])"/>
-        /// <remarks>For callers that only want the verdict, such as the row's "select every
-        /// transition using this condition" button.</remarks>
-        private static bool ConditionsMatch(AnimatorCondition condition, AnimatorCondition other, bool strict)
-        {
-            return ConditionsMatch(condition, other, strict, out _);
         }
 
         /// <summary>

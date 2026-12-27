@@ -1,20 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static MapVal    -> TryGetAnimatorController,   line 4034
-//   static ConcatVal -> GetPopulatedPlayableLayers, line 4005
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above, including the one closure lambda named next.
-//
-// One lambda from the compiler-generated _003C_003Ec closure (line 1592) belongs here and gets no
-// file: `l => l.animatorController`, inlined below.
-//
-// Shared with ControllerEditor: EditorUtils.AvatarDescriptor.cs covers the same descriptor surface
-// for the other tool. Deliberately NOT consolidated, on the same basis as ADOEditorUtility.Colors.cs.
-
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
+using DreadScripts.Common;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEditor.Animations;
 using VRC.SDK3.Avatars.Components;
 
@@ -22,32 +11,6 @@ namespace DreadScripts.ADOverhaul
 {
     internal static partial class ADOEditorUtility
     {
-        internal static IEnumerable<VRCAvatarDescriptor.CustomAnimLayer> PlayableLayers(this VRCAvatarDescriptor avatar) =>
-            (avatar.baseAnimationLayers ?? Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>())
-                .Concat(avatar.specialAnimationLayers ?? Array.Empty<VRCAvatarDescriptor.CustomAnimLayer>());
-
-        /// <summary>
-        /// The controller <paramref name="descriptor"/> has assigned to playable layer
-        /// <paramref name="layerType"/>.
-        /// </summary>
-        /// <returns>False, with <paramref name="controller"/> null, when the layer is unset or its
-        /// controller is not an <see cref="AnimatorController"/> asset.</returns>
-        /// <remarks>
-        /// Searches the base and the special layer arrays together, because the descriptor splits
-        /// them but the layer type identifies a slot uniquely across both. The cast is what makes a
-        /// runtime-only controller -- an override controller, or one supplied at runtime -- report as
-        /// absent: this is used by editing features that need an editable asset.
-        /// </remarks>
-        internal static bool TryGetAnimatorController(this VRCAvatarDescriptor descriptor, VRCAvatarDescriptor.AnimLayerType layerType, out AnimatorController controller)
-        {
-            controller = descriptor.PlayableLayers()
-                .Where(layer => layer.type == layerType)
-                .Select(layer => layer.animatorController)
-                .FirstOrDefault() as AnimatorController;
-
-            return controller != null;
-        }
-
         /// <summary>
         /// Builds the parallel name/value arrays for a playable-layer popup, listing only the layers
         /// <paramref name="descriptor"/> actually has a controller on.
@@ -78,7 +41,7 @@ namespace DreadScripts.ADOverhaul
             for (int i = 0; i < allNames.Length; i++)
             {
                 int layerValue = (i != 0) ? (i + 1) : i;
-                if (descriptor.TryGetAnimatorController((VRCAvatarDescriptor.AnimLayerType)layerValue, out AnimatorController _))
+                if (descriptor.GetPlayableLayerController((VRCAvatarDescriptor.AnimLayerType)layerValue, includeDefault: false))
                 {
                     populated.Add((allNames[i], layerValue));
                 }

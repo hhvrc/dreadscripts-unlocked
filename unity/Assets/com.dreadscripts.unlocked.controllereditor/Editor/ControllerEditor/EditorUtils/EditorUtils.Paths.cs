@@ -47,8 +47,6 @@
 // before calling rather than relying on this.
 
 using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
@@ -107,25 +105,26 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static string PrepareAssetPath(string path, bool makeUnique = false, PathOption option = PathOption.Normal)
         {
-            bool forceFolder = option == PathOption.ForceFolder;
-            bool forceFile = option == PathOption.ForceFile;
+            bool isFile;
+            switch (option)
+            {
+                case PathOption.ForceFile:
+                    path = SanitizeFileName(path);
+                    isFile = true;
+                    break;
+                case PathOption.ForceFolder:
+                    path = SanitizeFolderPath(path);
+                    isFile = false;
+                    break;
+                default:
+                    // An extension makes it a file. Note that the guess runs on the already sanitised
+                    // path, so a dot the sanitiser replaced cannot make a folder look like a file.
+                    path = SanitizePath(path);
+                    isFile = !string.IsNullOrEmpty(Path.GetExtension(path));
+                    break;
+            }
 
-            if (forceFile)
-            {
-                path = SanitizeFileName(path);
-            }
-            else if (forceFolder)
-            {
-                path = SanitizeFolderPath(path);
-            }
-            else
-            {
-                path = SanitizePath(path);
-            }
-
-            // "Guess" means: an extension makes it a file. Note that the guess runs on the already
-            // sanitised path, so a dot the sanitiser replaced cannot make a folder look like a file.
-            if (!forceFolder && (forceFile || !string.IsNullOrEmpty(Path.GetExtension(path))))
+            if (isFile)
             {
                 string directory = Path.GetDirectoryName(path);
                 string fileName = Path.GetFileName(path);
@@ -190,17 +189,18 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static string PrepareAssetPath(string folder, string fileName, bool makeUnique = false)
         {
-            if (!string.IsNullOrEmpty(fileName))
+            // The forced options sanitise the single half they are given.
+            if (string.IsNullOrEmpty(fileName))
             {
-                if (!string.IsNullOrEmpty(folder))
-                {
-                    return PrepareAssetPath(SanitizeFolderPath(folder) + "/" + SanitizeFileName(fileName), makeUnique);
-                }
-
-                return PrepareAssetPath(SanitizeFileName(fileName), makeUnique, PathOption.ForceFile);
+                return PrepareAssetPath(folder, makeUnique, PathOption.ForceFolder);
             }
 
-            return PrepareAssetPath(SanitizeFolderPath(folder), makeUnique, PathOption.ForceFolder);
+            if (string.IsNullOrEmpty(folder))
+            {
+                return PrepareAssetPath(fileName, makeUnique, PathOption.ForceFile);
+            }
+
+            return PrepareAssetPath(SanitizeFolderPath(folder) + "/" + SanitizeFileName(fileName), makeUnique);
         }
 
         /// <summary>
@@ -273,23 +273,16 @@ namespace DreadScripts.ControllerEditor
         /// Normalises separators to '/' and replaces characters no path may contain with '-'.
         /// </summary>
         /// <remarks>
-        /// The replacement runs per segment rather than over the whole string so that '/' survives
-        /// it, and it only runs at all when the string actually contains a separator past the first
-        /// character. A single-segment name is therefore returned untouched, and so is a path
+        /// '/' is not in <see cref="Path.GetInvalidPathChars"/>, so separators survive the
+        /// replacement, which only runs at all when the string actually contains a separator past the
+        /// first character. A single-segment name is therefore returned untouched, and so is a path
         /// starting with '/' -- both are relied on by callers that sanitise the pieces themselves
         /// before joining them, so the behaviour is kept as shipped.
         /// </remarks>
         internal static string SanitizeFolderPath(string path)
         {
-            string invalidChars = Regex.Escape(new string(Path.GetInvalidPathChars()));
-
             path = path.Replace('\\', '/');
-            if (path.IndexOf('/') > 0)
-            {
-                path = string.Join("/", path.Split('/').Select(segment => Regex.Replace(segment, "[" + invalidChars + "]", "-")));
-            }
-
-            return path;
+            return path.IndexOf('/') > 0 ? ReplaceChars(path, Path.GetInvalidPathChars()) : path;
         }
 
         /// <summary>
@@ -302,14 +295,13 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static string SanitizeFileName(string fileName)
         {
-            string invalidChars = Regex.Escape(new string(Path.GetInvalidFileNameChars()));
+            return string.IsNullOrEmpty(fileName) ? "Unnamed" : ReplaceChars(fileName, Path.GetInvalidFileNameChars());
+        }
 
-            if (string.IsNullOrEmpty(fileName))
-            {
-                return "Unnamed";
-            }
-
-            return Regex.Replace(fileName, "[" + invalidChars + "]", "-");
+        /// <summary>Replaces each occurrence of any of <paramref name="chars"/> with '-'.</summary>
+        private static string ReplaceChars(string text, char[] chars)
+        {
+            return string.Join("-", text.Split(chars));
         }
 
         /// <summary>

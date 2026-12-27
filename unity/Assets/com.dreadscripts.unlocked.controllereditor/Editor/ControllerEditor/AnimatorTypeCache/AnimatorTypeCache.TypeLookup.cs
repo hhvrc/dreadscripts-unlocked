@@ -116,7 +116,7 @@ namespace DreadScripts.ControllerEditor
             {
                 typeCache = new Dictionary<string, Type>();
 
-                Type descriptorType = EditorUtils.FindType(avatarDescriptorTypeName);
+                Type descriptorType = Common.EditorTypeLookup.Find(avatarDescriptorTypeName);
                 if (descriptorType != null)
                 {
                     sdkAvailable = true;
@@ -131,7 +131,7 @@ namespace DreadScripts.ControllerEditor
                     return cachedType;
                 }
 
-                Type resolvedType = EditorUtils.FindType(typeName);
+                Type resolvedType = Common.EditorTypeLookup.Find(typeName);
                 typeCache.Add(typeName, resolvedType);
                 return resolvedType;
             }

@@ -80,7 +80,7 @@ namespace DreadScripts.ControllerEditor
                 {
                     try
                     {
-                        cachedMaxParameterCost = (int)FindType("VRCExpressionParameters")
+                        cachedMaxParameterCost = (int)Common.EditorTypeLookup.Find("VRCExpressionParameters")
                             .GetField("MAX_PARAMETER_COST", BindingFlags.Static | BindingFlags.Public)
                             .GetValue(null);
                     }

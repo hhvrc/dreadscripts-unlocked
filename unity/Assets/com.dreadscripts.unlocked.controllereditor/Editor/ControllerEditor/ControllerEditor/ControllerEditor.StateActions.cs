@@ -12,25 +12,28 @@ namespace DreadScripts.ControllerEditor
         [MenuItem("DreadTools/Controller Editor/State Actions %#g")]
         private static void SelectedStateMenu()
         {
-            var machine = ActiveStateMachine;
+            var graph = AnimatorGraphReflection.GraphAccessors.StateMachineGraph;
+            var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(graph);
             if (!machine) return;
-            var states = machine.states.Select(c => c.state).Where(s => Selection.Contains(s)).ToArray();
+            var states = SelectedStatesIn(machine);
             if (states.Length > 0) StateMenu(machine, states);
-            else if (machine.stateMachines.Any(c => Selection.Contains(c.stateMachine))) GroupMenu(RootStateMachine, machine);
+            else if (machine.stateMachines.Any(c => Selection.Contains(c.stateMachine))) GroupMenu(AnimatorGraphReflection.GraphAccessors.RootFor(graph), machine);
         }
 
         internal static bool OpenStateMenu(AnimatorState clicked)
         {
-            var machine = ActiveStateMachine;
+            var graph = AnimatorGraphReflection.GraphAccessors.StateMachineGraph;
+            var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(graph);
             if (!machine || !machine.states.Any(c => c.state == clicked)) return false;
             StateMenu(machine, ClickedStates(machine, clicked));
             return true;
         }
 
         private static AnimatorState[] ClickedStates(AnimatorStateMachine machine, AnimatorState clicked) =>
-            Selection.Contains(clicked)
-                ? machine.states.Select(c => c.state).Where(s => Selection.Contains(s)).ToArray()
-                : new[] { clicked };
+            Selection.Contains(clicked) ? SelectedStatesIn(machine) : new[] { clicked };
+
+        private static AnimatorState[] SelectedStatesIn(AnimatorStateMachine machine) =>
+            machine.states.Select(c => c.state).Where(s => Selection.Contains(s)).ToArray();
 
         internal static AnimatorTransitionBase[] Related(AnimatorStateMachine root, AnimatorState[] states, bool incoming, bool outgoing)
         {
@@ -48,6 +51,7 @@ namespace DreadScripts.ControllerEditor
             { "Note Sticky", "Note", "Note Big", "Mini", "Square", "Square Big", "Big", "Tiny", "Dot" };
 
         // Tiny and Dot still render on existing states but are hidden in the original menu.
+        /// <summary>Style names offered in the state menu, sorted alphabetically and excluding Tiny and Dot.</summary>
         private static readonly string[] VisibleStateStyles = StateStyleNames
             .Where(name => name != "Tiny" && name != "Dot").OrderBy(name => name, System.StringComparer.Ordinal).ToArray();
 
@@ -66,7 +70,7 @@ namespace DreadScripts.ControllerEditor
         internal static void StateMenu(AnimatorStateMachine machine, AnimatorState[] states)
         {
             var menu = new GenericMenu();
-            var root = RootStateMachine;
+            var root = AnimatorGraphReflection.GraphAccessors.RootStateMachine;
             bool finish = EditingGraph(machine) && makeMultipleTransitionsMode;
             menu.AddItem(new GUIContent("Make Multiple Transitions"), finish, () =>
             {
@@ -79,6 +83,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         // Shared by the Shift right-click menu and the native state node menu.
+        /// <summary>Adds state actions to the menu, including navigation into a single selected state’s blend tree through the Animator breadcrumb trail.</summary>
         private static void AddStateCommands(GenericMenu menu, AnimatorStateMachine root,
             AnimatorStateMachine machine, AnimatorState[] states, AnimatorGraphReflection.GraphNodeRef[] nodes = null)
         {
@@ -320,7 +325,7 @@ namespace DreadScripts.ControllerEditor
             var selected = groups.Where(g => Selection.Contains(g)).ToArray();
             if (selected.Length > 0)
             {
-                var states = parent.states.Select(c => c.state).Where(s => Selection.Contains(s)).ToArray();
+                var states = SelectedStatesIn(parent);
                 menu.AddItem(new GUIContent("Pack selection"), false, () => Pack(parent, states, selected));
                 if (selected.Length > 1 && selected.All(g => CanUnpack(root, parent, g)))
                     menu.AddItem(new GUIContent("Unpack selection"), false, () =>

@@ -58,7 +58,7 @@ namespace DreadScripts.ADOverhaul
                 current.Use();
                 return;
             }
-            if (toolModes.activeIndex <= 0 || Tools.current == Tool.View || current.alt ||
+            if (!HasActiveTool || Tools.current == Tool.View || current.alt ||
                 !ADOSettings.instance.ignoreSceneClicks || current.type != EventType.MouseDown || current.button != 0) return;
             GUIUtility.hotControl = sceneClickControl;
             current.Use();
@@ -88,12 +88,15 @@ namespace DreadScripts.ADOverhaul
 
         private static void SelectSceneTool(int mode)
         {
-            if (mode != 2 && isSelectingIgnoreTransforms) FinishIgnoreSelection();
-            if (mode == 0) ExitTool();
+            if (mode == 0)
+            {
+                if (isSelectingIgnoreTransforms) FinishIgnoreSelection();
+                ExitTool();
+            }
             else if (mode == 6) SetPropertyEditTarget(0);
             else
             {
-                toolModes.Select(mode);
+                SetToolMode(mode, true);
                 editedBindingIndex = -1;
                 if (isSelectingIgnoreTransforms || isCopyingIgnoreTransforms) RefreshIgnoreTransformStates();
                 else RefreshColliderStates();
@@ -125,25 +128,22 @@ namespace DreadScripts.ADOverhaul
             var style = ADOEditorUtility.styles.centeredBoldRichLabel;
             int drag = 0;
 
-            void Title(string label, int panel)
+            void Title(SceneViewPanel panel, string label, int index)
             {
                 GUILayout.Label(label, style, GUILayout.ExpandWidth(false));
-                Rect rect = GUILayoutUtility.GetLastRect();
-                int id = GUIUtility.GetControlID(sceneClickControl + panel, FocusType.Passive);
-                ADOEditorUtility.AddCursorRect(rect, MouseCursor.Pan);
-                if (ADOEditorUtility.HasMouseCapture(rect, id)) drag = panel;
+                if (panel.CaptureTitle(GUILayoutUtility.GetLastRect(), sceneClickControl + index)) drag = index;
             }
 
-            void Selector()
+            void Selector(SceneViewPanel panel)
             {
                 using (new GUILayout.HorizontalScope())
                 {
                     using (new EditorGUI.DisabledScope(mode == 0))
-                        if (ADOEditorUtility.IconButton(settings.ignoreSceneClicks ?
+                        if (ADOEditorUtility.styles.IconButton(settings.ignoreSceneClicks ?
                             ADOEditorUtility.contents.notPickable : ADOEditorUtility.contents.pickable))
                             settings.ignoreSceneClicks.Toggle();
                     GUILayout.FlexibleSpace();
-                    Title("ADO Tool:", 1);
+                    Title(panel, "ADO Tool:", 1);
                     float size = GUI.skin.label.CalcSize(new GUIContent(toolModeNames[mode])).x + 20;
                     int next = EditorGUILayout.Popup(GUIContent.none, mode, toolModeNames, GUILayout.Width(size));
                     if (next != mode)
@@ -156,7 +156,7 @@ namespace DreadScripts.ADOverhaul
                 }
             }
 
-            void Details()
+            void Details(SceneViewPanel panel)
             {
                 using (new GUILayout.HorizontalScope())
                 {
@@ -166,7 +166,7 @@ namespace DreadScripts.ADOverhaul
                     string action = editing ? "Editing" : copy ? "Copying" : "Selecting";
                     string subject = property ? ":" : mode == 1 ? " End Position" :
                         mode < 4 ? " Ignore Transforms" : " Colliders";
-                    Title(warning ? "Gizmos Disabled" : (multi ? "Multi-" : "") + action + subject, 2);
+                    Title(panel, warning ? "Gizmos Disabled" : (multi ? "Multi-" : "") + action + subject, 2);
                     if (!warning && property && bindingIndexToPopupValue.TryGetValue(editedBindingIndex, out int index))
                     {
                         float size = GUI.skin.label.CalcSize(bindingLabels[index]).x + 20;
@@ -177,12 +177,12 @@ namespace DreadScripts.ADOverhaul
                     GUILayout.FlexibleSpace();
                     ADOverhaul.DrawSettingsButton();
                 }
-                ADOEditorUtility.Separator(2, 0);
+                Common.SharedEditorUtils.Separator(2, 0);
                 if (!warning && !hints) return;
                 if (warning)
                 {
                     GUILayout.Label("Handles are hidden.", style);
-                    if (ADOEditorUtility.Button("Enable Gizmos")) view.drawGizmos = true;
+                    if (Common.EditorGuiUtils.Button("Enable Gizmos")) view.drawGizmos = true;
                     return;
                 }
                 GUILayout.Label("Press Enter or Escape to exit", style);
@@ -191,27 +191,21 @@ namespace DreadScripts.ADOverhaul
                     GUILayout.Label("Hold Alt to edit the target physbone only", style);
                     GUILayout.Label("Hold Shift to set the physbones to the same value", style);
                 }
-                else if (property) GUILayout.Label("Hold Alt to edit the curve", style);
+                else if (property) GUILayout.Label("Hold Alt on a node to edit the curve", style);
             }
 
             // Stack panels when both anchors coincide so either title remains reachable.
             if (selector)
-                using (new SceneViewPanel(view, combined ? Mathf.Max(250, width) : 250, combined ? 34 + height : 34f, left, selectorResize, preview))
+                using (var panel = new SceneViewPanel(view, combined ? Mathf.Max(250, width) : 250, combined ? 34 + height : 34f, left, selectorResize, preview))
                 {
-                    Selector();
-                    if (combined) Details();
+                    Selector(panel);
+                    if (combined) Details(panel);
                 }
             if (details && !combined)
-                using (new SceneViewPanel(view, width, height, right, detailsResize, preview)) Details();
-            if (drag == 0) return;
-            Handles.BeginGUI();
-            try
-            {
-                var anchor = drag == 1 ? settings.toolSelectionOverlayAlignment : settings.toolOverlayAlignment;
-                anchor.IntValue = (int)ADOEditorUtility.AnchorPicker(drag == 1 ? left : right, view.GetSceneViewRect());
-                view.Repaint();
-            }
-            finally { Handles.EndGUI(); }
+                using (var panel = new SceneViewPanel(view, width, height, right, detailsResize, preview)) Details(panel);
+            if (drag != 0)
+                ADOverhaul.UpdateOverlayAnchor(view, drag == 1 ? left : right,
+                    drag == 1 ? settings.toolSelectionOverlayAlignment : settings.toolOverlayAlignment);
         }
 
         // Real chain tips only: ignored branches and synthesised endpoints have no endpoint to edit.
@@ -239,7 +233,7 @@ namespace DreadScripts.ADOverhaul
                 if (direction.sqrMagnitude < 1e-8f) direction = -tip.forward;
                 EditorGUI.BeginChangeCheck();
                 Vector3 slid;
-                using (new Handles.DrawingScope(ADOEditorUtility.warningColor))
+                using (new Handles.DrawingScope(EditorPalette.Warning))
                     slid = Handles.Slider(slider, point, direction, HandleUtility.GetHandleSize(point),
                         Handles.ArrowHandleCap, 0);
                 if (EditorGUI.EndChangeCheck())
@@ -482,7 +476,8 @@ namespace DreadScripts.ADOverhaul
                 float left = i == 0 ? 0 : curve[i - 1].time + .0001f;
                 float right = i == curve.length - 1 ? 1 : curve[i + 1].time - .0001f;
                 if (left <= right) key.time = Mathf.Clamp(Vector3.Dot(moved - origin, root.right) / size, left, right);
-                key.value = Vector3.Dot(moved - origin, root.up) / (.3f * size);
+                key.value = Mathf.Clamp(Vector3.Dot(moved - origin, root.up) / (.3f * size),
+                    binding.minValue < 0f ? -1f : 0f, 1f);
                 curve.MoveKey(i, key);
                 foreach (var targetBone in selectedPhysBones)
                 {

@@ -110,7 +110,6 @@ namespace DreadScripts.ADOverhaul
             {
                 bool skipSelf = false;
                 BoneNode node = new BoneNode();
-                BoneNode child = null;
                 BoneNode virtualEndNode = null;
                 Quaternion rotation = transform.rotation;
 
@@ -132,16 +131,7 @@ namespace DreadScripts.ADOverhaul
                         Vector3 endpoint = transform.TransformPoint(physBone.endpointPosition);
                         rotation = transform.rotation * Quaternion.FromToRotation(Vector3.up, Vector3.Normalize(physBone.endpointPosition));
 
-                        child = virtualEndNode = new BoneNode
-                        {
-                            tree = this,
-                            root = rootTransform,
-                            matrix = Matrix4x4.TRS(endpoint, rotation, transform.lossyScale),
-                            depth = depth + 1,
-                            isVirtual = true,
-                            isEndBone = true,
-                            parent = node
-                        };
+                        virtualEndNode = CreateVirtualEnd(endpoint);
                     }
                     else if (nodes.Count != 0)
                     {
@@ -161,16 +151,7 @@ namespace DreadScripts.ADOverhaul
                         average /= (float)children.Count;
                         rotation = transform.rotation * Quaternion.FromToRotation(transform.up, average - transform.position);
 
-                        child = virtualEndNode = new BoneNode
-                        {
-                            tree = this,
-                            root = rootTransform,
-                            matrix = Matrix4x4.TRS(average, rotation, transform.lossyScale),
-                            depth = depth + 1,
-                            isVirtual = true,
-                            isEndBone = true,
-                            parent = node
-                        };
+                        virtualEndNode = CreateVirtualEnd(average);
                     }
                     else if (physBone.multiChildType == VRCPhysBoneBase.MultiChildType.Ignore)
                     {
@@ -186,7 +167,7 @@ namespace DreadScripts.ADOverhaul
                     node.matrix = Matrix4x4.TRS(transform.position, rotation, transform.lossyScale);
                     node.depth = depth;
                     node.isEndBone = isEndBone;
-                    node.child = child;
+                    node.child = virtualEndNode;
 
                     BoneNode previous = nodes.LastOrDefault();
                     if (previous != null && !previous.isEndBone && previous.child == null)
@@ -207,6 +188,18 @@ namespace DreadScripts.ADOverhaul
                 {
                     BuildNodes(candidate, depth + 1);
                 }
+
+                // Reads rotation after the caller has aimed the joint at the end point.
+                BoneNode CreateVirtualEnd(Vector3 position) => new BoneNode
+                {
+                    tree = this,
+                    root = rootTransform,
+                    matrix = Matrix4x4.TRS(position, rotation, transform.lossyScale),
+                    depth = depth + 1,
+                    isVirtual = true,
+                    isEndBone = true,
+                    parent = node
+                };
             }
 
             /// <summary>

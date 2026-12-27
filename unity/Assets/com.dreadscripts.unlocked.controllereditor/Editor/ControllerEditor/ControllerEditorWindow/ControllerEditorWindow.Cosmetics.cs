@@ -40,23 +40,32 @@ namespace DreadScripts.ControllerEditor
         /// section here these change what the *Animation* window does, not how the Animator window
         /// looks, which is why they sit apart at the top.
         /// </summary>
+        private static void DrawToggleHeader(ref bool expanded, string title, BoolSetting setting, System.Action onChange = null)
+        {
+            using (new GUILayout.HorizontalScope())
+            {
+                expanded = EditorGUILayout.Foldout(expanded, title);
+                GUILayout.FlexibleSpace();
+                bool active = setting.value;
+                using (new GUIColorScope(GUIColorScope.ColoringType.BG, active, Color.green, Color.grey))
+                {
+                    void Toggle() => setting.value = Common.EditorGuiUtils.ToggleButton(active, active ? "Enabled" : "Disabled");
+                    if (onChange != null)
+                    {
+                        using (new SettingsChangeScope(onChange)) Toggle();
+                    }
+                    else Toggle();
+                }
+            }
+        }
+
+        /// <summary>Draws the Animation window settings and clears overrides when the integration is disabled.</summary>
         private static void DrawAnimationWindowSection()
         {
             using (new GUILayout.VerticalScope(GUI.skin.box))
             {
-                using (new GUILayout.HorizontalScope())
-                {
-                    animationWindowExpanded = EditorGUILayout.Foldout(animationWindowExpanded, "Animation Window");
-                    GUILayout.FlexibleSpace();
-
-                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, EditorSettings.Instance.aw_active, Color.green, Color.grey))
-                    {
-                        EditorSettings.Instance.aw_active.value = EditorUtils.ToggleButton(
-                            EditorSettings.Instance.aw_active,
-                            EditorSettings.Instance.aw_active.value ? "Enabled" : "Disabled");
-                        if (!EditorSettings.Instance.aw_active) ControllerEditor.ClearAnimationOverrides();
-                    }
-                }
+                DrawToggleHeader(ref animationWindowExpanded, "Animation Window", EditorSettings.Instance.aw_active);
+                if (!EditorSettings.Instance.aw_active) ControllerEditor.ClearAnimationOverrides();
 
                 if (!animationWindowExpanded)
                 {
@@ -158,18 +167,7 @@ namespace DreadScripts.ControllerEditor
                         return;
                     }
 
-                    using (new GUILayout.HorizontalScope())
-                    {
-                        typeIndicatorExpanded = EditorGUILayout.Foldout(typeIndicatorExpanded, "Type Indicator");
-                        GUILayout.FlexibleSpace();
-
-                        using (new GUIColorScope(GUIColorScope.ColoringType.BG, EditorSettings.Instance.displayParameterType, Color.green, Color.grey))
-                        {
-                            EditorSettings.Instance.displayParameterType.value = EditorUtils.ToggleButton(
-                                EditorSettings.Instance.displayParameterType,
-                                EditorSettings.Instance.displayParameterType.value ? "Enabled" : "Disabled");
-                        }
-                    }
+                DrawToggleHeader(ref typeIndicatorExpanded, "Type Indicator", EditorSettings.Instance.displayParameterType);
 
                     using (new EditorGUI.DisabledScope(!EditorSettings.Instance.displayParameterType))
                     {
@@ -262,19 +260,7 @@ namespace DreadScripts.ControllerEditor
         {
             using (new GUILayout.VerticalScope(GUI.skin.box))
             {
-                using (new GUILayout.HorizontalScope())
-                {
-                    transitionColorsExpanded = EditorGUILayout.Foldout(transitionColorsExpanded, "Transition Colors");
-                    GUILayout.FlexibleSpace();
-
-                    bool active = EditorSettings.Instance.cosmeticTransitionsActive.value;
-                    string label = active ? "Enabled" : "Disabled";
-
-                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, active, Color.green, Color.grey))
-                    {
-                        EditorSettings.Instance.cosmeticTransitionsActive.value = EditorUtils.ToggleButton(active, label);
-                    }
-                }
+                DrawToggleHeader(ref transitionColorsExpanded, "Transition Colors", EditorSettings.Instance.cosmeticTransitionsActive);
 
                 using (new EditorGUI.DisabledScope(!EditorSettings.Instance.cosmeticTransitionsActive))
                 {
@@ -296,22 +282,7 @@ namespace DreadScripts.ControllerEditor
         {
             using (new GUILayout.VerticalScope(GUI.skin.box))
             {
-                using (new GUILayout.HorizontalScope())
-                {
-                    graphColorsExpanded = EditorGUILayout.Foldout(graphColorsExpanded, "Graph Colors");
-                    GUILayout.FlexibleSpace();
-
-                    bool active = EditorSettings.Instance.cosmeticGraphActive.value;
-                    string label = active ? "Enabled" : "Disabled";
-
-                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, active, Color.green, Color.grey))
-                    {
-                        using (new SettingsChangeScope(() => EditorSettings.onGraphBackgroundChanged?.Invoke()))
-                        {
-                            EditorSettings.Instance.cosmeticGraphActive.value = EditorUtils.ToggleButton(active, label);
-                        }
-                    }
-                }
+                DrawToggleHeader(ref graphColorsExpanded, "Graph Colors", EditorSettings.Instance.cosmeticGraphActive, () => EditorSettings.onGraphBackgroundChanged?.Invoke());
 
                 using (new EditorGUI.DisabledScope(!EditorSettings.Instance.cosmeticGraphActive))
                 {
@@ -335,14 +306,14 @@ namespace DreadScripts.ControllerEditor
                                 EditorSettings.Instance.gridBackgroundColor.Draw("Background", false);
                             }
 
-                            EditorSettings.Instance.graphBackgroundIsTexture.value = EditorUtils.ToggleButton(
+                            EditorSettings.Instance.graphBackgroundIsTexture.value = Common.EditorGuiUtils.ToggleButton(
                                 EditorSettings.Instance.graphBackgroundIsTexture,
                                 new GUIContent("T", "Use Texture"),
                                 GUI.skin.button,
                                 GUILayout.Width(18f),
                                 GUILayout.Height(18f));
 
-                            if (EditorUtils.IconButton(EditorUtils.contents.reset))
+                            if (EditorUtils.styles.IconButton(EditorUtils.contents.reset))
                             {
                                 if (EditorSettings.Instance.graphBackgroundIsTexture)
                                 {
@@ -377,19 +348,7 @@ namespace DreadScripts.ControllerEditor
         {
             using (new GUILayout.VerticalScope(GUI.skin.box))
             {
-                using (new GUILayout.HorizontalScope())
-                {
-                    nodeColorsExpanded = EditorGUILayout.Foldout(nodeColorsExpanded, "Node Colors");
-                    GUILayout.FlexibleSpace();
-
-                    bool active = EditorSettings.Instance.cosmeticNodesActive.value;
-                    string label = active ? "Enabled" : "Disabled";
-
-                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, active, Color.green, Color.grey))
-                    {
-                        EditorSettings.Instance.cosmeticNodesActive.value = EditorUtils.ToggleButton(active, label);
-                    }
-                }
+                DrawToggleHeader(ref nodeColorsExpanded, "Node Colors", EditorSettings.Instance.cosmeticNodesActive);
 
                 using (new EditorGUI.DisabledScope(!EditorSettings.Instance.cosmeticNodesActive))
                 {

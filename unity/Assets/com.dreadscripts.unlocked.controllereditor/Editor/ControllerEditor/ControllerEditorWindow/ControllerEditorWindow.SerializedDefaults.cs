@@ -22,6 +22,8 @@ namespace DreadScripts.ControllerEditor
                 EditorSettings.Instance.defaultTransition = new AnimatorStateTransition();
             }
 
+            EditorSettings.Instance.defaultTransition.hideFlags = UnityEngine.HideFlags.HideAndDontSave;
+            transitionObject?.Dispose();
             transitionObject = new SerializedObject(EditorSettings.Instance.defaultTransition);
             transitionSolo = transitionObject.FindProperty("m_Solo");
             transitionMute = transitionObject.FindProperty("m_Mute");
@@ -57,6 +59,8 @@ namespace DreadScripts.ControllerEditor
                 };
             }
 
+            EditorSettings.Instance.defaultState.hideFlags = UnityEngine.HideFlags.HideAndDontSave;
+            stateObject?.Dispose();
             stateObject = new SerializedObject(EditorSettings.Instance.defaultState);
             stateName = stateObject.FindProperty("m_Name");
 

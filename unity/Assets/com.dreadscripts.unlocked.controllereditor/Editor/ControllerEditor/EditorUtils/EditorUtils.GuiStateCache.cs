@@ -1,10 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //   static serviceProperty -> guiStateCache,        line 2162
-//   static SearchRules     -> SetGuiState,          line 5571
 //   static RevertRules     -> GetGuiState(string),  line 5580
 //   static OrderQueue      -> GetGuiState<T>,       line 5593
 //   static CompareQueue    -> SetGuiStateOnEvent(key, value, eventType),        line 5603
-//   static SetQueue        -> SetGuiStateOnEvent(key, value, eventType, actual), line 5608
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -53,15 +51,6 @@ namespace DreadScripts.ControllerEditor
         private static readonly Dictionary<string, object> guiStateCache = new Dictionary<string, object>();
 
         /// <summary>
-        /// Stores <paramref name="value"/> under <paramref name="key"/>, replacing anything already
-        /// there.
-        /// </summary>
-        internal static void SetGuiState(string key, object value)
-        {
-            guiStateCache[key] = value;
-        }
-
-        /// <summary>
         /// Returns the value stored under <paramref name="key"/>, or null when there is none.
         /// </summary>
         internal static object GetGuiState(string key)
@@ -106,22 +95,12 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static void SetGuiStateOnEvent(string key, object value, EventType eventType)
         {
-            SetGuiStateOnEvent(key, value, eventType, Event.current.type);
-        }
-
-        /// <summary>
-        /// <see cref="SetGuiStateOnEvent(string, object, EventType)"/> with the event to test
-        /// supplied explicitly, for code that has already captured it or is not running inside an
-        /// event where <see cref="Event.current"/> is set.
-        /// </summary>
-        internal static void SetGuiStateOnEvent(string key, object value, EventType eventType, EventType currentEventType)
-        {
-            if (currentEventType != eventType)
+            if (Event.current.type != eventType)
             {
                 return;
             }
 
-            SetGuiState(key, value);
+            guiStateCache[key] = value;
         }
     }
 }

@@ -85,6 +85,22 @@ namespace DreadScripts.Common
         /// <summary>This restoration's repository, linked from the menu and the credit label.</summary>
         private const string RestorationRepositoryUrl = "https://github.com/hhvrc/dreadscripts-unlocked";
 
+        internal static void DrawToolbar(ToolStyles styles, CachedIcon menuIcon, string version,
+            System.Action<GenericMenu> menuItems, System.Action afterMenu = null, System.Action trailing = null)
+        {
+            using var row = new GUILayout.HorizontalScope();
+            if (styles.IconButton(menuIcon)) BuildMenu(menuItems).ShowAsContext();
+            afterMenu?.Invoke();
+            if (!string.IsNullOrEmpty(version))
+                GUILayout.Label("v" + version, styles.noteLeftTight, GUILayout.ExpandWidth(false));
+            if (trailing != null) trailing();
+            else
+            {
+                GUILayout.FlexibleSpace();
+                DrawCreditLink(styles.linkNote);
+            }
+        }
+
         internal static GenericMenu BuildMenu(System.Action<GenericMenu> extraMenuItems = null)
         {
             var menu = new GenericMenu();

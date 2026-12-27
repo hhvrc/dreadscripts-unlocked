@@ -35,11 +35,9 @@
 // doc-comment prose on the members below was not re-checked.
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using DreadScripts.Common;
@@ -57,18 +55,6 @@ namespace DreadScripts.ControllerEditor
         /// its settings. ADOverhaul uses a different one for its own block.
         /// </remarks>
         private const string prefsKey = "yOk0XCnENLMO6DIF8cYpSg==SettingsJSON";
-
-        /// <summary>
-        /// Separates the entries of the stored envelope. Three zero-width spaces, chosen so that the
-        /// delimiter cannot occur in a JSON payload written by Unity.
-        /// </summary>
-        private const string entrySeparator = "​​​";
-
-        /// <summary>Matches one <c>name[payload]</c> entry of the envelope.</summary>
-        private const string entryPattern = "(\\w+)\\[(.*?)\\]\\u200B\\u200B\\u200B";
-
-        /// <summary>Name of the envelope entry holding the main JSON block.</summary>
-        private const string mainEntry = "MAIN";
 
         /// <summary>
         /// Raised after <see cref="Clear"/> has replaced the instance, for anything holding derived
@@ -103,7 +89,7 @@ namespace DreadScripts.ControllerEditor
         /// <remarks>
         /// <para>
         /// The stored form is an envelope of <c>name[payload]</c> entries separated by
-        /// <see cref="entrySeparator"/>: one <c>MAIN</c> entry holding
+        /// three zero-width spaces: one <c>MAIN</c> entry holding
         /// <see cref="JsonUtility.ToJson(object)"/> of the settings object, then one entry per
         /// <see cref="NonSerializedSettingAttribute"/> field holding
         /// <see cref="EditorJsonUtility.ToJson(object)"/> of that field's value. The extra layer
@@ -117,14 +103,14 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void WriteToPrefs()
         {
-            StringBuilder envelope = new StringBuilder(mainEntry + "[" + JsonUtility.ToJson(Instance) + "]" + entrySeparator);
+            StringBuilder envelope = new StringBuilder(SettingsPersistence.FormatEntry(SettingsPersistence.MainEntry, JsonUtility.ToJson(Instance)));
 
             foreach (FieldInfo field in nonSerializedSettingFields)
             {
                 try
                 {
                     string json = EditorJsonUtility.ToJson(field.GetValue(Instance));
-                    envelope.Append(field.Name + "[" + json + "]" + entrySeparator);
+                    envelope.Append(SettingsPersistence.FormatEntry(field.Name, json));
                 }
                 catch (Exception e)
                 {
@@ -154,24 +140,9 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void Load()
         {
-            string stored = string.Empty;
-            if (EditorPrefs.HasKey(prefsKey))
-            {
-                stored = EditorPrefs.GetString(prefsKey, string.Empty);
-            }
+            var entries = SettingsPersistence.ReadEntries(prefsKey).ToDictionary(entry => entry.name, entry => entry.json);
 
-            Dictionary<string, string> entries = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(stored))
-            {
-                MatchCollection matches = Regex.Matches(stored, entryPattern);
-                for (int i = 0; i < matches.Count; i++)
-                {
-                    Match match = matches[i];
-                    entries.Add(match.Groups[1].Value, match.Groups[2].Value);
-                }
-            }
-
-            if (entries.TryGetValue(mainEntry, out string main))
+            if (entries.TryGetValue(SettingsPersistence.MainEntry, out string main))
             {
                 instance = new EditorSettings();
                 JsonUtility.FromJsonOverwrite(main, instance);
@@ -184,24 +155,34 @@ namespace DreadScripts.ControllerEditor
 
             foreach (FieldInfo field in nonSerializedSettingFields)
             {
-                // Overwriting an existing object rather than creating one is what lets
-                // EditorJsonUtility restore a Unity object reference at all; it has no way to
-                // construct the target itself.
-                object value = field.GetValue(instance) ?? Activator.CreateInstance(field.FieldType);
-                if (entries.TryGetValue(field.Name, out string json))
-                {
-                    EditorJsonUtility.FromJsonOverwrite(json, value);
-                }
-
-                field.SetValue(instance, value);
-
-                // Re-checked through the field because assigning a Unity object that was destroyed
-                // during the overwrite stores something that compares equal to null.
-                if (field.GetValue(instance) == null)
-                {
-                    field.SetValue(instance, Activator.CreateInstance(field.FieldType));
-                }
+                entries.TryGetValue(field.Name, out string json);
+                InitializeTemplate(field, json);
             }
+        }
+
+        private static void ReleaseTemplates()
+        {
+            if (instance == null) return;
+            ReleaseTemplate(instance.defaultState);
+            ReleaseTemplate(instance.defaultTransition);
+        }
+
+        internal static void ReleaseTemplate(UnityEngine.Object value)
+        {
+            if (value && value.hideFlags == HideFlags.HideAndDontSave && !EditorUtility.IsPersistent(value))
+                UnityEngine.Object.DestroyImmediate(value);
+        }
+
+        // Defaults are editor-only objects. A scene change must not unload them
+        // before the next preferences save.
+        private static void InitializeTemplate(FieldInfo field, string json = null)
+        {
+            var value = field.GetValue(instance) as UnityEngine.Object;
+            if (!value) value = (UnityEngine.Object)Activator.CreateInstance(field.FieldType);
+            if (json != null) EditorJsonUtility.FromJsonOverwrite(json, value);
+            if (!value) value = (UnityEngine.Object)Activator.CreateInstance(field.FieldType);
+            value.hideFlags = HideFlags.HideAndDontSave;
+            field.SetValue(instance, value);
         }
 
         /// <summary>Asks first, then <see cref="Clear"/>.</summary>
@@ -219,10 +200,11 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         internal static void Clear()
         {
+            ReleaseTemplates();
             instance = new EditorSettings();
             foreach (FieldInfo field in nonSerializedSettingFields)
             {
-                field.SetValue(instance, Activator.CreateInstance(field.FieldType));
+                InitializeTemplate(field);
             }
 
             onCleared?.Invoke();

@@ -17,7 +17,9 @@ namespace DreadScripts.ControllerEditor
             var scope = copy ? (ActionMode)copySourceScope : actionScope;
             if (selectedAction == ControllerAction.TagCurrentLayerWith) scope = ActionMode.CurrentLayer;
             if (selectedAction == ControllerAction.RemoveLayersWithTag) scope = ActionMode.LayersTaggedWith;
-            var chosen = layers.Where(l => l.stateMachine && (scope == ActionMode.CurrentController ||
+            bool editOverrides = scope == ActionMode.CurrentController &&
+                selectedAction is ControllerAction.ReplaceParameter or ControllerAction.RemoveParameter;
+            var chosen = layers.Where(l => (l.stateMachine || (editOverrides && SyncLeader(layers, l))) && (scope == ActionMode.CurrentController ||
                 (scope == ActionMode.LayersTaggedWith ? l.HasTag(actionFilterText) : l.stateMachine == RootStateMachine))).ToArray();
             var destination = copy && copyDestination == MoveDestination.Controller ? actionTargetController : source;
             if (chosen.Length == 0 || !destination)
@@ -31,7 +33,7 @@ namespace DreadScripts.ControllerEditor
                 return;
             }
             if (!EditorUtility.DisplayDialog(selectedAction.ToString(),
-                $"Apply to {chosen.Length} layer(s) in {destination.name}? Parameter removal also removes matching transition conditions.",
+                $"Apply to {chosen.Length} layer(s) in {destination.name}? Parameter removal deletes matching conditions and transitions left without conditions.",
                 "Apply", "Cancel")) return;
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
@@ -44,8 +46,9 @@ namespace DreadScripts.ControllerEditor
                         CopySelectedLayers(source, destination, chosen, copiedParameterSuffix, addRequiredParameters);
                         break;
                     case ControllerAction.RemoveLayersWithTag:
-                        for (int i = layers.Length - 1; i > 0; i--)
-                            if (chosen.Contains(layers[i])) AvatarTools.RemoveLayer(source, i);
+                        var indices = Enumerable.Range(0, layers.Length).Where(i => chosen.Contains(layers[i]));
+                        foreach (int index in AvatarTools.LayerRemovalOrder(layers, indices))
+                            AvatarTools.RemoveLayer(source, index);
                         break;
                     case ControllerAction.TagCurrentLayerWith:
                         chosen[0].AddTag(actionFilterText);
@@ -79,9 +82,13 @@ namespace DreadScripts.ControllerEditor
                             }
                         }
                         var animated = source.parameters.Select(p => p.name).ToHashSet();
-                        foreach (var layer in chosen)
-                            RewriteParameters(scope == ActionMode.CurrentStatemachine ? ActiveStateMachine : layer.stateMachine,
-                                Rename, false, animated);
+                        if (scope == ActionMode.CurrentStatemachine)
+                            RewriteParameters(ActiveStateMachine, Rename, animated: animated, recurse: false, removeEmptyRoutes: remove);
+                        else
+                        {
+                            RewriteLayerParameters(layers, chosen, Rename, animated, removeEmptyRoutes: remove);
+                            source.layers = layers;
+                        }
                         source.parameters = parameters.ToArray();
                         break;
                 }
@@ -94,7 +101,6 @@ namespace DreadScripts.ControllerEditor
                 Debug.LogException(error);
             }
             RefreshParameterNames();
-            RebuildLayerCategories();
             Repaint();
         }
 
@@ -107,7 +113,8 @@ namespace DreadScripts.ControllerEditor
             {
                 if (string.IsNullOrEmpty(name)) return name;
                 required.Add(name);
-                return mapping != null && mapping.TryGetValue(name, out var mapped) ? mapped : name + suffix;
+                if (mapping != null && mapping.TryGetValue(name, out var mapped)) return mapped;
+                return Common.AvatarVocabulary.ControllerParameters.Contains(name) ? name : name + suffix;
             }
             int start = destination.layers.Length;
             var original = source.layers;
@@ -164,22 +171,85 @@ namespace DreadScripts.ControllerEditor
             destination.layers = result;
             if (!addParameters) return;
             foreach (var p in parameters.Where(p => required.Contains(p.name)))
+                AddParameterStrict(destination, p, Map(p.name));
+        }
+
+        private static void AddParameterStrict(AnimatorController destination, AnimatorControllerParameter parameter, string name)
+        {
+            var existing = destination.parameters.FirstOrDefault(p => p.name == name);
+            if (existing != null)
             {
-                var copy = p.Clone();
-                copy.name = Map(p.name);
-                var existing = destination.parameters.FirstOrDefault(v => v.name == copy.name);
-                if (existing == null) destination.AddParameter(copy);
-                else if (existing.type != copy.type) throw new InvalidOperationException("Parameter type conflict for " + copy.name);
+                if (existing.type != parameter.type) throw new InvalidOperationException("Parameter type conflict for " + name);
+                return;
+            }
+            var copy = parameter.Clone();
+            copy.name = name;
+            destination.AddParameter(copy);
+        }
+
+        internal static void RewriteBehaviours(IEnumerable<StateMachineBehaviour> behaviours, Func<string, string> map)
+        {
+            foreach (var b in behaviours)
+            {
+                if (!b) continue;
+                if (b is VRC.SDK3.Avatars.Components.VRCAnimatorPlayAudio audio)
+                {
+                    string mapped = map(audio.ParameterName);
+                    if (mapped != audio.ParameterName)
+                    {
+                        Undo.RecordObject(audio, "Rename Play Audio parameter");
+                        audio.ParameterName = mapped;
+                        EditorUtility.SetDirty(audio);
+                    }
+                }
+                if (b.GetType() != AnimatorTypeCache.ParameterDriverType) continue;
+                using var so = new SerializedObject(b);
+                var list = so.FindProperty("parameters");
+                if (list == null) continue;
+                for (int i = list.arraySize - 1; i >= 0; i--)
+                {
+                    var row = list.GetArrayElementAtIndex(i);
+                    var name = row.FindPropertyRelative("name");
+                    var source = row.FindPropertyRelative("source");
+                    if (name == null) continue;
+                    string previous = name.stringValue;
+                    name.stringValue = map(previous);
+                    if (source != null) source.stringValue = map(source.stringValue);
+                    if (!string.IsNullOrEmpty(previous) && name.stringValue == "") list.DeleteArrayElementAtIndex(i);
+                }
+                if (so.hasModifiedProperties) so.ApplyModifiedProperties();
+            }
+        }
+
+        internal static AnimatorStateMachine SyncLeader(AnimatorControllerLayer[] layers, AnimatorControllerLayer layer)
+        {
+            int index = layer.syncedLayerIndex;
+            return index >= 0 && index < layers.Length ? layers[index].stateMachine : null;
+        }
+
+        internal static void RewriteLayerParameters(AnimatorControllerLayer[] layers,
+            IEnumerable<AnimatorControllerLayer> selected, Func<string, string> map, HashSet<string> animated,
+            bool removeEmptyRoutes = false)
+        {
+            var visitedTrees = new HashSet<BlendTree>();
+            var clips = new Dictionary<AnimationClip, AnimationClip>();
+            foreach (var layer in selected)
+            {
+                var leader = SyncLeader(layers, layer);
+                RewriteParameters(layer.stateMachine, map, animated: animated, follower: layer,
+                    leader: leader, visitedTrees: visitedTrees, rewrittenClips: clips, removeEmptyRoutes: removeEmptyRoutes);
             }
         }
 
         internal static void RewriteParameters(AnimatorStateMachine root, Func<string, string> map, bool collectOnly = false,
             HashSet<string> animated = null, TemplateMotions template = null,
-            AnimatorControllerLayer follower = null, AnimatorStateMachine leader = null)
+            AnimatorControllerLayer follower = null, AnimatorStateMachine leader = null, HashSet<BlendTree> visitedTrees = null,
+            Dictionary<AnimationClip, AnimationClip> rewrittenClips = null, bool recurse = true, bool removeEmptyRoutes = false)
         {
-            if (!root) return;
-            var copies = template?.clips ?? new Dictionary<AnimationClip, AnimationClip>();
-            var seen = new HashSet<BlendTree>();
+            if (!root && !leader) return;
+            var owner = root ? root : leader;
+            var copies = template?.clips ?? rewrittenClips ?? new Dictionary<AnimationClip, AnimationClip>();
+            var seen = visitedTrees ?? new HashSet<BlendTree>();
             Motion Visit(Motion motion, bool external = false)
             {
                 if (motion is AnimationClip clip && animated != null)
@@ -198,7 +268,7 @@ namespace DreadScripts.ControllerEditor
                         throw new InvalidOperationException("Animated parameter collision in " + clip.name);
                     var local = UnityEngine.Object.Instantiate(clip);
                     local.name = template == null ? clip.name + " (parameters)" : clip.name;
-                    if (template == null) AssetDatabase.AddObjectToAsset(local, root);
+                    if (template == null) AssetDatabase.AddObjectToAsset(local, owner);
 
                     foreach (var change in changes) AnimationUtility.SetEditorCurve(local, change.binding, null);
                     foreach (var change in changes)
@@ -214,10 +284,10 @@ namespace DreadScripts.ControllerEditor
                     return local;
                 }
                 if (!(motion is BlendTree tree)) return motion;
-                if (template != null && AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(root))
+                if (template != null && AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(owner))
                     return template.ResolveTree(tree, map, child => Visit(child));
                 if (!seen.Add(tree)) return motion;
-                if (collectOnly || external || AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(root))
+                if (collectOnly || external || AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(owner))
                 {
                     var names = tree.children.Select(c => c.directBlendParameter)
                         .Concat(new[] { tree.blendParameter, tree.blendParameterY });
@@ -239,47 +309,18 @@ namespace DreadScripts.ControllerEditor
                 tree.children = children;
                 return tree;
             }
-            void Drivers(StateMachineBehaviour[] behaviours)
-            {
-                foreach (var b in behaviours)
-                {
-                    if (b is VRC.SDK3.Avatars.Components.VRCAnimatorPlayAudio audio)
-                    {
-                        string mapped = map(audio.ParameterName);
-                        if (mapped != audio.ParameterName)
-                        {
-                            Undo.RecordObject(audio, "Rename Play Audio parameter");
-                            audio.ParameterName = mapped;
-                            EditorUtility.SetDirty(audio);
-                        }
-                    }
-                    if (!b || b.GetType() != AnimatorTypeCache.ParameterDriverType) continue;
-                    using var so = new SerializedObject(b);
-                    var list = so.FindProperty("parameters");
-                    if (list == null) continue;
-                    for (int i = list.arraySize - 1; i >= 0; i--)
-                    {
-                        var row = list.GetArrayElementAtIndex(i);
-                        var name = row.FindPropertyRelative("name");
-                        var source = row.FindPropertyRelative("source");
-                        name.stringValue = map(name.stringValue);
-                        if (source != null) source.stringValue = map(source.stringValue);
-                        if (name.stringValue == "") list.DeleteArrayElementAtIndex(i);
-                    }
-                    so.ApplyModifiedProperties();
-                }
-            }
             if (leader)
                 leader.ForEachState(state =>
                 {
                     var motion = follower.GetOverrideMotion(state);
                     if (motion) follower.SetOverrideMotion(state, Visit(motion));
                     var behaviours = follower.GetOverrideBehaviours(state);
-                    if (behaviours != null) Drivers(behaviours);
+                    if (behaviours != null) RewriteBehaviours(behaviours, map);
                 });
+            if (!root) return;
             root.ForEachStateMachine(machine =>
             {
-                Drivers(machine.behaviours);
+                RewriteBehaviours(machine.behaviours, map);
                 foreach (var child in machine.states)
                 {
                     var state = child.state;
@@ -292,20 +333,34 @@ namespace DreadScripts.ControllerEditor
                     if (string.IsNullOrEmpty(state.timeParameter)) state.timeParameterActive = false;
                     if (string.IsNullOrEmpty(state.mirrorParameter)) state.mirrorParameterActive = false;
                     if (string.IsNullOrEmpty(state.cycleOffsetParameter)) state.cycleOffsetParameterActive = false;
-                    Drivers(state.behaviours);
+                    RewriteBehaviours(state.behaviours, map);
                     var replacement = Visit(state.motion);
                     if (replacement != state.motion) state.motion = replacement;
                 }
-            });
+            }, recurse);
             root.ForEachTransition(item =>
             {
                 var transition = item.transition;
                 var conditions = transition.conditions;
+                bool removed = false;
                 for (int i = 0; i < conditions.Length; i++)
-                    conditions[i].parameter = map(conditions[i].parameter);
+                {
+                    string previous = conditions[i].parameter;
+                    conditions[i].parameter = map(previous);
+                    removed |= !string.IsNullOrEmpty(previous) && string.IsNullOrEmpty(conditions[i].parameter);
+                }
+                var remaining = conditions.Where(c => !string.IsNullOrEmpty(c.parameter)).ToArray();
+                if (removeEmptyRoutes && removed && remaining.Length == 0)
+                {
+                    UnityEngine.Object owner = item.sourceState ? (UnityEngine.Object)item.sourceState :
+                        item.parentStateMachine ? item.parentStateMachine : item.sourceStateMachine;
+                    Undo.RegisterCompleteObjectUndo(owner, "Remove empty transition");
+                    item.Remove();
+                    return;
+                }
                 Undo.RegisterCompleteObjectUndo(transition, "Edit conditions");
-                transition.conditions = conditions.Where(c => !string.IsNullOrEmpty(c.parameter)).ToArray();
-            });
+                transition.conditions = remaining;
+            }, recurse);
         }
     }
 }

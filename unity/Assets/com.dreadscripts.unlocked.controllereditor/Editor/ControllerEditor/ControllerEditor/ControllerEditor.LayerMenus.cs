@@ -19,8 +19,6 @@ namespace DreadScripts.ControllerEditor
             return current;
         }
 
-        private static bool CanDeleteLayer(AnimatorController controller, int index) =>
-            index > 0 && !controller.layers.Any(layer => layer.syncedLayerIndex == index);
 
         internal static void LayerCommand(AnimatorController controller, int index, string command)
         {
@@ -42,7 +40,7 @@ namespace DreadScripts.ControllerEditor
                     InsertLayer(controller, layer, controller, index);
                     break;
                 case "Delete":
-                    if (!CanDeleteLayer(controller, index) ||
+                    if (!AvatarTools.CanDeleteLayer(controller, index) ||
                         !EditorUtility.DisplayDialog("Delete layer", $"Delete {layer.name}?", "Delete", "Cancel")) return;
                     Undo.RegisterCompleteObjectUndo(controller, "Delete layer");
                     AvatarTools.RemoveLayer(controller, index);
@@ -50,6 +48,7 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        /// <summary>Builds the menu for a controller layer by index and captures the screen position for commands opened from it.</summary>
         internal static void LayerMenu(AnimatorController controller, int index)
         {
             if (!controller || index < 0 || index >= controller.layers.Length) return;
@@ -62,7 +61,7 @@ namespace DreadScripts.ControllerEditor
                 if (enabled) menu.AddItem(label, check, command);
                 else menu.AddDisabledItem(label);
             }
-            Add("Delete", () => LayerCommand(controller, index, "Delete"), CanDeleteLayer(controller, index));
+            Add("Delete", () => LayerCommand(controller, index, "Delete"), AvatarTools.CanDeleteLayer(controller, index));
             Add("Duplicate", () => LayerCommand(controller, index, "Duplicate"), layer.stateMachine);
             Add("Copy", () => LayerCommand(controller, index, "Copy"), layer.stateMachine);
             Add("Paste", () => LayerCommand(controller, index, "Paste"), ClipboardLayer(controller) != null);
@@ -77,7 +76,6 @@ namespace DreadScripts.ControllerEditor
                 if (layer.HasTag(tag)) layer.RemoveTag(tag);
                 else layer.AddTag(tag);
                 EditorUtility.SetDirty(controller);
-                RebuildLayerCategories();
             }
             var categories = controller.layers.Where(l => l.stateMachine).SelectMany(GetCategoryTags)
                 .Distinct().OrderBy(n => n, StringComparer.Ordinal).ToArray();
@@ -183,11 +181,9 @@ namespace DreadScripts.ControllerEditor
 
         internal static void InsertLayer(AnimatorController source, AnimatorControllerLayer layer, AnimatorController target, int after)
         {
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(target, "Insert layer");
-            try
+            Common.UndoGroup.Run(() =>
             {
+                Undo.RegisterCompleteObjectUndo(target, "Insert layer");
                 AvatarTools.PreserveSelectedLayer(target, () =>
                 {
                     var before = target.layers;
@@ -201,13 +197,7 @@ namespace DreadScripts.ControllerEditor
                     target.layers = layers.ToArray();
                     AvatarTools.RepairLoaded(target, before);
                 });
-                Undo.CollapseUndoOperations(group);
-            }
-            catch
-            {
-                Undo.RevertAllDownToGroup(group);
-                throw;
-            }
+            });
         }
     }
 }

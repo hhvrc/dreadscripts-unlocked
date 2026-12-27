@@ -143,7 +143,9 @@ namespace DreadScripts.ControllerEditor
             var clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                 .Where(c => !c.legacy && !c.name.StartsWith("__preview__")).ToArray();
             if (clips.Length == 0) throw new Exception("Missing animated FBX fixture");
-            var file = AssetDatabase.GenerateUniqueAssetPath("Assets/FBXTest.controller");
+            var folder = AssetDatabase.GUIDToAssetPath(AssetDatabase.CreateFolder("Assets", "FbxProbe" + Guid.NewGuid().ToString("N")));
+            if (string.IsNullOrEmpty(folder)) throw new Exception("Missing FBX probe folder");
+            var file = folder + "/FBXTest.controller";
             var controller = AnimatorController.CreateAnimatorControllerAtPath(file);
             try
             {
@@ -153,9 +155,22 @@ namespace DreadScripts.ControllerEditor
                 ClipFolderImport.Import(controller, machine, found, true);
                 if (clips.Any(clip => machine.states.Count(s => s.state.motion == clip) != 1) ||
                     ClipFolderImport.Scan("Assets/DreadProbeAnimation", machine).Any()) throw new Exception("Duplicate FBX import");
+                var original = clips[0];
+                var flags = original.hideFlags;
+                var state = machine.states.Single(s => s.state.motion == original).state;
+                MotionEmbedMenu.ExtractMotion(state);
+                var copy = state.motion as AnimationClip;
+                var copyPath = AssetDatabase.GetAssetPath(copy);
+                if (!copy || copy == original || !copyPath.StartsWith(folder + "/", StringComparison.Ordinal) ||
+                    !ClipBindingEditor.CanEdit(copy)) throw new Exception("Extracted FBX clip is not editable");
+                AssetDatabase.ImportAsset(copyPath, ImportAssetOptions.ForceSynchronousImport);
+                if (!ClipBindingEditor.CanEdit(AssetDatabase.LoadAssetAtPath<AnimationClip>(copyPath)) ||
+                    original.hideFlags != flags || AssetDatabase.GetAssetPath(original) != path)
+                    throw new Exception("FBX extraction lost editability or modified the original");
+                Debug.Log("Editable FBX extraction survived reimport");
                 Debug.Log("Embedded FBX clip discovery, import and duplicate prevention passed");
             }
-            finally { AssetDatabase.DeleteAsset(file); }
+            finally { AssetDatabase.DeleteAsset(folder); }
         }
 
         private static void TestModelScan()
@@ -203,6 +218,8 @@ namespace DreadScripts.ControllerEditor
                     ControllerAudit.Collect(source, originals, any);
                     ControllerAudit.Collect(clone, copies, any);
                     if (copies.Count != originals.Count || copies.Intersect(originals).Any()) throw new Exception("Shared or missing states");
+                    var actualNames = new List<string>();
+                    var expectedNames = new List<string>();
                     int count = 0;
                     foreach (var layer in clone.layers)
                         layer.stateMachine.ForEachTransition(set =>
@@ -210,13 +227,24 @@ namespace DreadScripts.ControllerEditor
                             var edge = set.transition;
                             if (edge.destinationState && !copies.Contains(edge.destinationState))
                                 throw new Exception("Transition points outside copy");
-                            if (edge.conditions.Any(c => !c.parameter.EndsWith("_probe")))
-                                throw new Exception("Condition parameter was not remapped");
+                            actualNames.AddRange(edge.conditions.Select(c => c.parameter));
                             count++;
                         });
                     int expected = 0;
-                    foreach (var layer in source.layers) layer.stateMachine.ForEachTransition(_ => expected++);
+                    foreach (var layer in source.layers)
+                        layer.stateMachine.ForEachTransition(set =>
+                        {
+                            foreach (var condition in set.transition.conditions)
+                            {
+                                var name = condition.parameter;
+                                expectedNames.Add(string.IsNullOrEmpty(name) || Common.AvatarVocabulary.ControllerParameters.Contains(name)
+                                    ? name : name + "_probe");
+                            }
+                            expected++;
+                        });
                     if (count != expected) throw new Exception($"Transition count {count} expected {expected}");
+                    if (!actualNames.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(expectedNames.OrderBy(x => x, StringComparer.Ordinal)))
+                        throw new Exception("Condition parameters differ from the expected suffix mapping");
                     // Reuse the isolated copy to check that forcing defaults on template states
                     // does not change the avatar's existing layers, parameters or Write Defaults.
                     var previous = copies.Select(state => (state.name, state.writeDefaultValues)).ToArray();

@@ -101,6 +101,31 @@ namespace DreadScripts.ControllerEditor
                     ParameterName(mappedDriver) != "Drive_copy" || ParameterName(driver) != "Drive")
                     throw new Exception("Synced parameter remapping failed");
                 Debug.Log("Synced blend tree and driver rename survived reimport without editing source");
+                Undo.IncrementCurrentGroup();
+                int renameGroup = Undo.GetCurrentGroup();
+                Undo.RegisterCompleteObjectUndo(mapped, "Rename override parameter");
+                ControllerEditor.RewriteLayerParameters(mappedLayers, mappedLayers,
+                    name => name == "Drive_copy" ? "Renamed" : name, new System.Collections.Generic.HashSet<string> { "Drive_copy" });
+                mapped.layers = mappedLayers;
+                Undo.CollapseUndoOperations(renameGroup);
+                CheckRename("Renamed");
+                Undo.PerformUndo();
+                CheckRename("Drive_copy");
+                Undo.PerformRedo();
+                CheckRename("Renamed");
+                Save(mapped);
+                CheckRename("Renamed");
+
+                void CheckRename(string expected)
+                {
+                    var current = mapped.layers;
+                    var leader = current[1].stateMachine.stateMachines.Single().stateMachine.states.Single().state;
+                    var overrideTree = current[2].GetOverrideMotion(leader) as BlendTree;
+                    var overrideDriver = current[2].GetOverrideBehaviours(leader).Single();
+                    if (!overrideTree || overrideTree.blendParameter != expected || ParameterName(overrideDriver) != expected ||
+                        tree.blendParameter != "Drive" || ParameterName(driver) != "Drive")
+                        throw new Exception("In-place synced rename or source isolation failed");
+                }
                 result = 0;
 
                 string ParameterName(StateMachineBehaviour behaviour)

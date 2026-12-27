@@ -116,25 +116,14 @@ namespace DreadScripts.ControllerEditor
         /// The entry is recorded before the trigger is patched, so that a trigger patch which
         /// somehow fires during <see cref="Harmony.Patch"/> still finds its entry.
         /// </para>
-        /// <para>
-        /// Failures here are logged as exceptions to the console rather than folded into
-        /// <see cref="patchErrorLog"/> and the patch-failure banner, unlike every other patch site
-        /// in this type. Ported as shipped.
-        /// </para>
         /// </remarks>
         internal static void DeferPatch(string key, MethodInfo triggerMethod, MethodInfo triggerPatch,
             MethodInfo targetMethod, MethodInfo prefix = null, MethodInfo postfix = null, MethodInfo transpiler = null)
         {
             deferredPatches[key] = new PatchSwapEntry(triggerMethod, triggerPatch, targetMethod, prefix, postfix, transpiler);
 
-            try
-            {
-                defaultHarmony.Patch(triggerMethod, null, new HarmonyMethod(triggerPatch));
-            }
-            catch (Exception e)
-            {
-                Debug.LogException(e);
-            }
+            TryInstallPatch(key + " trigger", () =>
+                defaultHarmony.Patch(triggerMethod, null, new HarmonyMethod(triggerPatch)));
         }
 
         /// <summary>
@@ -158,7 +147,17 @@ namespace DreadScripts.ControllerEditor
         {
             PatchSwapEntry entry = deferredPatches[key];
             defaultHarmony.Unpatch(entry.triggerMethod, entry.triggerPatch);
-            Patch(entry.targetMethod, entry.prefix, entry.postfix, entry.transpiler);
+            try
+            {
+                defaultHarmony.Patch(entry.targetMethod,
+                    entry.prefix == null ? null : new HarmonyMethod(entry.prefix),
+                    entry.postfix == null ? null : new HarmonyMethod(entry.postfix),
+                    entry.transpiler == null ? null : new HarmonyMethod(entry.transpiler));
+            }
+            catch (System.Exception error)
+            {
+                ReportPatchFailure($"Deferred patch {key} failed: {error}");
+            }
         }
     }
 }

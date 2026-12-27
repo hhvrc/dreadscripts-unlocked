@@ -69,10 +69,8 @@ namespace DreadScripts.ControllerEditor
     /// <item><c>Rect m_EditFieldRect</c>, <c>bool m_UserAcceptedRename</c>, <c>string m_OriginalName</c>,
     /// <c>string m_Name</c>, <c>int m_UserData</c>, <c>bool m_IsWaitingForDelay</c></item>
     /// </list>
-    /// That shape holds across the editor versions the two shipped builds target, 2019.4 through
-    /// 2022.3, and has been stable since Unity 5. It is not a supported API and nothing guarantees
-    /// it in a later version, which is why a missing type is reported as a clear error rather than
-    /// left to surface as a null dereference somewhere in the middle of a repaint.
+    /// This is the Unity 2022.3 layout. Report a missing internal type at lookup time
+    /// so the error identifies the dependency before the next repaint.
     /// </para>
     /// </remarks>
     internal class RenameOverlayWrapper

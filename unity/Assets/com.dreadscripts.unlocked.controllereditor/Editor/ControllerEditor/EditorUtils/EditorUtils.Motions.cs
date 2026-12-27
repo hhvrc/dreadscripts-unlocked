@@ -20,8 +20,8 @@
 // The recursion flags differ between the two families and this is deliberate on the vendor's part:
 //   * AnyClip's includeNested controls whether nested blend trees are descended into at all.
 //   * AnyBlendTree has two: includeNested for the recursion, and includeSelf for whether the tree
-//     it was called on is itself visited. The recursive call passes includeSelf false, because the
-//     child was already visited by the enclosing Any() over children.
+//     it was called on is itself visited. Direct children are visited whatever the flags say; the
+//     recursive call keeps includeSelf true so that it visits the child before descending.
 
 using System;
 using System.Linq;
@@ -102,12 +102,7 @@ namespace DreadScripts.ControllerEditor
                     return false;
                 }
 
-                if (predicate(child))
-                {
-                    return true;
-                }
-
-                return includeNested && child.AnyBlendTree(predicate, includeNested: true, includeSelf: false);
+                return includeNested ? child.AnyBlendTree(predicate) : predicate(child);
             });
         }
 

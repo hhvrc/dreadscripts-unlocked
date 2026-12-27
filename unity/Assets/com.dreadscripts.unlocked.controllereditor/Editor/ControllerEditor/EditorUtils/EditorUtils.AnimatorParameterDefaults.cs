@@ -1,27 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //   static MapPredicate       -> GetDefaultValue,     line 3462
 //   static ValidatePredicate  -> SetDefaultValue,     line 3473
-//   static CustomizePredicate -> AddNewParameter,     line 3491
-//   static CalcPredicate      -> GetOrAddParameter,   line 3541
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// These four are the remainder of the animator-parameter family whose core -- GetOrAddParameter's
-// three other entry points and Clone -- is in EditorUtils.AnimatorParameters.cs, and were recorded
-// in that file's header as left for their proper owner. They are collected here rather than there
-// because they share one subject the core does not: a parameter's *default value*, and the fact
-// that a parameter stores it in one of three separate typed fields.
-//
-// CalcPredicate is GetOrAddParameter with the "was it added?" flag discarded, so it is ported as a
-// fourth overload of that name rather than as a verb of its own; C# has no optional `out`, which is
-// the only reason the shipped build needed a second method at all.
-//
-// CustomizePredicate is NOT another spelling of GetOrAddParameter and must not be collapsed into
-// it: it skips the existence check entirely and always calls AddParameter. Hence the distinct name.
-// Audit status: VERIFIED -- all four bodies diffed statement by statement against export/. Two
-// shape-only differences, both behaviour-preserving: GetDefaultValue's decompiled form is a switch
-// *expression* written here as a switch statement, and SetDefaultValue's decompiled form carries an
-// empty `case (AnimatorControllerParameterType)2:` (Trigger) that is dropped as a no-op.
+// A parameter stores its default in one of three separate typed fields; these two pick the right one.
+// CustomizePredicate (AddNewParameter) is in Common/AnimatorParameters.cs.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
 using UnityEditor.Animations;
 using UnityEngine;
@@ -89,59 +74,6 @@ namespace DreadScripts.ControllerEditor
                     parameter.defaultFloat = value;
                     break;
             }
-        }
-
-        /// <summary>
-        /// Adds a parameter to <paramref name="controller"/> without checking whether one of that
-        /// name is already there.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// ASSET MUTATION: <see cref="AnimatorController.AddParameter(AnimatorControllerParameter)"/>
-        /// writes straight through to the controller asset. No <see cref="UnityEditor.Undo"/> step is
-        /// registered.
-        /// </para>
-        /// <para>
-        /// Unity permits duplicate parameter names and this method makes no attempt to prevent one.
-        /// A duplicate is not harmless: conditions and parameter drivers bind by name, so the second
-        /// parameter is unreachable and the animator window shows two rows that cannot be told apart.
-        /// Use
-        /// <see cref="GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float)"/>
-        /// unless the caller has already established that the name is free.
-        /// </para>
-        /// <para>
-        /// <paramref name="defaultValue"/> is written into all three typed fields so that whichever
-        /// one matches <paramref name="type"/> is right. That means the bool default is
-        /// "any non-zero value", including a negative one -- which is not the same rule
-        /// <see cref="SetDefaultValue"/> uses -- and the int default is truncated toward zero rather
-        /// than rounded, so 0.9 becomes 0. Both are as shipped.
-        /// </para>
-        /// </remarks>
-        internal static AnimatorControllerParameter AddNewParameter(this AnimatorController controller,
-            string name, AnimatorControllerParameterType type, float defaultValue = 0f)
-        {
-            AnimatorControllerParameter parameter = new AnimatorControllerParameter
-            {
-                name = name,
-                type = type,
-                defaultBool = defaultValue != 0f,
-                defaultInt = (int)defaultValue,
-                defaultFloat = defaultValue
-            };
-
-            controller.AddParameter(parameter);
-            return parameter;
-        }
-
-        /// <summary>
-        /// Returns the parameter named <paramref name="name"/>, adding it when it is absent, for
-        /// callers that do not care which of the two happened.
-        /// </summary>
-        internal static AnimatorControllerParameter GetOrAddParameter(this AnimatorController controller,
-            string name, AnimatorControllerParameterType type, float defaultValue)
-        {
-            bool wasAdded;
-            return controller.GetOrAddParameter(name, type, defaultValue, out wasAdded);
         }
     }
 }

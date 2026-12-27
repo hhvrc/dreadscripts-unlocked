@@ -76,7 +76,6 @@
 // rest of this region was not diffed against it.
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using DreadScripts.Common;
 using UnityEditor;
@@ -162,7 +161,7 @@ namespace DreadScripts.ADOverhaul
             ADOverhaul.RefreshSceneAvatars(ref ADOverhaul.selectedAvatar, ref ADOverhaul.sceneAvatars);
             ADOverhaul.RefreshAvatarTables();
 
-            Transform root = ((VRCPhysBone)TargetObject()).transform.root;
+            Transform root = ((VRCPhysBone)target).transform.root;
             selectedPhysBones = targets.Cast<VRCPhysBone>().ToArray();
             if (sceneEditor) SceneView.duringSceneGui -= sceneEditor.DrawSceneOverlay;
             sceneEditor = this;
@@ -284,11 +283,8 @@ namespace DreadScripts.ADOverhaul
                     EditorGUI.BeginChangeCheck();
                     isSelectingIgnoreTransforms = ADOverhaul.DrawIconToggle(
                         isSelectingIgnoreTransforms, ADOEditorUtility.contents.select);
-                    if (EditorGUI.EndChangeCheck())
-                    {
-                        if (isSelectingIgnoreTransforms) RefreshIgnoreTransformStates();
-                        else FinishIgnoreSelection();
-                    }
+                    if (EditorGUI.EndChangeCheck() && isSelectingIgnoreTransforms)
+                        RefreshIgnoreTransformStates();
                 }
 
                 if (ignoreTransforms.isExpanded)
@@ -352,7 +348,7 @@ namespace DreadScripts.ADOverhaul
                 DrawCurveField(limitRotationYCurve, "Y", drawResetButton: false);
                 DrawCurveField(limitRotationZCurve, "Z", drawResetButton: false);
 
-                if (ADOEditorUtility.Button(ADOEditorUtility.contents.clear, GUI.skin.label, GUILayout.Width(14f)))
+                if (Common.EditorGuiUtils.Button(ADOEditorUtility.contents.clear, GUI.skin.label, GUILayout.Width(14f)))
                 {
                     limitRotationXCurve.animationCurveValue =
                         limitRotationYCurve.animationCurveValue =
@@ -466,30 +462,11 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         private void DrawAvatarParameterNameField()
         {
-            List<string> matches = new List<string>();
-            foreach (string name in ADOverhaul.avatarParameterNames)
-            {
-                int suffixStart = name.LastIndexOf("_IsGrabbed", StringComparison.Ordinal);
-                if (suffixStart < 0)
-                {
-                    suffixStart = name.LastIndexOf("_Angle", StringComparison.Ordinal);
-                }
-
-                if (suffixStart < 0)
-                {
-                    suffixStart = name.LastIndexOf("_Stretch", StringComparison.Ordinal);
-                }
-
-                if (suffixStart >= 0)
-                {
-                    matches.Add(name);
-                }
-            }
-
-            // Note the stem is cut at the *last* underscore rather than at suffixStart, so a
+            // Note the stem is cut at the *last* underscore rather than at the matched suffix, so a
             // parameter named "tail_Angle" suggests "tail" either way, but one named
             // "tail_Angle_extra" suggests "tail_Angle". Ported as the original has it.
-            string[] suggestions = matches
+            string[] suggestions = ADOverhaul.avatarParameterNames
+                .Where(name => name.Contains("_IsGrabbed") || name.Contains("_Angle") || name.Contains("_Stretch"))
                 .Select(name => name.Substring(0, name.LastIndexOf('_')))
                 .Distinct()
                 .ToArray();
@@ -497,7 +474,7 @@ namespace DreadScripts.ADOverhaul
             string value = parameter.stringValue;
             using (EditorGUI.ChangeCheckScope changeCheck = new EditorGUI.ChangeCheckScope())
             {
-                value = ADOEditorUtility.TextFieldDropDown("Parameter", value, suggestions);
+                value = Common.EditorGuiUtils.TextFieldDropDown(GUILayoutUtility.GetRect(GUIContent.none, EditorStyles.textField), "Parameter", value, suggestions);
                 if (changeCheck.changed)
                 {
                     parameter.stringValue = value;
@@ -507,7 +484,7 @@ namespace DreadScripts.ADOverhaul
             using (new EditorGUI.DisabledScope(
                 ADOverhaul.selectedAvatar == null || string.IsNullOrEmpty(parameter.stringValue)))
             {
-                if (!ADOEditorUtility.IconButton(ADOEditorUtility.contents.create))
+                if (!ADOEditorUtility.styles.IconButton(ADOEditorUtility.contents.create))
                 {
                     return;
                 }
@@ -538,8 +515,8 @@ namespace DreadScripts.ADOverhaul
 
                         menu.AddItem(new GUIContent($"{layer.type}/{parameterName}"), false, () =>
                         {
-                            controller.AddParameterIfMissing(parameterName, physBoneParameter.parameterType, 0f);
-                            ADOverhaul.Log($"Added {parameterName} to {layer.type} ({controller.name})");
+                            controller.TryAddParameter(parameterName, physBoneParameter.parameterType, 0f, out _);
+                            EditorLog.ADOverhaul.Write($"Added {parameterName} to {layer.type} ({controller.name})");
                             ADOverhaul.RefreshAvatarParameterNames();
                         });
                     }
@@ -555,7 +532,7 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private void DrawLiveParameterReadout()
         {
-            VRCPhysBone physBone = TargetObject() as VRCPhysBone;
+            VRCPhysBone physBone = target as VRCPhysBone;
             if (physBone == null
                 || !Application.isPlaying
                 || serializedObject.isEditingMultipleObjects
@@ -566,7 +543,7 @@ namespace DreadScripts.ADOverhaul
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUILayoutUtils.BeginHorizontalSplit(parameterReadoutSplitState);
+                GUILayoutUtils.BeginSplit(parameterReadoutSplitState, vertical: false);
 
                 foreach (PhysBoneParameter physBoneParameter in
                     ADOEditorUtility.physBoneParameters.Where(p => p.hasBackingField))
@@ -605,7 +582,7 @@ namespace DreadScripts.ADOverhaul
             string label = global ? "Global Setting" : "Local Setting";
 
             using (new GUIColorScope(GUIColorScope.ColoringType.BG, global,
-                ADOEditorUtility.validColor, ADOEditorUtility.warningColor))
+                EditorPalette.Valid, EditorPalette.Warning))
             {
                 using (new SettingsChangeScope(ApplyGlobalGizmoSettings))
                 {
@@ -680,22 +657,15 @@ namespace DreadScripts.ADOverhaul
 
             using (new GUILayout.HorizontalScope())
             {
-                if (label != null)
-                {
-                    EditorGUILayout.PropertyField(binding.valueProperty, label);
-                }
-                else
-                {
-                    EditorGUILayout.PropertyField(binding.valueProperty);
-                }
-
+                // A null label falls back to the property's own display name and tooltip.
+                EditorGUILayout.PropertyField(binding.valueProperty, label);
                 DrawCurveField(binding.curveProperty, string.Empty);
 
                 using (new GUIColorScope(GUIColorScope.ColoringType.BG,
-                    isEditingProperty && activeBinding == binding,
-                    ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+                    activeBinding == binding,
+                    EditorPalette.Valid, EditorPalette.Error))
                 {
-                    if (ADOEditorUtility.Button(ADOEditorUtility.contents.edit,
+                    if (Common.EditorGuiUtils.Button(ADOEditorUtility.contents.edit,
                         ADOEditorUtility.styles.compactIconButton, GUILayout.ExpandWidth(false)))
                     {
                         SetPropertyEditTarget(bindingIndex);
@@ -747,7 +717,7 @@ namespace DreadScripts.ADOverhaul
             }
 
             if (drawResetButton
-                && ADOEditorUtility.Button(ADOEditorUtility.contents.clear, GUI.skin.label, GUILayout.Width(14f)))
+                && Common.EditorGuiUtils.Button(ADOEditorUtility.contents.clear, GUI.skin.label, GUILayout.Width(14f)))
             {
                 curveProperty.animationCurveValue = new AnimationCurve();
             }
@@ -765,7 +735,7 @@ namespace DreadScripts.ADOverhaul
         private static void HandleShortcuts()
         {
             Event current = Event.current;
-            if (current.type == EventType.Used || current.type != EventType.KeyDown)
+            if (current.type != EventType.KeyDown)
             {
                 return;
             }

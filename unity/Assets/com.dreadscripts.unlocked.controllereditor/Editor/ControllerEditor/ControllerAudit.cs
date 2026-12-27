@@ -174,7 +174,7 @@ namespace DreadScripts.ControllerEditor
         {
             bool hidden = (asset.hideFlags & HideFlags.HideInHierarchy) != 0;
             bool toggle = compact
-                ? EditorUtils.Button(hidden ? EditorUtils.contents.hidden : EditorUtils.contents.visible,
+                ? Common.EditorGuiUtils.Button(hidden ? EditorUtils.contents.hidden : EditorUtils.contents.visible,
                     EditorUtils.styles.centeredIcon, GUILayout.Width(14), GUILayout.Height(18))
                 : GUILayout.Button(hidden ? "Show" : "Hide", GUILayout.Width(45));
             if (toggle)
@@ -185,7 +185,7 @@ namespace DreadScripts.ControllerEditor
                 EditorApplication.RepaintProjectWindow();
             }
             bool remove = compact
-                ? EditorUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(18))
+                ? Common.EditorGuiUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(18))
                 : GUILayout.Button("Remove...", GUILayout.Width(70));
             if (!remove) return;
             if (IsReferenced(controller, asset))
@@ -323,9 +323,14 @@ namespace DreadScripts.ControllerEditor
         {
             var path = AssetDatabase.GetAssetPath(owner);
             if (!asset || !AssetDatabase.IsSubAsset(asset) || AssetDatabase.GetAssetPath(asset) != path) return true;
+            return FileReferences(path, asset);
+        }
+
+        internal static bool FileReferences(string path, Object asset, Object except = null)
+        {
             foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path))
             {
-                if (!item || item == asset) continue;
+                if (!item || item == asset || item == except) continue;
                 using var data = new SerializedObject(item);
                 var property = data.GetIterator();
                 while (property.Next(true))

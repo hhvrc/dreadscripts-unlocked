@@ -62,12 +62,6 @@ namespace DreadScripts.ControllerEditor
         /// refusing -- so the user can still overwrite, having been asked to confirm by the platform
         /// save dialog first.
         /// </para>
-        /// <para>
-        /// The instantiation has to branch because <see cref="ScriptableObject"/> subclasses must be
-        /// created through <see cref="ScriptableObject.CreateInstance(Type)"/> to get their native
-        /// half; anything else (an <see cref="UnityEditor.Animations.AnimatorController"/>, say) is a
-        /// normal managed construction.
-        /// </para>
         /// </remarks>
         internal static void CreateAssetViaSavePanel<T>(Action<T> onCreated, string title = "Create New File", string defaultName = "New Asset", string extension = "asset") where T : UnityEngine.Object
         {
@@ -96,13 +90,9 @@ namespace DreadScripts.ControllerEditor
 
             lastAssetFolder = Path.GetDirectoryName(projectRelativePath);
 
-            Type assetType = typeof(T);
-            UnityEngine.Object asset = (assetType.IsSubclassOf(typeof(ScriptableObject)) || assetType == typeof(ScriptableObject))
-                ? ScriptableObject.CreateInstance(assetType)
-                : (Activator.CreateInstance(assetType) as UnityEngine.Object);
-
+            T asset = (T)CreateUnityObject(typeof(T));
             AssetDatabase.CreateAsset(asset, projectRelativePath);
-            onCreated?.Invoke(asset as T);
+            onCreated?.Invoke(asset);
         }
 
         /// <summary>
@@ -113,7 +103,7 @@ namespace DreadScripts.ControllerEditor
         {
             using (new EditorGUI.DisabledScope(target == null))
             {
-                if (IconButton(new GUIContent(contents.ping) { tooltip = "Ping in Project window" }, 10f))
+                if (styles.IconButton(new GUIContent(contents.ping) { tooltip = "Ping in Project window" }, 10f))
                 {
                     EditorGUIUtility.PingObject(target);
                 }
@@ -141,44 +131,24 @@ namespace DreadScripts.ControllerEditor
         /// <param name="showPing">
         /// Whether to draw the ping button. Off for callers that already ping from the field itself.
         /// </param>
-        /// <remarks>
-        /// The picker's handler is passed as the selection-changed callback rather than the closed
-        /// one, so the row follows the highlighted entry live while the picker is open and a cancelled
-        /// picker leaves the last previewed value in place. That is the shipped behaviour; it reads
-        /// like an argument-position slip in the original, but it is what the tool does and the
-        /// preview is useful, so it is kept.
-        /// </remarks>
         internal static void AssetButtons<T>(Action<T> onAssign, T current, Action<T> onCreated = null, string extension = "asset", bool allowNull = true, bool showPing = true) where T : UnityEngine.Object
         {
             if (onAssign != null)
             {
-                string typeName = typeof(T).Name;
-
-                if (IconButton(new GUIContent(contents.selectFolder) { tooltip = "Select from Project" }))
+                if (styles.IconButton(new GUIContent(contents.selectFolder) { tooltip = "Select from Project" }))
                 {
-                    ShowObjectPicker(current, typeof(T), allowSceneObjects: false, onSelectionChanged: delegate(UnityEngine.Object picked)
-                    {
-                        if (allowNull || picked != null)
-                        {
-                            onAssign((T)picked);
-                        }
-                    });
+                    PickAsset(current, onAssign, allowNull);
                 }
 
-                string newAssetName = "New " + typeName;
+                string newAssetName = "New " + typeof(T).Name;
 
-                // A scope that never disables anything: the original's condition had already been
-                // folded to a constant by the time it was compiled. Kept so the layout matches.
-                using (new EditorGUI.DisabledScope(disabled: false))
+                if (styles.IconButton(new GUIContent(contents.folderAdded) { tooltip = "Create " + newAssetName }))
                 {
-                    if (IconButton(new GUIContent(contents.folderAdded) { tooltip = "Create " + newAssetName }))
+                    CreateAssetViaSavePanel(delegate(T created)
                     {
-                        CreateAssetViaSavePanel(delegate(T created)
-                        {
-                            onCreated?.Invoke(created);
-                            onAssign(created);
-                        }, "Create " + newAssetName, newAssetName, extension);
-                    }
+                        onCreated?.Invoke(created);
+                        onAssign(created);
+                    }, "Create " + newAssetName, newAssetName, extension);
                 }
             }
 
@@ -186,6 +156,27 @@ namespace DreadScripts.ControllerEditor
             {
                 PingButton(current);
             }
+        }
+
+        /// <summary>
+        /// Opens the project-asset picker, dropping a "None" pick unless <paramref name="allowNull"/>.
+        /// </summary>
+        /// <remarks>
+        /// The handler is passed as the selection-changed callback rather than the closed one, so the
+        /// row follows the highlighted entry live while the picker is open and a cancelled picker
+        /// leaves the last previewed value in place. That is the shipped behaviour; it reads like an
+        /// argument-position slip in the original, but it is what the tool does and the preview is
+        /// useful, so it is kept.
+        /// </remarks>
+        private static void PickAsset<T>(T current, Action<T> onPicked, bool allowNull) where T : UnityEngine.Object
+        {
+            Common.ObjectPicker.Show(current, typeof(T), allowSceneObjects: false, onSelectionChanged: delegate(UnityEngine.Object picked)
+            {
+                if (allowNull || picked != null)
+                {
+                    onPicked((T)picked);
+                }
+            });
         }
     }
 }

@@ -506,7 +506,9 @@ python tests/verify_candidate.py vpm/dist/0.3.0-rc.6 --stage "$project/Assets/Dr
 & ./tests/compare_menus.ps1 -UnityEditor $unity -Project $project
 ```
 
-Omit `--previous` for an initial install. For an upgrade, extract over the older candidate without clearing Unity’s Library. The timestamp check flags changed entries that retained their old modification time.
+Omit `--previous` for an initial install. For upgrades that retain every source path, extract over the older candidate without clearing the Unity Library. The timestamp check flags changed entries that retained their old modification time.
+
+For the cleanup after 0.3.3, replace the three package directories together as VPM does. Overlay extraction leaves 177 retired files behind. Check the new inventory with `--stage` after replacing the directories.
 
 The menu comparison covers attributed commands, priority, shortcut and validator registrations.
 Runtime context menus and callback behavior need separate interaction tests.

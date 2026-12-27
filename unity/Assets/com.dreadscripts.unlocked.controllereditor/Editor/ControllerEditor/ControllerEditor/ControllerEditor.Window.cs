@@ -90,7 +90,7 @@ namespace DreadScripts.ControllerEditor
                     for (int i = 0; i < sections.Length; i++)
                     {
                         EditorGUI.BeginChangeCheck();
-                        sections[i].value = EditorUtils.ToggleButton(sections[i], labels[i], EditorStyles.toolbarButton);
+                        sections[i].value = Common.EditorGuiUtils.ToggleButton(sections[i], labels[i], EditorStyles.toolbarButton);
                         if (EditorGUI.EndChangeCheck())
                         {
                             // Only the first two mirror their setting into a session flag; the
@@ -121,13 +121,13 @@ namespace DreadScripts.ControllerEditor
                         // is why the shipped body closes the group here and opens a second one below.
                         EditorGUI.EndDisabledGroup();
 
-                        if (EditorUtils.Button(EditorUtils.contents.inspectorWindow, GUIStyle.none, GUILayout.Width(18f), GUILayout.Height(18f))
+                        if (Common.EditorGuiUtils.Button(EditorUtils.contents.inspectorWindow, GUIStyle.none, GUILayout.Width(18f), GUILayout.Height(18f))
                             && EditorUtility.DisplayDialog("Instructions", "Open Controller Editor's Online Manual?", "Open", "Cancel"))
                         {
-                            Application.OpenURL("https://notes.sleightly.dev/ceditor");
+                            Application.OpenURL(ManualUrl);
                         }
 
-                        if (EditorUtils.Button(EditorUtils.contents.settings, GUIStyle.none, GUILayout.Width(18f), GUILayout.Height(18f)))
+                        if (Common.EditorGuiUtils.Button(EditorUtils.contents.settings, GUIStyle.none, GUILayout.Width(18f), GUILayout.Height(18f)))
                         {
                             ControllerEditorWindow.ShowWindow();
                         }
@@ -151,7 +151,7 @@ namespace DreadScripts.ControllerEditor
                 }
 
                 EditorGUI.EndDisabledGroup();
-                EditorUtils.Separator();
+                Common.SharedEditorUtils.Separator();
 
                 if (ActiveController && ActiveStateMachine) DrawGraphActions();
                 DrawTransitionSection();
@@ -307,7 +307,7 @@ namespace DreadScripts.ControllerEditor
             // The first-open initialisers, in shipped order. The property banks are refreshed
             // against the SerializedObject assigned on the line above, then the condition list is
             // built so the condition editor has something to draw on the very first frame.
-            RefreshInspectorProperties();
+            RefreshTransitionProperties();
             RebuildConditionList();
 
             selectedTransitionEdits ??= new System.Collections.Generic.List<AnimatorGraphReflection.TransitionEditionInfo>();

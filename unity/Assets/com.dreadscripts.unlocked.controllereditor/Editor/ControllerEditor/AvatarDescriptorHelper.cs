@@ -138,7 +138,7 @@ namespace DreadScripts.ControllerEditor
 
             isHumanoid[index] = selectedAvatars[index].IsHumanoid();
 
-            hasActionLayerBug[index] = HasMislabelledAction(selectedAvatars[index]);
+            hasActionLayerBug[index] = Common.AvatarSelection.HasMislabelledAction(selectedAvatars[index]);
 
             if (checkActionLayer && hasActionLayerBug[index])
             {
@@ -172,37 +172,11 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         public static VRCAvatarDescriptor DrawAvatarPopup(int index = 0, string label = "Avatar", string tooltip = "The Targeted VRCAvatar", Action onChanged = null)
         {
-            using (new GUILayout.HorizontalScope())
+            Common.AvatarSelection.DrawPopup(ref selectedAvatars[index], sceneAvatars, label, tooltip, () =>
             {
-                GUIContent content = new GUIContent(label, tooltip);
-                if (sceneAvatars != null && sceneAvatars.Length != 0)
-                {
-                    using (EditorGUI.ChangeCheckScope changeCheck = new EditorGUI.ChangeCheckScope())
-                    {
-                        // The names are filtered but the index is taken against, and applied back to,
-                        // the unfiltered array; a destroyed entry in sceneAvatars would therefore
-                        // shift the selection. Ported as-is — RefreshAvatars normally keeps the array
-                        // free of nulls.
-                        int selected = EditorGUILayout.Popup(
-                            content,
-                            selectedAvatars[index] ? Array.IndexOf(sceneAvatars, selectedAvatars[index]) : -1,
-                            sceneAvatars.Where(a => a).Select(a => a.name).ToArray());
-
-                        if (changeCheck.changed)
-                        {
-                            selectedAvatars[index] = sceneAvatars[selected];
-                            EditorGUIUtility.PingObject(selectedAvatars[index]);
-                            onChanged?.Invoke();
-                            onAvatarChanged?.Invoke(index);
-                        }
-                    }
-                }
-                else
-                {
-                    EditorGUILayout.LabelField(content, new GUIContent("No Avatar Descriptors Found"));
-                }
-            }
-
+                onChanged?.Invoke();
+                onAvatarChanged?.Invoke(index);
+            });
             return selectedAvatars[index];
         }
 
@@ -216,48 +190,12 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static bool DrawWarnings(int index = 0, bool checkHumanoid = true, bool checkActionLayer = true)
         {
-            if (checkActionLayer && DrawActionLayerWarning(index))
+            if (checkActionLayer && Common.AvatarSelection.DrawActionLayerWarning(selectedAvatars[index]))
             {
                 return true;
             }
 
             return checkHumanoid && DrawHumanoidWarning(index);
-        }
-
-        internal static bool HasMislabelledAction(VRCAvatarDescriptor avatar)
-        {
-            var layers = avatar.baseAnimationLayers;
-            return layers != null && layers.Length >= 5 &&
-                layers[3].type == VRCAvatarDescriptor.AnimLayerType.FX && layers[4].type == VRCAvatarDescriptor.AnimLayerType.FX;
-        }
-
-        /// <summary>
-        /// Reports the descriptor bug where the Action playable layer is typed as FX, and offers a
-        /// one-click fix.
-        /// </summary>
-        /// <remarks>
-        /// Recomputed here rather than read from <see cref="hasActionLayerBug"/> so the box disappears
-        /// on the repaint after the fix, without waiting for a <see cref="RefreshIssues"/>.
-        /// </remarks>
-        private static bool DrawActionLayerWarning(int index = 0)
-        {
-            VRCAvatarDescriptor avatar = selectedAvatars[index];
-            if (!avatar)
-            {
-                return false;
-            }
-
-            if (!HasMislabelledAction(avatar)) return false;
-
-            EditorGUILayout.HelpBox("Your Avatar's Action playable layer is set as FX. This is an uncommon bug.", MessageType.Error);
-            if (EditorUtils.Button("Fix"))
-            {
-                Undo.RecordObject(avatar, "Fix Action playable layer");
-                avatar.baseAnimationLayers[3].type = VRCAvatarDescriptor.AnimLayerType.Action;
-                EditorUtility.SetDirty(avatar);
-            }
-
-            return true;
         }
 
         private static bool DrawHumanoidWarning(int index = 0)

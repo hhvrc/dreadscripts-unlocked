@@ -27,7 +27,7 @@ namespace DreadScripts.ControllerEditor
         private static void DrawDefaultsTab()
         {
             selectedDefaultsTab = GUILayout.Toolbar(selectedDefaultsTab, defaultsTabLabels, "toolbarbutton");
-            EditorUtils.Separator();
+            Common.SharedEditorUtils.Separator();
 
             switch (selectedDefaultsTab)
             {
@@ -83,10 +83,10 @@ namespace DreadScripts.ControllerEditor
                     }
                 }
 
-                if (EditorUtils.Button(EditorUtils.contents.restoreDefaults, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f))
-                    && EditorUtility.DisplayDialog("Restoring Default Settings", "Are you sure you want to restore the default settings?", "Restore", "Cancel"))
+                if (ConfirmRestoreDefaults())
                 {
-                    EditorSettings.Instance.defaultTransition = new AnimatorStateTransition();
+                    EditorSettings.ReleaseTemplate(EditorSettings.Instance.defaultTransition);
+                    EditorSettings.Instance.defaultTransition = null;
                     RebuildTransitionSerializedObject();
                     SettingsPersistence.Save();
                 }
@@ -162,13 +162,10 @@ namespace DreadScripts.ControllerEditor
                         EditorGUILayout.PropertyField(stateTag);
                         EditorGUIUtility.labelWidth = 0f;
 
-                        if (EditorUtils.Button(EditorUtils.contents.restoreDefaults, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f))
-                            && EditorUtility.DisplayDialog("Restoring Default Settings", "Are you sure you want to restore the default settings?", "Restore", "Cancel"))
+                        if (ConfirmRestoreDefaults())
                         {
-                            EditorSettings.Instance.defaultState = new AnimatorState
-                            {
-                                name = "New State"
-                            };
+                            EditorSettings.ReleaseTemplate(EditorSettings.Instance.defaultState);
+                            EditorSettings.Instance.defaultState = null;
                             RebuildStateSerializedObject();
                             SettingsPersistence.Save();
                         }
@@ -191,12 +188,9 @@ namespace DreadScripts.ControllerEditor
                 }
                 EditorGUI.indentLevel--;
 
-                using (new EditorGUI.DisabledScope(disabled: true))
-                {
-                    EditorGUILayout.Popup(-1, emptyDropdownOptions, "textfielddropdown", GUILayout.Width(12f));
-                }
+                DrawInactiveParameterPicker();
 
-                stateSpeedParameterActive.boolValue = EditorGUILayout.ToggleLeft("Parameter", stateSpeedParameterActive.boolValue, GUILayout.Width(90f));
+                DrawParameterToggle(stateSpeedParameterActive);
             }
 
             using (new GUILayout.HorizontalScope())
@@ -204,10 +198,7 @@ namespace DreadScripts.ControllerEditor
                 if (stateTimeParameterActive.boolValue)
                 {
                     stateTimeParameter.stringValue = EditorGUILayout.TextField("Normalized Time", stateTimeParameter.stringValue, "textfielddropdowntext");
-                    using (new EditorGUI.DisabledScope(disabled: true))
-                    {
-                        EditorGUILayout.Popup(-1, emptyDropdownOptions, "textfielddropdown", GUILayout.Width(12f));
-                    }
+                    DrawInactiveParameterPicker();
                 }
                 else
                 {
@@ -216,7 +207,7 @@ namespace DreadScripts.ControllerEditor
                     GUILayout.Label("Normalized Time");
                 }
 
-                stateTimeParameterActive.boolValue = EditorGUILayout.ToggleLeft("Parameter", stateTimeParameterActive.boolValue, GUILayout.Width(90f));
+                DrawParameterToggle(stateTimeParameterActive);
             }
 
             using (new GUILayout.HorizontalScope())
@@ -224,17 +215,14 @@ namespace DreadScripts.ControllerEditor
                 if (stateMirrorParameterActive.boolValue)
                 {
                     stateMirrorParameter.stringValue = EditorGUILayout.TextField("Mirror", stateMirrorParameter.stringValue, "textfielddropdowntext");
-                    using (new EditorGUI.DisabledScope(disabled: true))
-                    {
-                        EditorGUILayout.Popup(-1, emptyDropdownOptions, "textfielddropdown", GUILayout.Width(12f));
-                    }
+                    DrawInactiveParameterPicker();
                 }
                 else
                 {
                     EditorGUILayout.PropertyField(stateMirror);
                 }
 
-                stateMirrorParameterActive.boolValue = EditorGUILayout.ToggleLeft("Parameter", stateMirrorParameterActive.boolValue, GUILayout.Width(90f));
+                DrawParameterToggle(stateMirrorParameterActive);
             }
 
             using (new GUILayout.HorizontalScope())
@@ -242,17 +230,14 @@ namespace DreadScripts.ControllerEditor
                 if (stateCycleOffsetParameterActive.boolValue)
                 {
                     stateCycleOffsetParameter.stringValue = EditorGUILayout.TextField("Cycle Offset", stateCycleOffsetParameter.stringValue, "textfielddropdowntext");
-                    using (new EditorGUI.DisabledScope(disabled: true))
-                    {
-                        EditorGUILayout.Popup(-1, emptyDropdownOptions, "textfielddropdown", GUILayout.Width(12f));
-                    }
+                    DrawInactiveParameterPicker();
                 }
                 else
                 {
                     stateCycleOffset.floatValue = EditorGUILayout.Slider("Cycle Offset", stateCycleOffset.floatValue, 0f, 1f);
                 }
 
-                stateCycleOffsetParameterActive.boolValue = EditorGUILayout.ToggleLeft("Parameter", stateCycleOffsetParameterActive.boolValue, GUILayout.Width(90f));
+                DrawParameterToggle(stateCycleOffsetParameterActive);
             }
 
             using (new GUILayout.HorizontalScope())
@@ -267,6 +252,26 @@ namespace DreadScripts.ControllerEditor
             {
                 SettingsPersistence.Save();
             }
+        }
+
+        private static void DrawInactiveParameterPicker()
+        {
+            using (new EditorGUI.DisabledScope(disabled: true))
+            {
+                EditorGUILayout.Popup(-1, emptyDropdownOptions, "textfielddropdown", GUILayout.Width(12f));
+            }
+        }
+
+        private static void DrawParameterToggle(SerializedProperty active)
+        {
+            active.boolValue = EditorGUILayout.ToggleLeft("Parameter", active.boolValue, GUILayout.Width(90f));
+        }
+
+        /// <summary>Draws the restore button and, when clicked, asks before anything is discarded.</summary>
+        private static bool ConfirmRestoreDefaults()
+        {
+            return Common.EditorGuiUtils.Button(EditorUtils.contents.restoreDefaults, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f))
+                && EditorUtility.DisplayDialog("Restoring Default Settings", "Are you sure you want to restore the default settings?", "Restore", "Cancel");
         }
 
         /// <summary>
@@ -286,7 +291,7 @@ namespace DreadScripts.ControllerEditor
                     typeof(Animator),
                     true);
 
-                alwaysUseTargetAnimator = EditorUtils.ToggleButton(alwaysUseTargetAnimator, new GUIContent("Always Use"), null, GUILayout.Width(85f));
+                alwaysUseTargetAnimator = Common.EditorGuiUtils.ToggleButton(alwaysUseTargetAnimator, new GUIContent("Always Use"), null, GUILayout.Width(85f));
             }
 
             using (new GUILayout.VerticalScope(GUI.skin.box))
@@ -356,7 +361,7 @@ namespace DreadScripts.ControllerEditor
             {
                 setting.Value = (float)(NodeColor)EditorGUILayout.EnumPopup(label, (NodeColor)setting.Value);
 
-                if (EditorUtils.Button(EditorUtils.contents.reset, EditorUtils.styles.tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
+                if (Common.EditorGuiUtils.Button(EditorUtils.contents.reset, EditorUtils.styles.tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
                 {
                     setting.Reset();
                 }

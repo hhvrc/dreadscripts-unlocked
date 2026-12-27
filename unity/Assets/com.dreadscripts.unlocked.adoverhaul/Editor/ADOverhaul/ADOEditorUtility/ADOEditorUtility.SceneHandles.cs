@@ -72,7 +72,7 @@ namespace DreadScripts.ADOverhaul
                     if (handle.distanceFunc == null)
                         HandleUtility.AddControl(controlId, HandleUtility.DistanceToCircle(handle.position, handle.size * .5f));
                     else
-                        foreach (float distance in handle.GetDistances())
+                        foreach (float distance in handle.distanceFunc(handle))
                             HandleUtility.AddControl(controlId, distance);
                     break;
             }
@@ -124,9 +124,8 @@ namespace DreadScripts.ADOverhaul
             {
                 // Orienting the handle by localRotation in Local mode gives the parent's frame, not
                 // the object's own -- which is what "Local" means to Unity's own move handle.
-                transform.position = globalPivot
-                    ? Handles.PositionHandle(transform.position, transform.rotation)
-                    : Handles.PositionHandle(transform.position, transform.localRotation);
+                transform.position = Handles.PositionHandle(
+                    transform.position, globalPivot ? transform.rotation : transform.localRotation);
             }
 
             if (drawRotate)

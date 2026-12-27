@@ -170,18 +170,6 @@ namespace DreadScripts.ControllerEditor
             return true;
         }
 
-        /// <summary><see cref="string.IsNullOrEmpty(string)"/> as an extension method.</summary>
-        internal static bool IsNullOrEmpty(this string value)
-        {
-            return string.IsNullOrEmpty(value);
-        }
-
-        /// <summary><see cref="string.IsNullOrWhiteSpace(string)"/> as an extension method.</summary>
-        internal static bool IsNullOrWhiteSpace(this string value)
-        {
-            return string.IsNullOrWhiteSpace(value);
-        }
-
         /// <summary>Returns the string, or "" when it is null.</summary>
         internal static string OrEmpty(this string value)
         {

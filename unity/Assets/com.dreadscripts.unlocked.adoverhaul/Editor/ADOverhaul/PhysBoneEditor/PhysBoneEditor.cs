@@ -29,7 +29,6 @@
 //   m_MapperIdentifier -> sceneColliders, line 2984
 //   mappingIdentifier -> candidateTransforms, line 2986
 //   m_QueueIdentifier -> membershipStates, line 2988, in PhysBoneEditor.MembershipStates.cs
-//   ChangeSingleton() -> TargetObject(), line 4567
 //
 // LIFTED OUT OF ADOverhaul. The decompiled type is `private sealed class PhysBoneEditor` nested
 // inside the static `ADOverhaul` class, which is not ported. It is lifted here to a top-level
@@ -124,15 +123,5 @@ namespace DreadScripts.ADOverhaul
         /// overlapping selections list a shared transform more than once. Ported as-is.
         /// </remarks>
         internal static Transform[] candidateTransforms;
-
-        /// <summary>
-        /// The object being inspected. A trivial forwarder to <see cref="Editor.target"/>; every
-        /// call site in the original casts the result straight to <see cref="VRCPhysBone"/>, so a
-        /// non-PhysBone target would throw there rather than here.
-        /// </summary>
-        private UnityEngine.Object TargetObject()
-        {
-            return target;
-        }
     }
 }

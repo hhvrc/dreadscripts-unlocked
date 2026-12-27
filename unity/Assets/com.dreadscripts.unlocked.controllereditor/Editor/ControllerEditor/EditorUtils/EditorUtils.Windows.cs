@@ -97,7 +97,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (!windowTypeCache.ContainsKey(typeName))
             {
-                Type type = FindType(typeName);
+                Type type = Common.EditorTypeLookup.Find(typeName);
                 if (type == null)
                 {
                     return null;

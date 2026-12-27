@@ -91,7 +91,7 @@ namespace DreadScripts.ControllerEditor
                 {
                     if (DeselectButton()) Selection.objects = Selection.objects.Where(o => o != state).ToArray();
                     using (new EditorGUI.DisabledScope(!state.motion))
-                        if (EditorUtils.Button(EditorUtils.contents.animationClip, EditorUtils.styles.paddedBox, GUILayout.Width(17f)))
+                        if (Common.EditorGuiUtils.Button(EditorUtils.contents.animationClip, EditorUtils.styles.paddedBox, GUILayout.Width(17f)))
                             EditorGUIUtility.PingObject(state.motion);
                     DrawNodeLinks(state.name, state.transitions, incoming?[state].ToArray());
                 }
@@ -137,7 +137,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         private static bool DeselectButton() =>
-            EditorUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(17f));
+            Common.EditorGuiUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(17f));
 
         private static void DrawNodeLinks(string name, AnimatorTransitionBase[] outgoing, AnimatorTransitionBase[] incoming, float width = 34f)
         {
@@ -195,9 +195,10 @@ namespace DreadScripts.ControllerEditor
             if (anyStateNodeSelected) machine.anyStatePosition = move(machine.anyStatePosition);
             if (exitNodeSelected) machine.exitPosition = move(machine.exitPosition);
             EditorUtility.SetDirty(machine);
-            RebuildAnimatorGraph(AnimatorGraphReflection.GraphAccessors.Tool);
+            RequestAnimatorRebuild();
         }
 
+        /// <summary>Edits the selected states together. Resolves serialized properties from the current selection for name, tag, motion, speed, Write Defaults and Foot IK.</summary>
         private static void DrawStateSettings(AnimatorState[] states)
         {
             var serialized = selectedStatesSerialized;
@@ -268,6 +269,7 @@ namespace DreadScripts.ControllerEditor
             if (GUILayout.Button("Quick Toggle")) QuickToggleWindow.Open(states);
         }
 
+        /// <summary>Draws the parameter binding and activation flag for speed multiplier, motion time, mirror or cycle offset. Mirror and cycle offset also expose a constant value.</summary>
         private static void DrawStateParameter(SerializedObject serialized, string label, string valuePath,
             string parameterPath, string[] suggestions, bool multiplier = false)
         {
@@ -289,7 +291,7 @@ namespace DreadScripts.ControllerEditor
                         using var inactive = new EditorGUI.DisabledScope(!active.boolValue && !active.hasMultipleDifferentValues);
                         using var mixed = new MixedValueScope(parameter);
                         EditorGUI.BeginChangeCheck();
-                        string picked = EditorUtils.TextFieldDropDown(EditorGUILayout.GetControlRect(), label,
+                        string picked = Common.EditorGuiUtils.TextFieldDropDown(EditorGUILayout.GetControlRect(), label,
                             parameter.stringValue, suggestions ?? Array.Empty<string>());
                         if (EditorGUI.EndChangeCheck()) parameter.stringValue = picked;
                     }
@@ -306,6 +308,7 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        /// <summary>Collects matching behaviours on the selected states and draws their shared controls, including parameter drivers.</summary>
         internal static void DrawBehaviours(Type type)
         {
             if (type == null) return;
@@ -348,6 +351,7 @@ namespace DreadScripts.ControllerEditor
                 foreach (var state in states) CreateBehaviour(state, type);
         }
 
+        /// <summary>Groups driver entries by parameter name and occurrence. Unless partial matches are requested, skips unnamed, repeated or missing entries.</summary>
         internal static System.Collections.Generic.IEnumerable<(string label, SerializedProperty[] entries)>
             DriverRows(SerializedProperty[] lists, bool includePartial)
         {
@@ -437,11 +441,9 @@ namespace DreadScripts.ControllerEditor
         {
             var type = AnimatorTypeCache.ParameterDriverType;
             var targets = states.Select(s => s.behaviours.FirstOrDefault(b => b && b.GetType() == type)).ToArray();
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName("Add driver parameter");
-            try
+            Common.UndoGroup.Run(() =>
             {
+                Undo.SetCurrentGroupName("Add driver parameter");
                 for (int i = 0; i < states.Length; i++)
                     if (!targets[i]) targets[i] = CreateBehaviour(states[i], type);
                 // Match across every driver, but append only to the first on each selected state.
@@ -479,13 +481,7 @@ namespace DreadScripts.ControllerEditor
                     }
                 }
                 finally { foreach (var driver in drivers) driver.Dispose(); }
-                Undo.CollapseUndoOperations(group);
-            }
-            catch
-            {
-                Undo.RevertAllDownToGroup(group);
-                throw;
-            }
+            });
         }
 
         private static bool showRawDriverList;
@@ -515,11 +511,17 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        private static string[] DriverOperations(SerializedProperty op, AnimatorControllerParameterType? type)
+        private static string[] DriverOperations(SerializedProperty op, AnimatorControllerParameterType? type,
+            string mode, out int selected)
         {
-            if (type != AnimatorControllerParameterType.Bool && type != AnimatorControllerParameterType.Trigger)
-                return op.enumNames;
-            return op.enumNames.Where(n => n != "Add" && (n != "Copy" || type != AnimatorControllerParameterType.Trigger)).ToArray();
+            var options = op.enumNames;
+            if (type == AnimatorControllerParameterType.Bool || type == AnimatorControllerParameterType.Trigger)
+                options = options.Where(n => n != "Add" && (n != "Copy" || type != AnimatorControllerParameterType.Trigger)).ToArray();
+            selected = Array.IndexOf(options, mode);
+            if (selected >= 0) return options;
+            // Show existing invalid data without silently changing it on repaint.
+            selected = options.Length;
+            return options.Append(mode + " (invalid)").ToArray();
         }
 
         private static void DrawMissingDriverTarget(Rect row, SerializedProperty[] entries,
@@ -567,9 +569,9 @@ namespace DreadScripts.ControllerEditor
             rect.x += rect.width;
             bool range = mode == "Random" && !boolean;
             rect.width /= range ? 3 : trigger && mode == "Set" ? 1 : 2;
-            var options = DriverOperations(operation, type);
-            int choice = EditorGUI.Popup(rect, Array.IndexOf(options, mode), options);
-            if (choice >= 0 && options[choice] != mode)
+            var options = DriverOperations(operation, type, mode, out int selectedOperation);
+            int choice = EditorGUI.Popup(rect, selectedOperation, options);
+            if (choice >= 0 && choice != selectedOperation)
                 foreach (var entry in entries)
                     entry.FindPropertyRelative("type").enumValueIndex = Array.IndexOf(operation.enumNames, options[choice]);
             rect.x += rect.width;
@@ -705,7 +707,7 @@ namespace DreadScripts.ControllerEditor
                 using var change = new EditorGUI.ChangeCheckScope();
                 if (field.name == "name" || field.name == "source")
                 {
-                    string picked = EditorUtils.TextFieldDropDown(EditorGUILayout.GetControlRect(),
+                    string picked = Common.EditorGuiUtils.TextFieldDropDown(EditorGUILayout.GetControlRect(),
                         field.name == "name" ? (copy ? "Destination" : "Parameter") : "Source", field.stringValue, names);
                     if (!change.changed) continue;
                     if (field.name == "name")
@@ -717,9 +719,9 @@ namespace DreadScripts.ControllerEditor
                 }
                 else if (field.name == "type" && boolean)
                 {
-                    var options = DriverOperations(field, parameter.type);
-                    int choice = EditorGUILayout.Popup("Type", Array.IndexOf(options, mode), options);
-                    if (!change.changed || choice < 0) continue;
+                    var options = DriverOperations(field, parameter.type, mode, out int selectedOperation);
+                    int choice = EditorGUILayout.Popup("Type", selectedOperation, options);
+                    if (!change.changed || choice < 0 || choice == selectedOperation) continue;
                     field.enumValueIndex = Array.IndexOf(field.enumNames, options[choice]);
                 }
                 else if (typed && field.name == "chance")
@@ -765,6 +767,30 @@ namespace DreadScripts.ControllerEditor
             GUIUtility.ExitGUI();
         }
 
+        internal static void RemoveDriverEntries(SerializedProperty[] entries, AnimatorState[] states)
+        {
+            foreach (var entry in entries)
+            {
+                var driver = entry.serializedObject;
+                var list = driver.FindProperty("parameters");
+                int index = Enumerable.Range(0, list.arraySize).First(i =>
+                    list.GetArrayElementAtIndex(i).propertyPath == entry.propertyPath);
+                list.DeleteArrayElementAtIndex(index);
+                driver.ApplyModifiedProperties();
+                if (list.arraySize != 0 || !(driver.targetObject is StateMachineBehaviour behaviour)) continue;
+                // Keep standalone assets intact. Only remove a behaviour owned by a selected state.
+                if (AssetDatabase.IsMainAsset(behaviour)) continue;
+                foreach (var state in states)
+                {
+                    int at = state.IndexOfBehaviour(behaviour);
+                    if (at < 0) continue;
+                    state.RemoveBehaviourAt(at, true);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>Draws controls for editing parameter driver entries across selected states.</summary>
         internal static void DrawDriverControls(StateMachineBehaviour[] targets, AnimatorState[] states, AnimatorController controller,
             bool missingDrivers = false)
         {
@@ -806,15 +832,15 @@ namespace DreadScripts.ControllerEditor
                     if (includePartialDrivers)
                         EditorGUILayout.HelpBox("Repeated names match by occurrence. Edits affect only the drivers containing that row.", MessageType.Info);
                 }
-                var rows = targets.Length > 1 && includePartialDrivers
-                    ? DriverRows(lists, true) : MatchingDriverRows(lists, controller);
+                bool includePartial = targets.Length > 1 && includePartialDrivers;
+                var rows = includePartial ? DriverRows(lists, true) : MatchingDriverRows(lists, controller);
                 foreach (var (name, entries) in rows.ToArray())
                 {
                     var first = entries[0];
                     var op = first.FindPropertyRelative("type");
                     string mode = op.enumValueIndex >= 0 ? op.enumNames[op.enumValueIndex] : "";
                     bool known = names.Contains(first.FindPropertyRelative("name").stringValue);
-                    bool compact = (targets.Length == 1 || !includePartialDrivers) && known &&
+                    bool compact = !includePartial && known &&
                         (mode == "Set" || mode == "Random" || mode == "Add");
                     var row = EditorGUILayout.GetControlRect(false, 22);
                     // GetControlRect returns a placeholder during Layout. Use the view width in
@@ -822,22 +848,14 @@ namespace DreadScripts.ControllerEditor
                     // space for the editor margins and the vertical scrollbar.
                     compact &= EditorGUIUtility.currentViewWidth >= 410;
                     if (compact) DrawCompactDriverRow(row, entries, controller, names);
-                    else if (!known && controller && !first.isExpanded && EditorGUIUtility.currentViewWidth >= 410 &&
-                        (targets.Length == 1 || !includePartialDrivers))
+                    else if (!known && controller && !first.isExpanded && EditorGUIUtility.currentViewWidth >= 410 && !includePartial)
                         DrawMissingDriverTarget(row, entries, controller, names);
                     else first.isExpanded = EditorGUI.Foldout(new Rect(row.x, row.y, row.width - 38, row.height),
                         first.isExpanded, name, true);
                     var remove = new Rect(row.xMax - 32, row.y + 2, 32, EditorGUIUtility.singleLineHeight);
                     if (GUI.Button(remove, new GUIContent("-", "Remove this entry from the matching drivers")))
                     {
-                        foreach (var entry in entries)
-                        {
-                            var list = entry.serializedObject.FindProperty("parameters");
-                            int at = Enumerable.Range(0, list.arraySize).First(i =>
-                                list.GetArrayElementAtIndex(i).propertyPath == entry.propertyPath);
-                            list.DeleteArrayElementAtIndex(at);
-                        }
-                        foreach (var driver in drivers) driver.ApplyModifiedProperties();
+                        Common.UndoGroup.Run(() => RemoveDriverEntries(entries, states));
                         GUIUtility.ExitGUI();
                     }
                     if (compact)
@@ -860,7 +878,7 @@ namespace DreadScripts.ControllerEditor
                     using (new EditorGUI.IndentLevelScope())
                         DrawDriverEntry(entries, controller, names);
                 }
-                DrawAddDriverParameter(states, controller, targets.Length > 1 && includePartialDrivers);
+                DrawAddDriverParameter(states, controller, includePartial);
                 foreach (var driver in drivers) driver.ApplyModifiedProperties();
             }
             finally { foreach (var driver in drivers) driver.Dispose(); }

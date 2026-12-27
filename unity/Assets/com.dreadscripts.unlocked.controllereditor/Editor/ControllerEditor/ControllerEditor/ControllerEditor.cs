@@ -4,8 +4,21 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor : EditorWindow, IHasCustomMenu
     {
+        internal const string ManualUrl = "https://notes.sleightly.dev/controllereditor/";
+
+        internal static void AddHelpLinks(GenericMenu menu)
+        {
+            menu.AddItem(new UnityEngine.GUIContent("Documentation"), false, () => UnityEngine.Application.OpenURL(ManualUrl));
+            foreach (var (label, url) in extraMenuLinks)
+                menu.AddItem(new UnityEngine.GUIContent(label), false, () => UnityEngine.Application.OpenURL(url));
+            menu.AddItem(new UnityEngine.GUIContent("Changelog"), false,
+                () => UnityEngine.Application.OpenURL("https://github.com/hhvrc/dreadscripts-unlocked/blob/main/CHANGELOG.md"));
+        }
+
         public void AddItemsToMenu(GenericMenu menu)
         {
+            menu.AddItem(new UnityEngine.GUIContent("Instructions"), false, () => UnityEngine.Application.OpenURL(ManualUrl));
+            menu.AddSeparator("");
             var settings = EditorSettings.Instance;
             menu.AddItem(new UnityEngine.GUIContent("Legacy Dropdown"), settings.useLegacyDropdown,
                 () => settings.useLegacyDropdown.value = !settings.useLegacyDropdown);
@@ -28,11 +41,13 @@ namespace DreadScripts.ControllerEditor
 
         private void OnSelectionChange()
         {
-            ActiveController = AnimatorGraphReflection.GraphAccessors.AnimatorController;
+            var host = AnimatorGraphReflection.GraphAccessors.Tool;
+            ActiveController = AnimatorGraphReflection.GraphAccessors.ControllerFor(host);
             if (ActiveController)
             {
-                PullRootStateMachineFromGraph();
-                PullActiveStateMachineFromGraph();
+                var graph = AnimatorGraphReflection.GraphAccessors.StateGraphFor(host);
+                RootStateMachine = AnimatorGraphReflection.GraphAccessors.RootFor(graph);
+                ActiveStateMachine = AnimatorGraphReflection.GraphAccessors.MachineFor(graph);
             }
             else
             {

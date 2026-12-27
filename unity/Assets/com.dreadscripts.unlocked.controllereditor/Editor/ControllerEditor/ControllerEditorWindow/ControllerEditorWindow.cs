@@ -320,6 +320,8 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        private readonly Common.ToolBanner banner = new Common.ToolBanner();
+
         /// <summary>
         /// Opens the settings window, focusing it if it is already open.
         /// </summary>
@@ -381,21 +383,16 @@ namespace DreadScripts.ControllerEditor
                     break;
             }
 
-            EditorUtils.Separator();
+            Common.SharedEditorUtils.Separator();
             footer.Draw();
             using (new GUILayout.VerticalScope(GUI.skin.box))
-            using (new GUILayout.HorizontalScope())
             {
-                if (EditorUtils.IconButton(EditorUtils.contents.hamburgerMenu))
-                    DreadScripts.Common.LicenseFooter.BuildMenu().ShowAsContext();
-
-                displayedVersion ??= DreadScripts.Common.LicenseFooter.InstalledVersion(
+                displayedVersion ??= Common.LicenseFooter.InstalledVersion(
                     typeof(ControllerEditorWindow), "90b87351376a4134ab174852bb2b84f0");
-                if (!string.IsNullOrEmpty(displayedVersion))
-                    GUILayout.Label("v" + displayedVersion, EditorUtils.styles.noteLeftTight, GUILayout.ExpandWidth(false));
-                GUILayout.FlexibleSpace();
-                DreadScripts.Common.LicenseFooter.DrawCreditLink(EditorUtils.styles.linkNote);
+                Common.LicenseFooter.DrawToolbar(EditorUtils.styles, EditorUtils.contents.hamburgerMenu,
+                    displayedVersion, ControllerEditor.AddHelpLinks);
             }
+            banner.Draw(this);
 
             EditorGUILayout.EndScrollView();
         }

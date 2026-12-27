@@ -57,6 +57,21 @@ namespace DreadScripts.Common
         /// </summary>
         internal object defaultValue;
 
+        internal readonly Action onChange;
+
+        protected SettingBase(object defaultValue, Action onChange)
+        {
+            this.defaultValue = defaultValue;
+            this.onChange = onChange;
+        }
+
+        /// <summary>Runs the change callback, then requests a save. Call after storing the new value.</summary>
+        protected void CommitChange()
+        {
+            onChange?.Invoke();
+            SettingsPersistence.Save();
+        }
+
         /// <summary>Returns the setting to <see cref="defaultValue"/>, saving as any assignment does.</summary>
         internal abstract void Reset();
 
@@ -100,7 +115,9 @@ namespace DreadScripts.Common
                 };
             }
 
-            return GUILayout.Button(resetContent, resetStyle, GUILayout.Width(18f), GUILayout.Height(18f));
+            bool clicked = GUILayout.Button(resetContent, resetStyle, GUILayout.Width(18f), GUILayout.Height(18f));
+            SharedEditorUtils.AddLinkCursor();
+            return clicked;
         }
     }
 

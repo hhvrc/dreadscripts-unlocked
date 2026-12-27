@@ -1,133 +1,79 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static CompareVal   -> ToContactSender(VRCContactReceiver, GameObject),      line 3928
-//   static VerifyVal    -> ToContactSender(VRCPhysBoneCollider, GameObject),     line 3941
-//   static SetVal       -> ToContactReceiver(VRCContactSender, GameObject),      line 3953
-//   static SortVal      -> ToContactReceiver(VRCPhysBoneCollider, GameObject),   line 3966
-//   static InvokeVal    -> ToPhysBoneCollider(VRCContactReceiver, GameObject),   line 3981
-//   static CustomizeVal -> ToPhysBoneCollider(VRCContactSender, GameObject),     line 3993
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above.
-//
-// DEOBF-BUG(resolved): ToContactReceiver(VRCPhysBoneCollider, ...) rendered its root-transform
-// reset as
-//     if (receiver.rootTransform == receiver.transform) { while (true) { receiver.rootTransform = null; } }
-// -- an unconditional hang. The other five members of this family, which are otherwise identical
-// line for line, all render the same statement as a plain assignment, and so does the 2019 build's
-// copy of this one (UpdateParam, line 4075). It is a decompiler artefact; the assignment runs once.
-//
-// The 2019 build also confirms the ShapeSnapshot member name: it calls the typed overload `ApplyTo`
-// rather than `Apply`, which is a protector rename in one build or the other. `Apply` is kept, as
-// the 2022 build has it and as ShapeSnapshot's own no-argument overload is named in both.
-//
-// All six take the same shape: add the destination component with Undo so the conversion is
-// undoable, copy the geometry through ShapeSnapshot, then carry across whatever else the source and
-// destination have in common. The collision-tag list only exists on the two contact types, so it is
-// copied on the two contact-to-contact conversions and on neither of the four that involve a
-// collider. Clearing rootTransform when it resolves to the new component's own transform is what
-// keeps the destination on VRChat's default rather than pinning it to a redundant explicit
-// reference.
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
+using System;
+using DreadScripts.Common;
 using UnityEditor;
 using UnityEngine;
-using VRC.SDK3.Dynamics.Contact.Components;
+using VRC.Dynamics;
 using VRC.SDK3.Dynamics.PhysBone.Components;
 
 namespace DreadScripts.ADOverhaul
 {
     internal static partial class ADOEditorUtility
     {
-        /// <summary>Adds a contact sender to <paramref name="target"/> matching <paramref name="source"/>.</summary>
-        internal static VRCContactSender ToContactSender(this VRCContactReceiver source, GameObject target)
+        internal static bool CanReplaceShape(Component source, bool changeFamily)
         {
-            VRCContactSender sender = Undo.AddComponent<VRCContactSender>(target);
-            new ShapeSnapshot(source).Apply(sender);
-            sender.collisionTags = source.collisionTags;
-            sender.rootTransform = source.rootTransform;
-
-            if (sender.rootTransform == sender.transform)
-            {
-                sender.rootTransform = null;
-            }
-
-            return sender;
+            if (!source || EditorUtility.IsPersistent(source) || !source.gameObject.scene.isLoaded ||
+                ADOverhaul.isTesting || EditorApplication.isPlayingOrWillChangePlaymode) return false;
+            if (!changeFamily) return true;
+            // Only Sphere and Capsule are shared. Value 2 is Box on contacts and Plane on colliders.
+            int shape = source is ContactBase contact ? (int)contact.shapeType : (int)((VRCPhysBoneCollider)source).shapeType;
+            return shape == 0 || shape == 1;
         }
 
-        /// <inheritdoc cref="ToContactSender(VRCContactReceiver, GameObject)"/>
-        internal static VRCContactSender ToContactSender(this VRCPhysBoneCollider source, GameObject target)
+        internal static void ReplaceContact<T>(MenuCommand command) where T : Component
         {
-            VRCContactSender sender = Undo.AddComponent<VRCContactSender>(target);
-            new ShapeSnapshot(source).Apply(sender);
-            sender.rootTransform = source.rootTransform;
-
-            if (sender.rootTransform == sender.transform)
+            if (!(command.context is ContactBase source) ||
+                !CanReplaceShape(source, typeof(T) == typeof(VRCPhysBoneCollider))) return;
+            UndoGroup.Run(() =>
             {
-                sender.rootTransform = null;
-            }
-
-            return sender;
+                AddShape<T>(source);
+                Undo.DestroyObjectImmediate(source);
+            });
         }
 
-        /// <summary>Adds a contact receiver to <paramref name="target"/> matching <paramref name="source"/>.</summary>
-        internal static VRCContactReceiver ToContactReceiver(this VRCContactSender source, GameObject target)
+        /// <summary>Adds a contact or PhysBone collider to the source object with Undo support, copying compatible shape settings and the root transform.</summary>
+        internal static T AddShape<T>(Component source) where T : Component
         {
-            VRCContactReceiver receiver = Undo.AddComponent<VRCContactReceiver>(target);
-            new ShapeSnapshot(source).Apply(receiver);
-            receiver.collisionTags = source.collisionTags;
-            receiver.rootTransform = source.rootTransform;
-
-            if (receiver.rootTransform == receiver.transform)
+            var contact = source as ContactBase;
+            var collider = source as VRCPhysBoneCollider;
+            bool toCollider = typeof(T) == typeof(VRCPhysBoneCollider);
+            if (!CanReplaceShape(source, toCollider != (collider != null)))
+                throw new InvalidOperationException("Only spheres and capsules can convert between contacts and PhysBone colliders.");
+            var snapshot = contact ? new PhysBoneColliderSnapshot(contact) : new PhysBoneColliderSnapshot(collider);
+            var root = contact ? contact.rootTransform : collider.rootTransform;
+            if (root == source.transform) root = null;
+            var result = Undo.AddComponent<T>(source.gameObject);
+            if (!result) throw new InvalidOperationException("Could not create the replacement component.");
+            Undo.RecordObject(result, "Copy dynamics shape");
+            if (result is ContactBase destination)
             {
-                receiver.rootTransform = null;
+                snapshot.ApplyTo(destination);
+                destination.rootTransform = root;
+                if (contact)
+                {
+                    using var from = new SerializedObject(contact);
+                    using var to = new SerializedObject(destination);
+                    foreach (var name in new[] { "collisionTags", "size", "localOnly", "contentTypes" })
+                    {
+                        var field = from.FindProperty(name);
+                        if (field != null && to.FindProperty(name) != null)
+                            to.CopyFromSerializedPropertyIfDifferent(field);
+                    }
+                    to.ApplyModifiedProperties();
+                }
             }
-
-            return receiver;
-        }
-
-        /// <inheritdoc cref="ToContactReceiver(VRCContactSender, GameObject)"/>
-        internal static VRCContactReceiver ToContactReceiver(this VRCPhysBoneCollider source, GameObject target)
-        {
-            VRCContactReceiver receiver = Undo.AddComponent<VRCContactReceiver>(target);
-            new ShapeSnapshot(source).Apply(receiver);
-            receiver.rootTransform = source.rootTransform;
-
-            if (receiver.rootTransform == receiver.transform)
+            else if (result is VRCPhysBoneCollider target)
             {
-                receiver.rootTransform = null;
+                snapshot.ApplyTo(target);
+                target.rootTransform = root;
             }
-
-            return receiver;
-        }
-
-        /// <summary>Adds a PhysBone collider to <paramref name="target"/> matching <paramref name="source"/>.</summary>
-        internal static VRCPhysBoneCollider ToPhysBoneCollider(this VRCContactReceiver source, GameObject target)
-        {
-            VRCPhysBoneCollider collider = Undo.AddComponent<VRCPhysBoneCollider>(target);
-            new ShapeSnapshot(source).Apply(collider);
-            collider.rootTransform = source.rootTransform;
-
-            if (collider.rootTransform == collider.transform)
-            {
-                collider.rootTransform = null;
-            }
-
-            return collider;
-        }
-
-        /// <inheritdoc cref="ToPhysBoneCollider(VRCContactReceiver, GameObject)"/>
-        internal static VRCPhysBoneCollider ToPhysBoneCollider(this VRCContactSender source, GameObject target)
-        {
-            VRCPhysBoneCollider collider = Undo.AddComponent<VRCPhysBoneCollider>(target);
-            new ShapeSnapshot(source).Apply(collider);
-            collider.rootTransform = source.rootTransform;
-
-            if (collider.rootTransform == collider.transform)
-            {
-                collider.rootTransform = null;
-            }
-
-            return collider;
+            else throw new InvalidOperationException("Unsupported dynamics component.");
+            PrefabUtility.RecordPrefabInstancePropertyModifications(result);
+            EditorUtility.SetDirty(result);
+            return result;
         }
     }
 }

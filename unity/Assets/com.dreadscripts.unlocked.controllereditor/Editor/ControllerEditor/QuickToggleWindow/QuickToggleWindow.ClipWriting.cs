@@ -34,7 +34,7 @@ namespace DreadScripts.ControllerEditor
             if (dropped == null && animator) window.root = animator.transform;
             var defaultState = EditorSettings.Instance.defaultState;
             var defaultMotion = defaultState ? defaultState.motion : null;
-            window.mergePerState = selection.Select(s => MergeByDefault && s.motion != defaultMotion).ToArray();
+            window.mergePerState = selection.Select(s => EditorSettings.Instance.mergeQuickToggle.value && s.motion != defaultMotion).ToArray();
             bool AllNamed(string token) => selection.Length > 0 &&
                 selection.All(s => s.name.IndexOf(token, System.StringComparison.OrdinalIgnoreCase) >= 0);
             if (AllNamed("off")) window.targets.ForEach(t => t.value = 0);
@@ -52,12 +52,12 @@ namespace DreadScripts.ControllerEditor
         {
             targetList.DrawTitle("Target GameObjects", "The GameObjects that will be animated by the animation clip");
             GUILayout.FlexibleSpace();
-            if (hasExistingClips && EditorUtils.Button(MergeByDefault ? EditorUtils.contents.defaultMergeClip :
+            if (hasExistingClips && Common.EditorGuiUtils.Button(EditorSettings.Instance.mergeQuickToggle.value ? EditorUtils.contents.defaultMergeClip :
                 EditorUtils.contents.defaultReplaceClip, EditorUtils.styles.iconButton, GUILayout.Width(20), GUILayout.Height(20)))
-                MergeByDefault = !MergeByDefault;
-            if (EditorUtils.Button(AdvancedMode ? EditorUtils.contents.advancedMode : EditorUtils.contents.simpleMode,
+                EditorSettings.Instance.mergeQuickToggle.value = !EditorSettings.Instance.mergeQuickToggle.value;
+            if (Common.EditorGuiUtils.Button(EditorSettings.Instance.advancedQuickToggle.value ? EditorUtils.contents.advancedMode : EditorUtils.contents.simpleMode,
                 EditorUtils.styles.iconButton, GUILayout.Width(20), GUILayout.Height(20)))
-                AdvancedMode = !AdvancedMode;
+                EditorSettings.Instance.advancedQuickToggle.value = !EditorSettings.Instance.advancedQuickToggle.value;
             targetList.DrawHeaderButtons(false, false);
         }
 
@@ -66,38 +66,38 @@ namespace DreadScripts.ControllerEditor
             System.Type TypeAt(int index) => index < 0 ? typeof(GameObject) : item.components[index].GetType();
             // Animation bindings identify a component by type. Keep its real index after filtering.
             var choices = Enumerable.Range(-1, item.components.Length + 1)
-                .Where(index => index < 0 || item.components[index] && (AdvancedMode ||
+                .Where(index => index < 0 || item.components[index] && (EditorSettings.Instance.advancedQuickToggle.value ||
                     ComponentQueue.toggleableTypes.Any(type => type.IsInstanceOfType(item.components[index]))))
                 .GroupBy(TypeAt).Select(group => group.First());
             var popup = new SearchablePickerPopup<int>("Target Type", choices, entry =>
             {
                 using (new GUILayout.HorizontalScope(EditorStyles.helpBox))
-                    GUILayout.Label((GUIContent)entry.firstExtra, GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                    GUILayout.Label(entry.content, GUILayout.Height(EditorGUIUtility.singleLineHeight));
             }, (_, index) =>
             {
                 item.ComponentIndex = index;
                 Repaint();
             });
-            popup.SetExtraData(index =>
+            foreach (var entry in popup.entries)
             {
-                var type = TypeAt(index);
+                var type = TypeAt(entry.value);
                 var icon = EditorGUIUtility.ObjectContent(null, type).image ??
                            EditorGUIUtility.ObjectContent(null, typeof(MonoBehaviour)).image;
-                return new object[] { new GUIContent(type.Name, icon, type.AssemblyQualifiedName) };
-            });
+                entry.content = new GUIContent(type.Name, icon, type.AssemblyQualifiedName);
+            }
             // Keep the original compact picker when the title and all rows fit.
             float rowHeight = EditorGUIUtility.singleLineHeight + EditorStyles.helpBox.padding.vertical +
                               EditorGUIUtility.standardVerticalSpacing;
             if (popup.entries.Length * rowHeight + 2 * EditorGUIUtility.singleLineHeight > popup.GetWindowSize().y)
                 popup.EnableSearch((index, query) => TypeAt(index).Name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
-            popup.Show(button);
+            PopupWindow.Show(button, popup);
         }
 
         private void DrawTarget(Rect r, int i, bool active, bool focused)
         {
             var item = targets[i];
             var e = Event.current;
-            bool advanced = AdvancedMode;
+            bool advanced = EditorSettings.Instance.advancedQuickToggle.value;
             float height = r.height;
             float width = r.width * (advanced ? .45f : .8f);
             var targetArea = new Rect(r.x, r.y, width, height);
@@ -171,7 +171,7 @@ namespace DreadScripts.ControllerEditor
                     var picker = new SearchablePickerPopup<string>("Property", item.propertyNames,
                         entry => GUILayout.Label(entry.value), (index, _) => item.propertyIndex = index);
                     picker.EnableSearch((name, query) => name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
-                    picker.Show(property);
+                    PopupWindow.Show(property, picker);
                 }
             var number = new Rect(property.xMax, r.y, r.xMax - property.xMax, r.height);
             item.value = EditorGUI.FloatField(number, item.value);
@@ -192,7 +192,7 @@ namespace DreadScripts.ControllerEditor
                 // target before creating any clips, and skip empty rows at write time.
                 if (!item.GameObject) continue;
                 if (!item.target || !item.IsValid || !item.GameObject.transform.IsChildOf(root)) return false;
-                if (!AdvancedMode && item.PropertyName != "m_IsActive" && item.PropertyName != "m_Enabled") return false;
+                if (!EditorSettings.Instance.advancedQuickToggle.value && item.PropertyName != "m_IsActive" && item.PropertyName != "m_Enabled") return false;
                 populated = true;
             }
             if (!populated) return false;

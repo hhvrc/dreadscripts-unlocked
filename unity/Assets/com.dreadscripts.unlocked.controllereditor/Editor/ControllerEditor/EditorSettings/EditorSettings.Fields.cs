@@ -450,7 +450,7 @@ namespace DreadScripts.ControllerEditor
 
         /// <summary>
         /// Which state decorations are drawn, as <see cref="StateCosmeticOptions"/> flags. Default
-        /// <see cref="StateCosmeticOptions.all"/>. Read through <see cref="GetStateCosmetics"/>.
+        /// <see cref="StateCosmeticOptions.all"/>. Read through <see cref="stateCosmetics"/>.
         /// </summary>
         [SerializeField]
         internal EnumSetting stateCosmetics = EnumSetting.FromEnum(StateCosmeticOptions.all);

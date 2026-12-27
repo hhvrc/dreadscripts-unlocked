@@ -219,7 +219,7 @@ namespace DreadScripts.ControllerEditor
                     GUILayout.ExpandWidth(true));
 
                 if ((selectedStateTransitions.Count == 1 || (bool)focusedTransition.stateTransition)
-                    && EditorUtils.Button(EditorUtils.contents.copy, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)))
+                    && Common.EditorGuiUtils.Button(EditorUtils.contents.copy, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)))
                 {
                     if (copiedTransitionSettings == null)
                     {
@@ -233,7 +233,7 @@ namespace DreadScripts.ControllerEditor
 
                 using (new EditorGUI.DisabledScope(!copiedTransitionSettings))
                 {
-                    if (EditorUtils.Button(EditorUtils.contents.paste, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)))
+                    if (Common.EditorGuiUtils.Button(EditorUtils.contents.paste, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)))
                     {
                         for (int i = 0; i < selectedStateTransitions.Count; i++)
                         {

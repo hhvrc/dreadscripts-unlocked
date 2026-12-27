@@ -66,11 +66,8 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Undo: <see cref="Undo.RecordObjects"/> is registered for every motion, but it only covers
-        /// the in-memory <c>name</c> of an embedded motion. Renaming a standalone clip goes through
-        /// <see cref="AssetDatabase.RenameAsset"/>, which renames a file on disk and is outside the
-        /// undo system entirely — a Ctrl+Z afterwards reverts the recorded object name and leaves it
-        /// disagreeing with the file it lives in. Ported as shipped.
+        /// Only embedded names participate in Undo. A file rename cannot be undone
+        /// by recording the object name, which would leave it out of sync with its path.
         /// </para>
         /// <para>
         /// Overwrites: a standalone clip cannot clobber an existing asset. The target name is put
@@ -124,39 +121,50 @@ namespace DreadScripts.ControllerEditor
             }
 
             Motion[] targets = motions.Where(m => m != null).Distinct().ToArray();
-            Undo.RecordObjects(targets, "Rename motion");
+            if (string.IsNullOrWhiteSpace(newName)) return;
+            var errors = new StringBuilder();
 
             // Collects the clips whose requested name was already taken, to report at the end.
             StringBuilder renumbered = new StringBuilder();
 
             foreach (Motion motion in targets)
             {
-                if (MotionEmbedMenu.IsEmbedded(motion))
+                if (motion.name == newName) continue;
+                string assetPath = AssetDatabase.GetAssetPath(motion);
+                if ((motion.hideFlags & HideFlags.NotEditable) != 0 ||
+                    (!string.IsNullOrEmpty(assetPath) && (!AssetDatabase.IsOpenForEdit(motion) ||
+                        AssetImporter.GetAtPath(assetPath) is ModelImporter)))
                 {
-                    motion.name = newName;
+                    errors.AppendLine(motion.name + " is read-only.");
+                    continue;
                 }
-                else if (motion.name != newName)
+                if (string.IsNullOrEmpty(assetPath) || !AssetDatabase.IsMainAsset(motion))
+                {
+                    Undo.RecordObject(motion, "Rename motion");
+                    motion.name = newName;
+                    EditorUtility.SetDirty(motion);
+                }
+                else
                 {
                     string previousName = motion.name;
-                    string assetPath = AssetDatabase.GetAssetPath(motion);
                     string uniqueName = MotionEmbedMenu.GenerateUniqueName(assetPath, newName);
 
+                    var error = AssetDatabase.RenameAsset(assetPath, uniqueName);
+                    if (!string.IsNullOrEmpty(error))
+                    {
+                        errors.AppendLine(previousName + ": " + error);
+                        continue;
+                    }
                     if (newName != uniqueName)
                     {
                         renumbered.AppendLine(previousName + " -> " + uniqueName);
                     }
-
-                    AssetDatabase.RenameAsset(assetPath, uniqueName);
                 }
-
-                EditorUtility.SetDirty(motion);
-
-                // Marking every scene dirty once per motion rather than once per batch. Redundant,
-                // but MarkAllScenesDirty is idempotent and this is what shipped.
-                MotionEmbedMenu.MarkScenesDirty();
             }
 
             Close();
+            if (errors.Length > 0)
+                EditorUtility.DisplayDialog("Motion Rename", errors.ToString(), "OK");
 
             if (renumbered.Length > 0)
             {

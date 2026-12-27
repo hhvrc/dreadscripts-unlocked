@@ -2,19 +2,11 @@
 //   GetSourceName                                -> SourceName,                 line 31
 //   GetDestinationName                           -> DestinationName,            line 55
 //   GetDisplayName                               -> DisplayName,                line 73
-//   GetIsExit / SetIsExit                        -> IsExit,                     line 83
-//   GetDestinationState / SetDestinationState    -> DestinationState,           line 95
-//   GetHasDestinationState                       -> HasDestinationState,        line 107
-//   GetDestinationStateMachine / Set...          -> DestinationStateMachine,    line 113
-//   GetHasDestinationStateMachine                -> HasDestinationStateMachine, line 125
-//   GetConditions / SetConditions                -> Conditions,                 line 131
 //   .ctor(base, type, stateMachine)              -> .ctor(..., parentStateMachine = null), line 152
 //   .ctor(base, type, stateMachine, parent)      -> same, line 162
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
-// The Get*/Set* pairs above carry [SpecialName] in the decompiled source, i.e. they are the
-// accessors of properties that ILSpy could not recombine; they are restored as properties here.
 // The two state-machine constructors differ only in whether a parent is supplied, so they are
 // collapsed into one with an optional parameter.
 //
@@ -169,22 +161,15 @@ namespace DreadScripts.ControllerEditor
         {
             get
             {
-                if (IsExit)
+                if (transition.isExit)
                 {
                     return "Exit";
                 }
 
-                if (HasDestinationStateMachine)
-                {
-                    return DestinationStateMachine.name;
-                }
-
-                if (HasDestinationState)
-                {
-                    return DestinationState.name;
-                }
-
-                return "Exit";
+                var machine = transition.destinationStateMachine;
+                if (machine) return machine.name;
+                var state = transition.destinationState;
+                return state ? state.name : "Exit";
             }
         }
 
@@ -206,40 +191,6 @@ namespace DreadScripts.ControllerEditor
 
                 return SourceName + " -> " + DestinationName;
             }
-        }
-
-        internal bool IsExit
-        {
-            get { return transition.isExit; }
-            set { transition.isExit = value; }
-        }
-
-        internal AnimatorState DestinationState
-        {
-            get { return transition.destinationState; }
-            set { transition.destinationState = value; }
-        }
-
-        internal bool HasDestinationState
-        {
-            get { return DestinationState != null; }
-        }
-
-        internal AnimatorStateMachine DestinationStateMachine
-        {
-            get { return transition.destinationStateMachine; }
-            set { transition.destinationStateMachine = value; }
-        }
-
-        internal bool HasDestinationStateMachine
-        {
-            get { return DestinationStateMachine != null; }
-        }
-
-        internal AnimatorCondition[] Conditions
-        {
-            get { return transition.conditions; }
-            set { transition.conditions = value; }
         }
 
         /// <summary>

@@ -111,7 +111,7 @@ namespace DreadScripts.ControllerEditor
                     {
                         if (deferApply && !value)
                         {
-                            driver.Apply();
+                            driver.serializedObject.ApplyModifiedProperties();
                         }
 
                         deferApply = value;
@@ -130,7 +130,7 @@ namespace DreadScripts.ControllerEditor
                         property.FindPropertyRelative("name").stringValue = value;
                         if (!DeferApply)
                         {
-                            driver.Apply();
+                            driver.serializedObject.ApplyModifiedProperties();
                         }
                     }
                 }
@@ -172,7 +172,7 @@ namespace DreadScripts.ControllerEditor
                             // whose IL de4dot therefore leaves as a correct forward branch.
                             if (!DeferApply)
                             {
-                                driver.Apply();
+                                driver.serializedObject.ApplyModifiedProperties();
                             }
                         }
                         catch
@@ -193,7 +193,7 @@ namespace DreadScripts.ControllerEditor
                         property.FindPropertyRelative("value").floatValue = value;
                         if (!DeferApply)
                         {
-                            driver.Apply();
+                            driver.serializedObject.ApplyModifiedProperties();
                         }
                     }
                 }
@@ -210,7 +210,7 @@ namespace DreadScripts.ControllerEditor
                         property.FindPropertyRelative("chance").floatValue = value;
                         if (!DeferApply)
                         {
-                            driver.Apply();
+                            driver.serializedObject.ApplyModifiedProperties();
                         }
                     }
                 }
@@ -227,7 +227,7 @@ namespace DreadScripts.ControllerEditor
                         property.FindPropertyRelative("valueMin").floatValue = value;
                         if (!DeferApply)
                         {
-                            driver.Apply();
+                            driver.serializedObject.ApplyModifiedProperties();
                         }
                     }
                 }
@@ -244,7 +244,7 @@ namespace DreadScripts.ControllerEditor
                         property.FindPropertyRelative("valueMax").floatValue = value;
                         if (!DeferApply)
                         {
-                            driver.Apply();
+                            driver.serializedObject.ApplyModifiedProperties();
                         }
                     }
                 }
@@ -283,7 +283,7 @@ namespace DreadScripts.ControllerEditor
                 set
                 {
                     localOnlyProperty.boolValue = value;
-                    Apply();
+                    serializedObject.ApplyModifiedProperties();
                 }
             }
 
@@ -327,11 +327,6 @@ namespace DreadScripts.ControllerEditor
                 parameters.Add(new ParameterEntry(this, parametersProperty.GetArrayElementAtIndex(parametersProperty.arraySize - 1)));
                 serializedObject.ApplyModifiedProperties();
                 return GetParameter(parametersProperty.arraySize - 1);
-            }
-
-            internal void Apply()
-            {
-                serializedObject.ApplyModifiedProperties();
             }
         }
     }

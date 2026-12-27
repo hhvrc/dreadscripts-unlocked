@@ -30,11 +30,9 @@ namespace DreadScripts.ControllerEditor
             window.root = avatar ? avatar.transform : null;
             window.filter = "";
             window.scroll = Vector2.zero;
-            window.editing = binding;
-            window.destination = null;
-            window.path = target && avatar ? AnimationUtility.CalculateTransformPath(target.transform, avatar.transform) : binding.path;
-            window.property = binding.propertyName;
-            if (anchor.HasValue) window.ShowAsDropDown(anchor.Value, new Vector2(410, 238));
+            window.BeginEdit(binding, target && avatar
+                ? AnimationUtility.CalculateTransformPath(target.transform, avatar.transform) : binding.path);
+            if (anchor.HasValue) window.ShowAsDropDown(anchor.Value, PickerSize);
             window.Repaint();
         }
 
@@ -48,6 +46,19 @@ namespace DreadScripts.ControllerEditor
             if (Selection.activeTransform) window.root = Selection.activeTransform;
             window.editing = null;
         }
+
+        private static readonly Vector2 PickerSize = new(410, 238);
+
+        private void BeginEdit(EditorCurveBinding binding, string newPath = null)
+        {
+            destination = null;
+            editing = binding;
+            path = newPath ?? binding.path;
+            property = binding.propertyName;
+        }
+
+        private static Transform ResolveNode(Transform root, string path) =>
+            !root || string.IsNullOrEmpty(path) ? root : root.Find(path);
 
         private void OnGUI()
         {
@@ -82,10 +93,7 @@ namespace DreadScripts.ControllerEditor
                             var menu = new GenericMenu();
                             menu.AddItem(new GUIContent("Edit Property"), false, () =>
                             {
-                                destination = null;
-                                editing = binding;
-                                path = binding.path;
-                                property = binding.propertyName;
+                                BeginEdit(binding);
                                 Repaint();
                             });
                             menu.AddItem(new GUIContent("Copy Path"), false, () => EditorGUIUtility.systemCopyBuffer = binding.path);
@@ -99,20 +107,14 @@ namespace DreadScripts.ControllerEditor
                             if (e.type == EventType.DragPerform)
                             {
                                 DragAndDrop.AcceptDrag();
-                                destination = null;
-                                editing = binding;
-                                path = AnimationUtility.CalculateTransformPath(go.transform, root);
-                                property = binding.propertyName;
+                                BeginEdit(binding, AnimationUtility.CalculateTransformPath(go.transform, root));
                             }
                             e.Use();
                         }
                     }
                     if (GUI.Button(row, label, EditorStyles.miniButton))
                     {
-                        destination = null;
-                        editing = binding;
-                        path = binding.path;
-                        property = binding.propertyName;
+                        BeginEdit(binding);
                     }
                     if (!editing.HasValue || !editing.Value.Equals(binding)) continue;
                     path = EditorGUILayout.TextField("Path", path);
@@ -122,7 +124,7 @@ namespace DreadScripts.ControllerEditor
                         if (target && target.IsChildOf(root)) path = AnimationUtility.CalculateTransformPath(target, root);
                     }
                     property = EditorGUILayout.TextField("Property", property);
-                    var node = !root || string.IsNullOrEmpty(path) ? root : root.Find(path);
+                    var node = ResolveNode(root, path);
                     var componentType = (destination ?? binding).type;
                     if (node && GUILayout.Button($"Choose property ({componentType?.Name})"))
                     {
@@ -179,12 +181,14 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        internal static bool CanEdit(AnimationClip asset)
+        internal static bool CanEdit(AnimationClip asset, bool pathRepair = false)
         {
             if (!asset || (asset.hideFlags & HideFlags.NotEditable) != 0) return false;
             if (!EditorUtility.IsPersistent(asset)) return true;
             var path = AssetDatabase.GetAssetPath(asset);
             if (string.IsNullOrEmpty(path) || !AssetDatabase.IsOpenForEdit(asset)) return false;
+            // Batch repair also supports writable clips embedded in other native assets.
+            if (pathRepair) return !(AssetImporter.GetAtPath(path) is ModelImporter);
             // Hidden clips can report IsSubAsset == false. Check the owning asset instead.
             return AssetDatabase.IsMainAsset(asset) ||
                 AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(UnityEditor.Animations.AnimatorController);
@@ -208,8 +212,7 @@ namespace DreadScripts.ControllerEditor
             void Pick(bool changeType)
             {
                 if (!CanEdit(first.clip)) return;
-                var nodes = sources.Select(b => !first.root ? null : string.IsNullOrEmpty(b.path)
-                    ? first.root.transform : first.root.transform.Find(b.path)).ToArray();
+                var nodes = sources.Select(b => !first.root ? null : ResolveNode(first.root.transform, b.path)).ToArray();
                 var choices = sources.Select((b, i) =>
                 {
                     if (!nodes[i]) return null;
@@ -245,7 +248,7 @@ namespace DreadScripts.ControllerEditor
                 var popup = new SearchablePickerPopup<string>(changeType ? "Type" : "Property Name", labels,
                     entry =>
                     {
-                        if (entry.extraData == null)
+                        if (entry.content == null)
                         {
                             var content = new GUIContent(entry.value);
                             if (changeType)
@@ -256,10 +259,10 @@ namespace DreadScripts.ControllerEditor
                                 content.image = EditorGUIUtility.ObjectContent(null, type).image ??
                                     EditorGUIUtility.ObjectContent(null, typeof(MonoBehaviour)).image;
                             }
-                            entry.extraData = new object[] { content };
+                            entry.content = content;
                         }
-                        GUILayout.Label((GUIContent)entry.firstExtra, EditorStyles.boldLabel, GUILayout.Height(EditorGUIUtility.singleLineHeight));
-                        EditorUtils.AddLinkCursor();
+                        GUILayout.Label(entry.content, EditorStyles.boldLabel, GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                        Common.SharedEditorUtils.AddLinkCursor();
                     }, (index, label) =>
                     {
                         if (!CanEdit(first.clip)) return;
@@ -338,16 +341,22 @@ namespace DreadScripts.ControllerEditor
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
+        // The picker and a recorded curve can disagree on discrete flags for the
+        // same property. Never overwrite a differently flagged destination silently.
+        internal static (string path, Type type, string property) BindingKey(EditorCurveBinding binding) =>
+            (binding.path, binding.type, binding.propertyName);
+
         internal static bool MoveSelection(AnimationClip asset, EditorCurveBinding[] sources, EditorCurveBinding[] destinations)
         {
             if (!CanEdit(asset) || sources.Length == 0 || sources.Length != destinations.Length ||
-                sources.Distinct().Count() != sources.Length || destinations.Distinct().Count() != destinations.Length) return false;
+                sources.Select(BindingKey).Distinct().Count() != sources.Length ||
+                destinations.Select(BindingKey).Distinct().Count() != destinations.Length) return false;
             var existing = Bindings(asset);
             for (int i = 0; i < sources.Length; i++)
             {
                 if (existing.Count(b => b.Equals(sources[i])) != 1 ||
                     sources[i].isPPtrCurve != destinations[i].isPPtrCurve ||
-                    (!sources[i].Equals(destinations[i]) && sources.Contains(destinations[i]))) return false;
+                    (BindingKey(sources[i]) != BindingKey(destinations[i]) && sources.Any(b => BindingKey(b) == BindingKey(destinations[i])))) return false;
             }
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
@@ -369,7 +378,11 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        private static EditorCurveBinding[] Bindings(AnimationClip asset) =>
+        // Source keys win ties, including when the destination already contains a key.
+        private static T[] MergeKeys<T>(T[] source, T[] destination, Func<T, float> time) =>
+            source.Concat(destination).GroupBy(time).OrderBy(group => group.Key).Select(group => group.First()).ToArray();
+
+        internal static EditorCurveBinding[] Bindings(AnimationClip asset) =>
             AnimationUtility.GetCurveBindings(asset).Concat(AnimationUtility.GetObjectReferenceCurveBindings(asset)).ToArray();
 
         // Unity can import duplicate rows for one path/type/property. Its public API
@@ -405,9 +418,16 @@ namespace DreadScripts.ControllerEditor
         {
             var bindings = Bindings(asset);
             if (!bindings.Contains(from) || from.isPPtrCurve != to.isPPtrCurve) return false;
-            if (from.Equals(to)) return true;
-            int occupied = bindings.Count(b => b.Equals(to));
+            if (BindingKey(from) == BindingKey(to)) return true;
+            var matches = bindings.Where(b => BindingKey(b) == BindingKey(to)).ToArray();
+            int occupied = matches.Length;
             if (occupied > 1 || (occupied == 1 && !merge)) return false;
+            if (occupied == 1)
+            {
+                if (matches[0].isPPtrCurve != from.isPPtrCurve) return false;
+                to = matches[0];
+            }
+            if (bindings.Any(b => BindingKey(b) == BindingKey(from) && !b.Equals(from))) return false;
             int count = bindings.Count(b => b.Equals(from));
             if (count > 1 && !DuplicatesAgree(asset, from, count)) return false;
             if (occupied == 1 && EditorSettings.Instance.aw_warnPropertyMerge)
@@ -417,8 +437,7 @@ namespace DreadScripts.ControllerEditor
             {
                 var keys = AnimationUtility.GetObjectReferenceCurve(asset, from);
                 if (occupied == 1)
-                    keys = keys.Concat(AnimationUtility.GetObjectReferenceCurve(asset, to))
-                        .GroupBy(key => key.time).OrderBy(group => group.Key).Select(group => group.First()).ToArray();
+                    keys = MergeKeys(keys, AnimationUtility.GetObjectReferenceCurve(asset, to), key => key.time);
                 AnimationUtility.SetObjectReferenceCurve(asset, to, keys);
                 for (int i = 0; i < count; i++)
                     AnimationUtility.SetObjectReferenceCurve(asset, from, null);
@@ -427,8 +446,7 @@ namespace DreadScripts.ControllerEditor
             {
                 var curve = AnimationUtility.GetEditorCurve(asset, from);
                 if (occupied == 1)
-                    curve.keys = curve.keys.Concat(AnimationUtility.GetEditorCurve(asset, to).keys)
-                        .GroupBy(key => key.time).OrderBy(group => group.Key).Select(group => group.First()).ToArray();
+                    curve.keys = MergeKeys(curve.keys, AnimationUtility.GetEditorCurve(asset, to).keys, key => key.time);
                 AnimationUtility.SetEditorCurve(asset, to, curve);
                 for (int i = 0; i < count; i++)
                     AnimationUtility.SetEditorCurve(asset, from, null);

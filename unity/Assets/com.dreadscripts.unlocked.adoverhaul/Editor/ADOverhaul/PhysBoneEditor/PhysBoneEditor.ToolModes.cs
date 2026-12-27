@@ -81,35 +81,15 @@ namespace DreadScripts.ADOverhaul
         /// is remembered across tool switches, so it is only meaningful while the Property Edit tool
         /// actually holds the scene view.
         /// </remarks>
-        private static PropertyBinding activeBinding
-        {
-            get
-            {
-                if (isEditingProperty)
-                {
-                    return bindings[editedBindingIndex];
-                }
-
-                return null;
-            }
-        }
+        private static PropertyBinding activeBinding =>
+            isEditingProperty ? bindings[editedBindingIndex] : null;
 
         /// <summary>
         /// Whether the Property Edit tool is armed <em>and</em> pointed at a property. Both halves
         /// matter — the tool can be selected in the dropdown with no property chosen yet.
         /// </summary>
-        private static bool isEditingProperty
-        {
-            get
-            {
-                if (editedBindingIndex < 0)
-                {
-                    return false;
-                }
-
-                return toolModes.activeIndex == 6;
-            }
-        }
+        private static bool isEditingProperty =>
+            editedBindingIndex >= 0 && toolModes.activeIndex == 6;
 
         /// <summary>
         /// Whether the End Position Edit tool is armed: position handles on each chain's endpoint,
@@ -117,14 +97,8 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private static bool isEditingEndpoints
         {
-            get
-            {
-                return toolModes.activeIndex == 1;
-            }
-            set
-            {
-                toolModes.SetSelected(1, value);
-            }
+            get => toolModes.activeIndex == 1;
+            set => SetToolMode(1, value);
         }
 
         /// <summary>
@@ -133,14 +107,8 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private static bool isSelectingIgnoreTransforms
         {
-            get
-            {
-                return toolModes.activeIndex == 2;
-            }
-            set
-            {
-                toolModes.SetSelected(2, value);
-            }
+            get => toolModes.activeIndex == 2;
+            set => SetToolMode(2, value);
         }
 
         /// <summary>
@@ -149,14 +117,8 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private static bool isCopyingIgnoreTransforms
         {
-            get
-            {
-                return toolModes.activeIndex == 3;
-            }
-            set
-            {
-                toolModes.SetSelected(3, value);
-            }
+            get => toolModes.activeIndex == 3;
+            set => SetToolMode(3, value);
         }
 
         /// <summary>
@@ -165,14 +127,8 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private static bool isSelectingColliders
         {
-            get
-            {
-                return toolModes.activeIndex == 4;
-            }
-            set
-            {
-                toolModes.SetSelected(4, value);
-            }
+            get => toolModes.activeIndex == 4;
+            set => SetToolMode(4, value);
         }
 
         /// <summary>
@@ -181,14 +137,18 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         private static bool isCopyingColliders
         {
-            get
-            {
-                return toolModes.activeIndex == 5;
-            }
-            set
-            {
-                toolModes.SetSelected(5, value);
-            }
+            get => toolModes.activeIndex == 5;
+            set => SetToolMode(5, value);
+        }
+
+        private static void SetToolMode(int mode, bool selected)
+        {
+            // Inspector toggles are assigned every repaint, including inactive ones.
+            bool active = toolModes.activeIndex == mode;
+            if (active == selected) return;
+            // The scene picker also cleans the list when arming Ignore Copy directly.
+            if (isSelectingIgnoreTransforms || (selected && mode == 3)) FinishIgnoreSelection();
+            toolModes.SetSelected(mode, selected);
         }
 
         /// <summary>
@@ -197,22 +157,20 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         /// <remarks>
         /// The re-click-to-dismiss behaviour is what makes the little edit button next to each
-        /// property row act as a toggle. Note the asymmetry in how the two branches clear the mode:
-        /// dismissing goes through <see cref="ExclusiveSelectionState.SetSelected"/> with false,
-        /// which restores whichever mode was active before, while arming goes through
-        /// <see cref="ExclusiveSelectionState.Select"/>. Ported as written.
+        /// property row act as a toggle. Dismissing leaves another armed tool alone, because
+        /// <see cref="ExclusiveSelectionState.SetSelected"/> with false only clears its own mode.
         /// </remarks>
         private static void SetPropertyEditTarget(int bindingIndex)
         {
             if (bindingIndex < 0 || (isEditingProperty && editedBindingIndex == bindingIndex))
             {
                 editedBindingIndex = -1;
-                toolModes.SetSelected(6, false);
+                SetToolMode(6, false);
             }
             else
             {
                 editedBindingIndex = bindingIndex;
-                toolModes.Select(6);
+                SetToolMode(6, true);
             }
 
             SceneView.RepaintAll();

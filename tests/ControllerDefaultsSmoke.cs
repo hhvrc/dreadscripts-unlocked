@@ -54,6 +54,24 @@ namespace DreadScripts.ControllerEditor
                 var a = graph.AddState("A");
                 var b = graph.AddState("B");
                 var c = graph.AddState("C");
+                var nestedA = graph.AddStateMachine("Route A");
+                var nestedB = graph.AddStateMachine("Route B");
+                var routes = new[] { a.AddTransition(nestedA), a.AddTransition(nestedB),
+                    a.AddExitTransition(), a.AddTransition(nestedA), a.AddTransition(b) };
+                var grouped = ControllerEditor.GroupByDestination(routes);
+                Check(grouped.Length == 4 && grouped[0].SequenceEqual(new[] { routes[0], routes[3] }) &&
+                    grouped[1].Single().destinationStateMachine == nestedB && grouped[2].Single().isExit &&
+                    grouped[3].Single().destinationState == b, "Merge separates submachines, Exit and states");
+                routes[0].AddCondition(AnimatorConditionMode.If, 0, "First");
+                routes[3].AddCondition(AnimatorConditionMode.IfNot, 0, "Second");
+                var survivor = ControllerEditor.MergeRoute(grouped[0], a.RemoveTransition);
+                Check(survivor == routes[0] && a.transitions.Length == 4 &&
+                    survivor.conditions.Select(c => c.parameter).SequenceEqual(new[] { "First", "Second" }) &&
+                    a.transitions.Any(t => t.isExit) && a.transitions.Any(t => t.destinationStateMachine == nestedB),
+                    "Merge preserves other routes and appends conditions in order");
+                foreach (var route in a.transitions) a.RemoveTransition(route);
+                graph.RemoveStateMachine(nestedA);
+                graph.RemoveStateMachine(nestedB);
                 var testClip = new AnimationClip();
                 Selection.objects = new UnityEngine.Object[] { a, b };
                 var targets = HarmonyPatchManager.DropStates(graph, a);
@@ -359,6 +377,9 @@ namespace DreadScripts.ControllerEditor
                     $"Shared embed failed: selected={AssetDatabase.GetAssetPath(selected.motion)}, " +
                     $"subAsset={AssetDatabase.IsSubAsset(selected.motion)}, peerOriginal={peer.motion == clip}");
                 var embedded = (AnimationClip)selected.motion;
+                Check(ControllerAudit.IsReferenced(owner, embedded) &&
+                    !ControllerAudit.FileReferences(folder + "/Owner.controller", embedded, except: selected),
+                    "Only the selected state references the embedded copy");
                 var toggleBinding = CheckEmbeddedToggle(selected, clip);
                 var parameter = new AnimatorControllerParameter
                     { name = "EmbeddedSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = .75f };
@@ -394,6 +415,27 @@ namespace DreadScripts.ControllerEditor
                 Check(AnimationUtility.GetEditorCurve((AnimationClip)Read("Owner"), toggleBinding)?.Evaluate(0) == 1 &&
                     AnimationUtility.GetEditorCurve((AnimationClip)Read("Other"), toggleBinding) == null,
                     "Embedded toggle changed the shared source or failed to survive extraction");
+                var tree = new BlendTree { name = "NestedRoot" };
+                var innerTree = new BlendTree { name = "NestedChild" };
+                string treePath = folder + "/NestedRoot.asset";
+                AssetDatabase.CreateAsset(tree, treePath);
+                AssetDatabase.AddObjectToAsset(innerTree, tree);
+                innerTree.AddChild(clip);
+                tree.AddChild(innerTree);
+                EditorUtility.SetDirty(tree);
+                EditorUtility.SetDirty(innerTree);
+                AssetDatabase.SaveAssetIfDirty(tree);
+                var ownerAgain = AssetDatabase.LoadAssetAtPath<AnimatorController>(folder + "/Owner.controller");
+                var nestedState = ownerAgain.layers[0].stateMachine.AddState("Nested");
+                nestedState.motion = tree;
+                MotionEmbedMenu.EmbedMotion(nestedState);
+                Check(nestedState.motion != tree && ((BlendTree)nestedState.motion).children.Single().motion == innerTree,
+                    "Embedding a tree preserves its referenced sub-assets");
+                MotionEmbedMenu.ExtractMotion(nestedState);
+                var extractedTree = nestedState.motion as BlendTree;
+                Check(extractedTree && AssetDatabase.IsMainAsset(extractedTree) &&
+                    extractedTree.children.Single().motion == innerTree && innerTree.children.Single().motion == clip,
+                    "Nested tree extraction lost a child motion");
                 Debug.Log("Embedded Quick Toggle validation, merge, Undo, Redo and extraction passed");
                 Debug.Log("Shared motion embed and same-name extraction survived reimport");
             }
@@ -488,9 +530,109 @@ namespace DreadScripts.ControllerEditor
                     Undo.PerformUndo();
                     Check(!contact && bone.colliders.Single() == child.GetComponent<VRCPhysBoneCollider>(), action + " undo");
                 }
+                collider = child.GetComponent<VRCPhysBoneCollider>();
+                using (var shape = new SerializedObject(collider))
+                {
+                    shape.FindProperty("shapeType").intValue = 2;
+                    shape.ApplyModifiedPropertiesWithoutUndo();
+                }
+                Invoke("ConvertToSender");
+                Check(collider && !child.GetComponent<VRCContactSender>(), "Never convert a plane into a box");
+
+                var contactObject = new GameObject("Contact");
+                contactObject.transform.SetParent(root.transform, false);
+                var sender = contactObject.AddComponent<VRCContactSender>();
+                var senderEditor = AccessTools.TypeByName("DreadScripts.ADOverhaul.ContactSenderEditor");
+                var receiverEditor = AccessTools.TypeByName("DreadScripts.ADOverhaul.ContactReceiverEditor");
+                void Convert(Type type, string action, Component component) =>
+                    AccessTools.Method(type, action).Invoke(null, new object[] { new MenuCommand(component) });
+                var size = new Vector3(.12f, .24f, .36f);
+                bool hasBox;
+                using (var so = new SerializedObject(sender))
+                {
+                    var box = so.FindProperty("size");
+                    hasBox = box != null;
+                    if (hasBox)
+                    {
+                        so.FindProperty("shapeType").intValue = 2;
+                        box.vector3Value = size;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+                if (hasBox)
+                {
+                    Convert(senderEditor, "ConvertToCollider", sender);
+                    Check(sender && contactObject.GetComponents<VRCPhysBoneCollider>().Length == 0, "Never convert a box into a plane");
+                }
+                Convert(senderEditor, "ConvertToReceiver", sender);
+                var receiver = contactObject.GetComponent<VRCContactReceiver>();
+                Check(!sender && receiver, "Sender to receiver");
+                using (var so = new SerializedObject(receiver))
+                {
+                    if (hasBox) Check(so.FindProperty("size").vector3Value == size, "Keep box dimensions");
+                    so.FindProperty("shapeType").intValue = 0;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+                Convert(receiverEditor, "ConvertToSender", receiver);
+                sender = contactObject.GetComponent<VRCContactSender>();
+                Check(sender && !receiver, "Receiver to sender");
+                Convert(senderEditor, "ConvertToCollider", sender);
+                Check(!sender && contactObject.GetComponents<VRCPhysBoneCollider>().Length == 1, "Sender to collider");
+                Undo.PerformUndo();
+                sender = contactObject.GetComponent<VRCContactSender>();
+                Check(sender && contactObject.GetComponents<VRCPhysBoneCollider>().Length == 0, "Undo sender conversion");
+                Convert(senderEditor, "ConvertToReceiver", sender);
+                Convert(receiverEditor, "ConvertToCollider", contactObject.GetComponent<VRCContactReceiver>());
+                Check(!contactObject.GetComponent<VRCContactReceiver>() && contactObject.GetComponents<VRCPhysBoneCollider>().Length == 1,
+                    "Receiver to collider");
                 Debug.Log("Collider move, contact conversions, reference repair and Undo passed");
             }
             finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        private static void CheckScopedEdits()
+        {
+            var layers = new[] { new AnimatorControllerLayer(), new AnimatorControllerLayer { syncedLayerIndex = 3 },
+                new AnimatorControllerLayer(), new AnimatorControllerLayer() };
+            Check(AvatarTools.LayerRemovalOrder(layers, new[] { 1, 3 }).SequenceEqual(new[] { 1, 2 }),
+                "Remove lower follower before renumbered leader");
+            bool blocked = false;
+            try { AvatarTools.LayerRemovalOrder(layers, new[] { 3 }); }
+            catch (InvalidOperationException) { blocked = true; }
+            Check(blocked, "Preserve unselected follower");
+
+            var path = AssetDatabase.GenerateUniqueAssetPath("Assets/ScopedEdits.controller");
+            try
+            {
+                var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+                controller.AddParameter("Gate", AnimatorControllerParameterType.Bool);
+                var root = controller.layers[0].stateMachine;
+                var a = root.AddState("A");
+                var b = root.AddState("B");
+                var nested = root.AddStateMachine("Nested");
+                var child = nested.AddState("Child");
+                var edge = a.AddTransition(b);
+                edge.AddCondition(AnimatorConditionMode.If, 0, "Gate");
+                var empty = a.AddExitTransition();
+                var inner = child.AddExitTransition();
+                inner.AddCondition(AnimatorConditionMode.If, 0, "Gate");
+                ControllerEditor.RewriteParameters(root, n => n == "Gate" ? "" : n,
+                    recurse: false, removeEmptyRoutes: true);
+                Check(a.transitions.Single() == empty && inner.conditions.Single().parameter == "Gate",
+                    "Only remove newly empty transitions in this machine");
+
+                ControllerEditor.AppendDriverParameter(new[] { a }, controller);
+                using (var so = new SerializedObject(a.behaviours.Single()))
+                {
+                    var entry = so.FindProperty("parameters").GetArrayElementAtIndex(0);
+                    UndoGroup.Run(() => ControllerEditor.RemoveDriverEntries(new[] { entry }, new[] { a }));
+                }
+                Check(a.behaviours.Length == 0, "Remove driver with last entry");
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Check(a.behaviours.Length == 1, "Undo last driver entry removal");
+            }
+            finally { AssetDatabase.DeleteAsset(path); }
         }
 
         private static void CheckDriverEditing()
@@ -639,6 +781,11 @@ namespace DreadScripts.ControllerEditor
                 Check(inner.blendParameter == "Axis" && tree.children.Single().motion == inner && inner.children.Length == 2,
                     "Root tree structure");
                 Check(!HarmonyPatchManager.DropMotions(inner,0,new Motion[] { tree },true), "Cyclic motion dropped");
+                var visited = new List<BlendTree>();
+                Check(!tree.AnyBlendTree(t => { visited.Add(t); return false; }) &&
+                    visited.SequenceEqual(new[] { tree, inner }), "Visit each blend tree once in parent-first order");
+                Check(tree.AnyBlendTree(t => t == inner, includeNested: false, includeSelf: false),
+                    "Direct children remain visible without recursion");
                 var mixed = new Motion[] { b, tree };
                 Check(!HarmonyPatchManager.DropMotions(inner, -1, mixed, true) && inner.children.Length == 2,
                     "Cyclic multi-drop appended a partial selection");
@@ -855,6 +1002,11 @@ namespace DreadScripts.ControllerEditor
                 Check(moves.Single().problem == null, "Automatic path preview");
                 ControllerBatch.ApplyMoves(moves);
                 Check(AnimationUtility.GetCurveBindings(clip).Single().path == "Target", "Apply path repair");
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Check(AnimationUtility.GetCurveBindings(clip).Single().path == binding.path, "One Undo restores the original path");
+                Undo.PerformRedo();
+                Check(AnimationUtility.GetCurveBindings(clip).Single().path == "Target", "Redo restores the repaired path");
                 AnimationUtility.SetEditorCurve(clip,binding,AnimationCurve.Constant(0,1,1));
                 Check(ControllerBatch.Scan(new[] { clip },go.transform,"","",true).Single().problem == "Collision", "Path collision");
                 Check(AvatarTools.Viewpoint(avatar,go.transform,target), "Descriptor viewpoint");
@@ -872,14 +1024,35 @@ namespace DreadScripts.ControllerEditor
             {
                 var descriptor = avatar.AddComponent<Descriptor>();
                 descriptor.baseAnimationLayers = new Descriptor.CustomAnimLayer[4];
-                Check(!AvatarDescriptorHelper.HasMislabelledAction(descriptor), "Four playable layers");
+                Check(!AvatarSelection.HasMislabelledAction(descriptor), "Four playable layers");
                 descriptor.baseAnimationLayers = new Descriptor.CustomAnimLayer[5];
+                descriptor.baseAnimationLayers[3].type = descriptor.baseAnimationLayers[4].type = Descriptor.AnimLayerType.Action;
+                Check(!AvatarSelection.HasMislabelledAction(descriptor), "Duplicate non-FX slots must not offer Action repair");
                 descriptor.baseAnimationLayers[3].type = descriptor.baseAnimationLayers[4].type = Descriptor.AnimLayerType.FX;
-                Check(AvatarDescriptorHelper.HasMislabelledAction(descriptor), "Duplicate FX layer");
+                Check(AvatarSelection.HasMislabelledAction(descriptor), "Duplicate FX layer");
                 string path = folder + "/Test.controller";
                 var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+                var picker = (System.Reflection.MethodInfo)AccessTools.Field(typeof(Common.ObjectPicker), "ShowMethod").GetValue(null);
+                Check(picker != null && picker.GetParameters()[5].Name == "onObjectSelectorClosed" &&
+                    picker.GetParameters()[6].Name == "onObjectSelectedUpdated", "Object picker callback order");
+                descriptor.baseAnimationLayers[3].isDefault = true;
+                descriptor.baseAnimationLayers[3].animatorController = controller;
+                Check(descriptor.GetPlayableLayerController(Descriptor.AnimLayerType.FX, includeDefault: true) == controller &&
+                    !descriptor.GetPlayableLayerController(Descriptor.AnimLayerType.FX, includeDefault: false),
+                    "Controller picker accepts default slots while ADOverhaul skips them");
+                descriptor.baseAnimationLayers[3].animatorController = null;
+                descriptor.baseAnimationLayers[3].isDefault = false;
                 controller.AddParameter(new AnimatorControllerParameter { name = "N", type = AnimatorControllerParameterType.Int, defaultInt = 2 });
                 controller.AddParameter("Guard", AnimatorControllerParameterType.Bool);
+                var destination = AnimatorController.CreateAnimatorControllerAtPath(folder + "/Copy.controller");
+                destination.AddParameter(new AnimatorControllerParameter
+                    { name = "Guard", type = AnimatorControllerParameterType.Bool, defaultBool = true });
+                var added = EditorUtils.CopyParameters(controller, destination);
+                Check(added.Length == 2 && added[0].name == "N" && added[0].defaultInt == 2 && added[1] == null,
+                    "Copy reports only newly created parameters in source order");
+                var existing = EditorUtils.CopyParameters(controller, destination, includeExisting: true);
+                Check(destination.parameters.Length == 2 && existing[0].defaultInt == 2 && existing[1].defaultBool &&
+                    !controller.parameters[1].defaultBool, "Repeat copy preserves both controllers' defaults");
                 var root = controller.layers[0].stateMachine;
                 var nested = root.AddStateMachine("Group");
                 var start = nested.AddState("Start");
@@ -1044,7 +1217,24 @@ namespace DreadScripts.ControllerEditor
                 var prune = AccessTools.Method(AccessTools.TypeByName("DreadScripts.ADOverhaul.PhysBoneEditor"), "PruneIgnoredTransforms");
                 bool Run() => (bool)prune.Invoke(null, new object[] { bone });
                 Undo.IncrementCurrentGroup();
-                Check(Run() && bone.ignoreTransforms.SequenceEqual(new[] { sibling, branch }), "Ignore cleanup kept wrong branches");
+                var editorType = prune.DeclaringType;
+                var selection = AccessTools.Field(editorType, "selectedPhysBones");
+                var previous = selection.GetValue(null);
+                var setTool = AccessTools.Method(editorType, "SetToolMode");
+                try
+                {
+                    selection.SetValue(null, new[] { bone });
+                    setTool.Invoke(null, new object[] { 2, true });
+                    setTool.Invoke(null, new object[] { 4, false });
+                    Check(bone.ignoreTransforms.Count == original.Length, "Inactive inspector toggle pruned the ignore list");
+                    setTool.Invoke(null, new object[] { 4, true });
+                    Check(bone.ignoreTransforms.SequenceEqual(new[] { sibling, branch }), "Switching tools did not finish Ignore Selection");
+                }
+                finally
+                {
+                    AccessTools.Method(editorType, "ExitTool").Invoke(null, null);
+                    selection.SetValue(null, previous);
+                }
                 Check(!Run(), "Ignore cleanup changed a clean list");
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
@@ -1164,7 +1354,7 @@ namespace DreadScripts.ControllerEditor
                 Drag(.83f, true);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
-                bool Pending() => (bool)AccessTools.Field(dynamics, "hasUnappliedTestChanges").GetValue(null);
+                bool Pending() => (bool)AccessTools.Property(dynamics, "HasUnappliedTestChanges").GetValue(null);
                 Check(clones[0].pull == .73f && !(bool)dirty[clones[0]] && !Pending(), "Undo left a false Apply All prompt");
                 Undo.PerformRedo();
                 Check(clones[0].pull == .83f && (bool)dirty[clones[0]] && Pending(), "Redo did not restore Apply All");
@@ -1937,6 +2127,8 @@ namespace DreadScripts.ControllerEditor
 
                 controller.AddParameter("Gate", AnimatorControllerParameterType.Bool);
                 edge.AddCondition(AnimatorConditionMode.If, 0, "Gate");
+                controller.AddParameter("GestureLeft", AnimatorControllerParameterType.Int);
+                edge.AddCondition(AnimatorConditionMode.Equals, 1, "GestureLeft");
                 var originalLayer = Array.Find(controller.layers, l => l.stateMachine == machine);
                 ControllerEditor.CopySelectedLayers(controller, controller, new[] { originalLayer }, "_2", true);
                 var copy = controller.layers[3].stateMachine;
@@ -1945,6 +2137,8 @@ namespace DreadScripts.ControllerEditor
                     "Copy destination");
                 Check(copiedEdge.conditions[0].parameter == "Gate_2" && edge.conditions[0].parameter == "Gate"
                     && Array.Exists(controller.parameters, p => p.name == "Gate_2"), "Parameter copy");
+                Check(copiedEdge.conditions[1].parameter == "GestureLeft" &&
+                    !Array.Exists(controller.parameters, p => p.name == "GestureLeft_2"), "Preserve VRChat names during suffix copy");
                 Check(copy.stateMachines[0].stateMachine.anyStateTransitions[0].destinationState ==
                     copy.stateMachines[0].stateMachine.states[0].state, "Nested transition copy");
                 var outgoing = copy.GetStateMachineTransitions(copy.stateMachines[0].stateMachine);
@@ -2042,6 +2236,18 @@ namespace DreadScripts.ControllerEditor
                 foreach (var name in new[] { "PhysBone", "PhysBoneCollider", "ContactSender", "ContactReceiver" })
                 {
                     var component = AccessTools.TypeByName("VRC" + name);
+                    if (Application.isBatchMode)
+                    {
+                        var replacement = AccessTools.TypeByName("DreadScripts.ADOverhaul." + name + "Editor");
+                        var toggle = AccessTools.Method(replacement, "ToggleEditorOverride");
+                        toggle.Invoke(null, null);
+                        try
+                        {
+                            var sdkEditor = (Type)lookup.Invoke(null, new object[] { component, false });
+                            Check(sdkEditor?.Name == "VRC" + name + "Editor", $"SDK inspector for {component} was {sdkEditor}");
+                        }
+                        finally { toggle.Invoke(null, null); }
+                    }
                     foreach (bool multi in new[] { false, true })
                     {
                         var inspector = (Type)lookup.Invoke(null, new object[] { component, multi });
@@ -2056,10 +2262,9 @@ namespace DreadScripts.ControllerEditor
                 Check(ControllerEditor.ActiveController == controller, "Controller selection");
                 editor.Close();
                 EditorWindow.GetWindow<ControllerEditorWindow>().Close();
-                var buildMenu = AccessTools.Method(AccessTools.TypeByName("DreadScripts.ADOverhaul.ADOverhaul"), "BuildContextMenu");
-                GenericMenu Menu(Action<GenericMenu> add) => (GenericMenu)buildMenu.Invoke(null, new object[] { add });
-                Check(Menu(null).GetItemCount() == 2 && Menu(m => { }).GetItemCount() == 2, "Empty hamburger section");
-                Check(Menu(m => m.AddItem(new GUIContent("Switch Editor"), false, () => { })).GetItemCount() == 4,
+
+                Check(DreadScripts.Common.LicenseFooter.BuildMenu(null).GetItemCount() == 2 && DreadScripts.Common.LicenseFooter.BuildMenu(m => { }).GetItemCount() == 2, "Empty hamburger section");
+                Check(DreadScripts.Common.LicenseFooter.BuildMenu(m => m.AddItem(new GUIContent("Switch Editor"), false, () => { })).GetItemCount() == 4,
                     "Inspector hamburger section");
                 Debug.Log("Hamburger menu standalone and inspector sections passed");
                 var root = new GameObject("Dynamics smoke");
@@ -2229,6 +2434,11 @@ namespace DreadScripts.ControllerEditor
                         UnityEditor.SceneManagement.EditorSceneManager.previewSceneCount == previewCount, "Binding preview leaked");
                     Debug.Log("Unbound animation type and property discovery passed");
                     Debug.Log("Animation row commands, collision prevention and grouped Undo passed");
+                    var flagVariant = EditorCurveBinding.DiscreteCurve(moved.path, moved.type, moved.propertyName);
+                    Check(ClipBindingEditor.BindingKey(flagVariant) == ClipBindingEditor.BindingKey(moved),
+                        "Discrete flag changed the property identity");
+                    Check(!ClipBindingEditor.MoveSelection(clip, sources, new[] { moved, flagVariant }),
+                        "Differently flagged destinations must not overwrite one another");
                     Check(ClipBindingEditor.MoveBinding(clip, bindings[0], moved, false), "Move float binding");
                     Check(AnimationUtility.GetEditorCurve(clip, moved).Evaluate(0) == 0, "Float keys");
                     var reference = EditorCurveBinding.PPtrCurve("Target", typeof(MeshRenderer), "m_Materials.Array.data[0]");
@@ -2429,6 +2639,7 @@ namespace DreadScripts.ControllerEditor
                 finally { AssetDatabase.DeleteAsset(externalPath); }
                 CheckLayerAndParameterMenus();
                 CheckAvatarTools();
+                CheckScopedEdits();
                 CheckDriverEditing();
                 CheckBlendTreeCommands();
                 CheckColliderCommands();

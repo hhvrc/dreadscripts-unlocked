@@ -54,7 +54,7 @@
 // not to this member, and are not reproduced here.
 //
 // The shipped signature takes no thickness/spacing arguments and so always draws the default rule:
-// EditorUtils.Separator()'s defaults of 2px thick and 10px of surrounding space.
+// Common.SharedEditorUtils.Separator()'s defaults of 2px thick and 10px of surrounding space.
 //
 // Audit status: VERIFIED -- the whole member is the four lines quoted above and was transcribed
 // from decompiled lines 9874-9880 on this pass; both call sites at 8667 and 8669 were read in
@@ -79,7 +79,7 @@ namespace DreadScripts.ControllerEditor
         /// <remarks>
         /// <para>
         /// The reason this exists at all rather than the call sites writing <c>if (...)
-        /// EditorUtils.Separator();</c> inline is that the window's sections can each be toggled off
+        /// Common.SharedEditorUtils.Separator();</c> inline is that the window's sections can each be toggled off
         /// independently. A rule drawn unconditionally after a section that turned out to be hidden
         /// would leave a line floating against nothing, or two rules stacked where two adjacent
         /// sections are both hidden. Making the separator itself conditional keeps that decision in
@@ -96,7 +96,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (draw)
             {
-                EditorUtils.Separator();
+                Common.SharedEditorUtils.Separator();
             }
         }
 

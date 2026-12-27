@@ -18,10 +18,6 @@
 // are the durable reference.
 //
 // NOTES
-// The `stateColors` property here corresponds to [SpecialName] StateColors() (line 1679), which
-// sits outside the field region and is claimed by ADOSettings.cs -- which also declares its own
-// `StateColors` property. The decompiled member is therefore ported twice under two spellings; the
-// duplicate is left alone here because resolving it would mean deleting C# code.
 // The onChange delegate cited above was recorded as line 4210 before the reverse-engineering/export/ re-snapshot;
 // 4210 now lands inside PublishSingleton, and InterruptSingleton is declared at 4414.
 //
@@ -226,21 +222,21 @@ namespace DreadScripts.ADOverhaul
 
         /// <summary>
         /// Membership state 1: the transform or collider is in the edited list. Default a green,
-        /// (0.56, 0.94, 0.47). Read through <see cref="stateColors"/>.
+        /// (0.56, 0.94, 0.47). Read through <see cref="StateColors"/>.
         /// </summary>
         [SerializeField]
         internal ColorSetting activeColor = new ColorSetting(0.56f, 0.94f, 0.47f);
 
         /// <summary>
         /// Membership state 0: not in the edited list. Default a magenta-red, (1, 0, 0.3765).
-        /// Read through <see cref="stateColors"/>.
+        /// Read through <see cref="StateColors"/>.
         /// </summary>
         [SerializeField]
         internal ColorSetting inactiveColor = new ColorSetting(1f, 0f, 0.3765f);
 
         /// <summary>
         /// Membership state 2: in some of the multi-edited targets' lists but not all. Default
-        /// orange, (1, 0.65, 0). Read through <see cref="stateColors"/>.
+        /// orange, (1, 0.65, 0). Read through <see cref="StateColors"/>.
         /// </summary>
         [SerializeField]
         internal ColorSetting mixedColor = new ColorSetting(1f, 0.65f, 0f);
@@ -252,21 +248,6 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         [SerializeField]
         internal ColorSetting selectionColor = new ColorSetting(1f, 0.65f, 0f);
-
-        /// <summary>
-        /// The user's handle palette in the order a tri-state toggle indexes it: 0 = inactive,
-        /// 1 = active, 2 = mixed.
-        /// </summary>
-        /// <remarks>
-        /// Built fresh on every read rather than cached, so it always reflects the current setting;
-        /// callers pass it straight to a GUIColorScope and drop it.
-        /// </remarks>
-        internal Color[] stateColors => new[]
-        {
-            inactiveColor.value,
-            activeColor.value,
-            mixedColor.value
-        };
 
         // ---- Update and announcement banner ----
         // Populated from the remote manifest the tool used to fetch; kept because they are the

@@ -199,9 +199,16 @@ namespace DreadScripts.ControllerEditor
             if (p.type == type) return;
             bool restoreInteger = p.type == Kind.Float && type == Kind.Int;
             float value = p.type == Kind.Float ? p.defaultFloat : p.type == Kind.Int ? p.defaultInt : p.defaultBool ? 1 : 0;
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
             try
+            {
+                Common.UndoGroup.Run(ApplyConversion);
+            }
+            finally
+            {
+                if (showProgress) EditorUtility.ClearProgressBar();
+            }
+
+            void ApplyConversion()
             {
                 Undo.RegisterCompleteObjectUndo(controller, "Convert parameter");
                 p.type = type;
@@ -231,16 +238,6 @@ namespace DreadScripts.ControllerEditor
                     });
                 }
                 EditorUtility.SetDirty(controller);
-                Undo.CollapseUndoOperations(group);
-            }
-            catch
-            {
-                Undo.RevertAllDownToGroup(group);
-                throw;
-            }
-            finally
-            {
-                if (showProgress) EditorUtility.ClearProgressBar();
             }
 
             void Rewrite<T>(Object owner, T[] edges, Action<T[]> assign) where T : AnimatorTransitionBase

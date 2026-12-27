@@ -1,140 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//
-// Ported region: the outer ADOverhaul class's avatar-selection block (decompiled 6561-6711) and the
-// small GUI field helpers that follow it (6712-6871). Line numbers move with the snapshot; the
-// decompiled names below are the durable reference. Field references go through the name table in
-// ADOverhaul.State.cs.
-//
-//   -- Avatar selection --
-//   PublishConfiguration   -> BuildLayerParameterOptions,    line 6567
-//   CollectConfiguration   -> SplitDigits,                   line 6583
-//   PrintConfiguration     -> RefreshSceneAvatars,           line 6800
-//   InterruptConfiguration -> DrawAvatarSelector,            line 6617
-//   ViewConfiguration      -> DrawAvatarPopup,               line 6830
-//   PostConfiguration      -> DrawAvatarWarnings,            line 6857
-//   ListConfiguration      -> DrawPrefabWarning,             line 6666
-//   ForgotConfiguration    -> DrawPlayableLayerWarning,      line 6684
-//   PushConfiguration      -> DrawTargetAvatarSelector,      line 7010
-//   PrepareConfiguration   -> DrawAvatarParameterField,      line 6811
-//   PostIdentifier         -> the local function ReportParameterAdd, line 8629
-//
-//   -- GUI field helpers --
-//   UpdateConfiguration    -> GetMaxLossyScale,              line 6916
-//   SearchConfiguration    -> DrawPropertyWithEditToggle,    line 6921
-//   LoginConfiguration     -> DrawIconToggle,                line 6930
-//   PatchConfiguration     -> DrawToggleButton(string, ...), line 6939
-//   CheckConfiguration     -> DrawToggleButton(GUIContent, ...), line 6740
-//   CallConfiguration      -> DrawPropertyToggleButton(SerializedProperty, string, ...), line 6952
-//   RegisterConfiguration  -> DrawPropertyToggleButton(SerializedProperty, GUIContent, ...), line 6957
-//   ChangeConfiguration    -> DrawOptionalProperty,          line 6973
-//   StopConfiguration      -> DrawSelfOthersToggles,         line 6777
-//
-// ============================ MoveConfiguration (6561) -- NOT PORTED ============================
-//
-// Several already-ported files record members as "gated on ADOverhaul.MoveConfiguration"
-// (PhysBoneColliderEditor.cs lines 61-67 among them). It is the licence gate, and nothing else. In
-// full, both builds (2022 line 6561, 2019 `ComputeSystem` line 6545):
-//
-//     internal static bool MoveConfiguration()
-//     {
-//         NewIdentifier(isVerifyingLicense ? "Please wait for verification."
-//                                          : "Please activate your license.",
-//                       CustomLogType.Error, !isLicensed);
-//         return isLicensed;
-//     }
-//
-// That is: log an error to the console when `isLicensed` is false -- NewIdentifier's third argument
-// is "actually emit this" -- and return `isLicensed`. `isLicensed` is only ever set true by the
-// activation/verification routine that POSTs to the vendor's cloud function (see the
-// [InitializeOnLoadMethod] audit in ADOverhaul.Lifecycle.cs); that endpoint is permanently gone, so
-// this predicate can now only ever return false. Reintroducing it would mean every call site it
-// guards is dead code plus a console error, which is the opposite of what this restoration is for.
-//
-// It is therefore deliberately omitted rather than deferred, and it will not appear in a later wave.
-// Call sites recorded as "gated on MoveConfiguration" should be ported with the gate dropped: the
-// guarded body runs unconditionally, exactly as it did for a licensed user. Each such site should
-// say so in its own header, since dropping a guard is a visible behavioural change at that site and
-// belongs in that file's record rather than only here.
-//
-// ===================== PrepareConfiguration (6811) -- now ported, with notes ====================
-//
-// DrawAvatarParameterField is the sole caller of BuildLayerParameterOptions and SplitDigits in
-// either shipped build. Three reconstruction decisions, all previously flagged in this header and
-// now carried out:
-//
-//   * `PostIdentifier` (line 8629) is not a member. It is the [CompilerGenerated] lift of a local
-//     function, taking the two `_003C_003Ec__DisplayClass86_*` capture structs by ref. It is
-//     restored as the local function ReportParameterAdd and both structs are dropped; the second
-//     struct held only the AnimatorController, which is passed as an ordinary argument instead.
-//   * The `while (true)` wrapping the popup and the `default: continue;` inside the switch are ILSpy
-//     artifacts. The 2019 build (`ChangeSystem`, line 6819) decompiles the same IL as a plain
-//     `if (EditorGUI.EndChangeCheck()) { ... }` with `default: return;`, which settles it. Ported as
-//     the plain `if`. The default arm is left off entirely: it is unreachable, because every value
-//     the popup can return was built by BuildLayerParameterOptions from exactly three parameter
-//     types. (Had it been reachable, 2019's `return` would skip the "Add" label for that frame.)
-//   * The user messages go through ADOverhaul.Log (decompiled NewIdentifier, 7806), which landed in
-//     ADOverhaul.Logging.cs.
-//
-// Visibility: `private` in the source, `internal` here, for the reason recorded in
-// ADOverhaul.MultiObjectApply.cs -- its two call sites (decompiled 1762 and 1923) are the contact
-// receiver inspector bodies, which this reconstruction lifts out to top-level types. Same assembly,
-// same reachable set. DrawTargetAvatarSelector shares those call sites and will need the same
-// widening when the contact editors land; it stays `private` until something outside this class
-// actually needs it.
-//
-// ======================= Overlap with ControllerEditor's AvatarDescriptorHelper =================
-//
-// ADOverhaul shipped its own avatar picker rather than reusing the one in
-// Editor/ControllerEditor/AvatarDescriptorHelper.cs. The two are recognisably the same design and
-// share three literal strings, but they are NOT the same code and this one is not expressible in
-// terms of the other, so it is ported rather than delegated:
-//
-//   * this one is a ref-parameter API over the caller's own fields (selectedAvatar / sceneAvatars in
-//     ADOverhaul.State.cs); AvatarDescriptorHelper owns indexed static slots and an onAvatarChanged
-//     event, neither of which exists here.
-//   * this one adds a prefab check (DrawPrefabWarning) with an "Unpack" button that
-//     AvatarDescriptorHelper has no counterpart for.
-//   * the humanoid and Action-layer warnings are one method here and two there, and the precedence
-//     is inverted: AvatarDescriptorHelper reports the Action-layer bug in preference to the humanoid
-//     one, whereas DrawPlayableLayerWarning below reaches the Action-layer test only on a humanoid
-//     descriptor, and reports non-humanoid otherwise.
-//   * the return polarity is opposite. DrawAvatarSelector returns true when the avatar is USABLE;
-//     AvatarDescriptorHelper.DrawAvatarSelector returns true when a blocking warning was SHOWN.
-//   * RefreshSceneAvatars does not release the slot held by a deactivated avatar, which
-//     AvatarDescriptorHelper.RefreshAvatars does.
-//
-// SHIPPED BUGS PRESERVED (see the remarks on each member):
-//   * SplitDigits loops over the digit string's length instead of the requested digit count, so any
-//     value with fewer digits than requested decodes as all zeroes. The user-visible symptom is in
-//     its only consumer, DrawAvatarParameterField: "Base/Int" and "Base/Float" both add a Bool.
-//   * DrawAvatarPopup indexes the unfiltered array with an index chosen from the filtered names.
-//     AvatarDescriptorHelper carries the same one.
-//   * DrawPlayableLayerWarning reads baseAnimationLayers[4] behind a `Length > 3` guard.
-//     AvatarDescriptorHelper carries the same one.
-//   * DrawSelfOthersToggles restores EditorGUIUtility.labelWidth to a hard-coded 160 rather than to
-//     what it found.
-//
-// 2019 vs 2022: no behavioural divergence anywhere in this region. The same members appear under a
-// different set of obfuscated names (StartSystem 6551, InitSystem 6566, CheckSystem 6578,
-// CancelSystem 6598, DisableSystem 6608, IncludeSystem 6633, RateSystem 6645, ForgotSystem 6665,
-// AssetSystem 6693, TestSystem 6698, ResetSystem 6710, GetSystem 6719, VisitSystem 6724,
-// AwakeSystem 6733, InvokeSystem 6738, CustomizeSystem 6760, MoveSystem 6768, FillSystem 6812).
-// The only textual differences are decompiler branch-ordering choices: 2019 renders
-// DrawPlayableLayerWarning's humanoid test as the fallthrough rather than the early exit, and
-// renders RefreshSceneAvatars' preferred-avatar ternary the other way round. Same expressions.
-//
-// DELIBERATE DEVIATION
-// Six members widened from `private` to `internal`: DrawTargetAvatarSelector,
-// DrawPropertyWithEditToggle, DrawIconToggle, both DrawPropertyToggleButton overloads and
-// DrawSelfOthersToggles. All six are drawn by PhysBoneEditor.OnInspectorGUI, which the shipped
-// build reached from inside this class because the inspector was nested in it. This
-// reconstruction lifts the inspectors out to top-level types, so the calls now cross a type
-// boundary. Same assembly, same reachable set -- the same widening already recorded in
-// ADOverhaul.MultiObjectApply.cs, for the same reason.
-//
-// Audit status: PARTIAL -- PostIdentifier was relocated to its true line (8629) in reverse-engineering/export/ on
-// 2026-08-05; the rest of the MAP block's line numbers predate the 561e9ec re-snapshot and were not
-// re-checked.
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
 using System;
 using System.Collections.Generic;
@@ -211,57 +77,8 @@ namespace DreadScripts.ADOverhaul
         /// </returns>
         internal static bool DrawAvatarSelector(ref VRCAvatarDescriptor avatar, VRCAvatarDescriptor[] sceneDescriptors, Action onChanged = null, bool warnNonHumanoid = true, bool checkPrefab = true, bool checkPlayableLayers = true, string label = "Avatar", string tooltip = "The Targeted VRCAvatar", Action drawExtra = null)
         {
-            if (!DrawAvatarPopup(ref avatar, sceneDescriptors, onChanged, label, tooltip, drawExtra))
-            {
-                return false;
-            }
-
-            return DrawAvatarWarnings(avatar, warnNonHumanoid, checkPrefab, checkPlayableLayers);
-        }
-
-        /// <summary>
-        /// Draws the scene-avatar dropdown and returns the avatar it now holds.
-        /// </summary>
-        /// <remarks>
-        /// Picking an avatar pings it in the hierarchy, which is the quickest way to confirm the
-        /// right one was chosen when several share a name.
-        /// </remarks>
-        private static VRCAvatarDescriptor DrawAvatarPopup(ref VRCAvatarDescriptor avatar, VRCAvatarDescriptor[] sceneDescriptors, Action onChanged = null, string label = "Avatar", string tooltip = "The Targeted VRCAvatar", Action drawExtra = null)
-        {
-            using (new GUILayout.HorizontalScope())
-            {
-                GUIContent content = new GUIContent(label, tooltip);
-                if (sceneDescriptors == null || sceneDescriptors.Length == 0)
-                {
-                    EditorGUILayout.LabelField(content, new GUIContent("No Avatar Descriptors Found"));
-                }
-                else
-                {
-                    using (EditorGUI.ChangeCheckScope changeCheck = new EditorGUI.ChangeCheckScope())
-                    {
-                        // Shipped bug: the displayed names are filtered for destroyed entries but the
-                        // returned index is applied back to the unfiltered array, so a null anywhere
-                        // in it shifts the selection. Ported as-is; the array comes straight from
-                        // FindObjectsOfType and is normally free of nulls. ControllerEditor's
-                        // AvatarDescriptorHelper.DrawAvatarPopup has the same bug.
-                        int selected = EditorGUILayout.Popup(
-                            content,
-                            avatar ? Array.IndexOf(sceneDescriptors, avatar) : -1,
-                            sceneDescriptors.Where(descriptor => descriptor).Select(descriptor => descriptor.name).ToArray());
-
-                        if (changeCheck.changed)
-                        {
-                            avatar = sceneDescriptors[selected];
-                            EditorGUIUtility.PingObject(avatar);
-                            onChanged?.Invoke();
-                        }
-                    }
-                }
-
-                drawExtra?.Invoke();
-            }
-
-            return avatar;
+            AvatarSelection.DrawPopup(ref avatar, sceneDescriptors, label, tooltip, onChanged, drawExtra);
+            return avatar && DrawAvatarWarnings(avatar, warnNonHumanoid, checkPrefab, checkPlayableLayers);
         }
 
         /// <summary>
@@ -328,12 +145,6 @@ namespace DreadScripts.ADOverhaul
         /// <remarks>
         /// Humanoid-ness is read off the base playable layer count: the SDK gives a humanoid
         /// descriptor five (Base, Additive, Gesture, Action, FX) and a generic one three.
-        /// <para>
-        /// Shipped bug preserved: the guard covers index 3 but the comparison also reads index 4, so
-        /// a descriptor with exactly four base layers throws here. VRChat always writes three or
-        /// five, so it does not arise in practice. ControllerEditor's AvatarDescriptorHelper carries
-        /// the same one.
-        /// </para>
         /// </remarks>
         private static bool DrawPlayableLayerWarning(VRCAvatarDescriptor avatar, bool warnNonHumanoid = true)
         {
@@ -353,19 +164,7 @@ namespace DreadScripts.ADOverhaul
                 return warnNonHumanoid;
             }
 
-            // Slots 3 and 4 are Action and FX; equal types mean the Action slot was mislabelled.
-            bool hasActionLayerBug = baseAnimationLayers[3].type == baseAnimationLayers[4].type;
-            if (hasActionLayerBug)
-            {
-                EditorGUILayout.HelpBox("Your Avatar's Action playable layer is set as FX. This is an uncommon bug.", MessageType.Error);
-                if (GUILayout.Button("Fix"))
-                {
-                    avatar.baseAnimationLayers[3].type = VRCAvatarDescriptor.AnimLayerType.Action;
-                    EditorUtility.SetDirty(avatar);
-                }
-            }
-
-            return hasActionLayerBug;
+            return AvatarSelection.DrawActionLayerWarning(avatar);
         }
 
         /// <summary>
@@ -383,38 +182,19 @@ namespace DreadScripts.ADOverhaul
             DrawAvatarSelector(ref selectedAvatar, sceneAvatars, RefreshAvatarTables, warnNonHumanoid: false, checkPrefab: false, checkPlayableLayers: true, "Target Avatar");
         }
 
-        /// <summary>
-        /// Draws an avatar-parameter name field: the property itself, a compact dropdown listing the
-        /// parameters the selected avatar already exposes, and an "Add" dropdown that creates the
-        /// typed parameter on a chosen playable layer.
-        /// </summary>
-        /// <param name="parameterName">The string property holding the parameter's name.</param>
-        /// <remarks>
-        /// The "Add" control is an <c>EditorGUI.IntPopup</c> drawn into a fixed 50px
-        /// rect with the caption painted over it afterwards, so it reads as a button
-        /// rather than as a dropdown showing a current value; nothing is ever selected in it, and its
-        /// value is only ever read from the change it just reported.
-        /// <para>
-        /// The second half of the row is skipped entirely while the name is empty or disagrees across
-        /// a multi-object selection, since neither case names a parameter that could be created.
-        /// </para>
-        /// <para>
-        /// SHIPPED BUG, reached from here: the popup value packs the playable layer type and the
-        /// parameter type as two decimal digits, and <see cref="SplitDigits"/> mis-decodes any value
-        /// that lost a leading zero to <see cref="int.Parse(string)"/>. The Base layer is
-        /// <see cref="VRCAvatarDescriptor.AnimLayerType.Base"/> = 0, so "Base/Int" and "Base/Float"
-        /// arrive as 1 and 2 and both decode as {0, 0}: picking Int or Float under Base silently adds
-        /// a <c>Bool</c> to the Base layer's controller. Every other layer type has a non-zero leading
-        /// digit and round-trips correctly. See the remarks on <see cref="SplitDigits"/> for why.
-        /// </para>
-        /// </remarks>
+        private static readonly AnimatorControllerParameterType[] ParameterKinds =
+        {
+            AnimatorControllerParameterType.Bool, AnimatorControllerParameterType.Int, AnimatorControllerParameterType.Float
+        };
+
+        /// <summary>Draws the parameter name field and lets the user pick a parameter from the selected avatar.</summary>
         internal static void DrawAvatarParameterField(SerializedProperty parameterName)
         {
             // Restored from a compiler-lifted local function; the decompiler emitted it as a static
             // method taking two capture structs by ref, which are artifacts and are not ported.
             void ReportParameterAdd(bool added, AnimatorController controller)
             {
-                Log(added
+                EditorLog.ADOverhaul.Write(added
                     ? parameterName.stringValue + " added to " + controller.name
                     : parameterName.stringValue + " already exists in " + controller.name);
             }
@@ -438,112 +218,25 @@ namespace DreadScripts.ADOverhaul
                 }
 
                 Rect addRect = EditorGUILayout.GetControlRect(GUILayout.Width(50f));
-                BuildLayerParameterOptions(avatarPlayableLayerNames, avatarPlayableLayerTypes,
-                    new string[3] { "Bool", "Int", "Float" }, out string[] displayOptions, out int[] values);
-
-                EditorGUI.BeginChangeCheck();
-                int packedSelection = EditorGUI.IntPopup(addRect, -1, displayOptions, values);
-                if (EditorGUI.EndChangeCheck())
+                var options = avatarPlayableLayerNames.SelectMany(layer =>
+                    ParameterKinds.Select(kind => layer + "/" + kind)).ToArray();
+                int selection = EditorGUI.Popup(addRect, -1, options);
+                if (selection >= 0)
                 {
-                    int[] digits = SplitDigits(packedSelection, 2);
-                    if (selectedAvatar.TryGetAnimatorController((VRCAvatarDescriptor.AnimLayerType)digits[0], out AnimatorController controller))
-                    {
-                        // The switch has no default arm: every value the popup can return was built
-                        // by BuildLayerParameterOptions from exactly these three parameter types.
-                        switch (digits[1])
-                        {
-                            case 0:
-                                ReportParameterAdd(controller.AddParameterIfMissing(parameterName.stringValue, AnimatorControllerParameterType.Bool, 0f), controller);
-                                break;
-                            case 1:
-                                ReportParameterAdd(controller.AddParameterIfMissing(parameterName.stringValue, AnimatorControllerParameterType.Int, 0f), controller);
-                                break;
-                            case 2:
-                                ReportParameterAdd(controller.AddParameterIfMissing(parameterName.stringValue, AnimatorControllerParameterType.Float, 0f), controller);
-                                break;
-                        }
-                    }
+                    var layer = (VRCAvatarDescriptor.AnimLayerType)avatarPlayableLayerTypes[selection / ParameterKinds.Length];
+                    var kind = ParameterKinds[selection % ParameterKinds.Length];
+                    var controller = selectedAvatar.GetPlayableLayerController(layer, includeDefault: false);
+                    if (controller)
+                        ReportParameterAdd(controller.TryAddParameter(parameterName.stringValue, kind, 0f, out _), controller);
                     else
                     {
-                        Log("Couldn't fetch selected playable layer!", CustomLogType.Error);
+                        EditorLog.ADOverhaul.Write("Couldn't fetch selected playable layer!", UnityEngine.LogType.Error);
                     }
                 }
 
                 addRect.x += 3f;
                 GUI.Label(addRect, "Add");
             }
-        }
-
-        /// <summary>
-        /// Builds the flattened "layer / parameter type" option list for an <c>EditorGUI.IntPopup</c>,
-        /// as the cross product of the avatar's playable layers with the three animator parameter
-        /// types.
-        /// </summary>
-        /// <param name="layerNames">Display names of the playable layers, e.g. "Gesture".</param>
-        /// <param name="layerTypes">
-        /// The <see cref="VRCAvatarDescriptor.AnimLayerType"/> value matching each entry of
-        /// <paramref name="layerNames"/>, positionally.
-        /// </param>
-        /// <param name="parameterTypeNames">Parameter type names, in the order "Bool", "Int", "Float".</param>
-        /// <param name="displayOptions">Receives the "Gesture/Bool" style paths the popup shows.</param>
-        /// <param name="values">Receives the matching popup values.</param>
-        /// <remarks>
-        /// Each value is the layer type and the parameter type index written as decimal digits and
-        /// parsed back as one integer, so that a single popup value carries both coordinates;
-        /// <see cref="SplitDigits"/> takes them apart again. Note that this only works while both
-        /// coordinates stay single-digit -- and see the caveat on <see cref="SplitDigits"/>, which
-        /// mishandles the values whose leading digit is zero.
-        /// </remarks>
-        internal static void BuildLayerParameterOptions(string[] layerNames, int[] layerTypes, string[] parameterTypeNames, out string[] displayOptions, out int[] values)
-        {
-            List<string> options = new List<string>();
-            List<int> optionValues = new List<int>();
-
-            for (int layer = 0; layer < layerNames.Length; layer++)
-            {
-                for (int parameterType = 0; parameterType < parameterTypeNames.Length; parameterType++)
-                {
-                    options.Add(layerNames[layer] + "/" + parameterTypeNames[parameterType]);
-                    optionValues.Add(int.Parse($"{layerTypes[layer]}{parameterType}"));
-                }
-            }
-
-            displayOptions = options.ToArray();
-            values = optionValues.ToArray();
-        }
-
-        /// <summary>
-        /// Splits <paramref name="value"/> into its decimal digits, right-aligned in an array of
-        /// <paramref name="digitCount"/> entries. The inverse of the digit packing
-        /// <see cref="BuildLayerParameterOptions"/> does.
-        /// </summary>
-        /// <remarks>
-        /// SHIPPED BUG PRESERVED. The loop runs over the length of the digit string rather than over
-        /// <paramref name="digitCount"/>, while the guard inside it skips the leading positions that
-        /// the shorter string does not fill. The two cancel out only when the string is exactly
-        /// <paramref name="digitCount"/> long; when it is shorter, every iteration falls into the
-        /// skipped range and the array comes back all zeroes with the actual digits dropped.
-        /// <para>
-        /// At the one call site that matters -- the parameter-type popup -- the packed value loses
-        /// its leading zero to <see cref="int.Parse(string)"/> whenever the layer type is Base
-        /// (<see cref="VRCAvatarDescriptor.AnimLayerType.Base"/> = 0), so "01" and "02" arrive here
-        /// as 1 and 2 and both decode as {0, 0}: choosing Int or Float on the Base layer creates a
-        /// Bool instead. Every other layer type is non-zero and round-trips correctly.
-        /// </para>
-        /// </remarks>
-        internal static int[] SplitDigits(int value, int digitCount)
-        {
-            string digits = value.ToString();
-            int[] result = new int[digitCount];
-            int firstUsedIndex = digitCount - digits.Length;
-            int digitIndex = 0;
-
-            for (int i = 0; i < digits.Length; i++)
-            {
-                result[i] = i >= firstUsedIndex ? digits[digitIndex++] - '0' : 0;
-            }
-
-            return result;
         }
 
         #endregion
@@ -582,9 +275,9 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         internal static bool DrawIconToggle(bool value, GUIContent content)
         {
-            using (new GUIColorScope(GUIColorScope.ColoringType.BG, value, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, value, EditorPalette.Valid, EditorPalette.Error))
             {
-                value = ADOEditorUtility.ToggleButton(value, content, ADOEditorUtility.styles.compactIconButton, GUILayout.Width(18f), GUILayout.Height(18f));
+                value = Common.EditorGuiUtils.ToggleButton(value, content, ADOEditorUtility.styles.compactIconButton, GUILayout.Width(18f), GUILayout.Height(18f));
                 return value;
             }
         }
@@ -601,9 +294,9 @@ namespace DreadScripts.ADOverhaul
         /// <inheritdoc cref="DrawToggleButton(string, ref bool, GUILayoutOption[])"/>
         private static void DrawToggleButton(GUIContent content, ref bool value, params GUILayoutOption[] options)
         {
-            using (new GUIColorScope(GUIColorScope.ColoringType.BG, value, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, value, EditorPalette.Valid, EditorPalette.Error))
             {
-                value = ADOEditorUtility.ToggleButton(value, content, GUI.skin.button, options);
+                value = Common.EditorGuiUtils.ToggleButton(value, content, GUI.skin.button, options);
             }
         }
 
@@ -632,7 +325,7 @@ namespace DreadScripts.ADOverhaul
                 bool value;
                 using (new GUIColorScope(GUIColorScope.ColoringType.BG, tintIndex, ADOEditorUtility.styles.toggleStateColors))
                 {
-                    value = ADOEditorUtility.ToggleButton(property.boolValue, content, GUI.skin.button, options);
+                    value = Common.EditorGuiUtils.ToggleButton(property.boolValue, content, GUI.skin.button, options);
                 }
 
                 if (changeCheck.changed)

@@ -83,7 +83,7 @@ namespace DreadScripts.ControllerEditor
             {
                 GUILayout.FlexibleSpace();
 
-                if (EditorUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon,
+                if (Common.EditorGuiUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon,
                         GUILayout.Width(25f)))
                 {
                     Selection.objects = Selection.objects.Except(selectedTransitions).ToArray();
@@ -115,7 +115,7 @@ namespace DreadScripts.ControllerEditor
 
                         using (new GUILayout.HorizontalScope())
                         {
-                            if (EditorUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon,
+                            if (Common.EditorGuiUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon,
                                     GUILayout.Width(25f)))
                             {
                                 UnityEngine.Object[] objects = Selection.objects;
@@ -125,7 +125,7 @@ namespace DreadScripts.ControllerEditor
 
                             bool focused = edit.transition == focusedTransition.transition;
 
-                            if (EditorUtils.Button(edit.DisplayName,
+                            if (Common.EditorGuiUtils.Button(edit.DisplayName,
                                     focused ? EditorUtils.styles.linkLabel : GUI.skin.label,
                                     GUILayout.MinWidth(1f)))
                             {
@@ -146,7 +146,7 @@ namespace DreadScripts.ControllerEditor
 
                                     RebuildConditionList();
                                     RebuildTransitionInspector();
-                                    RefreshInspectorProperties();
+                                    RefreshTransitionProperties();
                                 }
                             }
                         }

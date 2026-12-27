@@ -1,8 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //   static CalculatePredicate -> CopyLayer,                 line 3417
 //   static TestPredicate      -> CopyLayerSettings,         line 3446
-//   static ResetPredicate     -> CopyLayers,                line 3355
-//   static FlushPredicate     -> CopyLayersAndParameters,   line 3374
 //   static InstantiateError   -> CopyLayer/Clone            (local function), line 8340
 //   static AwakeError         -> CopyLayer/CopyNestedTrees  (local function), line 8363
 //   static ResetError         -> CopyLayer/CloneAll         (local function), line 8381
@@ -32,11 +30,9 @@
 // touched: the deep copy's correctness depends on EditorUtility.CopySerialized preserving every
 // field, including the object references that the remapping passes then rewrite.
 //
-// Not ported here: ConnectPredicate (line 3402), the parameters-only counterpart of
-// CopyLayersAndParameters. It is a plain loop over GetOrAddParameter with a progress bar and belongs
-// with the parameter helpers rather than with the layer copy; it has since landed in
-// EditorUtils.AnimatorLayers.cs as CopyParameters.
-// Audit status: VERIFIED -- CopyLayer, CopyLayerSettings, CopyLayers and CopyLayersAndParameters
+// ControllerEditor.Actions handles layer selection and parameter mapping.
+// EditorUtils.AnimatorLayers.CopyParameters handles parameters-only copies.
+// Audit status: VERIFIED -- CopyLayer and CopyLayerSettings
 // diffed statement by statement against export/, and each of the seven [CompilerGenerated] siblings
 // (InstantiateError, AwakeError, ResetError, FlushError, ConnectError, CalculateError, TestError)
 // diffed against the local function it was restored as, with every `ref` capture-struct field
@@ -88,9 +84,8 @@ namespace DreadScripts.ControllerEditor
         /// parameter driver is left stale by this call. Parameters are a different matter: the copy
         /// carries over the *names* its conditions and drivers reference but does not create those
         /// parameters on the destination, so a layer copied into a controller that lacks them
-        /// arrives with conditions bound to parameters that do not exist. That is what
-        /// <see cref="CopyLayersAndParameters"/> exists to avoid, and why the single-layer entry
-        /// point is normally paired with a parameter copy at the call site.
+        /// arrives with conditions bound to parameters that do not exist. The caller must
+        /// map or copy the referenced parameters separately.
         /// </para>
         /// <para>
         /// The work is three passes over the graph rather than one, and the order matters. The first
@@ -176,7 +171,7 @@ namespace DreadScripts.ControllerEditor
                 return result;
             }
 
-            T CopyNestedTrees<T>(T motion) where T : Motion
+            Motion CopyNestedTrees(Motion motion)
             {
                 // Only blend trees stored *inside* a controller are copied. One saved as its own
                 // asset is a shared, independently editable file, and duplicating it on every layer
@@ -186,7 +181,7 @@ namespace DreadScripts.ControllerEditor
                     (cloneSharedTrees || AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree))
                 {
                     // A repeated visit would walk the already remapped children and clone them again.
-                    if (clones.TryGetValue(tree, out Object existing)) return (T)existing;
+                    if (clones.TryGetValue(tree, out Object existing)) return (BlendTree)existing;
                     BlendTree treeCopy = Clone(tree);
 
                     ChildMotion[] children = treeCopy.children;
@@ -197,7 +192,7 @@ namespace DreadScripts.ControllerEditor
 
                     treeCopy.children = children;
                     EditorUtility.SetDirty(treeCopy);
-                    motion = treeCopy as T;
+                    return treeCopy;
                 }
 
                 return motion;
@@ -226,7 +221,7 @@ namespace DreadScripts.ControllerEditor
                 ChildAnimatorStateMachine[] children = original.stateMachines;
                 for (int i = 0; i < children.Length; i++)
                 {
-                    children[i].stateMachine = CopyMachineTree(original.stateMachines[i].stateMachine);
+                    children[i].stateMachine = CopyMachineTree(children[i].stateMachine);
                 }
 
                 clone.stateMachines = children;
@@ -240,21 +235,21 @@ namespace DreadScripts.ControllerEditor
                 ChildAnimatorState[] states = original.states;
                 for (int i = 0; i < states.Length; i++)
                 {
-                    AnimatorState stateCopy = Clone(original.states[i].state);
+                    AnimatorState originalState = states[i].state;
+                    AnimatorState stateCopy = Clone(originalState);
                     if (!stateCopy)
                     {
                         continue;
                     }
 
-                    if (copiedStates != null) copiedStates[original.states[i].state] = stateCopy;
+                    if (copiedStates != null) copiedStates[originalState] = stateCopy;
 
                     // The position in the graph comes along with the ChildAnimatorState entry; only
                     // the state reference itself is swapped.
                     states[i].state = stateCopy;
                     stateCopy.behaviours = CloneAll(stateCopy.behaviours);
 
-                    if (stateCopy.motion is BlendTree tree &&
-                        (cloneSharedTrees || AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree))
+                    if (stateCopy.motion is BlendTree tree)
                     {
                         stateCopy.motion = CopyNestedTrees(tree);
                     }
@@ -368,120 +363,6 @@ namespace DreadScripts.ControllerEditor
             destination.iKPass = source.iKPass;
             destination.syncedLayerAffectsTiming = source.syncedLayerAffectsTiming;
             destination.syncedLayerIndex = source.syncedLayerIndex;
-        }
-
-        /// <summary>
-        /// Copies every layer of <paramref name="source"/> into <paramref name="destination"/>,
-        /// behind a cancellable-looking but in fact uncancellable progress bar, and reports the
-        /// copies in the source's layer order.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// ASSET MUTATION, as <see cref="CopyLayer"/>: layers are appended to the destination and
-        /// each brings its own sub-assets. Nothing is overwritten and nothing outside the copied
-        /// layers is left stale, but no <see cref="Undo"/> is registered -- <see cref="CopyLayer"/>
-        /// is called with its undo flag at the default false, so this operation cannot be undone at
-        /// all.
-        /// </para>
-        /// <para>
-        /// Parameters are not copied. A layer whose conditions reference parameters the destination
-        /// lacks arrives with those conditions intact but unbound; see
-        /// <see cref="CopyLayersAndParameters"/>.
-        /// </para>
-        /// <para>
-        /// The <c>try</c>/<c>finally</c> is there only to clear the progress bar. An exception part
-        /// way through still propagates, and leaves the destination holding however many layers had
-        /// been copied by then -- there is no rollback.
-        /// </para>
-        /// </remarks>
-        internal static void CopyLayers(AnimatorController source, AnimatorController destination,
-            out AnimatorControllerLayer[] copiedLayers)
-        {
-            try
-            {
-                AnimatorControllerLayer[] layers = source.layers;
-                int count = layers.Length;
-                copiedLayers = new AnimatorControllerLayer[count];
-
-                for (int i = 0; i < count; i++)
-                {
-                    EditorUtility.DisplayProgressBar("Copying Layers", $"Copying layer {i + 1} of {count}",
-                        (float)i / count);
-                    copiedLayers[i] = CopyLayer(layers[i], destination);
-                }
-            }
-            finally
-            {
-                EditorUtility.ClearProgressBar();
-            }
-        }
-
-        /// <summary>
-        /// Copies every layer and every parameter of <paramref name="source"/> into
-        /// <paramref name="destination"/>.
-        /// </summary>
-        /// <param name="copiedParameters">
-        /// One entry per source parameter, in source order. An entry is the destination's parameter
-        /// when this call created it; when the destination already had a parameter of that name the
-        /// entry is <c>null</c> unless <paramref name="includeExisting"/> asks otherwise. The array
-        /// is therefore a record of what this call *added*, which is what a caller undoing a merge
-        /// needs -- it must not delete parameters the destination owned beforehand.
-        /// </param>
-        /// <param name="includeExisting">
-        /// Reports pre-existing parameters as well, turning the array into a plain name-to-parameter
-        /// map for callers that want to rewire conditions rather than track ownership.
-        /// </param>
-        /// <remarks>
-        /// <para>
-        /// ASSET MUTATION on <paramref name="destination"/>: layers appended with their sub-assets,
-        /// parameters added. No <see cref="Undo"/> is registered anywhere in the operation. Existing
-        /// parameters are never overwritten -- a name collision reuses the destination's parameter
-        /// and keeps its current default value, and a *type* collision only logs a warning (see
-        /// <see cref="GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float, out bool)"/>)
-        /// while still reusing it. That last case is the one to watch: the copied layers' conditions
-        /// are left bound to a parameter of the wrong type, which Unity resolves by ignoring them.
-        /// </para>
-        /// <para>
-        /// Layers are copied before parameters. Since <see cref="CopyLayer"/> does not consult the
-        /// destination's parameter list, the order is not load-bearing, but it does mean the
-        /// controller is briefly in a state where the new layers reference parameters that do not
-        /// exist yet.
-        /// </para>
-        /// </remarks>
-        internal static void CopyLayersAndParameters(AnimatorController source, AnimatorController destination,
-            out AnimatorControllerLayer[] copiedLayers, out AnimatorControllerParameter[] copiedParameters,
-            bool includeExisting = false)
-        {
-            try
-            {
-                AnimatorControllerLayer[] layers = source.layers;
-                AnimatorControllerParameter[] parameters = source.parameters;
-
-                int count = layers.Length;
-                copiedLayers = new AnimatorControllerLayer[count];
-                copiedParameters = new AnimatorControllerParameter[parameters.Length];
-
-                for (int i = 0; i < count; i++)
-                {
-                    EditorUtility.DisplayProgressBar("Copying Layers", $"Copying layer {i + 1} of {count}",
-                        (float)i / count);
-                    copiedLayers[i] = CopyLayer(layers[i], destination);
-                }
-
-                for (int i = 0; i < parameters.Length; i++)
-                {
-                    EditorUtility.DisplayProgressBar("Copying Parameters",
-                        $"Copying parameter {i + 1} of {parameters.Length}", (float)i / parameters.Length);
-
-                    AnimatorControllerParameter parameter =
-                        destination.GetOrAddParameter(parameters[i], out bool wasAdded);
-                    copiedParameters[i] = wasAdded || includeExisting ? parameter : null;
-                }
-            }
-            finally
-            {
-                EditorUtility.ClearProgressBar();
-            }
         }
     }
 }

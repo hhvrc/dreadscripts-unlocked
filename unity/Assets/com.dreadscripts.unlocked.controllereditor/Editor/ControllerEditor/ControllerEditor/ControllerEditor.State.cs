@@ -1,361 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//
-// Ported region: the field bank of the outer ControllerEditor class, lines 7962-8499 of the current
-// snapshot -- 267 static fields and one instance field. Line numbers move with the snapshot; the
-// decompiled names below are the durable reference, and every later port of a ControllerEditor
-// member should map its field references through this table rather than re-deriving names.
-//
-// ==================== RESOLVED: THE SHIPPED TYPE IS AN EditorWindow, AND NOW IS ==================
-//
-// ControllerEditor is not a static class in the assembly. It has instance members -- `private void
-// OnGUI()` (line 8583), `private void OnEnable()` (line 8857), `private void CustomizeVisitor()`
-// (line 11948) -- it is opened with `EditorWindow.GetWindow<ControllerEditor>(false,
-// " Controller Editor", true)` from the menu item at line 8577, and `producerAnnotation` (line 8266)
-// is an instance field. It is the tool's *main* window; the ControllerEditorWindow type already in
-// the package is the separate *settings* window that was nested inside it.
-//
-// This file originally declared it `internal static partial class` -- not from the source, but
-// because the three sibling ControllerEditor.*.cs files in this folder had been written that way in
-// the same porting wave and a partial type cannot be static in one declaration and not in another.
-// That is now corrected: this declaration carries `: EditorWindow` and the three siblings declare
-// the type without `static` and without a base. Both deviations it forced are gone:
-//
-//   FORMER DEVIATION 1, now withdrawn -- `producerAnnotation` (line 8266) was ported as a `static`
-//   `copyDestination`. It is an instance field again, so the Copy panel's destination is once more
-//   per-window and resets with the window, as shipped.
-//
-//   FORMER DEVIATION 2, now withdrawn -- the window's own members are portable again. `OnGUI`
-//   (8583), `OnEnable` (8857), `OnDisable` (8842) and the `[MenuItem]` entry point
-//   `InterruptWrapper` (8577) are ported in ControllerEditor.Window.cs; the first three partially,
-//   each with its blockers named in that file's header. `OnFocus` (8831) is NOT ported: its whole
-//   body is one call to the unported ManageWrapper, so there is nothing of it to write yet.
-//   `CustomizeVisitor` (11948) belongs to an unported region and is still outstanding.
-//
-//   -- Window and controller context (decompiled 7962-8016) --
-//   m_Base           -> activeWindow,                     line 7962
-//   _Container       -> currentController,                line 7964
-//   @class           -> rootStateMachine,                 line 7966
-//   _Mock            -> activeStateMachine,               line 7968
-//   field            -> windowScroll,                     line 7970
-//   _Attribute       -> thresholdControlCounter,          line 7972
-//   _Client          -> writeDefaultsPanelOpen,           line 7974
-//   m_Config         -> subAssetPanelOpen,                line 7976
-//   _Descriptor      -> stateSectionVisible,              line 7978
-//   m_Template       -> anyStateNodeSelected,             line 7980
-//   m_Message        -> entryNodeSelected,                line 7982
-//   collection       -> exitNodeSelected,                 line 7984
-//   m_Parser         -> hasStateTransitionSelected,       line 7986
-//   _Manager         -> hasPlainTransitionSelected,       line 7988
-//   specification    -> showSharedConditions,             line 7990
-//   _Method          -> exitTransitionNames,              line 7992
-//   _Schema          -> parameterNames,                   line 7994
-//   broadcaster      -> boolParameterNames,               line 7996
-//   _Proxy           -> floatParameterNames,              line 7998
-//   @struct          -> copiedBehaviours,                 line 8000
-//   _Service         -> assetInventory,                   line 8002
-//   global           -> mixedValueTransitionPair,         line 8004
-//   task             -> mixedValueTransitionSerialized,   line 8006
-//   _Process         -> emptyNodeSelection,               line 8008
-//   _Producer        -> emptyEdgeSelection,               line 8010
-//   _Iterator        -> conditionEditorTransitions,       line 8012
-//   _Publisher       -> selectedStatesSerialized,         line 8014
-//   m_Proc           -> transitionInspectorSerialized,    line 8016
-//
-//   -- Graph and object selection (decompiled 8018-8044) --
-//   m_WrapperAnnotation      -> selectedStateMachines,          line 8018
-//   _AnnotationAnnotation    -> multiTransitionStateMachines,   line 8020
-//   _VisitorAnnotation       -> multiTransitionStates,          line 8022
-//   m_AlgoAnnotation         -> selectedStates,                 line 8024
-//   m_MapperAnnotation       -> selectedNodes,                  line 8026
-//   _InitializerAnnotation   -> selectedEdges,                  line 8028
-//   _DefinitionAnnotation    -> selectedTransitionEdits,        line 8030
-//   regAnnotation            -> exitNodeIncomingTransitions,    line 8032
-//   _TestsAnnotation         -> selectedStateTransitions,       line 8034
-//   propertyAnnotation       -> selectedTransitions,            line 8036
-//   _ProcessorAnnotation     -> focusedTransition,              line 8038
-//   _ObserverAnnotation      -> copiedTransitionSettings,       line 8040
-//   serverAnnotation         -> pendingTransitionEdits,         line 8042
-//   m_ThreadAnnotation       -> copiedConditions,               line 8044
-//
-//   -- State node cosmetics (decompiled 8046-8054) --
-//   m_PolicyAnnotation       -> stateStylesByTag,          line 8046
-//   m_SerializerAnnotation   -> cosmeticOnlyStyleNames,    line 8048
-//   _PageAnnotation          -> styleMenuNames,            line 8050
-//   m_ResolverAnnotation     -> unityNodeStyleCache,       line 8052
-//   predicateAnnotation      -> defaultStateNodeStyle,     line 8054
-//
-//   -- Behaviour multi-editing (decompiled 8056-8064) --
-//   rulesAnnotation          -> trackingControlEditor,             line 8056
-//   _QueueAnnotation         -> parameterDriverEditors,            line 8058
-//   _ErrorAnnotation         -> parameterDriverList,               line 8060
-//   setterAnnotation         -> parameterDriverBindings,           line 8062
-//   m_ConnectionAnnotation   -> allStatesHaveTrackingControl,      line 8064
-//
-//   -- AnimatorControllerTool member handles (decompiled 8066-8076) --
-//   DECLARED ELSEWHERE, see the DECLARED ELSEWHERE section below.
-//
-//   -- Bug report, feedback, licensing and update banner (decompiled 8078-8164; see the note below) --
-//   m_WatcherAnnotation -> NOT PORTED, line 8078 -- the bug-reporter panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   candidateAnnotation      -> unusedLicensingFlag,             line 8080
-//   _ProductAnnotation       -> unusedLicensingText,             line 8082
-//   m_ExpressionAnnotation -> NOT PORTED, line 8084 -- the feedback panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   systemAnnotation -> NOT PORTED, line 8086 -- the feedback panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   m_WorkerAnnotation -> NOT PORTED, line 8088 -- the feedback panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   m_FilterAnnotation -> NOT PORTED, line 8090 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   stubAnnotation -> NOT PORTED, line 8092 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_ReaderAnnotation -> NOT PORTED, line 8094 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_BridgeAnnotation -> NOT PORTED, line 8096 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   strategyAnnotation -> NOT PORTED, line 8098 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_CustomerAnnotation -> NOT PORTED, line 8100 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   databaseAnnotation -> NOT PORTED, line 8102 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_ExporterAnnotation -> NOT PORTED, line 8104 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_IdentifierAnnotation -> NOT PORTED, line 8106 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   attrAnnotation -> NOT PORTED, line 8108 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_DispatcherAnnotation -> NOT PORTED, line 8110 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_RegistryAnnotation -> NOT PORTED, line 8112 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_TagAnnotation -> NOT PORTED, line 8114 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   importerAnnotation -> NOT PORTED, line 8116 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _RequestAnnotation -> NOT PORTED, line 8118 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   printerAnnotation -> NOT PORTED, line 8120 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _WriterAnnotation -> NOT PORTED, line 8122 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_ParamsAnnotation -> NOT PORTED, line 8124 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   listenerAnnotation -> NOT PORTED, line 8126 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_GetterAnnotation -> NOT PORTED, line 8128 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_InterceptorAnnotation -> NOT PORTED, line 8130 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   creatorAnnotation -> NOT PORTED, line 8132 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_EventAnnotation -> NOT PORTED, line 8134 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   repaintTargetTypes       -> unchanged,                        line 8136  (see CORRECTION below)
-//   facadeAnnotation -> NOT PORTED, line 8142 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   advisorAnnotation -> NOT PORTED, line 8144 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_CallbackAnnotation -> NOT PORTED, line 8146 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _IndexerAnnotation -> NOT PORTED, line 8148 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _IssuerAnnotation        -> isDownloadingUpdate,             line 8150
-//   _PrototypeAnnotation     -> isCheckingForUpdate,             line 8152
-//   _RuleAnnotation          -> hasCheckedForUpdate,             line 8154
-//   singletonAnnotation      -> updateAvailable,                 line 8156
-//   factoryAnnotation        -> updateFoldout,                   line 8158
-//   _AccountAnnotation       -> announcementFoldout,             line 8160
-//   m_RefAnnotation          -> NOT PORTED, line 8162 -- would be `version`; its initialiser needs
-//                               the VersionNumber type, which is not ported. See OMISSIONS below.
-//   statusAnnotation         -> extraMenuLinks,                  line 8164
-//
-//   -- Condition editing (decompiled 8166-8178) --
-//   _TokenAnnotation     -> sharedConditionEditors,    line 8166
-//   m_CodeAnnotation     -> allConditionEditors,       line 8168
-//   m_DicAnnotation      -> focusedConditionEditors,   line 8170
-//   invocationAnnotation -> sharedConditionList,       line 8172
-//   _RoleAnnotation      -> allConditionList,          line 8174
-//   m_ParamAnnotation    -> focusedConditionList,      line 8176
-//   _ModelAnnotation     -> subAssetTabIndex,          line 8178
-//
-//   -- AnimatorState inspector properties (decompiled 8180-8210) --
-//   m_TokenizerAnnotation      -> stateNameProperty,                     line 8180
-//   decoratorAnnotation        -> stateTagProperty,                      line 8182
-//   m_ComparatorAnnotation     -> stateMotionProperty,                   line 8184
-//   m_ExceptionAnnotation      -> stateSpeedProperty,                    line 8186
-//   objectAnnotation           -> stateSpeedParameterProperty,           line 8188
-//   _UtilsAnnotation           -> stateTimeParameterProperty,            line 8190
-//   valAnnotation              -> stateMirrorProperty,                   line 8192
-//   m_ValueAnnotation          -> stateCycleOffsetProperty,              line 8194
-//   _MerchantAnnotation        -> stateIkOnFeetProperty,                 line 8196
-//   m_AuthenticationAnnotation -> stateWriteDefaultsProperty,            line 8198
-//   m_ReponseAnnotation        -> stateSpeedParameterActiveProperty,     line 8200
-//   _PoolAnnotation            -> stateTimeParameterActiveProperty,      line 8202
-//   m_ParameterAnnotation      -> stateMirrorParameterActiveProperty,    line 8204
-//   _ComposerAnnotation        -> stateCycleOffsetParameterActiveProperty, line 8206
-//   _RepositoryAnnotation      -> stateMirrorParameterProperty,          line 8208
-//   m_MappingAnnotation        -> stateCycleOffsetParameterProperty,     line 8210
-//
-//   -- Bulk transition graph modes (decompiled 8212-8216) --
-//   baseAnnotation      -> replicateTransitionsMode,       line 8212
-//   containerAnnotation -> redirectTransitionsMode,        line 8214
-//   m_ClassAnnotation   -> makeMultipleTransitionsMode,    line 8216
-//
-//   -- AnimatorStateTransition inspector properties (decompiled 8218-8238) --
-//   _MockAnnotation         -> transitionHasExitTimeProperty,         line 8218
-//   instanceAnnotation      -> transitionExitTimeProperty,            line 8220
-//   _FieldAnnotation        -> transitionHasFixedDurationProperty,    line 8222
-//   attributeAnnotation     -> transitionDurationProperty,            line 8224
-//   m_ClientAnnotation      -> transitionOffsetProperty,              line 8226
-//   configAnnotation        -> transitionInterruptionSourceProperty,  line 8228
-//   m_DescriptorAnnotation  -> transitionOrderedInterruptionProperty, line 8230
-//   _TemplateAnnotation     -> transitionCanTransitionToSelfProperty, line 8232
-//   _MessageAnnotation      -> transitionSoloProperty,                line 8234
-//   m_CollectionAnnotation  -> transitionMuteProperty,                line 8236
-//   parserAnnotation        -> transitionSectionVisible,              line 8238
-//
-//   -- Animatable-property caches (decompiled 8240-8244) --
-//   m_ManagerAnnotation        -> componentTypes,                line 8240
-//   m_ItemAnnotation           -> animatablePropertiesByType,    line 8242
-//   _SpecificationAnnotation   -> materialPropertiesByShader,    line 8244
-//
-//   -- Layer and parameter batch actions (decompiled 8246-8266) --
-//   m_MethodAnnotation       -> actionTargetController,      line 8246
-//   _SchemaAnnotation        -> actionSourceName,            line 8248
-//   m_BroadcasterAnnotation  -> actionReplacementName,       line 8250
-//   proxyAnnotation          -> actionFilterText,            line 8252
-//   structAnnotation         -> matchWholeWord,              line 8254
-//   serviceAnnotation        -> addRequiredParameters,       line 8256
-//   _StateAnnotation         -> copiedParameterSuffix,       line 8258
-//   m_GlobalAnnotation       -> selectedAction,              line 8260
-//   _TaskAnnotation          -> actionScope,                 line 8262
-//   m_ProcessAnnotation      -> copySourceScope,             line 8264
-//   producerAnnotation       -> copyDestination,             line 8266  (INSTANCE field)
-//
-//   -- Animation window integration (decompiled 8268-8312) --
-//   _IteratorAnnotation        -> animationWindow,                     line 8268
-//   m_PublisherAnnotation      -> previewRoot,                         line 8270
-//   m_ConfigurationAnnotation  -> previewAnimator,                     line 8272
-//   procAnnotation             -> unusedPreviewObject,                 line 8274
-//   wrapperVisitor             -> forceGameObjectSelectionUpdate,      line 8276
-//   annotationVisitor          -> overrideAnimationController,         line 8278
-//   m_VisitorVisitor           -> overrideAnimationRootActive,         line 8280
-//   _AlgoVisitor               -> overrideAnimationRoot,               line 8282
-//   pageVisitor                -> propertyEditingMenuAllowed,          line 8308
-//   resolverVisitor            -> interactedHierarchyNodes,            line 8310
-//   m_PredicateVisitor         -> unusedGraphRect,                     line 8312
-//
-//   -- Graph rendering reflection (decompiled 8314-8350) --
-//   _ExpressionVisitor   -> repaintGraphRequested,         line 8342
-//   _SystemVisitor       -> rebuildGraphRequested,         line 8344
-//   filterVisitor        -> insideGraphGui,                line 8348
-//   m_StubVisitor        -> layerControllerView,           line 8350
-//
-//   -- Layer view (decompiled 8352-8404) --
-//   _TagVisitor          -> LayerTemplatePicker.hovered,             line 8372
-//   importerVisitor      -> categoryLayerScroll,               line 8374
-//   requestVisitor       -> LayerTemplatePicker.templates,          line 8376
-//   m_PrinterVisitor     -> LayerTemplatePicker.names,                line 8378
-//   writerVisitor        -> layerViewType,                     line 8380
-//   m_ParamsVisitor      -> layerCategoryRoot,                 line 8382
-//   listenerVisitor      -> currentLayerCategory,              line 8384
-//   m_GetterVisitor      -> categoryLayerList,                 line 8386
-//   m_InterceptorVisitor -> unityLayerList,                    line 8388
-//   creatorVisitor       -> categoryNames,                     line 8390
-//   eventVisitor         -> categoryViewDrewLayerList,         line 8392
-//   _InfoVisitor         -> frameLayerRequested,               line 8394
-//   _FacadeVisitor       -> drawLayerCallback,                 line 8396
-//   _AdvisorVisitor      -> selectLayerCallback,               line 8398
-//   _CallbackVisitor     -> mouseUpLayerCallback,              line 8400
-//   indexerVisitor       -> layerRenameOverlay,                line 8402
-//   _IssuerVisitor       -> stateRenameOverlay,                line 8404
-//
-//   -- Graph node menus, transition dragging and layer context (decompiled 8406-8498) --
-//   m_SingletonVisitor   -> contextMenu,                            line 8410
-//   m_ComparatorVisitor  -> NOT PORTED, line 8438 -- would be `queryAlgoPatchMethod`; its
-//                           initialiser names the unported QueryAlgo callback. See OMISSIONS below.
-//   exceptionVisitor     -> slotDragSourceNode,                     line 8440
-//   m_ObjectVisitor      -> slotDragActive,                         line 8442
-//   m_UtilsVisitor       -> transitionDragArmed,                    line 8444
-//   _ValVisitor          -> transitionDragPending,                  line 8446
-//   valueVisitor         -> slotDraggingEnded,                      line 8448
-//   merchantVisitor      -> placeholderTransition,                  line 8450
-//   m_AuthenticationVisitor -> placeholderTransitionTarget,         line 8452
-//   _ReponseVisitor      -> currentNodeSize,                        line 8454
-//   poolVisitor          -> dragAndDropPending,                     line 8456
-//   parameterVisitor     -> quickToggleState,                       line 8458
-//   m_ComposerVisitor    -> parameterViewParameters,                line 8460
-//   _RepositoryVisitor   -> parameterViewScrollField,               line 8462
-//   mappingVisitor       -> parameterControllerViewType,            line 8464
-//   m_BaseVisitor        -> unusedNodeIndex,                        line 8466
-//   m_ContainerVisitor   -> categoryMenuMousePosition,              line 8468
-//   classVisitor         -> pendingTransitionSourceNode,            line 8470
-//   _MockVisitor         -> pendingTransitionSourceKind,            line 8472
-//   _InstanceVisitor     -> nodeContextClickPending,                line 8474
-//   _FieldVisitor        -> replaceTransitionsDefault,              line 8476
-//   _AttributeVisitor    -> replaceTransitions,                     line 8478
-//   clientVisitor        -> reverseModifiesValues,                  line 8480
-//   m_ConfigVisitor      -> contextLayerIndex,                      line 8482
-//   m_DescriptorVisitor  -> resumeTransitionDragAfterSlotDrag,      line 8484
-//   templateVisitor      -> blendTreeBreadcrumbState,               line 8486
-//   m_MessageVisitor     -> layerContextController,                 line 8488
-//   collectionVisitor    -> copiedLayer,                            line 8490
-//
-//   -- Members ported alongside the bank (decompiled 8500-8575) --
-//   PatchWrapper     -> RepaintWindow,           line 8500
-//   SetInitializer   -> HasFocusedTransition,    line 8571
-//
-// Names were derived from each field's call sites across decompiled lines 8500-18535, not from the
-// obfuscated identifiers, which come from a design-pattern word list and are systematically
-// misleading: `field` is a scroll position, `task` is a SerializedObject, `broadcaster` is an array
-// of bool parameter names, `collection` is a bool, and the entire `*Annotation` / `*Visitor` suffix
-// split is meaningless -- both families contain licensing state, reflection handles and GUI flags
-// alike.
-//
-// DECLARED ELSEWHERE (57 of the 267): the pure reflection handles of this bank -- decompiled lines
-// 8066-8076, 8284-8306, 8314-8318, 8330-8340, 8346, 8352-8370, 8406-8408, 8412-8436 and 8492-8498 --
-// are declared in ControllerEditor.ReflectionPriming.cs, beside the six eager priming methods that
-// fill them, and its own header carries the full obfuscated-name table for them. They are omitted
-// here rather than duplicated. Their names there differ from this file's convention in that they
-// keep Unity's own casing for the initialisms (`graphGUIType`, not `graphGuiType`); when they are
-// referenced from a later port, that file's spelling is the correct one. The 208 fields below are
-// everything else in 7962-8499 apart from the two genuine omissions that follow.
-//
-// OMISSIONS (nothing else in 7962-8499 is left out):
-//   * `m_RefAnnotation` (line 8162), `new VersionNumber("3.3.2")`. The `VersionNumber` type is not
-//     ported yet -- the package has `DreadScripts.Common.SemVer`, which is the ADOverhaul build's
-//     equivalent but a different type, and substituting it would be an invention. The field is the
-//     tool's own version, compared against `u_updateVersion` and sent with update requests. Declare
-//     it here once VersionNumber lands.
-//   * `m_ComparatorVisitor` (line 8438), `HarmonyPatchManager.NewReg<AnimatorState>(QueryAlgo)`. Its
-//     initialiser names `QueryAlgo` (the state-created callback, decompiled line 16038), which is
-//     not ported. It is the MethodInfo emitted by a transpiler at decompiled line 17222. Declaring
-//     it without its initialiser would change behaviour, so it is left out entirely.
-//   * The six `[SpecialName]` accessors at lines 8508-8569 are RESOLVED and no longer omitted. They
-//     are the three properties over `currentController`, `rootStateMachine` and
-//     `activeStateMachine`, and they are declared -- complete, with both accessors -- in
-//     ControllerEditor.ControllerContext.cs, whose header owns their MAP entries. What deferred them
-//     was that neither the lazy initialisation in each getter nor the change notification in each
-//     setter could be written while `DisableMapper` was unported; that member has since landed as
-//     `RebuildLayerCategories` in ControllerEditor.LayerCategory.cs, and its five siblings as
-//     ControllerEditor.LayerCategoryNotifications.cs. The names they landed under are the ones this
-//     header reserved:
-//         ActiveController/PatchMapper       -> internal static AnimatorController ActiveController
-//         RootStateMachine/PrintMapper       -> private  static AnimatorStateMachine RootStateMachine
-//         ActiveStateMachine/OrderInitializer-> private  static AnimatorStateMachine ActiveStateMachine
-//     The obfuscated names this entry used to use for the three getters -- `LogoutMapper`,
-//     `ManageMapper`, `RevertMapper` -- no longer exist in the snapshot; a rename pass has already
-//     given those three their English names there. Files still citing them as blockers are citing a
-//     name that is gone.
-//
-// CORRECTION, line 8136. This table used to record `infoAnnotation` at that line as licence state
-// and mark it NOT PORTED with the licence fields. That was wrong: `renames/ControllerEditor.json`
-// maps `infoAnnotation#0x040000e9` to `repaintTargetTypes`, and the declaration is
-// `new Type[2] { typeof(ControllerEditor), typeof(ControllerEditorWindow) }` -- the list of the
-// tool's own window types, read by nothing but the repaint that follows a state-machine change. It
-// sits at 8136 because the licence fields happen to surround it, which is presumably how it was
-// swept up. It is declared below and read by `RepaintContextViewers` in
-// ControllerEditor.LayerCategoryNotifications.cs. No licence field was reinstated by this
-// correction, and nothing else in 8090-8148 is anything but licence state.
-//
-// The two `_003C_003Ec__DisplayClass*` structs immediately preceding line 7962 are compiler-
-// generated capture classes belonging to methods in other regions and are not part of this port.
-// No obfuscator scaffolding (always-null statics paired with null-check predicates, marker types)
-// was found inside 7962-8499.
-//
-// THE LICENSING FIELDS ARE GONE. Twenty-seven fields drove the vendor's activation, verification
-// and transfer flow against a server that has been shut down. They were originally declared but left
-// unwritten, on the reasoning that later ports of the regions reading them would need the names to
-// exist and agree. That reasoning expired on 2026-08-05, when the licence code itself was removed:
-// with no reader left in the package, a declared field is not a seam, it is a stub of a thing this
-// restoration has decided not to ship.
-//
-// They are recorded above as NOT PORTED entries rather than dropped from the table, so that
-// "removed on purpose" stays distinguishable from "overlooked" -- and the decision itself lives in
-// ../../../vendor-backend/EXCLUDED.md, not here, because a file's header dies with the file.
-// The protocol they served is specified in reverse-engineering/DRM.md, at the repository root, and
-// answered by drm_server/ beside it.
-//
-// Audit status: PARTIAL -- the two omissions were re-checked against reverse-engineering/export/ on this pass and
-// are exactly where the table says: line 8162 is
-// `private static readonly VersionNumber m_RefAnnotation = new VersionNumber("3.3.2")` and line 8438
-// is `private static readonly MethodInfo m_ComparatorVisitor = HarmonyPatchManager.NewReg<
-// AnimatorState>(QueryAlgo)`. Spot checks of the surrounding bank (8342/8344/8348) also land on the
-// named fields. The remaining ~200 entries of the table were not re-walked one by one, which is why
-// this is PARTIAL rather than VERIFIED.
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEditor;
@@ -521,24 +168,6 @@ namespace DreadScripts.ControllerEditor
             new List<AnimatorGraphReflection.GraphNodeRef>();
 
         /// <summary>
-        /// <see cref="emptyNodeSelection"/>'s counterpart for the graph's edge selection.
-        /// </summary>
-        /// <remarks>
-        /// A <see cref="ConcurrentBag{T}"/> only because that is the collection type the graph's own
-        /// selected-edge accessor returns; nothing here is threaded.
-        /// </remarks>
-        private static readonly ConcurrentBag<AnimatorGraphReflection.GraphEdgeRef> emptyEdgeSelection =
-            new ConcurrentBag<AnimatorGraphReflection.GraphEdgeRef>();
-
-        /// <summary>
-        /// The transitions <see cref="allConditionEditors"/> currently has editors for. Kept in step
-        /// with <see cref="selectedTransitions"/> by diffing rather than rebuilding, so that an
-        /// editor's per-row state survives a selection change that keeps its transition.
-        /// </summary>
-        private static List<AnimatorTransitionBase> conditionEditorTransitions =
-            new List<AnimatorTransitionBase>();
-
-        /// <summary>
         /// The selected states wrapped in one multi-object <see cref="SerializedObject"/>, or null
         /// when no state is selected. Backs the state inspector's <c>state*Property</c> fields.
         /// </summary>
@@ -584,11 +213,8 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         private static List<AnimatorGraphReflection.GraphNodeRef> selectedNodes;
 
-        /// <summary>The graph's own edge selection, for the same reason.</summary>
-        private static ConcurrentBag<AnimatorGraphReflection.GraphEdgeRef> selectedEdges;
-
         /// <summary>
-        /// Every transition carried by <see cref="selectedEdges"/>. One edge is drawn per pair of
+        /// Every transition carried by the selected edges. One edge is drawn per pair of
         /// nodes and can carry several transitions, so this is generally longer than the edge list.
         /// </summary>
         private static List<AnimatorGraphReflection.TransitionEditionInfo> selectedTransitionEdits;
@@ -623,60 +249,10 @@ namespace DreadScripts.ControllerEditor
         internal static AnimatorStateTransition copiedTransitionSettings;
 
         /// <summary>
-        /// The transitions the Redirect and Replicate modes will act on when they are confirmed --
-        /// a copy of <see cref="selectedTransitionEdits"/> frozen at the moment the mode started, so
-        /// that clicking a new target does not also change what is being redirected.
-        /// </summary>
-        private static List<AnimatorGraphReflection.TransitionEditionInfo> pendingTransitionEdits =
-            new List<AnimatorGraphReflection.TransitionEditionInfo>();
-
-        /// <summary>
         /// The condition clipboard: conditions captured by the condition editor's copy button and
         /// appended to every target transition by the paste button.
         /// </summary>
         private static List<AnimatorCondition> copiedConditions = new List<AnimatorCondition>();
-
-        #endregion
-
-        #region State node cosmetics
-
-        /// <summary>
-        /// The tool's own state styles by name ("ce_Note", "ce_Dot", ...). A state opts into one by
-        /// setting its <c>tag</c> to the style name, which is why the graph patch looks the style up
-        /// by tag when it draws a node.
-        /// </summary>
-        private static readonly Dictionary<string, GUIStyle> stateStylesByTag =
-            new Dictionary<string, GUIStyle>();
-
-        /// <summary>
-        /// The subset of <see cref="stateStylesByTag"/> that is purely decorative -- sticky notes
-        /// and dots, which mark a state as a comment rather than as part of the machine. Several
-        /// operations skip states tagged with one of these.
-        /// </summary>
-        private static readonly HashSet<string> cosmeticOnlyStyleNames = new HashSet<string>();
-
-        /// <summary>
-        /// Style names offered in the node context menu's "Styles/" submenu, sorted. Styles
-        /// registered as hidden are deliberately absent, and the "ce_" prefix is stripped.
-        /// </summary>
-        private static readonly List<string> styleMenuNames = new List<string>();
-
-        /// <summary>
-        /// Unity's own <c>Styles.m_NodeStyleCache</c>, reached by reflection and written into
-        /// directly so the graph resolves the tool's styles through its normal lookup.
-        /// </summary>
-        /// <remarks>
-        /// There is no supported way to add a node style; the cache is keyed by the string the graph
-        /// builds from the style name, selection state and colour index, so each registered style
-        /// has to be inserted under all four such keys.
-        /// </remarks>
-        private static Dictionary<string, GUIStyle> unityNodeStyleCache;
-
-        /// <summary>
-        /// Fallback style for a state whose tag names no registered style: a 200x40 copy of Unity's
-        /// "flow node 0".
-        /// </summary>
-        private static GUIStyle defaultStateNodeStyle;
 
         #endregion
 
@@ -689,22 +265,6 @@ namespace DreadScripts.ControllerEditor
         private static TrackingControlEditor trackingControlEditor;
 
         /// <summary>
-        /// One editor per parameter-driver entry across the selection, letting a value be typed once
-        /// and applied to every driver that shares that parameter.
-        /// </summary>
-        private static List<BehaviourPropertyMultiEditor> parameterDriverEditors =
-            new List<BehaviourPropertyMultiEditor>();
-
-        /// <summary>The reorderable list that draws <see cref="parameterDriverEditors"/>.</summary>
-        private static ReorderableList parameterDriverList;
-
-        /// <summary>
-        /// The VRChat Parameter Driver behaviours found on the selected states, one binding each.
-        /// </summary>
-        private static List<AnimatorTypeCache.ParameterDriverBinding> parameterDriverBindings =
-            new List<AnimatorTypeCache.ParameterDriverBinding>();
-
-        /// <summary>
         /// Whether every selected state carries a tracking-control behaviour and there is at least
         /// one. Only then is <see cref="trackingControlEditor"/> meaningful, since the editor edits
         /// the behaviours as a single set.
@@ -714,28 +274,6 @@ namespace DreadScripts.ControllerEditor
         /// reads and clears it, and was a private nested type of this class in the assembly.
         /// </remarks>
         internal static bool allStatesHaveTrackingControl;
-
-        #endregion
-
-        #region Licensing remnants
-
-        /// <summary>
-        /// Declared between the bug reporter and the feedback panel and never read or written
-        /// anywhere in the assembly.
-        /// </summary>
-        /// <remarks>
-        /// Its position pairs it with the panel-open and in-flight flags around it, which suggests a
-        /// third panel that was dropped, but nothing in the assembly supports naming it more
-        /// specifically. Kept so the bank matches the original one for one.
-        /// </remarks>
-        private static bool unusedLicensingFlag;
-
-        /// <summary>
-        /// Declared among the licensing strings and never read or written anywhere in the assembly.
-        /// Like <see cref="unusedLicensingFlag"/>, its role is not recoverable and is not guessed at
-        /// here.
-        /// </summary>
-        private static string unusedLicensingText;
 
         #endregion
 
@@ -836,61 +374,6 @@ namespace DreadScripts.ControllerEditor
 
         #endregion
 
-        #region AnimatorState inspector properties
-
-        // Serialised properties of selectedStatesSerialized, refreshed together whenever the state
-        // selection changes. Names mirror AnimatorState's serialised layout.
-
-        /// <summary><c>m_Name</c>.</summary>
-        private static SerializedProperty stateNameProperty;
-
-        /// <summary><c>m_Tag</c> -- which for this tool doubles as the node's style name.</summary>
-        private static SerializedProperty stateTagProperty;
-
-        /// <summary><c>m_Motion</c>.</summary>
-        private static SerializedProperty stateMotionProperty;
-
-        /// <summary><c>m_Speed</c>.</summary>
-        private static SerializedProperty stateSpeedProperty;
-
-        /// <summary><c>m_SpeedParameter</c>.</summary>
-        private static SerializedProperty stateSpeedParameterProperty;
-
-        /// <summary><c>m_TimeParameter</c>.</summary>
-        private static SerializedProperty stateTimeParameterProperty;
-
-        /// <summary><c>m_Mirror</c>.</summary>
-        private static SerializedProperty stateMirrorProperty;
-
-        /// <summary><c>m_CycleOffset</c>.</summary>
-        private static SerializedProperty stateCycleOffsetProperty;
-
-        /// <summary><c>m_IKOnFeet</c>, drawn as "Foot IK".</summary>
-        private static SerializedProperty stateIkOnFeetProperty;
-
-        /// <summary><c>m_WriteDefaultValues</c>.</summary>
-        private static SerializedProperty stateWriteDefaultsProperty;
-
-        /// <summary><c>m_SpeedParameterActive</c>.</summary>
-        private static SerializedProperty stateSpeedParameterActiveProperty;
-
-        /// <summary><c>m_TimeParameterActive</c>.</summary>
-        private static SerializedProperty stateTimeParameterActiveProperty;
-
-        /// <summary><c>m_MirrorParameterActive</c>.</summary>
-        private static SerializedProperty stateMirrorParameterActiveProperty;
-
-        /// <summary><c>m_CycleOffsetParameterActive</c>.</summary>
-        private static SerializedProperty stateCycleOffsetParameterActiveProperty;
-
-        /// <summary><c>m_MirrorParameter</c>.</summary>
-        private static SerializedProperty stateMirrorParameterProperty;
-
-        /// <summary><c>m_CycleOffsetParameter</c>.</summary>
-        private static SerializedProperty stateCycleOffsetParameterProperty;
-
-        #endregion
-
         #region Bulk transition graph modes
 
         // The three modes the transition context menu offers. They are mutually exclusive: entering
@@ -898,13 +381,13 @@ namespace DreadScripts.ControllerEditor
 
         /// <summary>
         /// "Replicate Transitions": the next nodes clicked receive copies of
-        /// <see cref="pendingTransitionEdits"/>.
+        /// the captured transition sources.
         /// </summary>
         private static bool replicateTransitionsMode;
 
         /// <summary>
         /// "Redirect Transitions": the next node clicked becomes the destination of
-        /// <see cref="pendingTransitionEdits"/>.
+        /// the captured transition sources.
         /// </summary>
         private static bool redirectTransitionsMode;
 
@@ -955,32 +438,6 @@ namespace DreadScripts.ControllerEditor
         /// <see cref="stateSectionVisible"/>.
         /// </summary>
         private static bool transitionSectionVisible;
-
-        #endregion
-
-        #region Animatable-property caches
-
-        /// <summary>
-        /// Every concrete non-generic <see cref="Component"/> subclass in the domain, plus
-        /// <see cref="GameObject"/>, sorted by name. Feeds the component picker in the
-        /// property-adding UI.
-        /// </summary>
-        private static Type[] componentTypes;
-
-        /// <summary>
-        /// Animatable property names per component type, discovered by adding the component to a
-        /// scratch object and asking Unity for its bindings. Cached because that is expensive and
-        /// the answer never changes within a session.
-        /// </summary>
-        private static readonly Dictionary<Type, string[]> animatablePropertiesByType =
-            new Dictionary<Type, string[]>();
-
-        /// <summary>
-        /// Animatable <c>material.*</c> property names per shader, discovered the same way through a
-        /// scratch renderer.
-        /// </summary>
-        private static readonly Dictionary<Shader, string[]> materialPropertiesByShader =
-            new Dictionary<Shader, string[]>();
 
         #endregion
 
@@ -1064,13 +521,6 @@ namespace DreadScripts.ControllerEditor
         private static Animator previewAnimator;
 
         /// <summary>
-        /// Declared with the preview objects and never read or written anywhere in the assembly.
-        /// Its type (<see cref="object"/>) carries no hint and no call site exists, so it is not
-        /// named more specifically here.
-        /// </summary>
-        private static object unusedPreviewObject;
-
-        /// <summary>
         /// Forces the Animation window's "should I follow the scene selection?" check to answer yes
         /// for one call, so the tool can retarget the window itself.
         /// </summary>
@@ -1097,25 +547,6 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         private static GameObject overrideAnimationRoot;
 
-        /// <summary>
-        /// Whether the extra property-editing entries may be added to the Animation window's
-        /// hierarchy context menu. Set when the menu is built for nodes the tool can handle and
-        /// cleared once the entries are added.
-        /// </summary>
-        private static bool propertyEditingMenuAllowed;
-
-        /// <summary>
-        /// The hierarchy nodes the context menu was raised on, kept so the added menu entries can
-        /// act on the same rows once the menu is clicked.
-        /// </summary>
-        private static List<object> interactedHierarchyNodes;
-
-        /// <summary>
-        /// Declared among the graph reflection fields and never read or written anywhere in the
-        /// assembly. A <see cref="Rect"/> with no call site gives nothing to name it from.
-        /// </summary>
-        private static Rect unusedGraphRect;
-
         // The Animation window's own Type / PropertyInfo / FieldInfo handles that sat between these
         // fields in the original bank (decompiled 8284-8306, 8496) are declared in
         // ControllerEditor.ReflectionPriming.cs alongside the method that fills them. See the
@@ -1140,92 +571,10 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         private static bool rebuildGraphRequested;
 
-        /// <summary>
-        /// Whether execution is currently inside the graph's own <c>OnGraphGUI</c>. Several patches
-        /// behave differently depending on whether they were reached from the graph or from the
-        /// window around it.
-        /// </summary>
-        private static bool insideGraphGui;
-
-        /// <summary>
-        /// The live <c>LayerControllerView</c> instance, captured when the layer list is created.
-        /// </summary>
-        private static object layerControllerView;
-
         #endregion
-
-        #region Layer view
-
-        // The LayerControllerView / LayerSettingsWindow reflection handles that opened this part of
-        // the bank (decompiled 8352-8370) are declared in ControllerEditor.ReflectionPriming.cs.
 
         /// <summary>Scroll position of the layer list in category view.</summary>
         private static Vector2 categoryLayerScroll;
-
-        /// <summary>How the layer list is grouped: flat, by name prefix, or by layer tag.</summary>
-        private static LayerViewViewType layerViewType = LayerViewViewType.DefaultView;
-
-        /// <summary>
-        /// Root of the category tree built from the controller's layers. Rebuilt whenever the
-        /// controller or the view type changes.
-        /// </summary>
-        private static LayerPathNode layerCategoryRoot;
-
-        /// <summary>
-        /// The category currently open in the layer list. Equal to <see cref="layerCategoryRoot"/>
-        /// at the top level; changing it is what makes a new layer inherit the category's name
-        /// prefix or tag.
-        /// </summary>
-        private static LayerPathNode currentLayerCategory;
-
-        /// <summary>
-        /// The reorderable list that draws <see cref="currentLayerCategory"/>'s layers in category
-        /// view, replacing Unity's own list.
-        /// </summary>
-        private static ReorderableList categoryLayerList;
-
-        /// <summary>
-        /// Unity's own <c>m_LayerList</c>, captured from the layer view so the tool can read the
-        /// selected index and, in the default view, draw through it.
-        /// </summary>
-        private static ReorderableList unityLayerList;
-
-        /// <summary>
-        /// Distinct category names across the controller's layers, offered as completions when a new
-        /// category is typed.
-        /// </summary>
-        private static string[] categoryNames;
-
-        /// <summary>
-        /// Whether the category view drew the layer list this pass, which suppresses Unity's own
-        /// list for the rest of the frame.
-        /// </summary>
-        private static bool categoryViewDrewLayerList;
-
-        /// <summary>
-        /// Request to frame the selected layer's graph at the end of the frame, honoured only when
-        /// the auto-frame setting is on.
-        /// </summary>
-        private static bool frameLayerRequested;
-
-        /// <summary>
-        /// Unity's own <c>OnDrawLayer</c>, bound as a delegate so category view can reuse the stock
-        /// row drawing rather than reimplement it.
-        /// </summary>
-        private static ReorderableList.ElementCallbackDelegate drawLayerCallback;
-
-        /// <summary>Unity's own <c>OnSelectLayer</c>, bound for the same reason.</summary>
-        private static ReorderableList.SelectCallbackDelegate selectLayerCallback;
-
-        /// <summary>Unity's own <c>OnMouseUpLayer</c>, bound for the same reason.</summary>
-        private static ReorderableList.SelectCallbackDelegate mouseUpLayerCallback;
-
-        /// <summary>
-        /// Wrapper over the layer view's own rename overlay, so a category-view row renames a layer
-        /// through exactly the path Unity uses.
-        /// </summary>
-        private static RenameOverlayWrapper layerRenameOverlay;
-
         /// <summary>
         /// A rename overlay owned by the tool, used to rename a state in place on the graph -- a
         /// thing Unity's Animator window does not otherwise offer. Its callback also restores
@@ -1233,118 +582,11 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         private static RenameOverlayWrapper stateRenameOverlay;
 
-        #endregion
-
         #region Graph node menus and transition dragging
 
         // The node-type, node-member and menu reflection handles interleaved through this part of
         // the bank (decompiled 8406-8408, 8412-8436, 8492-8498) are declared in
         // ControllerEditor.ReflectionPriming.cs.
-
-        /// <summary>
-        /// The context menu currently being built or shown -- either one the tool created or one it
-        /// intercepted from the graph in order to insert entries.
-        /// </summary>
-        private static GenericMenu contextMenu;
-
-        /// <summary>
-        /// The node a shift-double-click slot drag started from, held until the drag ends on another
-        /// node so an edge can be created between the two.
-        /// </summary>
-        private static Node slotDragSourceNode;
-
-        /// <summary>Whether such a drag is in progress.</summary>
-        private static bool slotDragActive;
-
-        /// <summary>
-        /// Whether a "make transition" gesture has been started on a node and is waiting for the
-        /// click that picks its destination.
-        /// </summary>
-        private static bool transitionDragArmed;
-
-        /// <summary>
-        /// Whether the next single click should end the armed transition gesture rather than start a
-        /// new one. Together with <see cref="transitionDragArmed"/> this is what lets a transition
-        /// be drawn with two clicks instead of a held drag.
-        /// </summary>
-        private static bool transitionDragPending;
-
-        /// <summary>
-        /// Set by the slot-drag-end patch so the drag-end patch that runs after it can tell a slot
-        /// drag from a plain one and leave the transition gesture armed.
-        /// </summary>
-        private static bool slotDraggingEnded;
-
-        /// <summary>
-        /// A throwaway transition passed to the graph's edge-creation call, which requires a
-        /// transition to describe the edge it is about to draw. Its values are deliberate nonsense;
-        /// the transition is never added to a state machine.
-        /// </summary>
-        private static AnimatorStateTransition placeholderTransition;
-
-        /// <summary>
-        /// A throwaway destination state for <see cref="placeholderTransition"/>, for the same
-        /// reason. Both are allocated once and reused.
-        /// </summary>
-        private static AnimatorState placeholderTransitionTarget;
-
-        /// <summary>
-        /// The size of the node currently being drawn, captured at the top of the node-GUI patch so
-        /// the overlays drawn afterwards can position themselves against it.
-        /// </summary>
-        private static Vector2 currentNodeSize;
-
-        /// <summary>
-        /// Whether a drag-and-drop onto the graph is pending, so the next graph pass can set the
-        /// drag visual mode. The mode has to be set from inside the graph's own GUI to take effect.
-        /// </summary>
-        private static bool dragAndDropPending;
-
-        /// <summary>The state the quick-toggle window was opened for.</summary>
-        private static AnimatorState quickToggleState;
-
-        /// <summary>
-        /// The controller's parameters as of the start of the parameter list's draw, so each row can
-        /// be drawn against a stable snapshot while the list is being edited.
-        /// </summary>
-        private static UnityEngine.AnimatorControllerParameter[] parameterViewParameters;
-
-        /// <summary><c>ParameterControllerView.m_ScrollPosition</c>.</summary>
-        private static FieldInfo parameterViewScrollField;
-
-        /// <summary><c>UnityEditor.Graphs.ParameterControllerView</c>.</summary>
-        private static Type parameterControllerViewType;
-
-        /// <summary>
-        /// Declared among the graph interaction state and never read or written anywhere in the
-        /// assembly. An <see cref="int"/> with no call site gives nothing to name it from.
-        /// </summary>
-        private static int unusedNodeIndex;
-
-        /// <summary>
-        /// Mouse position captured when a category or layer menu is opened, so the popup that opens
-        /// on a later event can still appear where the click happened.
-        /// </summary>
-        private static Vector2 categoryMenuMousePosition;
-
-        /// <summary>
-        /// The node an armed transition gesture started from, re-invoked when a slot drag interrupts
-        /// and then ends.
-        /// </summary>
-        private static Node pendingTransitionSourceNode;
-
-        /// <summary>
-        /// Which kind of node <see cref="pendingTransitionSourceNode"/> is, as the graph's own node
-        /// code: 1 sub-machine, 2 entry, 3 state, 4 any state. Selects which
-        /// <c>MakeTransitionCallback</c> to re-invoke.
-        /// </summary>
-        private static int pendingTransitionSourceKind;
-
-        /// <summary>
-        /// Whether a context click landed on a node this event, so the menu-building patch that runs
-        /// afterwards knows to add the node entries.
-        /// </summary>
-        private static bool nodeContextClickPending;
 
         /// <summary>
         /// The sticky default for <see cref="replaceTransitions"/>, toggled by the "(Replacing)"
@@ -1363,31 +605,6 @@ namespace DreadScripts.ControllerEditor
         /// direction. Recomputed per menu as the setting XOR the control key.
         /// </summary>
         private static bool reverseModifiesValues;
-
-        /// <summary>
-        /// The layer index a layer context menu was raised on, used by the paste and duplicate
-        /// entries once the menu is clicked.
-        /// </summary>
-        private static int contextLayerIndex;
-
-        /// <summary>
-        /// Whether the transition gesture interrupted by a slot drag should be resumed when the drag
-        /// ends. Cleared by the drag-end patch.
-        /// </summary>
-        private static bool resumeTransitionDragAfterSlotDrag;
-
-        /// <summary>
-        /// The blend-tree state a "open blend tree" menu entry was built for, opened by pushing a
-        /// breadcrumb when the entry is clicked.
-        /// </summary>
-        private static AnimatorState blendTreeBreadcrumbState;
-
-        /// <summary>
-        /// The controller a layer context menu was raised against, read from the tool rather than
-        /// from <see cref="currentController"/> so the menu acts on what the view is actually
-        /// showing.
-        /// </summary>
-        private static UnityEditor.Animations.AnimatorController layerContextController;
 
         /// <summary>
         /// The layer on the copy clipboard. Non-null is what enables the layer menu's "Paste".

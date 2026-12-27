@@ -1,171 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//
-// Ported region: the private static field bank of the outer ADOverhaul class, lines 5578-5744 of the
-// current snapshot -- 84 fields, of which the 58 non-licensing ones are declared here and the 26
-// licensing ones are deliberately left out, each listed as NOT PORTED below. Line numbers move with
-// the snapshot; the decompiled names below are the durable reference, and every later port of an
-// ADOverhaul member should map its field references through this table rather than re-deriving names.
-//
-// The decompiled type is `internal sealed class ADOverhaul` with an all-static member list and no
-// instance constructor of its own. It is reconstructed as `internal sealed partial class` -- the
-// shipped modifiers plus `partial`, so the
-// remaining ~3,000 lines can be ported a region at a time into sibling files; that is a
-// representation change only, and the nested editor types that were lifted out of it (see
-// PhysBoneEditor, PhysBoneColliderEditor, ADOverhaulWindow) are unaffected.
-//
-//   -- PhysBone driver reflection (decompiled 5578-5594) --
-//   m_Configuration  -> physBoneReflectionResolved, line 5578
-//   _Identifier      -> physBoneManagerLateUpdate,  line 5580
-//   context          -> physBoneManagerOnDestroy,   line 5582
-//   _Serializer      -> physBoneStart,              line 5788
-//   method           -> physBoneOnEnable,           line 5790
-//   utils            -> physBoneOnDisable,          line 5588
-//   _Page            -> physBoneColliderStart,      line 5590
-//   property         -> physBoneColliderOnEnable,   line 5592
-//   _Singleton       -> physBoneColliderOnDisable,  line 5798
-//
-//   -- PhysBone test mode (decompiled 5596-5618, 5654-5664) --
-//   _Account         -> isTesting,                       line 5596
-//   _Params          -> testPhysBoneManager,             line 5802
-//   importer         -> testRoot,                        line 5804
-//   m_Server         -> testSourceRoots,                 line 5602
-//   watcher          -> selectedObjectsBeforeTest,       line 5604
-//   reg              -> activeObjectBeforeTest,          line 5606
-//   _Process         -> testPhysBones,                   line 5812
-//   m_Val            -> testPhysBoneEnabled,             line 5814
-//   m_Adapter        -> testPhysBoneStarted,             line 5816
-//   proxy            -> testColliders,                   line 5614
-//   m_Comparator     -> testColliderEnabled,             line 5616
-//   _Product         -> testColliderStarted,             line 5822
-//   helper           -> originalToClone,                 line 5654
-//   candidate        -> cloneToOriginal,                 line 5860
-//   _Test            -> cloneHasUnappliedChanges,        line 5658
-//   m_Stub           -> hasUnappliedTestChanges,         line 5864
-//   _Rules           -> colliderChangedDuringTest,       line 5866
-//   _Definition      -> hasShownColliderRestartPrompt,   line 5868
-//
-//   -- Scene-view handle plumbing (decompiled 5620, 5650-5652) --
-//   _Iterator        -> handleControlIdBase,        line 5824
-//   customer         -> sceneViewPanelResizeHandle, line 5650
-//   m_Database       -> tooltipDragHint,       line 5652
-//
-//   -- Avatar selection and its derived tables (decompiled 5622-5632) --
-//   m_Predicate      -> selectedAvatar,             line 5826
-//   _Collection      -> sceneAvatars,               line 5828
-//   m_Registry       -> avatarParameterNames,       line 5830
-//   m_Client         -> avatarCollisionTags,        line 5832
-//   _Observer        -> avatarPlayableLayerNames,   line 5834
-//   m_Broadcaster    -> avatarPlayableLayerTypes,   line 5836
-//
-//   -- Shape-handle toggles (decompiled 5634-5648) --
-//   @event           -> unusedShapeFlag,   line 5634
-//   record           -> editingRadius,     line 5636
-//   _Resolver        -> editingHeight,     line 5842
-//   _Tag             -> editingPosition,   line 5640
-//   filter           -> editingRotation,   line 5642
-//   m_Factory        -> shapeHasRadius,    line 5644
-//   _Attribute       -> shapeHasHeight,    line 5850
-//   task             -> shapeHasRotation,  line 5648
-//
-//   -- Bug report and feedback panels (decompiled 5666-5678) --
-//   initializer -> NOT PORTED, line 5666 -- the bug-reporter panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   getter -> NOT PORTED, line 5872 -- the bug-reporter panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   thread -> NOT PORTED, line 5670 -- the bug-reporter panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   m_Algo -> NOT PORTED, line 5672 -- the feedback panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   role -> NOT PORTED, line 5674 -- the feedback panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//   m_Invocation -> NOT PORTED, line 5676 -- the feedback panel, removed with it -- it posted to the dead vendor endpoint and its drawing half was never ported
-//
-//   -- Licensing (decompiled 5678-5728, defunct; see the note below) --
-//   listener -> NOT PORTED, line 5678 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Parser -> NOT PORTED, line 5680 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_Printer -> NOT PORTED, line 5682 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_Repository -> NOT PORTED, line 5684 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   descriptor -> NOT PORTED, line 5686 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_Strategy -> NOT PORTED, line 5688 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   global -> NOT PORTED, line 5894 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   manager -> NOT PORTED, line 5692 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Worker -> NOT PORTED, line 5898 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   indexer -> NOT PORTED, line 5900 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_Pool -> NOT PORTED, line 5698 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _System -> NOT PORTED, line 5700 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   setter -> NOT PORTED, line 5702 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Rule -> NOT PORTED, line 5908 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Struct -> NOT PORTED, line 5706 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Interpreter -> NOT PORTED, line 5912 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   attr -> NOT PORTED, line 5914 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Object -> NOT PORTED, line 5916 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Service -> NOT PORTED, line 5918 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Reponse -> NOT PORTED, line 5920 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   specification -> NOT PORTED, line 5718 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_Wrapper -> NOT PORTED, line 5720 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Info -> NOT PORTED, line 5722 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   m_Config -> NOT PORTED, line 5928 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   _Mock -> NOT PORTED, line 5726 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//   state -> NOT PORTED, line 5728 -- licence/activation state, removed with the licence code -- see vendor-backend/EXCLUDED.md
-//
-//   -- Update and announcement banner (decompiled 5730-5744) --
-//   m_Field          -> isDownloadingUpdate,   line 5730
-//   m_Advisor        -> isCheckingForUpdate,   line 5936
-//   exporter         -> hasCheckedForUpdate,   line 5734
-//   creator          -> updateAvailable,       line 5736
-//   dispatcher       -> updateFoldout,         line 5738
-//   m_Connection     -> announcementFoldout,   line 5740
-//   m_Expression     -> version,               line 5946
-//
-// Names were derived from each field's call sites across decompiled lines 164-8696, not from the
-// obfuscated identifiers, which are drawn at random from a design-pattern word list and are
-// systematically misleading (`m_Expression` is the version number, `customer` is a resize handle,
-// `task` is a bool, `_Serializer`/`method`/`utils`/`property` are MethodInfos for four unrelated
-// Unity messages). Two fields could not be given a confident role and were documented as such rather
-// than guessed at: `@event`, whose summary is below, and `_Interpreter`, which is one of the
-// licensing fields and so has no declaration here to carry one.
-//
-// NEITHER THE LICENSING FIELDS NOR THE LICENSING CODE ARE PORTED. Twenty-six of these fields exist
-// only to drive the vendor's activation/verification/transfer flow against a server that no longer
-// answers. An earlier revision of this port declared them anyway, on the reasoning that the members
-// reading them are interleaved with functional code throughout the class and later regions would
-// need the names to already exist and agree. That is not how those regions actually landed: every
-// ported reader drops its licence gate outright (see the gate-removal notes in ADOverhaul.Menus.cs
-// and ADOverhaul.AvatarSelection.cs), so nothing in the package references any of the twenty-six,
-// and declaring them would only be dead state. They are listed as NOT PORTED above and are absent
-// from the body below. `hardwareId`, `sessionId` and `licenseKey` in particular are only ever
-// *populated* by machine-fingerprinting code (decompiled 5407-5432, 7237, 7257) that is not ported
-// and should not be.
-//
-// Nothing else is omitted from this range, and no obfuscator scaffolding was found in it: unlike the
-// compiler-generated display classes elsewhere in the file, this bank contains no always-null
-// statics paired with null-check predicates. The four `_003C_003Ec__DisplayClass*` structs that
-// immediately precede line 5578 are captured-variable artifacts belonging to methods in other
-// regions and are not part of this port.
-//
-// Reserve a separate tooltip drag ID per panel inside the active IMGUI event.
-//
-// 2019 vs 2022: the same 84 fields in the same order with the same types and the same three
-// initialiser values (2019 lines 5559-5725, under a completely different set of obfuscated names).
-// No divergence.
-//
-// DELIBERATE DEVIATION
-// isTesting, selectedAvatar, sceneAvatars, avatarParameterNames and colliderChangedDuringTest
-// widened from `private` to `internal`, for the lifted-out inspectors: PhysBoneEditor's OnEnable
-// refreshes the avatar selection, its Options section lists the avatar's parameters and its Ctrl+E
-// shortcut tests isTesting, and PhysBoneColliderEditor's OnInspectorGUI raises
-// colliderChangedDuringTest when an edit lands during a test run. See the visibility note in
-// ADOverhaul.MultiObjectApply.cs.
-//
-// Audit status: VERIFIED -- all 58 declarations below diffed field by field against the 2022
-// snapshot's bank (which now carries these names): every type, every `readonly`, every initialiser
-// expression matches, and the 26 fields not declared here are exactly the licensing block listed as
-// NOT PORTED. The 2019 bank was compared type-for-type in declaration order and is identical, and
-// the three literal initialisers ("ADOControlID", "ADOTooltipDragControlID", SemVer "0.11.1") are
-// the same in both builds. The regrouping into #regions reorders the declarations relative to the
-// snapshot; the MAP's split ranges already record that. Two header paragraphs were wrong and have
-// been corrected: they claimed all 84 fields were ported and that the licensing fields were declared
-// here, which contradicted both the MAP and the body; and the class was described as reconstructed
-// `internal static partial` where both the snapshot and the body below say `sealed`. Line numbers not
-// checked -- located by name.
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using DreadScripts.Common;
 using UnityEditor.AnimatedValues;
@@ -325,7 +164,8 @@ namespace DreadScripts.ADOverhaul
         /// Whether any entry of <see cref="cloneHasUnappliedChanges"/> is set. Drives the enabled
         /// state and the tint of the "Apply All Changes" button.
         /// </summary>
-        private static bool hasUnappliedTestChanges;
+        private static bool HasUnappliedTestChanges =>
+            cloneHasUnappliedChanges != null && cloneHasUnappliedChanges.Any(pair => pair.Key && pair.Value);
 
         /// <summary>
         /// Set when a collider inspector commits a change during test mode. Collider changes cannot
@@ -342,18 +182,6 @@ namespace DreadScripts.ADOverhaul
         #endregion
 
         #region Scene-view handle plumbing
-
-        /// <summary>
-        /// Base of the control-ID range the scene-view sphere handles allocate from, one ID per
-        /// handle at <c>handleControlIdBase + index</c>.
-        /// </summary>
-        /// <remarks>
-        /// A hash of a fixed string rather than a <c>GUIUtility.GetControlID</c> call, because the
-        /// IDs have to stay stable across events and across the several code paths that draw into
-        /// the same scene view. <c>handleControlIdBase - 1</c> is used as a sentinel hot control to
-        /// mean "a handle drag is in progress but no specific handle owns it".
-        /// </remarks>
-        private static readonly int handleControlIdBase = "ADOControlID".GetHashCode();
 
         /// <summary>The drag-to-resize grip on the scene-view overlay panel.</summary>
         private static readonly ResizeHandle sceneViewPanelResizeHandle = new ResizeHandle();
@@ -402,18 +230,6 @@ namespace DreadScripts.ADOverhaul
         #endregion
 
         #region Shape-handle toggles
-
-        /// <summary>
-        /// Declared between the avatar tables and the shape toggles, and never read or written
-        /// anywhere in either shipped build.
-        /// </summary>
-        /// <remarks>
-        /// Its position in the declaration order puts it with the four editing toggles below, which
-        /// suggests a fifth editable shape property that was dropped, but nothing in the assemblies
-        /// supports naming it more specifically than this. Kept so the field bank matches the
-        /// original one-for-one.
-        /// </remarks>
-        private static bool unusedShapeFlag;
 
         /// <summary>Whether the scene-view radius handle is active for the current shape.</summary>
         private static bool editingRadius;

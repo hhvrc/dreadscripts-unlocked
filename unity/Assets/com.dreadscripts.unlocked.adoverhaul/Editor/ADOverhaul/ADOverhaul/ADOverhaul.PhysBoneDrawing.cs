@@ -54,7 +54,7 @@
 // Reused rather than reimplemented (all checked before writing anything here):
 //   ADOEditorUtility.contents.edit / styles.compactIconButton  the pencil toggle and its style
 //   ADOEditorUtility.ToggleButton                              decompiled ChangeStatus/PrepareStatus
-//   ADOEditorUtility.validColor / highlightColor               the palette
+//   EditorPalette.Valid / EditorPalette.Highlight               the palette
 //   DreadScripts.Common.GUIColorScope                          the conditional tint scope
 //   DreadScripts.Common.PhysBoneColliderSnapshot     decompiled ADOEditorUtility.cs's
 //     nested ShapeSnapshot (line 1264) is the same struct under a different obfuscated name, and
@@ -86,32 +86,39 @@ using System;
 using System.Linq;
 using DreadScripts.Common;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
-using VRC.SDK3.Dynamics.Contact.Components;
 using VRC.SDK3.Dynamics.PhysBone.Components;
 
 namespace DreadScripts.ADOverhaul
 {
     internal sealed partial class ADOverhaul
     {
+        // Keep the same ReorderableList during a drag, but rebind after an inspector switch.
+        internal static ReorderableList CollisionTags(ReorderableList list, SerializedProperty tags,
+            ReorderableList.ElementCallbackDelegate drawRow)
+        {
+            if (list?.serializedProperty?.serializedObject == tags.serializedObject) return list;
+            return new ReorderableList(tags.serializedObject, tags, draggable: true, displayHeader: true,
+                displayAddButton: true, displayRemoveButton: false)
+            {
+                drawElementCallback = drawRow,
+                drawHeaderCallback = DrawCollisionTagsHeader
+            };
+        }
+
+        private const int Sphere = 0;
+        private const int Capsule = 1;
+
         /// <summary>
         /// Draws the shape block shared by the PhysBone collider, contact sender and contact
         /// receiver inspectors: type, root transform, the radius/height/position rows with their
         /// scene-edit toggles, and the rotation row.
         /// </summary>
-        /// <param name="shapeProperties">
-        /// The component's shape properties, positionally: 0 shapeType, 1 rootTransform, 2 radius,
-        /// 3 height, 4 position, 5 rotation, and for a PhysBone collider 6 insideBounds and
-        /// 7 bonesAsSpheres. Contacts pass a six-element array and the last two are read as null.
-        /// </param>
-        /// <param name="onShapeTypeChanged">
-        /// Recomputes <see cref="shapeHasRadius"/>, <see cref="shapeHasHeight"/> and
-        /// <see cref="shapeHasRotation"/> across the whole selection. It has to run after the type
-        /// field commits, because those flags decide which scene-edit toggles stay available.
-        /// </param>
+        /// <param name="shape">The inspector's serialized selection.</param>
         /// <param name="isPhysBoneCollider">
-        /// Whether <paramref name="shapeProperties"/> is the eight-element collider form. Colliders
-        /// have two properties contacts do not.
+        /// Whether the selection is PhysBone colliders, which have insideBounds and bonesAsSpheres
+        /// where contacts do not.
         /// </param>
         /// <remarks>
         /// The type field's change handler reads the shape type as it was <em>before</em> the field
@@ -120,13 +127,13 @@ namespace DreadScripts.ADOverhaul
         /// Reading the old value is what makes this work -- the toggles being cleared are the ones
         /// that were on-screen a moment ago.
         /// </remarks>
-        internal static void DrawShapeProperties(SerializedProperty[] shapeProperties, Action onShapeTypeChanged, bool isPhysBoneCollider)
+        internal static void DrawShapeProperties(SerializedObject shape, bool isPhysBoneCollider)
         {
-            SerializedProperty shapeType = shapeProperties[0];
-            SerializedProperty rootTransform = shapeProperties[1];
-            SerializedProperty rotation = shapeProperties[5];
-            SerializedProperty insideBounds = isPhysBoneCollider ? shapeProperties[6] : null;
-            SerializedProperty bonesAsSpheres = isPhysBoneCollider ? shapeProperties[7] : null;
+            SerializedProperty shapeType = shape.FindProperty("shapeType");
+            SerializedProperty rootTransform = shape.FindProperty("rootTransform");
+            SerializedProperty rotation = shape.FindProperty("rotation");
+            SerializedProperty insideBounds = isPhysBoneCollider ? shape.FindProperty("insideBounds") : null;
+            SerializedProperty bonesAsSpheres = isPhysBoneCollider ? shape.FindProperty("bonesAsSpheres") : null;
             int shapeTypeBeforeDraw = shapeType.intValue;
 
             using (new GUILayout.HorizontalScope())
@@ -146,14 +153,14 @@ namespace DreadScripts.ADOverhaul
                         editingRadius = false;
                     }
 
-                    onShapeTypeChanged();
+                    SetShapeCapabilities(shape);
                 }
 
                 if (isPhysBoneCollider && insideBounds != null)
                 {
-                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, insideBounds.boolValue, ADOEditorUtility.highlightColor, ADOEditorUtility.validColor))
+                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, insideBounds.boolValue, EditorPalette.Highlight, EditorPalette.Valid))
                     {
-                        bool inside = ADOEditorUtility.ToggleButton(
+                        bool inside = Common.EditorGuiUtils.ToggleButton(
                             insideBounds.boolValue,
                             insideBounds.hasMultipleDifferentValues ? "Mixed Bounds" : insideBounds.boolValue ? "Inside Bounds" : "Outside Bounds",
                             GUI.skin.button,
@@ -169,7 +176,7 @@ namespace DreadScripts.ADOverhaul
 
                 if (GUILayout.Button(new GUIContent("S", "Set to Self"), GUILayout.Width(18f), GUILayout.Height(18f)))
                 {
-                    SetShapeRootsToSelf(rootTransform.serializedObject.targetObjects);
+                    SetShapeRootsToSelf(shape.targetObjects);
                 }
             }
 
@@ -179,31 +186,21 @@ namespace DreadScripts.ADOverhaul
             // re-read the type property, which the field above may have just changed.
             if (shapeType.intValue != 2)
             {
-                editingRadius = DrawPropertyWithEditToggle(shapeProperties[2], editingRadius);
+                editingRadius = DrawPropertyWithEditToggle(shape.FindProperty("radius"), editingRadius);
             }
 
             if (shapeType.intValue == 1)
             {
-                editingHeight = DrawPropertyWithEditToggle(shapeProperties[3], editingHeight);
+                editingHeight = DrawPropertyWithEditToggle(shape.FindProperty("height"), editingHeight);
             }
 
-            editingPosition = DrawPropertyWithEditToggle(shapeProperties[4], editingPosition);
+            editingPosition = DrawPropertyWithEditToggle(shape.FindProperty("position"), editingPosition);
 
-            if (shapeType.enumValueIndex != 0)
+            if (shapeType.enumValueIndex != Sphere)
             {
                 using (new GUILayout.HorizontalScope())
                 {
-                    using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
-                    {
-                        // Edited as Euler angles, stored as a quaternion, and only written back on
-                        // a change so that typing into one axis does not renormalise the other two.
-                        Vector3 eulerAngles = rotation.quaternionValue.eulerAngles;
-                        eulerAngles = EditorGUILayout.Vector3Field(new GUIContent("Rotation", "Rotation offset from the root transform"), eulerAngles);
-                        if (check.changed)
-                        {
-                            rotation.quaternionValue = Quaternion.Euler(eulerAngles);
-                        }
-                    }
+                    EditorGUILayout.PropertyField(rotation, new GUIContent("Rotation", "Rotation offset from the root transform"));
 
                     // Unlike every other toggle on this panel, the rotation one is drawn with a raw
                     // GUILayout.Toggle tinted with the stock Color.green/Color.red rather than with
@@ -221,10 +218,23 @@ namespace DreadScripts.ADOverhaul
                 }
             }
 
+            if (!isPhysBoneCollider && shapeType.intValue == 2 && !shapeType.hasMultipleDifferentValues)
+                DrawOptionalField(shape, "size");
+
             if (isPhysBoneCollider && bonesAsSpheres != null)
             {
                 EditorGUILayout.PropertyField(bonesAsSpheres);
+                DrawOptionalField(shape, "globalCollision");
+                DrawOptionalField(shape, "globalCollisionAllowSelf");
+                DrawOptionalField(shape, "globalCollisionAllowOthers");
+                DrawOptionalField(shape, "globalCollisionFlags");
             }
+        }
+
+        internal static void DrawOptionalField(SerializedObject target, string name)
+        {
+            var field = target.FindProperty(name);
+            if (field != null) EditorGUILayout.PropertyField(field, true);
         }
 
         // Each selected shape needs its own transform. CommitEdits records preview changes
@@ -238,8 +248,7 @@ namespace DreadScripts.ADOverhaul
                 var root = serialized.FindProperty("rootTransform");
                 if (root.objectReferenceValue == component.transform) continue;
                 root.objectReferenceValue = component.transform;
-                if (CommitEdits(serialized) && component is VRCPhysBoneCollider && isTesting)
-                    colliderChangedDuringTest = true;
+                CommitEdits(serialized);
             }
         }
 
@@ -282,29 +291,12 @@ namespace DreadScripts.ADOverhaul
 
             using var handleScope = new Handles.DrawingScope(handleColor);
 
-            int activeIndex = 0;
-            for (int i = 0; i < targets.Length; i++)
-            {
-                if (targets[i] == target)
-                {
-                    activeIndex = i;
-                    break;
-                }
-            }
+            int activeIndex = Mathf.Max(0, Array.IndexOf(targets, target));
 
-            PhysBoneColliderSnapshot[] snapshots;
-            if (componentKind == 0)
-            {
-                snapshots = targets.Select(t => new PhysBoneColliderSnapshot((VRCPhysBoneCollider)t)).ToArray();
-            }
-            else if (componentKind == 1)
-            {
-                snapshots = targets.Select(t => new PhysBoneColliderSnapshot((VRCContactSender)t)).ToArray();
-            }
-            else
-            {
-                snapshots = targets.Select(t => new PhysBoneColliderSnapshot((VRCContactReceiver)t)).ToArray();
-            }
+            // Contact senders and receivers share every field the snapshot reads.
+            PhysBoneColliderSnapshot[] snapshots = targets.Select(t => componentKind == 0
+                ? new PhysBoneColliderSnapshot((VRCPhysBoneCollider)t)
+                : new PhysBoneColliderSnapshot((VRC.Dynamics.ContactBase)t)).ToArray();
 
             Transform root = snapshots[activeIndex].rootTransform;
             if (!root) return;
@@ -322,8 +314,9 @@ namespace DreadScripts.ADOverhaul
             float halfSpan = snapshots[activeIndex].height * 0.5f - snapshots[activeIndex].radius;
             float worldRadius = snapshots[activeIndex].radius * scale;
             Vector3 capOffset = worldRadius * up;
-            Vector3 topCap = worldPosition + Mathf.Max(halfSpan * scale, 0f) * up;
-            Vector3 bottomCap = worldPosition - Mathf.Max(halfSpan * scale, 0f) * up;
+            Vector3 spanOffset = Mathf.Max(halfSpan * scale, 0f) * up;
+            Vector3 topCap = worldPosition + spanOffset;
+            Vector3 bottomCap = worldPosition - spanOffset;
 
             // 0 all, 1 active only, 2 all then equalise. Shift wins over Alt.
             int mode = Event.current.shift ? 2 : (Event.current.alt ? 1 : 0);
@@ -392,7 +385,7 @@ namespace DreadScripts.ADOverhaul
             }
 
             // A sphere has no meaningful orientation, so the rotation handle is suppressed for it.
-            if (editingRotation && shapeType != 0)
+            if (editingRotation && shapeType != Sphere)
             {
                 using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
                 {
@@ -406,23 +399,12 @@ namespace DreadScripts.ADOverhaul
                         // readout from flipping by 360 degrees mid-drag.
                         Quaternion localRotation = Quaternion.Euler((Quaternion.Inverse(root.rotation) * rotated).eulerAngles);
 
-                        switch (mode)
+                        // SHIPPED BEHAVIOUR: unlike position and height, rotation treats Shift
+                        // and no-modifier the same -- both assign the active object's rotation
+                        // to every entry outright, rather than applying a relative delta.
+                        for (int i = 0; i < snapshots.Length; i++)
                         {
-                            // SHIPPED BEHAVIOUR: unlike position and height, rotation treats Shift
-                            // and no-modifier the same -- both assign the active object's rotation
-                            // to every entry outright, rather than applying a relative delta.
-                            case 0:
-                            case 2:
-                                for (int i = 0; i < snapshots.Length; i++)
-                                {
-                                    snapshots[i].rotation = localRotation;
-                                }
-
-                                break;
-
-                            case 1:
-                                snapshots[activeIndex].rotation = localRotation;
-                                break;
+                            if (!activeOnly || i == activeIndex) snapshots[i].rotation = localRotation;
                         }
                     }
                 }
@@ -432,46 +414,23 @@ namespace DreadScripts.ADOverhaul
             // unrotated, at its centre.
             if (editingRadius && shapeType != 2)
             {
-                bool isCapsule = shapeType == 1;
-
-                using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
+                if (shapeType == Capsule)
                 {
-                    float dragged = Handles.RadiusHandle(
-                        isCapsule ? worldRotation : Quaternion.identity,
-                        isCapsule ? topCap : worldPosition,
-                        worldRadius,
-                        handlesOnly: true) / scale;
-                    ApplyRadius(check.changed, dragged);
+                    RadiusGrip(worldRotation, topCap);
+                    RadiusGrip(worldRotation, bottomCap);
                 }
-
-                if (isCapsule)
+                else
                 {
-                    using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
-                    {
-                        float dragged = Handles.RadiusHandle(worldRotation, bottomCap, worldRadius, handlesOnly: true) / scale;
-                        ApplyRadius(check.changed, dragged);
-                    }
+                    RadiusGrip(Quaternion.identity, worldPosition);
                 }
             }
 
             // Height is only editable on a capsule; a sphere's height tracks its radius and a plane
             // has none.
-            if (editingHeight && shapeType == 1)
+            if (editingHeight && shapeType == Capsule)
             {
-                Vector3 topGrip = topCap + capOffset;
-                Vector3 bottomGrip = bottomCap - capOffset;
-
-                using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
-                {
-                    Vector3 moved = Handles.Slider(topGrip, up);
-                    ApplyHeight(check.changed, topGrip, moved);
-                }
-
-                using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
-                {
-                    Vector3 moved = Handles.Slider(bottomGrip, up * -1f);
-                    ApplyHeight(check.changed, bottomGrip, moved);
-                }
+                HeightGrip(topCap + capOffset, up);
+                HeightGrip(bottomCap - capOffset, -up);
             }
 
             foreach (PhysBoneColliderSnapshot snapshot in snapshots)
@@ -491,7 +450,6 @@ namespace DreadScripts.ADOverhaul
                 }
 
                 MarkUnapplied(editedTargets);
-                if (componentKind == 0 && isTesting) colliderChangedDuringTest = true;
             }
 
             void RecordUndo(string label)
@@ -513,14 +471,16 @@ namespace DreadScripts.ADOverhaul
             {
                 float newRadius = Mathf.Max(0, snapshot.radius + radiusDelta);
                 radiusDelta = newRadius - snapshot.radius;
-                float newHeight = snapshot.shapeType != 0 ? snapshot.height + radiusDelta * 2f : newRadius * 2f;
+                float newHeight = snapshot.shapeType != Sphere ? snapshot.height + radiusDelta * 2f : newRadius * 2f;
                 snapshot.radius = newRadius;
                 snapshot.height = Mathf.Max(2 * newRadius, newHeight);
             }
 
-            void ApplyRadius(bool changed, float draggedRadius)
+            void RadiusGrip(Quaternion rotation, Vector3 center)
             {
-                if (!changed)
+                using EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope();
+                float draggedRadius = Handles.RadiusHandle(rotation, center, worldRadius, handlesOnly: true) / scale;
+                if (!check.changed)
                 {
                     return;
                 }
@@ -544,7 +504,7 @@ namespace DreadScripts.ADOverhaul
                             // handle's delta even when the starting radii differ.
                             float radius = snapshots[activeIndex].radius;
                             snapshots[i].radius = radius;
-                            snapshots[i].height = snapshots[i].shapeType == 0 ? 2f * radius :
+                            snapshots[i].height = snapshots[i].shapeType == Sphere ? 2f * radius :
                                 Mathf.Max(2f * radius, snapshots[i].height + 2f * radiusDelta);
                         }
 
@@ -564,41 +524,47 @@ namespace DreadScripts.ADOverhaul
                 }
             }
 
-            void ApplyHeight(bool changed, Vector3 grip, Vector3 moved)
+            void HeightGrip(Vector3 grip, Vector3 outward)
             {
-                if (!changed)
+                using EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope();
+                Vector3 moved = Handles.Slider(grip, outward);
+                if (!check.changed)
                 {
                     return;
                 }
 
                 RecordUndo("Adjust Height");
+                float heightDelta = Vector3.Dot(moved - grip, outward.normalized) * 2f / scale;
 
-                // The slider is unsigned, so the direction is recovered by asking whether the grip
-                // ended up nearer the shape's centre than it started. Doubled because moving one
-                // cap by d lengthens the capsule at both ends, and divided by the root's scale to
-                // get back into local units.
-                bool towardsCentre = (worldPosition - moved).magnitude < (worldPosition - grip).magnitude;
-                float heightDelta = (moved - grip).magnitude * (towardsCentre ? -1 : 1) * 2f / scale;
+                float HeightAfterDrag(int index)
+                {
+                    float minimum = 2f * snapshots[index].radius;
+                    return Mathf.Max(minimum, Mathf.Max(minimum, snapshots[index].height) + heightDelta);
+                }
 
                 switch (mode)
                 {
                     case 2:
-                        snapshots[activeIndex].height += heightDelta;
+                        snapshots[activeIndex].height = HeightAfterDrag(activeIndex);
                         for (int i = 0; i < snapshots.Length; i++)
                         {
-                            snapshots[i].height = snapshots[activeIndex].height;
+                            snapshots[i].height = Mathf.Max(2f * snapshots[i].radius, snapshots[activeIndex].height);
                         }
 
                         break;
 
                     case 1:
-                        snapshots[activeIndex].height += heightDelta;
+                        snapshots[activeIndex].height = HeightAfterDrag(activeIndex);
                         break;
 
                     case 0:
+                        // The handle keeps reporting overshoot once the active cap stops.
+                        // Only pass the active capsule's actual movement to the others.
+                        float before = Mathf.Max(2f * snapshots[activeIndex].radius, snapshots[activeIndex].height);
+                        heightDelta = HeightAfterDrag(activeIndex) - before;
                         for (int i = 0; i < snapshots.Length; i++)
                         {
-                            snapshots[i].height += heightDelta;
+                            snapshots[i].height = HeightAfterDrag(i);
                         }
 
                         break;

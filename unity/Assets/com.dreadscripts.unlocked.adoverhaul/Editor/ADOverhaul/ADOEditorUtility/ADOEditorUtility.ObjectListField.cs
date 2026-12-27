@@ -13,8 +13,9 @@
 //
 // The array accessors and the drag/drop and click helpers this uses are in
 // ADOEditorUtility.SerializedProperties.cs, ADOEditorUtility.DragAndDrop.cs and
-// ADOEditorUtility.Buttons.cs; the picker is in ADOEditorUtility.EditorInternals.cs.
+// ADOEditorUtility.Buttons.cs; the picker is Common.ObjectPicker.
 
+using DreadScripts.Common;
 using UnityEditor;
 using UnityEngine;
 
@@ -67,7 +68,7 @@ namespace DreadScripts.ADOverhaul
                     using (new GUILayout.HorizontalScope())
                     {
                         EditorGUILayout.PropertyField(element, GUIContent.none);
-                        if (Button(contents.removeSelection, styles.iconButton))
+                        if (Common.EditorGuiUtils.Button(contents.removeSelection, styles.iconButton))
                         {
                             property.DeleteArrayElementAtIndex(i);
                         }
@@ -86,12 +87,12 @@ namespace DreadScripts.ADOverhaul
                 return;
             }
 
-            HandleMultiDragAndDrop<T>(dropArea, property.AddToArray);
+            Common.DropArea.Handle<T>(dropArea, property.AddToArray);
 
             if (ClickArea(dropArea))
             {
-                ShowObjectSelector(null, typeof(T), null, null, allowSceneObjects: true, null,
-                    onSelectionChanged: selected => property.AddToArray(new T[] { selected.As<T>() }));
+                Common.ObjectPicker.Show(null, typeof(T), allowSceneObjects: true,
+                    onSelectorClosed: selected => property.AddToArray(new T[] { selected.AsComponentOrAsset<T>() }));
             }
         }
     }

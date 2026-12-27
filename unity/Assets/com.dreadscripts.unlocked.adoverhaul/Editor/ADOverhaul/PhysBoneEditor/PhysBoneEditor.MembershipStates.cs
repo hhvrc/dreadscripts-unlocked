@@ -1,9 +1,12 @@
 // Reference: ADOverhaul2022, PhysBoneEditor.RefreshIgnoreTransformStates.
 // Keep cleanup separate from membership refresh, which also runs on repaint.
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using VRC.Dynamics;
 using VRC.SDK3.Dynamics.PhysBone.Components;
+
+using DreadScripts.Common;
 
 namespace DreadScripts.ADOverhaul
 {
@@ -30,22 +33,28 @@ namespace DreadScripts.ADOverhaul
         /// Recomputes <see cref="membershipStates"/> over <see cref="sceneColliders"/>, for the
         /// Collision Selection handles.
         /// </summary>
+        private static void RefreshColliderStates() =>
+            RefreshMembershipStates<VRCPhysBoneColliderBase>(sceneColliders, bone => bone.colliders);
+
+        /// <summary>
+        /// Recomputes <see cref="membershipStates"/> over <see cref="candidateTransforms"/>, for the
+        /// Ignore Selection handles.
+        /// </summary>
+        private static void RefreshIgnoreTransformStates() =>
+            RefreshMembershipStates<Transform>(candidateTransforms, bone => bone.ignoreTransforms);
+
         /// <remarks>
-        /// The loop is nested PhysBone-outermost so that state 2 can be treated as absorbing: once
-        /// an entry is known to disagree between two PhysBones no later PhysBone can change that, so
-        /// it is skipped for the rest of the pass.
-        /// <para>
-        /// The first PhysBone establishes the baseline — on that pass every entry is set to 1 or 0
-        /// outright — and only from the second onwards can a disagreement promote an entry to 2.
-        /// </para>
+        /// The first PhysBone establishes the baseline; any later disagreement promotes an entry to
+        /// 2. That state is absorbing, so the entry is skipped for the rest of the pass.
         /// </remarks>
-        private static void RefreshColliderStates()
+        private static void RefreshMembershipStates<T>(T[] candidates, Func<VRCPhysBone, List<T>> getMembers)
         {
-            membershipStates = new byte[sceneColliders.Length];
+            membershipStates = new byte[candidates.Length];
 
             bool isFirstPhysBone = true;
             foreach (VRCPhysBone physBone in selectedPhysBones)
             {
+                List<T> members = getMembers(physBone);
                 for (int i = 0; i < membershipStates.Length; i++)
                 {
                     if (membershipStates[i] == 2)
@@ -53,18 +62,14 @@ namespace DreadScripts.ADOverhaul
                         continue;
                     }
 
-                    List<VRCPhysBoneColliderBase> physBoneColliders = physBone.colliders;
-                    if (physBoneColliders != null && physBoneColliders.Contains(sceneColliders[i]))
+                    byte state = (byte)(members != null && members.Contains(candidates[i]) ? 1 : 0);
+                    if (isFirstPhysBone)
                     {
-                        membershipStates[i] = (byte)((membershipStates[i] != 0 || isFirstPhysBone) ? 1 : 2);
+                        membershipStates[i] = state;
                     }
-                    else if (membershipStates[i] == 1 && !isFirstPhysBone)
+                    else if (membershipStates[i] != state)
                     {
                         membershipStates[i] = 2;
-                    }
-                    else
-                    {
-                        membershipStates[i] = 0;
                     }
                 }
 
@@ -102,45 +107,7 @@ namespace DreadScripts.ADOverhaul
             if (selectedPhysBones == null) return;
             bool changed = false;
             foreach (var bone in selectedPhysBones) changed |= PruneIgnoredTransforms(bone);
-            if (changed) ADOverhaul.Log("Optimized ignore transforms.");
-        }
-
-        /// <summary>
-        /// Recomputes <see cref="membershipStates"/> over <see cref="candidateTransforms"/>, for the
-        /// Ignore Selection handles. Structurally identical to
-        /// <see cref="RefreshColliderStates"/>; see there for why the pass is shaped as it is.
-        /// </summary>
-        private static void RefreshIgnoreTransformStates()
-        {
-            membershipStates = new byte[candidateTransforms.Length];
-
-            bool isFirstPhysBone = true;
-            foreach (VRCPhysBone physBone in selectedPhysBones)
-            {
-                for (int i = 0; i < membershipStates.Length; i++)
-                {
-                    if (membershipStates[i] == 2)
-                    {
-                        continue;
-                    }
-
-                    List<Transform> ignored = physBone.ignoreTransforms;
-                    if (ignored != null && ignored.Contains(candidateTransforms[i]))
-                    {
-                        membershipStates[i] = (byte)((membershipStates[i] != 0 || isFirstPhysBone) ? 1 : 2);
-                    }
-                    else if (membershipStates[i] == 1 && !isFirstPhysBone)
-                    {
-                        membershipStates[i] = 2;
-                    }
-                    else
-                    {
-                        membershipStates[i] = 0;
-                    }
-                }
-
-                isFirstPhysBone = false;
-            }
+            if (changed) EditorLog.ADOverhaul.Write("Optimized ignore transforms.");
         }
     }
 }

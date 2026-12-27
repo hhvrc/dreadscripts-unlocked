@@ -92,18 +92,20 @@ namespace DreadScripts.ControllerEditor
 
         internal static string[] LayerCategories(AnimatorControllerLayer layer, bool tags)
         {
+            string baseName = EditorSettings.Instance.categoryBaseName.Value;
             if (tags)
-                return layer.stateMachine ? GetCategoryTags(layer).Distinct().DefaultIfEmpty(BaseCategoryName).ToArray()
-                    : new[] { BaseCategoryName };
-            int split = string.IsNullOrEmpty(CategoryDelimiter) ? -1 :
-                layer.name.LastIndexOf(CategoryDelimiter, StringComparison.Ordinal);
-            return new[] { split > 0 ? layer.name.Substring(0, split) : BaseCategoryName };
+                return layer.stateMachine ? GetCategoryTags(layer).Distinct().DefaultIfEmpty(baseName).ToArray()
+                    : new[] { baseName };
+            string delimiter = EditorSettings.Instance.categoryDelimiter.Value;
+            int split = string.IsNullOrEmpty(delimiter) ? -1 : layer.name.LastIndexOf(delimiter, StringComparison.Ordinal);
+            return new[] { split > 0 ? layer.name.Substring(0, split) : baseName };
         }
 
+        /// <summary>Collects layer category paths and their ancestors, sorted without regard to case.</summary>
         internal static string[] CategoryPaths(AnimatorControllerLayer[] layers, bool tags)
         {
             var paths = new System.Collections.Generic.HashSet<string>();
-            string delimiter = CategoryDelimiter;
+            string delimiter = EditorSettings.Instance.categoryDelimiter.Value;
             foreach (var layer in layers)
             foreach (string path in LayerCategories(layer, tags))
             {
@@ -118,8 +120,8 @@ namespace DreadScripts.ControllerEditor
 
         internal static bool InCategory(string path, string category) =>
             string.IsNullOrEmpty(category) || path == category ||
-            (!string.IsNullOrEmpty(CategoryDelimiter) &&
-             path.StartsWith(category + CategoryDelimiter, StringComparison.Ordinal));
+            (!string.IsNullOrEmpty(EditorSettings.Instance.categoryDelimiter.Value) &&
+             path.StartsWith(category + EditorSettings.Instance.categoryDelimiter.Value, StringComparison.Ordinal));
 
         internal static string PickCategory(string current, string[] paths)
         {
@@ -131,11 +133,11 @@ namespace DreadScripts.ControllerEditor
         internal static void FileNewLayer(AnimatorController controller, AnimatorControllerLayer layer,
             string category, bool tags)
         {
-            if (string.IsNullOrEmpty(category) || category == BaseCategoryName) return;
+            if (string.IsNullOrEmpty(category) || category == EditorSettings.Instance.categoryBaseName.Value) return;
             if (tags)
                 layer.AddTag("_category:" + category);
-            else if (!string.IsNullOrEmpty(CategoryDelimiter))
-                layer.name = controller.MakeUniqueLayerName(category + CategoryDelimiter + "New Layer");
+            else if (!string.IsNullOrEmpty(EditorSettings.Instance.categoryDelimiter.Value))
+                layer.name = controller.MakeUniqueLayerName(category + EditorSettings.Instance.categoryDelimiter.Value + "New Layer");
         }
 
         private void DrawLayerBrowser()
@@ -159,13 +161,13 @@ namespace DreadScripts.ControllerEditor
                 .Where(e => e.layer.name.IndexOf(layerFilter, StringComparison.OrdinalIgnoreCase) >= 0);
             if (mode != LayerViewViewType.DefaultView)
             {
-                string[] Categories(AnimatorControllerLayer layer) => LayerCategories(layer, mode == LayerViewViewType.CategoryByTag);
-                categoryFilter = PickCategory(categoryFilter, CategoryPaths(layers, mode == LayerViewViewType.CategoryByTag));
+                bool tags = mode == LayerViewViewType.CategoryByTag;
+                categoryFilter = PickCategory(categoryFilter, CategoryPaths(layers, tags));
                 if (categoryFilter != null)
-                    entries = entries.Where(e => Categories(e.layer).Any(path => InCategory(path, categoryFilter)));
+                    entries = entries.Where(e => LayerCategories(e.layer, tags).Any(path => InCategory(path, categoryFilter)));
+                if (s.sortCategoryViewLayers)
+                    entries = entries.OrderBy(e => e.layer.name, StringComparer.Ordinal);
             }
-            if (mode != LayerViewViewType.DefaultView && s.sortCategoryViewLayers)
-                entries = entries.OrderBy(e => e.layer.name, StringComparer.Ordinal);
             categoryLayerScroll = EditorGUILayout.BeginScrollView(categoryLayerScroll, GUILayout.MaxHeight(260));
             foreach (var entry in entries)
             {
@@ -174,7 +176,7 @@ namespace DreadScripts.ControllerEditor
                 if (!s.layerCompactView && layer.stateMachine) label += "\n" + string.Join(", ", layer.GetUserTags());
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button(label, EditorStyles.miniButton, GUILayout.Height(LayerListElementHeight)))
+                    if (GUILayout.Button(label, EditorStyles.miniButton, GUILayout.Height(HarmonyPatchManager.CurrentLayerRowHeight)))
                     {
                         var tool = AnimatorGraphReflection.GraphAccessors.Tool;
                         if (tool)

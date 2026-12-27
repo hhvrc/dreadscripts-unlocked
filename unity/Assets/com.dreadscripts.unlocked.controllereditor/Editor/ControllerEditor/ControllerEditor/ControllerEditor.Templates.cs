@@ -134,7 +134,7 @@ namespace DreadScripts.ControllerEditor
             if (!template || !destination || template == destination || !AssetDatabase.IsOpenForEdit(destination))
                 throw new InvalidOperationException("Choose a different, editable destination controller.");
             var parameterNames = template.parameters.ToDictionary(p => p.name, p =>
-                !EditorUtils.reservedAvatarParameters.Contains(p.name) && mapping != null &&
+                !Common.AvatarVocabulary.ControllerParameters.Contains(p.name) && mapping != null &&
                 mapping.TryGetValue(p.name, out string value) ? value : p.name);
             if (parameterNames.Values.Any(string.IsNullOrWhiteSpace))
                 throw new InvalidOperationException("Parameter must not be empty");
@@ -153,19 +153,7 @@ namespace DreadScripts.ControllerEditor
                 Undo.RegisterCompleteObjectUndo(destination, "Add template layers");
                 int first = destination.layers.Length;
                 foreach (var parameter in template.parameters)
-                {
-                    string name = parameterNames[parameter.name];
-                    var existing = destination.parameters.FirstOrDefault(p => p.name == name);
-                    if (existing != null)
-                    {
-                        if (existing.type != parameter.type)
-                            throw new InvalidOperationException("Parameter type conflict for " + name);
-                        continue;
-                    }
-                    var copy = parameter.Clone();
-                    copy.name = name;
-                    destination.AddParameter(copy);
-                }
+                    AddParameterStrict(destination, parameter, parameterNames[parameter.name]);
                 CopySelectedLayers(template, destination, template.layers, "", false, parameterNames, motions);
                 // CopyLayer has registered creation. Record the edits that follow so Redo
                 // also restores expanded names, Write Defaults and generated visemes.
@@ -307,7 +295,7 @@ namespace DreadScripts.ControllerEditor
             window.destination = target;
             window.avatar = descriptor;
             window.unique = unique;
-            window.names = source.parameters.Where(p => !EditorUtils.reservedAvatarParameters.Contains(p.name))
+            window.names = source.parameters.Where(p => !Common.AvatarVocabulary.ControllerParameters.Contains(p.name))
                 .ToDictionary(p => p.name, p => p.name);
             if (unique) window.MakeUnique();
             var size = new Vector2(350, 60 + window.names.Count * (EditorGUIUtility.singleLineHeight + 7));
@@ -320,7 +308,7 @@ namespace DreadScripts.ControllerEditor
         private string Unique(string key)
         {
             string name = names[key];
-            if (string.IsNullOrWhiteSpace(name) || EditorUtils.reservedAvatarParameters.Contains(name)) return name;
+            if (string.IsNullOrWhiteSpace(name) || Common.AvatarVocabulary.ControllerParameters.Contains(name)) return name;
             var taken = destination.parameters.Select(p => p.name)
                 .Concat(names.Where(pair => pair.Key != key).Select(pair => pair.Value));
             return EditorUtils.MakeNameUnique(name, taken);

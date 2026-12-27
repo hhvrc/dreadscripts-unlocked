@@ -44,7 +44,7 @@
 //
 // The thin collapse handle is drawn by the shipped code as
 //
-//     EditorUtils.Button(string.Empty, GUILayout.Height(...), GUILayout.Width(7f))
+//     Common.EditorGuiUtils.Button(string.Empty, GUILayout.Height(...), GUILayout.Width(7f))
 //
 // which binds to the decompiled `Button(string, params GUILayoutOption[])` overload at
 // EditorUtils.cs line 5722. The port of EditorUtils collapsed that overload and its styled twin
@@ -117,7 +117,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (!expanded)
             {
-                if (EditorUtils.Button(label, EditorStyles.toolbarButton))
+                if (Common.EditorGuiUtils.Button(label, EditorStyles.toolbarButton))
                 {
                     expanded.Toggle();
                 }
@@ -140,7 +140,7 @@ namespace DreadScripts.ControllerEditor
 
                 // The style slot is passed explicitly because the ported Button overloads are
                 // collapsed; see DELIBERATE DEVIATION in the file header.
-                if (EditorUtils.Button(string.Empty, null, GUILayout.Height(EditorUtils.GetGuiState(heightKey, 0f)), GUILayout.Width(7f)))
+                if (Common.EditorGuiUtils.Button(string.Empty, null, GUILayout.Height(EditorUtils.GetGuiState(heightKey, 0f)), GUILayout.Width(7f)))
                 {
                     expanded.Toggle();
                 }

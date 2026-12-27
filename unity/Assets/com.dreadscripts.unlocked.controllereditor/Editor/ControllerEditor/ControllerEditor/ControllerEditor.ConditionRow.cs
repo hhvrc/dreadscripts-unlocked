@@ -1,7 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
 //   TestVisitor    -> DrawConditionRow, line 11510
-//   TestAnnotation -> ParameterNameAt, line 9774
 //   _003C_003Ec__DisplayClass285_0 -> dissolved into DrawConditionRow, lines 6776-6846
 //     _IteratorDefinition       -> the local renaming
 //     publisherDefinition       -> the local controlName
@@ -49,11 +48,6 @@
 // number, so the numbering is over threshold fields rather than over rows, which is what
 // ControllerEditor.ConditionSection.cs's up/down arrow handling walks.
 //
-// ParameterNameAt is a one-line helper of the same god class (decompiled 9774) with three other
-// call sites in regions that remain unported; it is claimed here because this is the first ported
-// caller. (Phrased that way deliberately: the wording this convention reserves for a file declaring
-// its OWN incomplete region is read by port_status.py, and this file has no such region.)
-//
 // =========================== LICENCE GATE, NOT PORTED =========================================
 //
 // Two, both the scattered inline `(Func<bool>)delegate { HMACSHA256 over the licence key, compared
@@ -97,7 +91,7 @@
 // all three MixedValueScope indices, the legacy-versus-advanced parameter dropdown pair with the
 // reflected advancedPopupMethod's three boxed arguments, the mode dropdown's three typed enums, the
 // threshold field's Float/Int split and its control-name counter, the mode-coercion chain, the
-// three commit calls, and the remove button's post-conditions. ParameterNameAt was diffed against
+// three commit calls, and the remove button's post-conditions. The parameter lookup was diffed against
 // decompiled 9774-9777. Neither range contains a `goto`, a residual `switch` dispatch, a
 // `while (true)` or an unresolved `smethod_N`, so no deobfuscator fault applies -- the two licence
 // delegates above are the only things removed.
@@ -115,12 +109,6 @@ namespace DreadScripts.ControllerEditor
     internal partial class ControllerEditor : EditorWindow
     {
         #region Condition row
-
-        /// <summary>The controller parameter at <paramref name="index"/>, by name.</summary>
-        private static string ParameterNameAt(int index)
-        {
-            return ActiveController.parameters[index].name;
-        }
 
         /// <summary>
         /// Draws one condition of the condition editor and commits whatever the user changed to
@@ -212,7 +200,7 @@ namespace DreadScripts.ControllerEditor
                         int picked = EditorGUI.Popup(pickerRect, -1, parameterNames);
                         if (EditorGUI.EndChangeCheck())
                         {
-                            condition.parameter = ParameterNameAt(picked);
+                            condition.parameter = ActiveController.parameters[picked].name;
                             parameterChanged = true;
                         }
                     }
@@ -261,46 +249,14 @@ namespace DreadScripts.ControllerEditor
                 // condition", not "a condition I would group with this one".
                 if (GUI.Button(pickRect, EditorUtils.contents.pickable, EditorUtils.styles.paddedBox))
                 {
-                    IEnumerable<IEnumerable<AnimatorStateTransition>> perState = ActiveStateMachine.states
-                        .Select(s => s.state.transitions
-                            .Where(t => t.conditions.Any(c => ConditionsMatch(condition, c, strict: true))));
-
-                    List<AnimatorTransitionBase> matching = new List<AnimatorTransitionBase>();
-                    perState.ForEach(delegate(IEnumerable<AnimatorStateTransition> transitions)
-                    {
-                        matching.AddRange(transitions);
-                    });
-
-                    matching.AddRange(ActiveStateMachine.anyStateTransitions
-                        .Where(t => t.conditions.Any(c => ConditionsMatch(condition, c, strict: true))));
-                    matching.AddRange(ActiveStateMachine.entryTransitions
-                        .Where(t => t.conditions.Any(c => ConditionsMatch(condition, c, strict: true))));
-
-                    Selection.objects = Selection.objects.Concat(matching).Distinct().ToArray();
+                    SelectTransitionsWithCondition(c => ConditionsMatch(condition, c, strict: true, out _));
                 }
 
                 // The same, by parameter name only: every transition that mentions this parameter
                 // at all. Drawn as a bare invisible button, with its icon labelled over it below.
                 if (GUI.Button(selectRect, GUIContent.none, GUIStyle.none))
                 {
-                    string parameterName = condition.parameter;
-
-                    IEnumerable<IEnumerable<AnimatorStateTransition>> perState = ActiveStateMachine.states
-                        .Select(s => s.state.transitions
-                            .Where(t => t.conditions.Any(c => c.parameter == parameterName)));
-
-                    List<AnimatorTransitionBase> matching = new List<AnimatorTransitionBase>();
-                    perState.ForEach(delegate(IEnumerable<AnimatorStateTransition> transitions)
-                    {
-                        matching.AddRange(transitions);
-                    });
-
-                    matching.AddRange(ActiveStateMachine.anyStateTransitions
-                        .Where(t => t.conditions.Any(c => c.parameter == parameterName)));
-                    matching.AddRange(ActiveStateMachine.entryTransitions
-                        .Where(t => t.conditions.Any(c => c.parameter == parameterName)));
-
-                    Selection.objects = Selection.objects.Concat(matching).Distinct().ToArray();
+                    SelectTransitionsWithCondition(c => c.parameter == condition.parameter);
                 }
 
                 DrawParameterNameField(parameterRect);
@@ -429,6 +385,19 @@ namespace DreadScripts.ControllerEditor
             RefreshSharedConditions();
             // The ReorderableList drawing this event still has the old row indices.
             GUIUtility.ExitGUI();
+        }
+
+        /// <summary>
+        /// Adds to the selection every transition of the active state machine that carries a
+        /// condition satisfying <paramref name="matches"/>.
+        /// </summary>
+        private static void SelectTransitionsWithCondition(Func<AnimatorCondition, bool> matches)
+        {
+            AddToSelection(ActiveStateMachine.states
+                .SelectMany(s => s.state.transitions).Cast<AnimatorTransitionBase>()
+                .Concat(VisibleAnyStateTransitions())
+                .Concat(ActiveStateMachine.entryTransitions)
+                .Where(t => t.conditions.Any(matches)));
         }
 
         #endregion

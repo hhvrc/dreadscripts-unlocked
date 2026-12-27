@@ -135,7 +135,7 @@ namespace DreadScripts.ControllerEditor
 
             using (new EditorGUI.DisabledScope(!canConfirm))
             {
-                if (EditorUtils.Button("Confirm"))
+                if (Common.EditorGuiUtils.Button("Confirm"))
                 {
                     Confirm();
                 }

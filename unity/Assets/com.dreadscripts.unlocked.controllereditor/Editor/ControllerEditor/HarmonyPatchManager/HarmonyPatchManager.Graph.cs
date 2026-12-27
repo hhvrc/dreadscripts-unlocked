@@ -11,64 +11,60 @@ using UnityEditor.Animations;
 using ReorderableList = UnityEditorInternal.ReorderableList;
 using UnityEngine;
 
+using DreadScripts.Common;
+
 namespace DreadScripts.ControllerEditor
 {
     internal static partial class HarmonyPatchManager
     {
+        private const float AnimationPickerOffset = 60f;
+        private static readonly Vector2 NodeHalfSize = new(100, 20);
+        private static bool CompactLayers(EditorSettings settings) =>
+            settings.displayLayerCompactView && settings.layerCompactView;
+        /// <summary>Uses a 20-pixel layer row in compact mode and a 40-pixel row otherwise.</summary>
+        internal static float CurrentLayerRowHeight => CompactLayers(EditorSettings.Instance) ? 20f : 40f;
+
+        /// <summary>Installs the layer, parameter, graph and animation hierarchy hooks individually so a missing Unity member only disables its own hook.</summary>
         private static void InstallGraphTools()
         {
             const string state = "AnimationStateMachine.";
-            void Hook(string type, string method, string prefix, string finalizer = null, string transpiler = null)
+            void Hook(string type, string method, string prefix = null, string finalizer = null,
+                string transpiler = null, string postfix = null, bool first = false)
             {
-                try
+                TryInstallPatch($"{type}.{method}", () =>
                 {
-                    var target = Type.GetType("UnityEditor.Graphs." + type + ", UnityEditor.Graphs", true);
-                    var original = AccessTools.DeclaredMethod(target, method);
-                    defaultHarmony.Patch(original, prefix: new HarmonyMethod(typeof(HarmonyPatchManager), prefix),
-                        transpiler: transpiler == null ? null : new HarmonyMethod(typeof(HarmonyPatchManager), transpiler),
-                        finalizer: finalizer == null ? null : new HarmonyMethod(typeof(HarmonyPatchManager), finalizer));
-                }
-                catch (Exception ex) { ReportPatchFailure($"Controller Editor could not patch {type}.{method}: {ex}"); }
+                    var target = type switch
+                    {
+                        "AnimationWindowHierarchyGUI" => typeof(AnimationWindow).Assembly.GetType("UnityEditorInternal." + type, true),
+                        "Unsupported" => typeof(Unsupported),
+                        _ => Type.GetType("UnityEditor.Graphs." + type + ", UnityEditor.Graphs", true)
+                    };
+                    if (method == "ResetUI" && AccessTools.Field(target, "m_LayerScroll")?.FieldType != typeof(Vector2))
+                        return;
+                    var original = type is "AnimationWindowHierarchyGUI" or "Unsupported" || first
+                        ? AccessTools.Method(target, method)
+                        : AccessTools.DeclaredMethod(target, method);
+                    if (original == null) throw new MissingMethodException(target.FullName, method);
+                    HarmonyMethod Patch(string name) => name == null ? null : new HarmonyMethod(typeof(HarmonyPatchManager), name);
+                    var before = Patch(prefix);
+                    if (first) before.priority = Priority.First;
+                    defaultHarmony.Patch(original, prefix: before, postfix: Patch(postfix),
+                        transpiler: Patch(transpiler), finalizer: Patch(finalizer));
+                });
             }
-            try
-            {
-                var view = Type.GetType("UnityEditor.Graphs.LayerControllerView, UnityEditor.Graphs", true);
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "OnSelectLayer"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(BeforeLayerSelection)),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterLayerSelection)));
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "OnMouseUpLayer"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(SelectHostMachine)));
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "OnToolbarGUI"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(LayerToolbar)));
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "RenameEnd"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterLayerRename)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
-            try
-            {
-                var view = Type.GetType("UnityEditor.Graphs.LayerControllerView, UnityEditor.Graphs", true);
-                if (AccessTools.Field(view, "m_LayerScroll")?.FieldType == typeof(Vector2))
-                    defaultHarmony.Patch(AccessTools.DeclaredMethod(view, "ResetUI"),
-                        prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(SaveLayerScroll)),
-                        postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(RestoreLayerScroll)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
+
+            Hook("LayerControllerView", "OnSelectLayer", nameof(BeforeLayerSelection), postfix: nameof(AfterLayerSelection));
+            Hook("LayerControllerView", "OnMouseUpLayer", postfix: nameof(SelectHostMachine));
+            Hook("LayerControllerView", "OnToolbarGUI", postfix: nameof(LayerToolbar));
+            Hook("LayerControllerView", "RenameEnd", postfix: nameof(AfterLayerRename));
+            Hook("LayerControllerView", "ResetUI", nameof(SaveLayerScroll), postfix: nameof(RestoreLayerScroll));
             Hook("LayerControllerView", "OnGUI", nameof(LayerPanel));
             Hook("LayerControllerView", "OnDrawLayer", nameof(LayerNumber));
             Hook("ParameterControllerView", "OnDrawParameter", nameof(ParameterContext));
-            try
-            {
-                var parameters = Type.GetType("UnityEditor.Graphs.ParameterControllerView, UnityEditor.Graphs", true);
-                foreach (var type in new[] { "IntElement", "FloatElement" })
-                    defaultHarmony.Patch(AccessTools.DeclaredMethod(AccessTools.Inner(parameters, type), "OnSpecializedGUI"),
-                        postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ParameterIndicator)));
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(parameters, "AddParameterMenu"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ScrollToParameter)));
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(parameters, "RenameEnd"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(BeforeParameterRename)),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterParameterRename)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
+            foreach (var element in new[] { "IntElement", "FloatElement" })
+                Hook("ParameterControllerView+" + element, "OnSpecializedGUI", postfix: nameof(ParameterIndicator));
+            Hook("ParameterControllerView", "AddParameterMenu", postfix: nameof(ScrollToParameter));
+            Hook("ParameterControllerView", "RenameEnd", nameof(BeforeParameterRename), postfix: nameof(AfterParameterRename));
             Hook("GraphGUI", "get_gridMinorColor", nameof(GridColor));
             Hook("GraphGUI", "get_gridMajorColor", nameof(GridColor));
             Hook("GraphGUI", "DrawGrid", nameof(GridBackground));
@@ -76,64 +72,21 @@ namespace DreadScripts.ControllerEditor
                 Hook(state + "EdgeGUI", "get_" + name, nameof(EdgeColor));
             Hook(state + "EdgeGUI", "DrawEdge", nameof(NormalEdgeColor));
             Hook(state + "EdgeGUI", "DrawArrows", nameof(PositionArrows));
-            try
-            {
-                var graph = Type.GetType("UnityEditor.Graphs.AnimationStateMachine.GraphGUI, UnityEditor.Graphs", true);
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(graph, "HandleContextMenu"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(GraphContext)),
-                    transpiler: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ExtendGraphMenu)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
+            Hook(state + "GraphGUI", "HandleContextMenu", nameof(GraphContext), transpiler: nameof(ExtendGraphMenu));
             foreach (var nodeName in new[] { "StateNode", "StateMachineNode", "AnyStateNode", "EntryNode" })
-            {
-                try
-                {
-                    var node = Type.GetType("UnityEditor.Graphs.AnimationStateMachine." + nodeName + ", UnityEditor.Graphs", true);
-                    defaultHarmony.Patch(AccessTools.DeclaredMethod(node, "NodeUI"),
-                        prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(NodeGesture)),
-                        transpiler: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ExtendGraphMenu)));
-                }
-                catch (Exception error) { ReportPatchFailure(error.Message); }
-            }
+                Hook(state + nodeName, "NodeUI", nameof(NodeGesture), transpiler: nameof(ExtendGraphMenu));
             Hook(state + "Graph", "BuildGraphFromStateMachine", nameof(CancelSwitchedDrag));
             Hook(state + "ExitNode", "NodeUI", nameof(ExitContext));
             Hook(state + "GraphGUI", "OnGraphGUI", nameof(StyleGraph), nameof(RestoreGraph));
             Hook("AnimationBlendTree.GraphGUI", "HandleNodeInput", nameof(HandleMotionDrop), transpiler: nameof(ExtendGraphMenu));
-            try
-            {
-                defaultHarmony.Patch(AccessTools.Method(Type.GetType(
-                    "UnityEditor.Graphs.AnimationStateMachine.StateNode, UnityEditor.Graphs"), "NodeUI"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(StateControls)) { priority = Priority.First },
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(StateExtras)));
-                var edge = Type.GetType("UnityEditor.Graphs.AnimationStateMachine.EdgeGUI, UnityEditor.Graphs", true);
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(edge, "EndSlotDragging"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ResumeNodeDrag)));
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(edge, "EndDragging"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ClearNodeDrag)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
-            try
-            {
-                var hierarchy = typeof(AnimationWindow).Assembly.GetType("UnityEditorInternal.AnimationWindowHierarchyGUI", true);
-                defaultHarmony.Patch(AccessTools.Method(hierarchy, "DoAddCurveButton"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AnimationDrop)));
-                defaultHarmony.Patch(AccessTools.Method(hierarchy, "GenerateMenu"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AnimationPropertyMenu)));
-                defaultHarmony.Patch(AccessTools.Method(hierarchy, "DoNodeGUI"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AnimationRowDrop)),
-                    finalizer: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(RestoreAnimationLabel)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
-            try
-            {
-                var tool = Type.GetType("UnityEditor.Graphs.AnimatorControllerTool, UnityEditor.Graphs", true);
-                defaultHarmony.Patch(AccessTools.DeclaredMethod(tool, "DoGraphBottomBar"),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(ControllerFooter)));
-                defaultHarmony.Patch(AccessTools.Method(typeof(Unsupported), "PasteToStateMachineFromPasteboard"),
-                    prefix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(BeforeStatePaste)),
-                    postfix: new HarmonyMethod(typeof(HarmonyPatchManager), nameof(AfterStatePaste)));
-            }
-            catch (Exception error) { ReportPatchFailure(error.Message); }
+            Hook(state + "StateNode", "NodeUI", nameof(StateControls), postfix: nameof(StateExtras), first: true);
+            Hook(state + "EdgeGUI", "EndSlotDragging", postfix: nameof(ResumeNodeDrag));
+            Hook(state + "EdgeGUI", "EndDragging", postfix: nameof(ClearNodeDrag));
+            Hook("AnimationWindowHierarchyGUI", "DoAddCurveButton", postfix: nameof(AnimationDrop));
+            Hook("AnimationWindowHierarchyGUI", "GenerateMenu", postfix: nameof(AnimationPropertyMenu));
+            Hook("AnimationWindowHierarchyGUI", "DoNodeGUI", nameof(AnimationRowDrop), nameof(RestoreAnimationLabel));
+            Hook("AnimatorControllerTool", "DoGraphBottomBar", postfix: nameof(ControllerFooter));
+            Hook("Unsupported", "PasteToStateMachineFromPasteboard", nameof(BeforeStatePaste), postfix: nameof(AfterStatePaste));
             try { ControllerEditor.InstallAnimationOverrides(defaultHarmony); }
             catch (Exception error) { ReportPatchFailure("Animation overrides: " + error); }
             Selection.selectionChanged += SwitchClip;
@@ -152,8 +105,10 @@ namespace DreadScripts.ControllerEditor
             ControllerEditor.RequestAnimatorRepaint();
         }
 
+        /// <summary>Grouping mode selected for the Animator layer panel.</summary>
         private static int layerView;
         private static AnimatorController categoryController;
+        /// <summary>Path of the open layer category, or null at the root.</summary>
         private static string openCategory;
         private static int categoryMode;
 
@@ -165,8 +120,10 @@ namespace DreadScripts.ControllerEditor
             __state = ___m_LayerScroll;
         private static void RestoreLayerScroll(ref Vector2 ___m_LayerScroll, Vector2 __state) =>
             ___m_LayerScroll = __state;
+        /// <summary>Reusable list for the open category. Each row retains its original controller layer index.</summary>
         private static ReorderableList categoryRows;
         private static RenameOverlayWrapper rename;
+        /// <summary>Layer view currently associated with the category list and its callbacks.</summary>
         private static object layerViewInstance;
         private static LayerPathNode tree;
         private static int renamedLayer = -1;
@@ -219,7 +176,7 @@ namespace DreadScripts.ControllerEditor
             templates.x -= 1;
             templates.y += 1;
             var host = ___m_Host as EditorWindow;
-            var controller = host ? AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) as AnimatorController : null;
+            var controller = host ? HostController(host) : null;
             using (new EditorGUI.DisabledScope(!controller))
                 ControllerEditor.DrawLayerTemplatePicker(host, templates, controller);
 
@@ -259,6 +216,7 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        /// <summary>Handles the layer context menu and optional compact row rendering before Unity draws a layer.</summary>
         private static bool LayerNumber(Rect __0, int __1, ReorderableList ___m_LayerList, object ___m_Host)
         {
             if (originalLayerRows) return true;
@@ -271,7 +229,7 @@ namespace DreadScripts.ControllerEditor
             }
             var settings = EditorSettings.Instance;
             var layer = (AnimatorControllerLayer)___m_LayerList.list[__1];
-            if (settings.displayLayerCompactView && settings.layerCompactView && rename != null)
+            if (CompactLayers(settings) && rename != null)
             {
                 if (rename.IsRenaming && rename.UserData == __1 && !rename.IsWaitingForDelay)
                 {
@@ -281,7 +239,7 @@ namespace DreadScripts.ControllerEditor
                         AccessTools.Method(layerViewInstance.GetType(), "RenameEnd").Invoke(layerViewInstance, null);
                     return false;
                 }
-                var controller = (AnimatorController)AccessTools.Property(___m_Host.GetType(), "animatorController").GetValue(___m_Host);
+                var controller = HostController(___m_Host);
                 __0.xMin -= 20;
                 ControllerEditor.DrawCompactLayer(__0, controller, __1, layer, ___m_Host);
                 return false;
@@ -294,13 +252,14 @@ namespace DreadScripts.ControllerEditor
             return true;
         }
 
+        /// <summary>Draws the category list using Unity’s layer callbacks. Maps visible rows back to controller indices for selection and mouse events. Returns true when Unity should draw its own panel.</summary>
         private static bool LayerPanel(object __instance, object ___m_Host, ReorderableList ___m_LayerList)
         {
             if (originalLayerPanel || ___m_LayerList == null) return true;
             var native = ___m_LayerList;
             var settings = EditorSettings.Instance;
             int mode = settings.displayCategoryView ? layerView : 0;
-            bool compact = settings.displayLayerCompactView && settings.layerCompactView;
+            bool compact = CompactLayers(settings);
             if (layerViewInstance != __instance)
             {
                 layerViewInstance = __instance;
@@ -310,9 +269,9 @@ namespace DreadScripts.ControllerEditor
                 tree = null;
             }
             // Keep Unity's reorder, synced-layer remapping, selection and Undo callbacks.
-            SetRowHeight(native, compact ? 20 : 40);
+            SetRowHeight(native, CurrentLayerRowHeight);
             if (!(___m_Host is EditorWindow host) || !host ||
-                !(AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) is AnimatorController controller) || !controller)
+                !(HostController(host) is AnimatorController controller) || !controller)
                 return true;
             var layers = controller.layers;
             if (categoryController != controller || categoryMode != mode)
@@ -360,8 +319,8 @@ namespace DreadScripts.ControllerEditor
                     if (child.layers.Count == 0) continue;
                     bool active = ControllerEditor.InCategory(current.CategoryPath, child.CategoryPath);
                     using var tint = new DreadScripts.Common.GUIColorScope(
-                        DreadScripts.Common.GUIColorScope.ColoringType.BG, active, EditorUtils.validColor, Color.gray);
-                    if (EditorUtils.Button(new Rect(row.x, row.y, width, row.height),
+                        DreadScripts.Common.GUIColorScope.ColoringType.BG, active, EditorPalette.Valid, Color.gray);
+                    if (Common.EditorGuiUtils.Button(new Rect(row.x, row.y, width, row.height),
                         new GUIContent(child.name, child.CategoryPath), EditorStyles.toolbarButton))
                     {
                         var next = child == current ? parent : child;
@@ -378,6 +337,12 @@ namespace DreadScripts.ControllerEditor
             // A sorted or filtered list must never pass its visible row index to Unity.
             if (categoryRows == null)
             {
+                bool SelectNativeRow(ReorderableList list)
+                {
+                    if (list.index < 0 || list.index >= list.count) return false;
+                    native.index = ((LayerIndexEntry)list.list[list.index]).layerIndex;
+                    return true;
+                }
                 categoryRows = new ReorderableList(current.layers, typeof(LayerIndexEntry), false, false, false, false)
                 {
                     headerHeight = 0, footerHeight = 0, showDefaultBackground = false,
@@ -391,15 +356,11 @@ namespace DreadScripts.ControllerEditor
                     },
                     onSelectCallback = list =>
                     {
-                        if (list.index < 0 || list.index >= list.count) return;
-                        native.index = ((LayerIndexEntry)list.list[list.index]).layerIndex;
-                        native.onSelectCallback(native);
+                        if (SelectNativeRow(list)) native.onSelectCallback(native);
                     },
                     onMouseUpCallback = list =>
                     {
-                        if (list.index < 0 || list.index >= list.count) return;
-                        native.index = ((LayerIndexEntry)list.list[list.index]).layerIndex;
-                        native.onMouseUpCallback(native);
+                        if (SelectNativeRow(list)) native.onMouseUpCallback(native);
                     }
                 };
             }
@@ -424,6 +385,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         // Unity hands focus back to its own list, which the category view keeps off screen.
+        /// <summary>Returns keyboard focus to the category rows when a rename finishes in the active layer view.</summary>
         private static void AfterLayerRename(object __instance)
         {
             if (layerViewInstance == __instance && categoryMode != 0 && !originalLayerPanel)
@@ -491,12 +453,19 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        /// <summary>Requests a scroll to the bottom of the parameter list after adding a parameter.</summary>
         private static void ScrollToParameter(ref Vector2 ___m_ScrollPosition) =>
             ___m_ScrollPosition.y = int.MaxValue;
 
+        /// <summary>Reads the Animator controller displayed by the supplied host.</summary>
         private static AnimatorController HostController(object host) =>
             AccessTools.Property(host.GetType(), "animatorController")?.GetValue(host) as AnimatorController;
 
+        /// <summary>Finds the innermost state machine in the host's breadcrumb path.</summary>
+        private static AnimatorStateMachine DisplayedMachine(EditorWindow host) =>
+            AnimatorGraphReflection.GraphAccessors.GetBreadCrumbTargets(host).OfType<AnimatorStateMachine>().LastOrDefault();
+
+        /// <summary>Snapshots the controller and its parameter names so the rename handler can identify the changed entry.</summary>
         private static void BeforeParameterRename(object ___m_Host, out (AnimatorController controller, string[] names) __state)
         {
             var controller = HostController(___m_Host);
@@ -520,22 +489,8 @@ namespace DreadScripts.ControllerEditor
         internal static void RenameDriverReferences(AnimatorController controller, string before, string after)
         {
             if (string.IsNullOrEmpty(before) || string.IsNullOrEmpty(after)) return;
-            foreach (var behaviour in AvatarTools.Behaviours(controller))
-            {
-                if (behaviour.GetType() != AnimatorTypeCache.ParameterDriverType) continue;
-                using var driver = new SerializedObject(behaviour);
-                var entries = driver.FindProperty("parameters");
-                if (entries == null) continue;
-                for (int i = 0; i < entries.arraySize; i++)
-                {
-                    var entry = entries.GetArrayElementAtIndex(i);
-                    var name = entry.FindPropertyRelative("name");
-                    var source = entry.FindPropertyRelative("source");
-                    if (name?.stringValue == before) name.stringValue = after;
-                    if (source?.stringValue == before) source.stringValue = after;
-                }
-                if (driver.hasModifiedProperties) driver.ApplyModifiedProperties();
-            }
+            ControllerEditor.RewriteBehaviours(AvatarTools.Behaviours(controller.layers),
+                name => name == before ? after : name);
         }
 
         private static void ParameterContext(object __instance, object ___m_Host, ReorderableList ___m_ParameterList,
@@ -579,12 +534,14 @@ namespace DreadScripts.ControllerEditor
 
         // Native and category rows both call LayerControllerView.OnSelectLayer.
         // The AnimatorControllerTool setter is bypassed on real row clicks.
+        /// <summary>Captures the host window’s selected controller layer index before Unity processes the selection.</summary>
         private static void BeforeLayerSelection(object ___m_Host, out int __state)
         {
             __state = ___m_Host is EditorWindow host && host
                 ? (int)AccessTools.Property(host.GetType(), "selectedLayerIndex").GetValue(host) : -1;
         }
 
+        /// <summary>Queues framing after a layer change when enabled. Checks that the host still shows the same controller and layer before framing.</summary>
         private static void AfterLayerSelection(object ___m_Host, int __state)
         {
             if (__state < 0 || Application.isBatchMode ||
@@ -610,7 +567,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (!(___m_Host is EditorWindow host) || !host || !(Selection.activeObject is AnimatorStateMachine selected))
                 return;
-            var machine = AnimatorGraphReflection.GraphAccessors.GetBreadCrumbTargets(host).OfType<AnimatorStateMachine>().LastOrDefault();
+            var machine = DisplayedMachine(host);
             if (machine && selected != machine) Selection.activeObject = machine;
         }
 
@@ -628,10 +585,17 @@ namespace DreadScripts.ControllerEditor
         // Each Animator has its own unfinished edge. A closed graph must not keep its controller alive.
         private static readonly ConditionalWeakTable<Graph, PendingDrag> Drags = new();
 
+        private static void TrackDrag(Graph graph, PendingDrag drag)
+        {
+            Drags.Remove(graph);
+            Drags.Add(graph, drag);
+        }
+
         private static AnimatorStateTransition visualTransition;
 
         // A Ctrl+Shift double-click creates a graph-only connection. Unity's edge inspector
         // needs a transition context, but this transition must never enter the controller.
+        /// <summary>Starts or completes a visual connection between nodes. Uses a hidden temporary transition and destination to create the graph edge.</summary>
         private static bool VisualConnection(UnityEditor.Graphs.Node node, Event e)
         {
             if (e.type != EventType.MouseDown || e.button != 0) return false;
@@ -669,8 +633,7 @@ namespace DreadScripts.ControllerEditor
                 var slot = node.inputSlots.FirstOrDefault();
                 if (slot == null || !e.control || !e.shift || e.clickCount != 2) return false;
                 host.BeginSlotDragging(slot, true, true);
-                Drags.Remove(graph);
-                Drags.Add(graph, new PendingDrag
+                TrackDrag(graph, new PendingDrag
                 {
                     host = host, visualSource = node, machine = AnimatorGraphReflection.GraphAccessors.MachineFor(graph)
                 });
@@ -710,6 +673,7 @@ namespace DreadScripts.ControllerEditor
             return false;
         }
 
+        /// <summary>Handles visual connections, Shift context menus and transition gestures within a node. Leaves unhandled events to Unity.</summary>
         private static bool NodeGesture(UnityEditor.Graphs.Node __instance)
         {
             var e = Event.current;
@@ -730,6 +694,7 @@ namespace DreadScripts.ControllerEditor
             return false;
         }
 
+        /// <summary>Checks a left-button double-click against the node kind, modifier preference and any chained transition gesture.</summary>
         internal static bool TransitionGesture(AnimatorGraphReflection.GraphNodeRef.NodeType kind, Event e,
             bool alternate, bool chained = false)
         {
@@ -744,6 +709,7 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        /// <summary>Starts dragging from the first output slot and records the source, host and state machine for this graph.</summary>
         internal static bool StartNodeDrag(AnimatorGraphReflection.GraphNodeRef source, bool chained = false)
         {
             if (!source.Node) return false;
@@ -756,8 +722,7 @@ namespace DreadScripts.ControllerEditor
             var slot = source.Node.outputSlots.FirstOrDefault();
             if (slot == null) return false;
             host.BeginSlotDragging(slot, true, false);
-            Drags.Remove(graph);
-            Drags.Add(graph, new PendingDrag { host = host, source = source, machine = machine, chained = chained });
+            TrackDrag(graph, new PendingDrag { host = host, source = source, machine = machine, chained = chained });
             return true;
         }
 
@@ -776,6 +741,7 @@ namespace DreadScripts.ControllerEditor
                 Drags.Remove(graph);
         }
 
+        /// <summary>After a slot drag ends, finds the matching source in the same state machine and resumes the gesture only if the original host still owns it.</summary>
         private static void ResumeNodeDrag(IEdgeGUI __instance, UnityEditor.Graphs.Edge ___m_DraggingEdge)
         {
             var graph = __instance.host ? __instance.host.graph : null;
@@ -802,6 +768,7 @@ namespace DreadScripts.ControllerEditor
                 if (row.binding.Equals(owned)) yield return row;
         }
 
+        /// <summary>Reads clip, binding and root information from the curves attached to one animation hierarchy row.</summary>
         private static IEnumerable<(AnimationClip clip, EditorCurveBinding binding, GameObject root)> RowCurves(object node)
         {
             if (node == null || !(AccessTools.Field(node.GetType(), "curves")?.GetValue(node) is Array curves)) yield break;
@@ -827,10 +794,11 @@ namespace DreadScripts.ControllerEditor
         internal static Rect AnimationPickerRect(Rect row, float mouseX)
         {
             row.x += mouseX;
-            row.y += 60f;
+            row.y += AnimationPickerOffset;
             return row;
         }
 
+        /// <summary>Adds property editing commands for the distinct curves on the selected hierarchy rows when the integration is enabled.</summary>
         internal static void AnimationPropertyMenu(System.Collections.IEnumerable __0, bool __1, GenericMenu __result)
         {
             var settings = EditorSettings.Instance;
@@ -907,11 +875,12 @@ namespace DreadScripts.ControllerEditor
         {
             // One binding has one destination. The original accepts the first GameObject
             // even when other scene objects or assets are part of the same drag.
-            EditorUtils.HandleDragAndDrop<GameObject>(rect, target =>
+            Common.DropArea.Handle<GameObject>(rect, items =>
             {
+                var target = items[0];
                 if (!target.transform.IsChildOf(row.root.transform))
                 {
-                    ControllerEditor.LogWarning($"{target.name} is not a child of {row.root.name}");
+                    EditorLog.ControllerEditor.Write($"{target.name} is not a child of {row.root.name}", UnityEngine.LogType.Warning);
                     return;
                 }
                 var anchor = GUIUtility.GUIToScreenRect(rect);
@@ -943,8 +912,7 @@ namespace DreadScripts.ControllerEditor
             if (!controller) return;
             const string hint = "Click to highlight Controller";
             var settings = EditorSettings.Instance;
-            if (ControllerEditor.GraphStatus != null && ControllerEditor.EditingGraph(
-                AnimatorGraphReflection.GraphAccessors.GetBreadCrumbTargets(__instance).OfType<AnimatorStateMachine>().LastOrDefault()))
+            if (ControllerEditor.GraphStatus != null && ControllerEditor.EditingGraph(DisplayedMachine(__instance)))
             {
                 var status = __0;
                 status.y -= status.height + 5;
@@ -984,6 +952,7 @@ namespace DreadScripts.ControllerEditor
             Selection.objects = added;
         }
 
+        /// <summary>Resolves the active animation clip and binding root for the drop area, honoring the current root override before adding curves.</summary>
         private static void AnimationDrop(object __instance, Rect __0)
         {
             var settings = EditorSettings.Instance;
@@ -997,13 +966,13 @@ namespace DreadScripts.ControllerEditor
             if (!root || !clip) return;
 
             var (button, target) = AnimationDropRects(__0, EditorGUIUtility.singleLineHeight);
-            EditorUtils.AddLinkCursor(button);
+            Common.SharedEditorUtils.AddLinkCursor(button);
             GUI.Label(new Rect(target.x, target.y, target.width, 14), "[Drag & Drop GameObjects]", EditorUtils.styles.noteCenter);
             var e = Event.current;
             if ((e.type != EventType.DragUpdated && e.type != EventType.DragPerform) ||
                 !target.Contains(e.mousePosition) || !ClipBindingEditor.CanEdit(clip)) return;
-            EditorUtils.HandleMultiDragAndDrop<GameObject>(target, objects =>
-                AddActiveCurves(clip, root, objects, message => ControllerEditor.LogWarning(message)));
+            Common.DropArea.Handle<GameObject>(target, objects =>
+                AddActiveCurves(clip, root, objects, message => EditorLog.ControllerEditor.Write(message, UnityEngine.LogType.Warning)));
         }
 
         internal static (Rect button, Rect target) AnimationDropRects(Rect row, float lineHeight)
@@ -1050,6 +1019,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         // VisitAlgo checks every tag, even when a later tag determines the node size.
+        /// <summary>Checks whether any comma-separated state tag designates a purely decorative node.</summary>
         private static bool CosmeticOnly(string tags)
         {
             bool Match(string tag) => tag == "ce_Note" || tag == "ce_Note Big" || tag == "ce_Note Sticky" ||
@@ -1123,7 +1093,7 @@ namespace DreadScripts.ControllerEditor
             }
 
             var settings = EditorSettings.Instance;
-            var options = settings.GetStateCosmetics();
+            var options = settings.stateCosmetics.GetEnumValue<StateCosmeticOptions>();
             if ((options & StateCosmeticOptions.coordinates) != 0)
             {
                 coordinateStyle ??= new GUIStyle(EditorUtils.styles.noteLeft) { fontSize = 7, padding = new RectOffset() };
@@ -1176,7 +1146,7 @@ namespace DreadScripts.ControllerEditor
             float height = tag == "ce_Big" ? 22 : 15;
             var field = compact ? new Rect(Vector2.zero, size) : new Rect(size.x * .15f, y, size.x * .7f, height);
             if (ControllerEditor.DrawStateRename(state, field, __instance) || compact) return;
-            var options = EditorSettings.Instance.GetStateCosmetics();
+            var options = EditorSettings.Instance.stateCosmetics.GetEnumValue<StateCosmeticOptions>();
             bool Enabled(StateCosmeticOptions bit) => (options & bit) != 0;
             if (Enabled(StateCosmeticOptions.indicators))
             {
@@ -1206,13 +1176,14 @@ namespace DreadScripts.ControllerEditor
             FocusClip(clip);
         }
 
+        /// <summary>Switches eligible Animation windows to the clip when automatic switching is enabled. Skips locked, sequencer-linked, recording and playing windows.</summary>
         private static void FocusClip(AnimationClip clip)
         {
             var settings = EditorSettings.Instance;
             if (!settings.aw_active || !settings.aw_autoSwitchClip) return;
             foreach (var window in Resources.FindObjectsOfTypeAll<AnimationWindow>())
             {
-                if (ControllerEditor.SkipClipSwitch(window)) continue;
+                if (ControllerEditor.SequencerLinked(window)) continue;
                 var tracker = AccessTools.Field(typeof(AnimationWindow), "m_LockTracker")?.GetValue(window);
                 if (tracker == null || AccessTools.Property(tracker.GetType(), "isLocked")?.GetValue(tracker) is not false) continue;
                 if (!window.recording && !window.playing && window.animationClip != clip)
@@ -1241,6 +1212,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         // Extend only native Animator menus, without intercepting unrelated Unity menus.
+        /// <summary>Inserts the appropriate node, selection or blend tree commands immediately before Unity displays a context menu.</summary>
         private static IEnumerable<CodeInstruction> ExtendGraphMenu(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
             var show = AccessTools.Method(typeof(GenericMenu), nameof(GenericMenu.ShowAsContext));
@@ -1282,6 +1254,7 @@ namespace DreadScripts.ControllerEditor
                 () => ControllerEditor.ToggleGraphSelection(root, machine, false));
         }
 
+        /// <summary>Routes graph shortcuts and checks nearby edges and nodes before treating a double-click as a request to create a state.</summary>
         private static bool GraphContext(object __instance, UnityEditor.Graphs.Graph ___m_Graph)
         {
             var e = Event.current;
@@ -1298,14 +1271,14 @@ namespace DreadScripts.ControllerEditor
                 GUI.changed = true;
                 return false;
             }
-            var edgeGUI = AccessTools.Property(__instance.GetType(), "edgeGUI")?.GetValue(__instance);
+            var edgeGUI = (__instance as UnityEditor.Graphs.GraphGUI)?.edgeGUI;
             if (edgeGUI == null) return true;
-            var edge = AccessTools.Method(edgeGUI.GetType(), "FindClosestEdge")?.Invoke(edgeGUI, null) as UnityEditor.Graphs.Edge;
+            var edge = edgeGUI.FindClosestEdge();
             if (e.type == EventType.MouseDown)
             {
                 if (edge != null || !(e.control ^ EditorSettings.Instance.switchDoubleClick)) return true;
                 if (___m_Graph.nodes.Any(n => n.position.Contains(e.mousePosition))) return true;
-                var origin = e.mousePosition - new Vector2(100, 20);
+                var origin = e.mousePosition - NodeHalfSize;
                 var state = AddEmptyState(machine, "New State", origin);
                 Selection.activeObject = state;
                 e.Use();
@@ -1333,7 +1306,7 @@ namespace DreadScripts.ControllerEditor
         // The standard Animator node is 200 by 40. The visible edge stops at its border.
         internal static Vector3 ArrowOffset(Vector3 direction, float ratio)
         {
-            float span = Mathf.Max(Mathf.Abs(direction.x) / 100f, Mathf.Abs(direction.y) / 20f);
+            float span = Mathf.Max(Mathf.Abs(direction.x) / NodeHalfSize.x, Mathf.Abs(direction.y) / NodeHalfSize.y);
             if (span <= 2) return Vector3.zero;
             return direction * ((.5f - 1f / span) * Mathf.Clamp(ratio, -1f, 1f));
         }
@@ -1396,13 +1369,12 @@ namespace DreadScripts.ControllerEditor
             return false;
         }
 
-        private static readonly FieldInfo NodeColor = AccessTools.Field(typeof(UnityEditor.Graphs.Node), "color");
 
         // Unity resolves the window style before invoking NodeGUI.
         private sealed class GraphDrawState
         {
             internal readonly HashSet<object> previousEdges = animatedEdges;
-            internal readonly List<(UnityEditor.Graphs.Node node, object color, string style)> nodes = new();
+            internal readonly List<(UnityEditor.Graphs.Node node, UnityEditor.Graphs.Styles.Color color, string style)> nodes = new();
         }
 
         private static void StyleGraph(UnityEditor.Graphs.GraphGUI __instance, UnityEditor.Graphs.Graph ___m_Graph,
@@ -1416,11 +1388,10 @@ namespace DreadScripts.ControllerEditor
                 var settings = EditorSettings.Instance;
                 animatedEdges = SelectedEdgesForAnimation(__instance, settings.animateInboundEdges, settings.animateOutboundEdges);
             }
-            if (NodeColor == null) return;
             foreach (var node in ___m_Graph.nodes)
             {
                 if (!node) continue;
-                __state.nodes.Add((node, NodeColor.GetValue(node), node.style));
+                __state.nodes.Add((node, node.color, node.style));
                 StyleNode(node);
             }
         }
@@ -1433,14 +1404,16 @@ namespace DreadScripts.ControllerEditor
                 if (saved.node)
                 {
                     saved.node.style = saved.style;
-                    NodeColor.SetValue(saved.node, saved.color);
+                    saved.node.color = saved.color;
                 }
         }
 
         // Unity initializes this cache from the current GUI skin. Access it only during OnGraphGUI.
+        /// <summary>Binding for the Unity graph style cache used to register tagged node styles.</summary>
         private static readonly FieldInfo GraphStyles = AccessTools.Field(
             Type.GetType("UnityEditor.Graphs.Styles, UnityEditor.Graphs"), "m_NodeStyleCache");
 
+        /// <summary>Registers missing normal and selected styles for a tag and color using the corresponding Unity node styles.</summary>
         private static void RegisterTaggedStyle(string tag, int color)
         {
             if (!(GraphStyles?.GetValue(null) is Dictionary<string, GUIStyle> cache)) return;
@@ -1455,6 +1428,7 @@ namespace DreadScripts.ControllerEditor
 
         private static Texture2D stickyPaper, notePaper;
 
+        /// <summary>Creates a copy of the original node style with the sizing and appearance specified by a state tag.</summary>
         internal static GUIStyle TaggedStyle(string tag, GUIStyle original)
         {
             var style = new GUIStyle(original);
@@ -1515,7 +1489,7 @@ namespace DreadScripts.ControllerEditor
         private static void StyleNode(UnityEditor.Graphs.Node __0)
         {
             var s = EditorSettings.Instance;
-            if (NodeColor == null || !__0) return;
+            if (!__0) return;
             if (!s.cosmeticNodesActive && __0.GetType().Name != "StateNode") return;
             int color;
             switch (__0.GetType().Name)
@@ -1527,7 +1501,7 @@ namespace DreadScripts.ControllerEditor
                 case "StateNode":
                     var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(__0.graph);
                     var state = AccessTools.Field(__0.GetType(), "state").GetValue(__0) as AnimatorState;
-                    color = !s.cosmeticNodesActive ? Convert.ToInt32(NodeColor.GetValue(__0)) :
+                    color = !s.cosmeticNodesActive ? (int)__0.color :
                         machine && state == machine.defaultState ? s.defaultStateNodeColor : s.normalStateNodeColor;
                     string tag = state ? ControllerEditor.StyleTag(state.tag) : "";
                     if (tag.Length > 0)
@@ -1538,7 +1512,7 @@ namespace DreadScripts.ControllerEditor
                     break;
                 default: return;
             }
-            NodeColor.SetValue(__0, Enum.ToObject(NodeColor.FieldType, color));
+            __0.color = (UnityEditor.Graphs.Styles.Color)color;
         }
 
 
@@ -1615,9 +1589,10 @@ namespace DreadScripts.ControllerEditor
             return true;
         }
 
+        /// <summary>Offers the root wrapping command for a blend tree node and disables it for unsaved or read-only trees.</summary>
         private static void AddBlendTreeItems(GenericMenu menu, UnityEditor.Graphs.Node node)
         {
-            var tree = AccessTools.Field(node.GetType(), "motion").GetValue(node) as BlendTree;
+            var tree = (node as UnityEditor.Graphs.AnimationBlendTree.Node)?.motion as BlendTree;
             if (!tree) return;
             var label = new GUIContent("Add Root Tree");
             if (AssetDatabase.Contains(tree) && AssetDatabase.IsOpenForEdit(tree))
@@ -1632,9 +1607,8 @@ namespace DreadScripts.ControllerEditor
             // Each blend node is a GUILayout.Window. Unity routes pointer events to the
             // hit window but resets its auto-sized node rect to zero during those events.
             // Testing node.position here would discard drops and right clicks.
-            var nodeType = __0.GetType();
-            var motionField = AccessTools.Field(nodeType, "motion");
-            var motionAsset = motionField.GetValue(__0);
+            if (!(__0 is UnityEditor.Graphs.AnimationBlendTree.Node blendNode)) return;
+            var motionAsset = blendNode.motion;
             var tree = motionAsset as BlendTree;
             if (e.type == EventType.MouseDown)
             {
@@ -1644,13 +1618,13 @@ namespace DreadScripts.ControllerEditor
             int slot = -1;
             if (!tree)
             {
-                var parent = AccessTools.Property(nodeType, "parent").GetValue(__0);
+                var parent = blendNode.parent;
                 if (parent == null) return;
                 // Unity emits an output slot for empty children, but no corresponding node.
                 // Resolve the actual edge so repeated clips keep their distinct child metadata.
                 var outputs = ((UnityEditor.Graphs.Node)parent).outputSlots.ToList();
                 slot = outputs.FindIndex(output => output.edges.Any(edge => edge.toSlot?.node == __0));
-                tree = motionField.GetValue(parent) as BlendTree;
+                tree = parent.motion as BlendTree;
                 if (slot < 0 || !tree || slot >= tree.children.Length || tree.children[slot].motion != motionAsset as Motion) return;
             }
             var motions = DragAndDrop.objectReferences.OfType<Motion>().ToArray();

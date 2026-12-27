@@ -31,12 +31,15 @@ namespace DreadScripts.ControllerEditor
             private const string GraphsAssembly =
                 ", UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null";
 
+            /// <summary>Resolves the Unity editor type for the state machine graph.</summary>
             public static readonly TypeResolver stateMachineGraph =
                 new TypeResolver("UnityEditor.Graphs.AnimationStateMachine.Graph" + GraphsAssembly);
 
+            /// <summary>Resolves the Unity editor type for the state machine graph GUI.</summary>
             public static readonly TypeResolver stateMachineGraphGUI =
                 new TypeResolver("UnityEditor.Graphs.AnimationStateMachine.GraphGUI" + GraphsAssembly);
 
+            /// <summary>Resolves the Unity editor type for the state machine edge GUI.</summary>
             public static readonly TypeResolver edgeGUI =
                 new TypeResolver("UnityEditor.Graphs.AnimationStateMachine.EdgeGUI" + GraphsAssembly);
 
@@ -59,6 +62,7 @@ namespace DreadScripts.ControllerEditor
             public static readonly TypeResolver stateNode =
                 new TypeResolver("UnityEditor.Graphs.AnimationStateMachine.StateNode" + GraphsAssembly);
 
+            /// <summary>Resolves the Unity editor type for the blend tree node.</summary>
             public static readonly TypeResolver blendTreeNode =
                 new TypeResolver("UnityEditor.Graphs.AnimationBlendTree.Node" + GraphsAssembly);
 

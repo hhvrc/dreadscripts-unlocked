@@ -1,13 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-// Ported region: the five helpers that sit either side of the three context accessors in
-// ControllerEditor.ControllerContext.cs -- the three that pull a fresh value off the Animator
+// Ported region: the four helpers that sit either side of the three context accessors in
+// ControllerEditor.ControllerContext.cs -- the two that pull a fresh value off the Animator
 // window's graph when the cached one has gone stale, and the two change notifications the setters
-// fire. The third notification, the layer-category rebuild, is in ControllerEditor.LayerCategory.cs.
+// fire. The native layer view maintains its own category tree.
 //
 //   InstantiateAnnotation -> PullControllerFromGraph,         line 9703
 //   DefineAnnotation      -> PullRootStateMachineFromGraph,   line 9655
-//   RemoveAnnotation      -> PullActiveStateMachineFromGraph, line 9698
 //   FlushAnnotation       -> RefreshExitTransitionNames,      line 9732
 //   RestartVisitor        -> RepaintContextViewers,           line 10837
 //
@@ -51,8 +50,7 @@ namespace DreadScripts.ControllerEditor
         #region Pulling context off the graph
 
         /// <summary>
-        /// Re-reads the edited controller from the Animator window, which fires the layer-category
-        /// rebuild if it has actually changed.
+        /// Re-reads the edited controller from the Animator window.
         /// </summary>
         /// <remarks>
         /// Guarded on the window existing rather than on the controller being non-null, so closing
@@ -84,15 +82,6 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        /// <summary>
-        /// Re-reads the state machine the graph is showing -- which, unlike the other two, needs no
-        /// guard: the accessor it reads answers null when there is no graph.
-        /// </summary>
-        private static void PullActiveStateMachineFromGraph()
-        {
-            ActiveStateMachine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
-        }
-
         #endregion
 
         #region Context change notifications
@@ -107,7 +96,7 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void RefreshExitTransitionNames()
         {
-            exitTransitionNames = RootStateMachine.anyStateTransitions
+            exitTransitionNames = !rootStateMachine ? System.Array.Empty<string>() : rootStateMachine.anyStateTransitions
                 .Where(t => t.isExit)
                 .Select(t => t.name)
                 .ToArray();

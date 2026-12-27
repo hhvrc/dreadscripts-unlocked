@@ -1,6 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
 //   nested static class GraphAccessors -> GraphAccessors, line 114
-//     static cachedTool                    -> cachedTool,               line 116
 //     static Tool() / Tool(EditorWindow)   -> Tool { get; set; },       lines 119, 129
 //     static AnimatorController()          -> AnimatorController,       line 135
 //     static StateMachineGraph()           -> StateMachineGraph,        line 145
@@ -35,10 +34,8 @@
 
 using System;
 using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.Graphs;
@@ -57,61 +54,24 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static class GraphAccessors
         {
-            private static EditorWindow cachedTool;
-
-            /// <summary>
-            /// The open Animator window, taken from the static field the window keeps of itself.
-            /// </summary>
-            /// <remarks>
-            /// The cache is re-read whenever it is null, which — because Unity's <c>Object</c>
-            /// equality treats a destroyed window as null — also covers the window having been
-            /// closed and reopened since the last call. The setter writes Unity's field and
-            /// deliberately leaves <see cref="cachedTool"/> alone, so the next read picks the new
-            /// value up through the same path.
-            /// </remarks>
+            // Unity changes its active tool when focus moves between open Animators.
+            /// <summary>Gets or sets the Animator window reference held by Unity.</summary>
             public static EditorWindow Tool
             {
-                get
-                {
-                    if (cachedTool != null)
-                    {
-                        return cachedTool;
-                    }
-
-                    return cachedTool = (EditorWindow)MemberRefs.tool.Member.GetValue(null);
-                }
-                set
-                {
-                    MemberRefs.tool.Member.SetValue(null, value);
-                }
+                get => (EditorWindow)MemberRefs.tool.Member.GetValue(null);
+                set => MemberRefs.tool.Member.SetValue(null, value);
             }
 
             /// <summary>The controller the window is showing, or null if it is closed.</summary>
-            public static AnimatorController AnimatorController
-            {
-                get
-                {
-                    if (Tool == null)
-                    {
-                        return null;
-                    }
+            public static AnimatorController AnimatorController => ControllerFor(Tool);
 
-                    return (AnimatorController)MemberRefs.animatorController.Member.GetValue(Tool);
-                }
-            }
+            internal static AnimatorController ControllerFor(EditorWindow host) =>
+                host ? (AnimatorController)MemberRefs.animatorController.Member.GetValue(host) : null;
 
-            public static Graph StateMachineGraph
-            {
-                get
-                {
-                    if (Tool == null)
-                    {
-                        return null;
-                    }
+            public static Graph StateMachineGraph => StateGraphFor(Tool);
 
-                    return (Graph)MemberRefs.stateMachineGraph.Member.GetValue(Tool);
-                }
-            }
+            internal static Graph StateGraphFor(EditorWindow host) =>
+                host ? (Graph)MemberRefs.stateMachineGraph.Member.GetValue(host) : null;
 
             public static Graph BlendTreeGraph
             {
@@ -241,32 +201,10 @@ namespace DreadScripts.ControllerEditor
             }
 
             /// <summary>The state machine the window is currently inside.</summary>
-            public static AnimatorStateMachine ActiveStateMachine
-            {
-                get
-                {
-                    if (StateMachineGraph == null)
-                    {
-                        return null;
-                    }
-
-                    return (AnimatorStateMachine)MemberRefs.m_ActiveStateMachine.Member.GetValue(StateMachineGraph);
-                }
-            }
+            public static AnimatorStateMachine ActiveStateMachine => MachineFor(StateMachineGraph);
 
             /// <summary>The layer's own state machine, however deep the window has been navigated.</summary>
-            public static AnimatorStateMachine RootStateMachine
-            {
-                get
-                {
-                    if (StateMachineGraph == null)
-                    {
-                        return null;
-                    }
-
-                    return (AnimatorStateMachine)MemberRefs.rootStateMachine.Member.GetValue(StateMachineGraph);
-                }
-            }
+            public static AnimatorStateMachine RootStateMachine => RootFor(StateMachineGraph);
 
             /// <summary>The parent of <see cref="ActiveStateMachine"/>, or null at the root.</summary>
             public static AnimatorStateMachine ParentStateMachine
@@ -366,40 +304,21 @@ namespace DreadScripts.ControllerEditor
                 gui ? ((IList)MemberRefs.selection.Member.GetValue(gui))
                     .Cast<Node>().Select(n => new GraphNodeRef(n)) : null;
 
-            /// <summary>The transition arrows the user has selected, or null if there is no graph.</summary>
-            /// <remarks>
-            /// Unity stores the edge selection as indices into the graph's edge list rather than as
-            /// edges, so the whole list has to be materialised first and then filtered by position.
-            /// The result is unordered — the filtering runs in parallel into a bag — which is
-            /// harmless because the caller only ever asks what is selected, never in what order.
-            /// </remarks>
-            public static ConcurrentBag<GraphEdgeRef> SelectedEdges
+            /// <summary>Resolve each selected arrow once, skipping stale indices after graph edits.</summary>
+            public static IEnumerable<GraphEdgeRef> SelectedEdges
             {
                 get
                 {
-                    if (StateMachineGraph == null || EdgeGUI == null)
-                    {
-                        return null;
-                    }
+                    if (!StateMachineGraph) yield break;
+                    var gui = EdgeGUI;
+                    var graph = ActiveGraph;
+                    if (gui == null || !graph) yield break;
 
-                    GraphEdgeRef[] allEdges = Edges.ToArray();
-
-                    HashSet<int> selectedIndices = new HashSet<int>();
-                    foreach (int index in EdgeGUI.edgeSelection)
-                    {
-                        selectedIndices.Add(index);
-                    }
-
-                    ConcurrentBag<GraphEdgeRef> selected = new ConcurrentBag<GraphEdgeRef>();
-                    Parallel.For(0, allEdges.Length, i =>
-                    {
-                        if (selectedIndices.Contains(i))
-                        {
-                            selected.Add(allEdges[i]);
-                        }
-                    });
-
-                    return selected;
+                    var edges = (IList)MemberRefs.edges.Member.GetValue(graph);
+                    var seen = new HashSet<int>();
+                    foreach (int index in gui.edgeSelection)
+                        if (index >= 0 && index < edges.Count && seen.Add(index))
+                            yield return new GraphEdgeRef((Edge)edges[index]);
                 }
             }
 
@@ -433,7 +352,7 @@ namespace DreadScripts.ControllerEditor
             {
                 get
                 {
-                    IList breadCrumbs = GetBreadCrumbs();
+                    var breadCrumbs = (IList)MemberRefs.m_BreadCrumbs.Member.GetValue(Tool);
                     if (breadCrumbs.Count == 0)
                     {
                         return false;
@@ -443,17 +362,7 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
-            /// <summary>The window's breadcrumb elements, as the untyped list Unity keeps them in.</summary>
-            public static IList GetBreadCrumbs()
-            {
-                return (IList)MemberRefs.m_BreadCrumbs.Member.GetValue(Tool);
-            }
-
-            /// <summary>
-            /// What each breadcrumb points at, from the layer's root down to whatever is open now.
-            /// </summary>
-            public static UnityEngine.Object[] GetBreadCrumbTargets() => GetBreadCrumbTargets(Tool);
-
+            /// <summary>Reads the target of each breadcrumb in the supplied window, preserving navigation order.</summary>
             internal static UnityEngine.Object[] GetBreadCrumbTargets(EditorWindow host)
             {
                 var breadCrumbs = (IList)MemberRefs.m_BreadCrumbs.Member.GetValue(host);

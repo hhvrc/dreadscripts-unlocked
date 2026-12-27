@@ -29,41 +29,15 @@ namespace DreadScripts.ADOverhaul
         /// </param>
         /// <param name="extraMenuItems">
         /// Handed the <see cref="GenericMenu"/> before it is shown, so each surface can add its own
-        /// entries. See <see cref="ShowContextMenu"/>.
+        /// entries. See <see cref="LicenseFooter.BuildMenu"/>.
         /// </param>
         internal static void DrawToolHeader(Action trailingContent = null, Action<GenericMenu> extraMenuItems = null)
         {
             using (new GUILayout.VerticalScope(GUI.skin.box))
             {
-                using (new GUILayout.HorizontalScope())
-                {
-                    if (ADOEditorUtility.IconButton(ADOEditorUtility.contents.hamburgerMenu))
-                    {
-                        ShowContextMenu(extraMenuItems);
-                    }
-
-                    // The toggle is offered only while the banner is collapsed: once the banner is
-                    // showing, its own "Skip for Today" is what closes it again.
-                    if (!ADOSettings.instance.u_updateHidden && updateAvailable &&
-                        ADOEditorUtility.IconButton(ADOEditorUtility.contents.updateAvailable))
-                    {
-                        updateFoldout.target = !updateFoldout.target;
-                    }
-
-                    displayedVersion ??= LicenseFooter.InstalledVersion(typeof(ADOverhaul), "195eb909457e4e3f8044596d76ebebbf");
-                    if (!string.IsNullOrEmpty(displayedVersion))
-                        GUILayout.Label("v" + displayedVersion, ADOEditorUtility.styles.noteLeftTight, GUILayout.ExpandWidth(false));
-
-                    if (trailingContent == null)
-                    {
-                        GUILayout.FlexibleSpace();
-                        LicenseFooter.DrawCreditLink(ADOEditorUtility.styles.linkNote);
-                    }
-                    else
-                    {
-                        trailingContent();
-                    }
-                }
+                displayedVersion ??= LicenseFooter.InstalledVersion(typeof(ADOverhaul), "195eb909457e4e3f8044596d76ebebbf");
+                LicenseFooter.DrawToolbar(ADOEditorUtility.styles, ADOEditorUtility.contents.hamburgerMenu,
+                    displayedVersion, extraMenuItems, DrawUpdateToggle, trailingContent);
 
                 if (updateAvailable)
                 {
@@ -72,12 +46,11 @@ namespace DreadScripts.ADOverhaul
             }
         }
 
-        internal static void ShowContextMenu(Action<GenericMenu> extraMenuItems = null) =>
-            BuildContextMenu(extraMenuItems).ShowAsContext();
-
-        internal static GenericMenu BuildContextMenu(Action<GenericMenu> extraMenuItems)
+        private static void DrawUpdateToggle()
         {
-            return LicenseFooter.BuildMenu(extraMenuItems);
+            if (!ADOSettings.instance.u_updateHidden && updateAvailable &&
+                ADOEditorUtility.styles.IconButton(ADOEditorUtility.contents.updateAvailable))
+                updateFoldout.target = !updateFoldout.target;
         }
 
         /// <summary>
@@ -104,7 +77,7 @@ namespace DreadScripts.ADOverhaul
             {
                 if (drawSeparator)
                 {
-                    ADOEditorUtility.Separator();
+                    Common.SharedEditorUtils.Separator();
                 }
 
                 EditorGUILayout.HelpBox(
@@ -117,19 +90,30 @@ namespace DreadScripts.ADOverhaul
                 {
                     // The changelog URL doubles as the button's tooltip, so it can be read before
                     // it is followed.
-                    if (hasChangelog && ADOEditorUtility.Button(
+                    if (hasChangelog && Common.EditorGuiUtils.Button(
                         new GUIContent("Open Changelog", ADOSettings.instance.u_updateChangelog),
                         EditorStyles.toolbarButton))
                     {
                         Application.OpenURL(ADOSettings.instance.u_updateChangelog);
                     }
 
-                    if (ADOEditorUtility.Button("Skip for Today", EditorStyles.toolbarButton))
+                    if (Common.EditorGuiUtils.Button("Skip for Today", EditorStyles.toolbarButton))
                     {
                         ADOSettings.instance.u_updateHidden.value = true;
                     }
                 }
             }, RepaintOpenWindows);
+        }
+
+        private static bool AnnouncementHidden()
+        {
+            var settings = ADOSettings.instance;
+            if (!settings.u_announcementHidden) return false;
+            if (DateTime.TryParse(settings.u_announcementHiddenDate, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var hiddenAt) &&
+                DateTime.UtcNow - hiddenAt < TimeSpan.FromDays(7)) return true;
+            settings.u_announcementHidden.value = false;
+            return false;
         }
 
         /// <summary>
@@ -144,7 +128,7 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         internal static void DrawAnnouncementBanner()
         {
-            if (ADOSettings.instance.u_announcementHidden || string.IsNullOrWhiteSpace(ADOSettings.instance.u_announcement))
+            if (string.IsNullOrWhiteSpace(ADOSettings.instance.u_announcement) || AnnouncementHidden())
             {
                 return;
             }
@@ -160,20 +144,20 @@ namespace DreadScripts.ADOverhaul
                 announcementFoldout.FadeGroup(delegate
                 {
                     clickArea.height += 18f;
-                    ADOEditorUtility.Separator();
+                    Common.SharedEditorUtils.Separator();
                     EditorGUILayout.HelpBox(ADOSettings.instance.u_announcement, MessageType.Info);
 
                     using (new GUILayout.HorizontalScope())
                     {
                         if (!string.IsNullOrWhiteSpace(ADOSettings.instance.u_announcementLink) &&
-                            ADOEditorUtility.Button(ADOSettings.instance.u_announcementLinkName, EditorStyles.toolbarButton))
+                            Common.EditorGuiUtils.Button(ADOSettings.instance.u_announcementLinkName, EditorStyles.toolbarButton))
                         {
                             Application.OpenURL(ADOSettings.instance.u_announcementLink);
                         }
 
                         // Dismissal is stamped with the moment it happened, so
                         // ApplyCachedUpdateInfo can expire it a week later.
-                        if (ADOEditorUtility.Button("Hide", EditorStyles.toolbarButton))
+                        if (Common.EditorGuiUtils.Button("Hide", EditorStyles.toolbarButton))
                         {
                             ADOSettings.instance.u_announcementHidden.value = true;
                             ADOSettings.instance.u_announcementHiddenDate.Value = DateTime.UtcNow.ToString(CultureInfo.InvariantCulture);
@@ -208,35 +192,22 @@ namespace DreadScripts.ADOverhaul
         /// hands the "hide the banner again" step to a <see cref="Task"/> that sleeps three seconds
         /// -- so the "Up to date!" toast stays up for a moment -- and then writes a setting and
         /// requests a repaint from a worker thread. Both of those touch editor state off the main
-        /// thread. It is ported as shipped; <see cref="RepaintOpenWindowsDelayed"/> queues rather than repaints,
+        /// thread. It is ported as shipped; <c>DelayCall</c> queues rather than repaints,
         /// which is what keeps the consequences invisible in practice.
         /// </para>
         /// </remarks>
         internal static void ApplyCachedUpdateInfo(bool userRequested)
         {
-            if (ADOSettings.instance.u_announcementHidden)
-            {
-                if (DateTime.TryParse(ADOSettings.instance.u_announcementHiddenDate, CultureInfo.InvariantCulture,
-                        DateTimeStyles.AssumeUniversal, out DateTime hiddenAt))
-                {
-                    ADOSettings.instance.u_announcementHidden.value = (DateTime.UtcNow - hiddenAt).TotalDays < 7.0;
-                }
-                else
-                {
-                    ADOSettings.instance.u_announcementHidden.value = false;
-                }
-            }
-
             if (!(version < new SemVer(ADOSettings.instance.u_updateVersion.Value)))
             {
                 if (userRequested)
                 {
-                    Log("Up to date!");
+                    EditorLog.ADOverhaul.Write("Up to date!");
                     Task.Run(async delegate
                     {
                         await Task.Delay(3000);
                         ADOSettings.instance.u_updateHidden.value = true;
-                        RepaintOpenWindowsDelayed();
+                        ADOEditorUtility.DelayCall(RepaintOpenWindows);
                     });
                 }
                 else
@@ -258,7 +229,7 @@ namespace DreadScripts.ADOverhaul
             // dismissed it is not told again on every domain reload.
             if (!ADOSettings.instance.u_updateHidden)
             {
-                Log($"Update Available! <b>(v{ADOSettings.instance.u_updateVersion})</b>");
+                EditorLog.ADOverhaul.Write($"Update Available! <b>(v{ADOSettings.instance.u_updateVersion})</b>");
             }
         }
 
@@ -342,39 +313,37 @@ namespace DreadScripts.ADOverhaul
         /// straight to <see cref="EnumSetting.IntValue"/>, which persists the new corner immediately
         /// -- there is no commit step, so releasing the drag over a cell is what saves it.
         /// </para>
-        /// <para>
-        /// Note that the picker only reports a cell on repaint events (see
-        /// <see cref="ADOEditorUtility.AnchorPicker"/>), so what is stored is the cell hovered on
-        /// the last repaint before the drag ended rather than the one under the cursor at
-        /// mouse-up.
-        /// </para>
         /// </remarks>
         internal static void DrawOverlay(SceneView sceneView, Func<Rect> drawHeader, Action body, float width, float height,
             ResizeHandle resizeHandle, Rect? avoid = null)
         {
-            Rect sceneViewRect = sceneView.GetSceneViewRect();
             PositionFlag alignment = ADOSettings.instance.toolOverlayAlignment.GetEnumValue<PositionFlag>();
 
             bool isDragging;
-            using (new SceneViewPanel(sceneView, width, height, alignment, resizeHandle, avoid))
+            using (var panel = new SceneViewPanel(sceneView, width, height, alignment, resizeHandle, avoid))
             {
-                Rect dragHandle = drawHeader();
-                ADOEditorUtility.AddCursorRect(dragHandle, MouseCursor.Pan);
-                // Editing and Testing may both be drawn in the same Scene view.
-                int dragId = GUIUtility.GetControlID(tooltipDragHint, FocusType.Passive);
-                isDragging = ADOEditorUtility.HasMouseCapture(dragHandle, dragId);
+                isDragging = panel.CaptureTitle(drawHeader(), tooltipDragHint);
 
                 if (body != null)
                 {
-                    ADOEditorUtility.Separator(2, 0);
+                    Common.SharedEditorUtils.Separator(2, 0);
                     body();
                 }
             }
 
-            if (isDragging)
+            if (isDragging) UpdateOverlayAnchor(sceneView, alignment, ADOSettings.instance.toolOverlayAlignment);
+        }
+
+        internal static void UpdateOverlayAnchor(SceneView view, PositionFlag alignment, EnumSetting setting)
+        {
+            Handles.BeginGUI();
+            try
             {
-                Handles.BeginGUI();
-                ADOSettings.instance.toolOverlayAlignment.IntValue = (int)ADOEditorUtility.AnchorPicker(alignment, sceneViewRect);
+                setting.IntValue = (int)ADOEditorUtility.AnchorPicker(alignment, view.cameraViewport);
+                view.Repaint();
+            }
+            finally
+            {
                 Handles.EndGUI();
             }
         }
@@ -390,23 +359,10 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         internal static void DrawSettingsButton()
         {
-            if (ADOEditorUtility.IconButton(ADOEditorUtility.contents.settings))
+            if (ADOEditorUtility.styles.IconButton(ADOEditorUtility.contents.settings))
             {
                 ADOverhaulWindow.ShowWindow();
             }
-        }
-
-        /// <summary>
-        /// Repaints every open <see cref="ADOverhaulWindow"/> on the next editor tick rather than
-        /// immediately.
-        /// </summary>
-        /// <remarks>
-        /// The deferral exists because the callers are response handlers and settings-change hooks
-        /// that can run off the GUI thread, where repainting directly is not allowed.
-        /// </remarks>
-        private static void RepaintOpenWindowsDelayed()
-        {
-            ADOEditorUtility.DelayCall(RepaintOpenWindows);
         }
 
         /// <summary>Repaints every open <see cref="ADOverhaulWindow"/>, including hidden ones.</summary>

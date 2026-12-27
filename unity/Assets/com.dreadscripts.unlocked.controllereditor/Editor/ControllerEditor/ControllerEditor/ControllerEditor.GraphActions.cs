@@ -338,14 +338,11 @@ namespace DreadScripts.ControllerEditor
                     else if (edge.isExit || edge.destinationState || edge.destinationStateMachine)
                     {
                         foreach (var target in targets)
-                            added.Add(edge.isExit ? target.AddExitTransition() : edge.destinationState ?
-                                target.AddTransition(edge.destinationState) : target.AddTransition(edge.destinationStateMachine));
+                            added.Add(AddMatchingTransition(target, edge));
                         if (!edge.isExit && fromAny)
-                            added.Add(edge.destinationState ? root.AddAnyStateTransition(edge.destinationState) :
-                                root.AddAnyStateTransition(edge.destinationStateMachine));
+                            added.Add(AddMatchingAnyTransition(root, edge));
                         if (!edge.isExit && fromEntry)
-                            added.Add(edge.destinationState ? machine.AddEntryTransition(edge.destinationState) :
-                                machine.AddEntryTransition(edge.destinationStateMachine));
+                            added.Add(AddMatchingEntryTransition(machine, edge));
                     }
                     for (int i = start; i < added.Count; ++i)
                     {
@@ -361,11 +358,7 @@ namespace DreadScripts.ControllerEditor
                 }
             }
             finally { CancelGraphEdit(); }
-            if (added.Count > 0)
-            {
-                RefreshEdges(machine);
-                Selection.objects = added.ToArray();
-            }
+            SelectNewEdges(machine, added);
         }
 
         internal static GenericMenu TransitionMenu(AnimatorStateMachine root, AnimatorStateMachine machine,
@@ -394,10 +387,42 @@ namespace DreadScripts.ControllerEditor
         // Unity can miss edits that replace one edge with another without changing the count.
         private static void RefreshEdges(AnimatorStateMachine machine)
         {
-            var tool = AnimatorGraphReflection.GraphAccessors.Tool;
-            if (tool && machine == AnimatorGraphReflection.GraphAccessors.ActiveStateMachine)
-                RebuildAnimatorGraph(tool);
+            if (!machine) return;
+            // New edges must exist before the following Selection.objects assignment.
+            try
+            {
+                var tool = AnimatorGraphReflection.GraphAccessors.Tool;
+                if (tool && AnimatorGraphReflection.GraphAccessors.ActiveStateMachine == machine)
+                {
+                    RebuildAnimatorGraph(tool);
+                    RequestAnimatorRepaint();
+                    return;
+                }
+            }
+            catch (Exception error) { Debug.LogException(error); }
+            RequestAnimatorRebuild();
         }
+
+        private static void SelectNewEdges(AnimatorStateMachine machine, IReadOnlyCollection<Object> edges)
+        {
+            if (edges.Count == 0) return;
+            RefreshEdges(machine);
+            Selection.objects = edges.ToArray();
+        }
+
+        // Create a route with the same destination. Callers copy the settings they need.
+        private static AnimatorStateTransition AddMatchingTransition(AnimatorState source, AnimatorTransitionBase edge) =>
+            edge.isExit ? source.AddExitTransition() :
+            edge.destinationState ? source.AddTransition(edge.destinationState) :
+            edge.destinationStateMachine ? source.AddTransition(edge.destinationStateMachine) : null;
+
+        private static AnimatorStateTransition AddMatchingAnyTransition(AnimatorStateMachine root, AnimatorTransitionBase edge) =>
+            edge.destinationState ? root.AddAnyStateTransition(edge.destinationState) :
+                root.AddAnyStateTransition(edge.destinationStateMachine);
+
+        private static AnimatorTransition AddMatchingEntryTransition(AnimatorStateMachine machine, AnimatorTransitionBase edge) =>
+            edge.destinationState ? machine.AddEntryTransition(edge.destinationState) :
+                machine.AddEntryTransition(edge.destinationStateMachine);
 
         internal static void ToggleAny(AnimatorStateMachine root, AnimatorStateMachine machine,
             AnimatorStateTransition[] edges)
@@ -419,25 +444,18 @@ namespace DreadScripts.ControllerEditor
                 {
                     var source = states.FirstOrDefault(s => s.transitions.Contains(edge));
                     if (!source) continue;
-                    var clone = edge.destinationState ? root.AddAnyStateTransition(edge.destinationState) :
-                        root.AddAnyStateTransition(edge.destinationStateMachine);
+                    var clone = AddMatchingAnyTransition(root, edge);
                     EditorUtility.CopySerialized(edge, clone);
                     added.Add(clone);
                     source.RemoveTransition(edge);
                 }
             }
-            if (added.Count > 0)
-            {
-                RefreshEdges(machine);
-                Selection.objects = added.ToArray();
-            }
+            SelectNewEdges(machine, added);
         }
 
         private static AnimatorStateTransition CloneFrom(AnimatorState source, AnimatorStateTransition edge)
         {
-            var clone = edge.isExit ? source.AddExitTransition() :
-                edge.destinationState ? source.AddTransition(edge.destinationState) :
-                edge.destinationStateMachine ? source.AddTransition(edge.destinationStateMachine) : null;
+            var clone = AddMatchingTransition(source, edge);
             if (clone) EditorUtility.CopySerialized(edge, clone);
             return clone;
         }
@@ -496,11 +514,7 @@ namespace DreadScripts.ControllerEditor
                     if (replace) child.state.RemoveTransition(edge);
                 }
             }
-            if (reversed.Count > 0)
-            {
-                RefreshEdges(machine);
-                Selection.objects = reversed.ToArray();
-            }
+            SelectNewEdges(machine, reversed);
         }
 
         internal static void Redirect(AnimatorStateTransition[] edges, AnimatorState target)

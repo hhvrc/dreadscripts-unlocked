@@ -106,24 +106,9 @@ namespace DreadScripts.ControllerEditor
             {
                 Rect focusedRect = new Rect(rect) { width = 18f };
 
-                using (new EditorGUI.DisabledScope(focusedTransition.transition.conditions.Length == 0))
-                {
-                    if (EditorUtils.Button(focusedRect, EditorUtils.contents.copy, GUI.skin.label))
-                    {
-                        CopyConditions();
-                    }
-                }
+                DrawConditionClipboardButtons(focusedRect, focusedTransition.transition.conditions.Length > 0);
 
-                focusedRect.x += 20f;
-                using (new EditorGUI.DisabledScope(copiedConditions.Count == 0))
-                {
-                    if (EditorUtils.Button(focusedRect, EditorUtils.contents.paste, GUI.skin.label))
-                    {
-                        PasteConditions();
-                    }
-                }
-
-                focusedRect.x += 20f;
+                focusedRect.x += 40f;
                 focusedRect.width = rect.width - 40f;
                 GUI.Label(focusedRect, focusedTransition.DisplayName + "'s Conditions");
             }
@@ -140,10 +125,10 @@ namespace DreadScripts.ControllerEditor
                         y = rect.y + 2f
                     };
 
-                    if (EditorUtils.Button(toggleRect, EditorUtils.contents.shared, GUIStyle.none))
+                    if (Common.EditorGuiUtils.Button(toggleRect, EditorUtils.contents.shared, GUIStyle.none))
                     {
                         showSharedConditions = !showSharedConditions;
-                        RebuildConditionList();
+                        RefreshSharedConditions();
                     }
                 }
 
@@ -162,31 +147,10 @@ namespace DreadScripts.ControllerEditor
 
             clipboardRect.width = 18f;
 
+            // The focused branch above already drew a copy/paste pair.
             if (!focusedTransition.transition)
             {
-                using (new EditorGUI.DisabledScope(
-                           (showSharedConditions && sharedConditionEditors.Count == 0)
-                           || (!showSharedConditions && allConditionEditors.Count == 0)))
-                {
-                    if (EditorUtils.Button(clipboardRect, EditorUtils.contents.copy, GUI.skin.label))
-                    {
-                        CopyConditions();
-                    }
-                }
-
-                clipboardRect.x += 20f;
-                using (new EditorGUI.DisabledScope(copiedConditions.Count == 0))
-                {
-                    if (EditorUtils.Button(clipboardRect, EditorUtils.contents.paste, GUI.skin.label))
-                    {
-                        PasteConditions();
-                    }
-                }
-            }
-            else
-            {
-                // The focused branch above already drew a copy/paste pair; only the offset is kept.
-                clipboardRect.x += 20f;
+                DrawConditionClipboardButtons(clipboardRect, CurrentConditionEditors.Count > 0);
             }
 
             Rect invertRect = new Rect(rect);
@@ -194,13 +158,9 @@ namespace DreadScripts.ControllerEditor
             invertRect.x += rect.width / 2f + rect.width / 8f - 25f;
             invertRect.width = 15f;
 
-            EditorGUI.BeginDisabledGroup(
-                (!focusedTransition.transition
-                 && ((showSharedConditions && sharedConditionEditors.Count == 0)
-                     || (!showSharedConditions && allConditionEditors.Count == 0)))
-                || (focusedTransition.transition != null && focusedTransition.transition.conditions.Length < 1));
+            EditorGUI.BeginDisabledGroup(CurrentConditionEditors.Count == 0);
 
-            if (EditorUtils.Button(invertRect, EditorUtils.contents.switchLayer, GUIStyle.none))
+            if (Common.EditorGuiUtils.Button(invertRect, EditorUtils.contents.switchLayer, GUIStyle.none))
             {
                 if (focusedTransition.transition != null)
                 {
@@ -242,7 +202,7 @@ namespace DreadScripts.ControllerEditor
             // Also force-enabled: a preference, not an operation on the selection.
             using (new GUIDisabledScope(disabled: false))
             {
-                if (EditorUtils.Button(rect,
+                if (Common.EditorGuiUtils.Button(rect,
                         new GUIContent(EditorUtils.contents.settings) { tooltip = "Toggles custom matching options" },
                         GUIStyle.none))
                 {
@@ -253,16 +213,37 @@ namespace DreadScripts.ControllerEditor
             rect.x += 17f;
             using (new EditorGUI.DisabledScope(focusedTransition.transition))
             {
-                if (EditorUtils.Button(rect, EditorUtils.contents.merge, GUIStyle.none))
+                if (Common.EditorGuiUtils.Button(rect, EditorUtils.contents.merge, GUIStyle.none))
                 {
                     MergeTransitions();
                 }
             }
 
             rect.x += 17f;
-            if (EditorUtils.Button(rect, EditorUtils.contents.separate, GUIStyle.none))
+            if (Common.EditorGuiUtils.Button(rect, EditorUtils.contents.separate, GUIStyle.none))
             {
                 SplitTransitions();
+            }
+        }
+
+        /// <summary>Draws the copy button at <paramref name="rect"/> and the paste button 20px to its right.</summary>
+        private static void DrawConditionClipboardButtons(Rect rect, bool canCopy)
+        {
+            using (new EditorGUI.DisabledScope(!canCopy))
+            {
+                if (Common.EditorGuiUtils.Button(rect, EditorUtils.contents.copy, GUI.skin.label))
+                {
+                    CopyConditions();
+                }
+            }
+
+            rect.x += 20f;
+            using (new EditorGUI.DisabledScope(copiedConditions.Count == 0))
+            {
+                if (Common.EditorGuiUtils.Button(rect, EditorUtils.contents.paste, GUI.skin.label))
+                {
+                    PasteConditions();
+                }
             }
         }
 

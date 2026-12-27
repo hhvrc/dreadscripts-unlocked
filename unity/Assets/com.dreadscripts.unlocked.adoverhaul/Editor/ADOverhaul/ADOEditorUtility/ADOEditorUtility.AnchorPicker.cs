@@ -45,7 +45,7 @@ namespace DreadScripts.ADOverhaul
         /// </remarks>
         internal static PositionFlag AnchorPicker(PositionFlag current, Rect rect, PositionFlag selectable = PositionFlag.All)
         {
-            AddCursorRect(rect, MouseCursor.Pan);
+            Common.SharedEditorUtils.AddCursorRect(rect, MouseCursor.Pan);
 
             float cellWidth = rect.width / 3f;
             float cellHeight = rect.height / 3f;
@@ -87,11 +87,11 @@ namespace DreadScripts.ADOverhaul
                 outline.y += 1.5f;
                 outline.width -= 3f;
                 outline.height -= 3f;
-                DrawRoundedBox(outline, Color.clear, Color.grey);
+                Common.EditorGuiUtils.DrawRoundedBox(outline, Color.clear, Color.grey, alphaBlend: true);
 
                 if (!selectable.HasFlag(anchor))
                 {
-                    DrawRoundedBox(cell, new Color(1f, 0.5f, 0.5f, 0.5f), Color.clear);
+                    Common.EditorGuiUtils.DrawRoundedBox(cell, new Color(1f, 0.5f, 0.5f, 0.5f), Color.clear, alphaBlend: true);
                 }
                 else if (Event.current.type == EventType.MouseDrag && cell.Contains(Event.current.mousePosition))
                 {
@@ -103,11 +103,11 @@ namespace DreadScripts.ADOverhaul
                     if (cell.Contains(Event.current.mousePosition))
                     {
                         current = anchor;
-                        DrawRoundedBox(cell, new Color(0.5f, 1f, 0.5f, 0.33f), Color.clear);
+                        Common.EditorGuiUtils.DrawRoundedBox(cell, new Color(0.5f, 1f, 0.5f, 0.33f), Color.clear, alphaBlend: true);
                     }
                     else
                     {
-                        DrawRoundedBox(cell, new Color(0.5f, 0.5f, 0.5f, 0.3f), Color.clear);
+                        Common.EditorGuiUtils.DrawRoundedBox(cell, new Color(0.5f, 0.5f, 0.5f, 0.3f), Color.clear, alphaBlend: true);
                     }
                 }
             }

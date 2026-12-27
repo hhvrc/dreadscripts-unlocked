@@ -215,14 +215,10 @@ namespace DreadScripts.ADOverhaul
             var bones = rows.Select(r => r.Resolve()).ToArray();
             if (rows.Count == 0 || bones.Any(b => !b) || bones.Distinct().Count() != rows.Count)
                 throw new InvalidOperationException("Open the original saved scene with the same hierarchy before applying.");
-            Undo.IncrementCurrentGroup();
-            int group = Undo.GetCurrentGroup();
-            try
+            Common.UndoGroup.Run(() =>
             {
                 for (int i = 0; i < rows.Count; i++) rows[i].Apply(bones[i]);
-                Undo.CollapseUndoOperations(group);
-            }
-            catch { Undo.RevertAllDownToGroup(group); throw; }
+            });
             return rows.Count;
         }
 

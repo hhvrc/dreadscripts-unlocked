@@ -77,20 +77,7 @@ namespace DreadScripts.ControllerEditor
 
                         if (needsSourceName)
                         {
-                            // The text field and the 12px popup beside it are one composite control:
-                            // "textfielddropdowntext" is the body, "textfielddropdown" the arrow. The
-                            // popup is drawn with no selection (-1) so it never shows a current value --
-                            // it exists only to write a parameter name into the field.
-                            EditorGUIUtility.labelWidth = 40f;
-                            actionSourceName = EditorGUILayout.TextField(string.Empty, actionSourceName, "textfielddropdowntext");
-                            EditorGUIUtility.labelWidth = 0f;
-
-                            EditorGUI.BeginChangeCheck();
-                            int picked = EditorGUILayout.Popup(-1, parameterNames ?? new string[0], "textfielddropdown", GUILayout.Width(12f));
-                            if (EditorGUI.EndChangeCheck())
-                            {
-                                actionSourceName = parameterNames[picked];
-                            }
+                            actionSourceName = ParameterNameField(actionSourceName);
                         }
 
                         if (needsTagField && actionScope != ActionMode.LayersTaggedWith)
@@ -102,16 +89,7 @@ namespace DreadScripts.ControllerEditor
                         {
                             GUILayout.Label("With", GUILayout.Width(32f));
 
-                            EditorGUIUtility.labelWidth = 40f;
-                            actionReplacementName = EditorGUILayout.TextField(string.Empty, actionReplacementName, "textfielddropdowntext");
-                            EditorGUIUtility.labelWidth = 0f;
-
-                            EditorGUI.BeginChangeCheck();
-                            int picked = EditorGUILayout.Popup(-1, parameterNames ?? new string[0], "textfielddropdown", GUILayout.Width(12f));
-                            if (EditorGUI.EndChangeCheck())
-                            {
-                                actionReplacementName = parameterNames[picked];
-                            }
+                            actionReplacementName = ParameterNameField(actionReplacementName);
                         }
 
                         if (needsScopeSelector)
@@ -194,13 +172,28 @@ namespace DreadScripts.ControllerEditor
                             if (GUILayout.Button("Apply", EditorStyles.miniButton, GUILayout.Width(140))) ApplyControllerAction();
                     }
                     EditorGUILayout.Space();
-                    EditorUtils.Separator();
+                    Common.SharedEditorUtils.Separator();
                     EditorGUILayout.Space();
                     DrawControllerInventory(ActiveController);
                     if (GUILayout.Button("Controller Audit"))
                         ControllerAudit.OpenFor(ActiveController);
                 }
             }
+        }
+
+        private static string ParameterNameField(string value)
+        {
+            // The text field and the 12px popup beside it are one composite control:
+            // "textfielddropdowntext" is the body, "textfielddropdown" the arrow. The
+            // popup is drawn with no selection (-1) so it never shows a current value --
+            // it exists only to write a parameter name into the field.
+            EditorGUIUtility.labelWidth = 40f;
+            value = EditorGUILayout.TextField(string.Empty, value, "textfielddropdowntext");
+            EditorGUIUtility.labelWidth = 0f;
+
+            EditorGUI.BeginChangeCheck();
+            int picked = EditorGUILayout.Popup(-1, parameterNames ?? new string[0], "textfielddropdown", GUILayout.Width(12f));
+            return EditorGUI.EndChangeCheck() ? parameterNames[picked] : value;
         }
 
         private static AnimatorController inventoryOwner;
@@ -216,7 +209,7 @@ namespace DreadScripts.ControllerEditor
             bool editable = controller && AssetDatabase.IsOpenForEdit(controller);
             using (new GUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                bool defaults = EditorUtils.ToggleButton(writeDefaultsPanelOpen, "Write Defaults", EditorStyles.toolbarButton);
+                bool defaults = Common.EditorGuiUtils.ToggleButton(writeDefaultsPanelOpen, "Write Defaults", EditorStyles.toolbarButton);
                 if (defaults != writeDefaultsPanelOpen)
                 {
                     subAssetTabIndex = -1;
@@ -224,7 +217,7 @@ namespace DreadScripts.ControllerEditor
                     subAssetPanelOpen = false;
                     InvalidateInventory();
                 }
-                bool assets = EditorUtils.ToggleButton(subAssetPanelOpen, "Explore Controller Sub-Assets", EditorStyles.toolbarButton);
+                bool assets = Common.EditorGuiUtils.ToggleButton(subAssetPanelOpen, "Explore Controller Sub-Assets", EditorStyles.toolbarButton);
                 if (assets != subAssetPanelOpen)
                 {
                     subAssetTabIndex = -1;

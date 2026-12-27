@@ -2,7 +2,6 @@
 //   static SetDontSave            -> same,                 line 2586
 //   static SetHidden             -> same,                 line 2601
 //   static SetDontSaveRecursively -> same,                line 2616
-//   static RevertResolver        -> AsComponentOrAsset,   line 3037
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -16,17 +15,8 @@
 // null-tolerant no-ops, matching the original. SetDontSaveRecursively walks every child transform's
 // GameObject (including inactive ones) and applies SetDontSave to each.
 //
-// AsComponentOrAsset is filed here rather than with the asset helpers because it is a cast, not an
-// asset operation: it exists so a picker that hands back whatever the user clicked can be asked for
-// the type the caller actually wanted.
-//
-// Audit status: VERIFIED against reverse-engineering/export/ -- all four methods this file declares were compared
-// statement by statement with EditorUtils.cs lines 2586-2622 and 3037-3049, and all four line
-// numbers still land on the members they name. The only differences are branch shape with identical
-// behaviour: the null guards are written `if (obj == null) return;` where reverse-engineering/export/ wraps the body
-// in `if (!(x == null))`, SetDontSave's two arms are ordered set-then-clear where reverse-engineering/export/ tests
-// the negation first, and AsComponentOrAsset's `obj is GameObject go` replaces the decompiled
-// `as GameObject` plus `(object)obj != null` pair.
+// Historical port notes and mappings are archived at Git revision 306bc36.
+// Audit status: UNAUDITED -- recheck against the export before verifying.
 
 using UnityEngine;
 
@@ -86,26 +76,6 @@ namespace DreadScripts.ControllerEditor
             {
                 transforms[i].gameObject.SetDontSave(dontSave);
             }
-        }
-
-        /// <summary>
-        /// <paramref name="obj"/> as <typeparamref name="T"/>, reaching through a GameObject to its
-        /// component when <typeparamref name="T"/> is one. Null when it cannot be had.
-        /// </summary>
-        /// <remarks>
-        /// Unity's object picker returns the GameObject for a prefab even when the field being
-        /// filled wants a component on it, so a plain cast would drop the selection. Note the test
-        /// is IsSubclassOf(Component), so asking for exactly <c>Component</c> takes the plain-cast
-        /// path and yields null for a GameObject.
-        /// </remarks>
-        internal static T AsComponentOrAsset<T>(this Object obj) where T : Object
-        {
-            if (!typeof(T).IsSubclassOf(typeof(Component)))
-            {
-                return obj as T;
-            }
-
-            return obj is GameObject go ? go.GetComponent<T>() : null;
         }
     }
 }

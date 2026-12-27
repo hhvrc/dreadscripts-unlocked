@@ -13,8 +13,6 @@
 //   propertyInitializer         -> existingClipsExpanded,    line 4475
 //   _ProcessorInitializer       -> labels,                   line 4477
 //   UtilityWindowBase<>.title   -> Title,                    line 4485
-//   RegisterTests/LogoutTests   -> AdvancedMode (property),  lines 4488, 4494
-//   InterruptTests/ManageTests  -> MergeByDefault (property),lines 4500, 4506
 //   UpdateTests                 -> CalculateWindowSize,      line 4819
 //   ChangeTests                 -> RefreshMergeMode,         line 4824
 //   SortTests                   -> ShowAt(Vector2),          line 4829
@@ -24,18 +22,6 @@
 // Two more members of the decompiled type are ported into the sibling partials, which claim them:
 //   OnCustomGUI, the UtilityWindowBase explicit implementation (line 4678) -> QuickToggleWindow.Gui.cs
 //   OnCustomConfirm (line 4768) -> QuickToggleWindow.ClipWriting.cs
-//
-// CLOSED ON 2026-08-05 -- the two [SpecialName] accessor pairs, previously deferred:
-//
-//   RegisterTests()/LogoutTests(bool)  lines 4488, 4494 -> AdvancedMode
-//   InterruptTests()/ManageTests(bool) lines 4500, 4506 -> MergeByDefault
-//
-// Both were blocked on the ControllerEditor settings singleton, which has since landed:
-// EditorSettings.advancedQuickToggle and .mergeQuickToggle are `internal BoolSetting` fields at
-// EditorSettings.Fields.cs lines 243 and 250. ILSpy rendered each pair as two [SpecialName]
-// methods; they are restored as the properties they were. Neither has a ported caller yet -- their
-// only shipped caller is AssetTests below -- so they are deliberately live-but-unused rather than
-// omitted, because they are complete faithful ports and not stubs.
 //
 // Open, DrawTarget and OnCustomConfirm are implemented in QuickToggleWindow.ClipWriting.cs.
 
@@ -132,37 +118,6 @@ namespace DreadScripts.ControllerEditor
         };
 
         internal override string Title => "CEditor QuickToggle";
-
-        /// <summary>
-        /// Whether the list rows edit an arbitrary animatable property and a numeric value
-        /// (advanced), or just an On/Off toggle (simple).
-        /// </summary>
-        /// <remarks>
-        /// This is a view of <see cref="EditorSettings.advancedQuickToggle"/> rather than window
-        /// state, so the mode the user last chose is the one the next window opens in. Both
-        /// accessors go through the setting, which is what makes the toggle button in the list
-        /// header persist immediately.
-        /// </remarks>
-        private static bool AdvancedMode
-        {
-            get => EditorSettings.Instance.advancedQuickToggle;
-            set => EditorSettings.Instance.advancedQuickToggle.value = value;
-        }
-
-        /// <summary>
-        /// The merge-or-replace choice a newly opened window starts every state on: true merges into
-        /// the clip already on the state, false replaces it.
-        /// </summary>
-        /// <remarks>
-        /// Distinct from <see cref="mergeMode"/>, which is a summary of the per-state flags as they
-        /// stand now. This is only ever read when the window is built and when the header button
-        /// flips it; see <see cref="RefreshMergeMode"/> for the live summary.
-        /// </remarks>
-        private static bool MergeByDefault
-        {
-            get => EditorSettings.Instance.mergeQuickToggle;
-            set => EditorSettings.Instance.mergeQuickToggle.value = value;
-        }
 
         /// <summary>
         /// The size the window wants: a fixed frame plus one row per target, plus the help box and

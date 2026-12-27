@@ -46,19 +46,18 @@
 //     InstantiateRules, line 4817 -> HandleDragAndDrop,    EditorUtils.DragAndDrop.cs
 //     MoveRules, line 4382        -> AssetButtons,         EditorUtils.AssetButtons.cs
 //     CancelRules, line 4434      -> TryGetAssetExtension, EditorUtils.AssetTypes.cs
-//     ConcatList, line 6690       -> ShowObjectPicker,     EditorUtils.Pickers.cs
-//     configurationProperty / _WrapperProcessor (lines 2178/2182) -> validColor / warningColor,
+//     ConcatList, line 6690       -> Common.ObjectPicker.Show, ObjectPicker.cs
+//     configurationProperty / _WrapperProcessor (lines 2178/2182) -> EditorPalette.Valid / EditorPalette.Warning,
 //                                    EditorUtils.Colors.cs
 //
 // NOTES
-// The one textual difference in IsMissing: decompiled CallRules ends `return !flag | cfg;`, a
-// non-short-circuiting `|`. Written `||` here. Neither operand has a side effect, so the two are
-// interchangeable; `|` on bools is a decompiler shape, not a shipped subtlety.
+// Decompiled CallRules ends `return !flag | cfg;` -- never assigned, or destroyed. Unity's own null
+// test is true in exactly those two cases, so IsMissing returns that directly.
 //
 // Audit status: VERIFIED against reverse-engineering/export/ -- both AssetField overloads and IsMissing were
 // compared statement by statement with EditorUtils.cs PopRules (4302), ComputeRules (4307) and
 // CallRules (4427); all three line numbers still land on the members they name. The AssetField body
-// matches ComputeRules call for call, including the ShowObjectPicker argument list, which reproduces
+// matches ComputeRules call for call, including the Common.ObjectPicker.Show argument list, which reproduces
 // the decompiled ConcatList positional call (nulls, loaddef3:false, null, null, delegate) with named
 // arguments. Every cross-reference listed above was re-checked against reverse-engineering/export/ as well and each
 // line number is still correct (2873, 6295, 5554, 4817, 4382, 4434, 6690, 2178/2182).
@@ -104,9 +103,9 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal static bool IsMissing(this UnityEngine.Object obj, out bool isDestroyed)
         {
-            bool hasReference = (object)obj != null;
-            isDestroyed = hasReference && obj == null;
-            return !hasReference || isDestroyed;
+            bool isMissing = obj == null;
+            isDestroyed = isMissing && (object)obj != null;
+            return isMissing;
         }
 
         /// <summary>
@@ -195,21 +194,10 @@ namespace DreadScripts.ControllerEditor
 
                 using (new GUILayout.HorizontalScope(EditorStyles.objectField, GUILayout.ExpandHeight(expand: true)))
                 {
-                    // Not a `using`, and not a leak: the scope has to exist only when there is a
-                    // validity to tint by, so that an unvalidated field draws in the ordinary content
-                    // colour rather than in green. A `using` over a conditionally-null scope would
-                    // throw on dispose, and hoisting the condition into the GUIColorScope(bool, Color)
-                    // overload would still tint the *false* case, which is not what is wanted here.
-                    // The construct/dispose pair brackets exactly the one label below.
-                    GUIColorScope colorScope = isSet
-                        ? new GUIColorScope(GUIColorScope.ColoringType.FG, isValid, validColor, warningColor)
-                        : null;
-
-                    GUILayout.Label(valueText, styles.centeredBoldRichLabel);
-
-                    if (isSet)
+                    // An unvalidated field keeps the ordinary content colour.
+                    using (new GUIColorScope(GUIColorScope.ColoringType.FG, isSet, isValid ? EditorPalette.Valid : EditorPalette.Warning))
                     {
-                        colorScope.Dispose();
+                        GUILayout.Label(valueText, styles.centeredBoldRichLabel);
                     }
                 }
 
@@ -230,37 +218,33 @@ namespace DreadScripts.ControllerEditor
 
                 if (isSet)
                 {
-                    Texture badgeImage = isValid ? contents.upToDate.image : contents.warning.texture;
+                    Texture badgeImage = isValid ? contents.upToDate.image : contents.warning.Texture;
                     GUI.Label(fieldRect.SliceRight(18f, absolute: true, 4f, offsetAbsolute: true, consume: false).Expand(-1f),
-                        isValid
-                            ? new GUIContent(badgeImage) { tooltip = "All Good!" }
-                            : new GUIContent(badgeImage) { tooltip = validation.message },
+                        new GUIContent(badgeImage) { tooltip = isValid ? "All Good!" : validation.message },
                         styles.iconButton);
                 }
 
-                AddLinkCursor(fieldRect);
+                Common.SharedEditorUtils.AddLinkCursor(fieldRect);
 
-                EventWrapper mouseDown = new EventWrapper(Event.current).IsMouseDown().InRect(fieldRect);
+                var current = Event.current;
                 int controlID = GUIUtility.GetControlID(FocusType.Keyboard, fieldRect);
 
-                if (allowNull && GUIUtility.keyboardControl == controlID && DeletePressed())
+                if (allowNull && GUIUtility.keyboardControl == controlID &&
+                    current.type is EventType.ValidateCommand or EventType.ExecuteCommand &&
+                    current.commandName is "Delete" or "SoftDelete")
                 {
-                    onSelected(null);
+                    bool execute = current.type == EventType.ExecuteCommand;
+                    current.Use();
+                    if (execute) onSelected(null);
                 }
 
-                if (mouseDown.isValid)
+                if (current.type == EventType.MouseDown && fieldRect.Contains(current.mousePosition))
                 {
                     GUIUtility.keyboardControl = controlID;
 
-                    if (value == null || (bool)mouseDown.IsDoubleClick().IsLeftButton() || (bool)mouseDown.IsRightButton())
+                    if (value == null || (current.clickCount == 2 && current.button == 0) || current.button == 1)
                     {
-                        ShowObjectPicker(value, typeof(T), allowSceneObjects: false, onSelectionChanged: delegate(UnityEngine.Object picked)
-                        {
-                            if (allowNull || picked != null)
-                            {
-                                onSelected((T)picked);
-                            }
-                        });
+                        PickAsset(value, onSelected, allowNull);
                     }
                     else
                     {
@@ -270,10 +254,10 @@ namespace DreadScripts.ControllerEditor
                         EditorGUIUtility.PingObject(value);
                     }
 
-                    mouseDown.Use();
+                    current.Use();
                 }
 
-                HandleDragAndDrop(fieldRect, onSelected);
+                Common.DropArea.Handle<T>(fieldRect, items => onSelected(items[0]));
 
                 using (new GUILayout.HorizontalScope(GUILayout.MaxWidth(90f)))
                 {

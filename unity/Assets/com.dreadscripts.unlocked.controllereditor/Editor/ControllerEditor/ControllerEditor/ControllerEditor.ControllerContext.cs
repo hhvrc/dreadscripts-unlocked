@@ -14,44 +14,8 @@
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
-// ==================== RESOLVED: ALL SIX ACCESSORS ARE NOW COMPLETE ============================
-//
-// This file previously carried the three getters with their lazy initialisation omitted, and marked
-// the three setters NOT PORTED, because every setter fires a change notification that the package
-// could not yet run. All six of those notifications have since landed and the omissions are gone:
-//
-//   ActiveController's setter   -> RebuildLayerCategories       (DisableMapper, 16776)
-//                                    in ControllerEditor.LayerCategory.cs
-//   RootStateMachine's setter   -> RefreshExitTransitionNames   (FlushAnnotation, 9732)
-//   ActiveStateMachine's setter -> RepaintContextViewers        (RestartVisitor, 10837)
-//   ActiveController's getter   -> PullControllerFromGraph        (InstantiateAnnotation, 9703)
-//   RootStateMachine's getter   -> PullRootStateMachineFromGraph  (DefineAnnotation, 9655)
-//   ActiveStateMachine's getter -> PullActiveStateMachineFromGraph(RemoveAnnotation, 9698)
-//
-// the last five in ControllerEditor.LayerCategoryNotifications.cs. The three accessors therefore now
-// behave as shipped: a cold read pulls the value off the Animator window's graph, and a write that
-// changes the value notifies. The DELIBERATE DEVIATION this section used to describe -- all three
-// reading null forever because nothing in the package assigned them -- is withdrawn.
-//
-// ====================================== DEOBF-BUG =============================================
-//
-// DEOBF-BUG(resolved), the ActiveController setter, decompiled line 8519. The snapshot renders it as
-//
-//     if (currentController != v) { while (true) { currentController = v; DisableMapper(); } }
-//
-// which is a non-terminating loop and cannot be what shipped -- DisableMapper reads currentController
-// back, so a real loop would rebuild the layer tree forever on the first controller change. What is
-// written here is the straight-line body:
-//
-//     if (currentController != value) { currentController = value; RebuildLayerCategories(); }
-//
-// Evidence, and why this is not a guess. The two sibling setters in the same decompiled block are the
-// identical shape over their own field and notifier and decompile *without* the wrapper: PrintMapper
-// (8542) is `if (@class != var1) { @class = var1; FlushAnnotation(); }` and OrderInitializer (8562)
-// is `if (activeStateMachine != instance) { activeStateMachine = instance; RestartVisitor(); }`. The
-// three are the same generated property setter three times over; only one of them picked up the
-// `while (true)`. That is the known Reactor-flattened-`if` artifact described in AGENTS.md, and
-// ControllerEditor.State.cs's header has recorded this exact site since before it was ported.
+// The native layer view checks the controller and layer data before rebuilding its
+// category tree. This context only caches the controller and synchronizes graph selection.
 //
 // ======================================== NOTES ================================================
 //
@@ -124,10 +88,7 @@ namespace DreadScripts.ControllerEditor
         /// C# wrapper is still alive reads as absent, which is the behaviour wanted here.
         /// </para>
         /// <para>
-        /// A read finds the cached value empty exactly once per change, because the setter is the
-        /// only thing that clears it and the getter refills it from the window on the way past. The
-        /// write is what rebuilds the layer-category tree, so assigning a controller is never a plain
-        /// field write -- see <c>RebuildLayerCategories</c>.
+        /// The layer view detects changes to the active controller when drawing.
         /// </para>
         /// </remarks>
         internal static UnityEditor.Animations.AnimatorController ActiveController
@@ -146,7 +107,6 @@ namespace DreadScripts.ControllerEditor
                 if (currentController != value)
                 {
                     currentController = value;
-                    RebuildLayerCategories();
                 }
             }
         }
@@ -211,7 +171,7 @@ namespace DreadScripts.ControllerEditor
             {
                 if (!activeStateMachine)
                 {
-                    PullActiveStateMachineFromGraph();
+                    ActiveStateMachine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
                 }
 
                 return activeStateMachine;

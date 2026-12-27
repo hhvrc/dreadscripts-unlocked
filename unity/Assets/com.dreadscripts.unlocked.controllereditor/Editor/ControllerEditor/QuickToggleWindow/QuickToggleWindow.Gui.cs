@@ -12,8 +12,8 @@
 // statement by statement against export ControllerEditor.cs lines 4678-4766 on 2026-08-05: the
 // null-targetList self-close, the root ObjectField in its helpBox, the targetList.Draw(), the
 // early return when no state has a clip, the foldout header with its help-icon tooltip, the
-// three-way mergeMode summary and its GUIColorScope, the cycle switch (case 0 sets replace-all,
-// cases 1 and 2 set merge-all), and the per-clip rows with their skip conditions and the
+// three-way mergeMode summary and its GUIColorScope, the mode cycle (merge sets replace-all,
+// replace and mixed set merge-all), and the per-clip rows with their skip conditions and the
 // RefreshMergeMode call. Two deliberate, behaviour-preserving rewrites: the `res`/`res2` ternaries
 // are written as C# conditional expressions in the same order, and the decompiler's separate loop
 // variables (i/j/k) are renamed. The range contains no goto, no residual switch dispatch, no
@@ -70,7 +70,7 @@ namespace DreadScripts.ControllerEditor
                     GUILayout.FlexibleSpace();
 
                     GUILayout.Label(
-                        new GUIContent(EditorUtils.contents.help.texture,
+                        new GUIContent(EditorUtils.contents.help.Texture,
                             "Merge: Adds the properties to the existing clips on states. Creates a new clip if no clip exists.\n\nReplace: Replaces the existing clips on states with new clips and adds the properties to them."),
                         GUILayout.Width(14f), GUILayout.Height(18f));
 
@@ -78,30 +78,17 @@ namespace DreadScripts.ControllerEditor
                     using (new GUIColorScope(GUIColorScope.ColoringType.BG, mergeMode,
                         mergeModeColors[0], mergeModeColors[1], mergeModeColors[2]))
                     {
-                        if (EditorUtils.Button(summary))
+                        if (Common.EditorGuiUtils.Button(summary))
                         {
                             // The button cycles merge -> replace -> merge, and a mixed selection
                             // collapses to merge rather than to whichever mode is in the majority.
-                            switch (mergeMode)
+                            bool merge = mergeMode != 0;
+                            for (int i = 0; i < mergePerState.Length; i++)
                             {
-                                case 0:
-                                    mergeMode = 1;
-                                    for (int i = 0; i < mergePerState.Length; i++)
-                                    {
-                                        mergePerState[i] = false;
-                                    }
-
-                                    break;
-                                case 1:
-                                case 2:
-                                    mergeMode = 0;
-                                    for (int i = 0; i < mergePerState.Length; i++)
-                                    {
-                                        mergePerState[i] = true;
-                                    }
-
-                                    break;
+                                mergePerState[i] = merge;
                             }
+
+                            RefreshMergeMode();
                         }
                     }
                 }
@@ -136,7 +123,7 @@ namespace DreadScripts.ControllerEditor
                             using (new GUIColorScope(GUIColorScope.ColoringType.BG, mergePerState[i],
                                 mergeModeColors[0], mergeModeColors[1]))
                             {
-                                if (EditorUtils.Button(mode))
+                                if (Common.EditorGuiUtils.Button(mode))
                                 {
                                     mergePerState[i] = !mergePerState[i];
                                     RefreshMergeMode();
