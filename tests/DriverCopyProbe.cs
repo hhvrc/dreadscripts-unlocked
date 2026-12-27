@@ -17,9 +17,12 @@ namespace DreadScripts.ControllerEditor
         private double next;
         private int step;
 
-        public static void Run()
+        private Action<int> complete;
+        public static void Run() => Start(EditorApplication.Exit);
+        public static void Start(Action<int> done)
         {
             var panel = CreateInstance<DriverCopyProbe>();
+            panel.complete = done;
             var c = panel.controller = AnimatorController.CreateAnimatorControllerAtPath(
                 AssetDatabase.GenerateUniqueAssetPath("Assets/DriverInspector.controller"));
             c.AddParameter("Speed", AnimatorControllerParameterType.Float);
@@ -129,16 +132,23 @@ namespace DreadScripts.ControllerEditor
                         return;
                     default:
                         Verify(true, -1);
-                        Debugger("StopDebugging");
-                        EditorApplication.update -= Tick;
-                        drivers = null;
-                        AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(controller));
                         Debug.Log("Narrow Copy inspector range, source minimum and Undo passed");
-                        EditorApplication.Exit(0);
+                        Finish(0);
                         break;
                 }
             }
-            catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+            catch (Exception error) { Debug.LogException(error); Finish(1); }
+        }
+
+        private void Finish(int result)
+        {
+            EditorApplication.update -= Tick;
+            Debugger("StopDebugging");
+            drivers = null;
+            if (controller) AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(controller));
+            var done = complete;
+            Close();
+            done(result);
         }
     }
 }

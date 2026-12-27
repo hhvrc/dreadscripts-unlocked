@@ -1,4 +1,4 @@
-"""Compare six complete cycles after startup, independently of editor update rates."""
+"""Compare PhysBone response on a common time grid, independently of editor update rates."""
 import bisect
 import cmath
 import csv
@@ -6,14 +6,15 @@ import math
 import statistics
 
 
-def response(path):
+def response(path, include_startup=False):
     with path.open(encoding="utf-8-sig") as stream:
         rows = [tuple(map(float, row)) for row in csv.reader(stream)]
     if not rows or any(len(row) != 4 or not all(map(math.isfinite, row)) for row in rows):
         raise ValueError(f"Invalid samples in {path}")
     times = [row[0] for row in rows]
-    if times[0] >= 1 or times[-1] < 11 or any(b <= a or (b > 3 and a < 11 and b - a > .1)
-                                              for a, b in zip(times, times[1:])):
+    start = 1 if include_startup else 3
+    if times[0] >= 1 or times[-1] < 11 or any(b <= a or (b >= start and a < 11 and b - a > .100001)
+                                             for a, b in zip(times, times[1:])):
         raise ValueError(f"Incomplete sampling in {path}")
     for t, x, _, _ in rows:
         expected = .15 * math.sin(math.tau * t) if 1 <= t < 9 else 0
@@ -27,13 +28,15 @@ def response(path):
 
     def measure(column):
         # The complex coefficient records both the amplitude and timing of the 1 Hz response.
-        samples = [angle(3 + i / 100, column) for i in range(700)]
-        cycles = [sum(samples[start + i] * cmath.exp(-1j * math.tau * i / 100)
-                      for i in range(100)) / 50 for start in range(0, 600, 100)]
+        samples = [angle(i / 100, column) for i in range(start * 100, 1000)]
+        # Always estimate the fundamental from the same six steady cycles.
+        steady = samples[-700:-100]
+        cycles = [sum(steady[base + i] * cmath.exp(-1j * math.tau * i / 100)
+                      for i in range(100)) / 50 for base in range(0, 600, 100)]
         if any(abs(z) < .1 for z in cycles):
             raise ValueError(f"No sustained response in {path}")
         held = [row[column] for row in rows if row[0] >= 10]
-        if max(held) - min(held) > .1:
+        if max(held) - min(held) > .1 or max(map(abs, held)) > .1:
             raise ValueError(f"Unstable final pose in {path}")
         # Unwrap around the first cycle to avoid discontinuities at 180 degrees.
         phase = cmath.phase(cycles[0]) + statistics.median(cmath.phase(z / cycles[0]) for z in cycles)
@@ -43,15 +46,21 @@ def response(path):
     return len(rows), [measure(2), measure(3)]
 
 
-def compare_response(original, restored):
-    old_count, old = response(original)
-    new_count, new = response(restored)
+def compare_response(original, restored, include_startup=False):
+    old_count, old = response(original, include_startup)
+    new_count, new = response(restored, include_startup)
+    start = 1 if include_startup else 3
+    print(f"Comparing seconds {start}-10, checking rest through second 11")
     for pull, (a, p, h, t, x), (b, q, k, u, y) in zip((.2, .65), old, new):
-        rms = math.sqrt(statistics.mean((i - j) ** 2 for i, j in zip(x, y)))
+        errors = [(i - j) ** 2 for i, j in zip(x, y)]
+        rms = math.sqrt(statistics.mean(errors))
+        windows = [math.sqrt(statistics.mean(errors[i:i + 100])) for i in range(0, len(errors), 100)]
+        worst = start + windows.index(max(windows))
         print(f"Pull {pull}: amplitude {a:.3f}/{b:.3f}, phase {p:.2f}/{q:.2f}, "
-              f"settling {t:.3f}/{u:.3f}s, held {h:.2f}/{k:.2f}, RMS error {rms:.3f}")
+              f"settling {t:.3f}/{u:.3f}s, held {h:.2f}/{k:.2f}, RMS error {rms:.3f}, "
+              f"worst second {worst}-{worst + 1}: {max(windows):.3f}")
         if (abs(b / a - 1) > .10 or abs(math.remainder(q - p, 360)) > 8 or
-                max(abs(h), abs(k)) > .1 or abs(u - t) > .1 or rms > .5):
+                abs(u - t) > .1 or max(windows) > .5):
             raise ValueError(f"Different simulation response at pull {pull}")
     return old_count, new_count
 

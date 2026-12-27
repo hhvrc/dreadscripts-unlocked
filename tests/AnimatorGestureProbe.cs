@@ -19,12 +19,15 @@ namespace DreadScripts.ControllerEditor
         private static string path;
         private static AnimationClip first, second;
         private static GameObject dropped;
+        private static AnimationWindow animation;
 
         static Action<int> complete;
 
         public static void Run() => Start(EditorApplication.Exit);
-        public static void Start(Action<int> done)
+        public static void Start(Action<int> done, bool switchClips = false)
         {
+            if (switchClips && Resources.FindObjectsOfTypeAll<AnimationWindow>().Any())
+                throw new InvalidOperationException("Close Animation before the clip switch test");
             if (Resources.FindObjectsOfTypeAll<QuickToggleWindow>().Any())
                 throw new InvalidOperationException("Close any open Quick Toggle before the gesture test");
             complete = done;
@@ -46,7 +49,7 @@ namespace DreadScripts.ControllerEditor
             AssetDatabase.AddObjectToAsset(first, controller);
             AssetDatabase.AddObjectToAsset(second, controller);
             dropped = new GameObject("Drop target");
-            step = -13;
+            step = switchClips ? -18 : -13;
             window.Focus();
             next = EditorApplication.timeSinceStartup + 3;
             EditorApplication.update += Tick;
@@ -91,6 +94,33 @@ namespace DreadScripts.ControllerEditor
                 var b = graph.states[1].state;
                 switch (step++)
                 {
+                    case -18:
+                        a.motion = first;
+                        b.motion = second;
+                        animation = EditorWindow.GetWindow<AnimationWindow>();
+                        animation.position = new Rect(100, 100, 1050, 620);
+                        return;
+                    case -17:
+                        ControllerEditor.SetAnimationController(controller);
+                        ControllerEditor.SetAnimationRoot(dropped);
+                        window.Focus();
+                        AccessTools.Method(window.GetType(), "FrameAutofit").Invoke(window, null);
+                        return;
+                    case -16:
+                        if (animation.animationClip != first || source == target)
+                            throw new Exception("Missing initial override clip or node geometry");
+                        Click(target, 1, false);
+                        return;
+                    case -15:
+                        CheckSwitch(b, second);
+                        CheckArrowSelection(false);
+                        Click(source, 1, false);
+                        return;
+                    case -14:
+                        CheckSwitch(a, first);
+                        CheckArrowSelection(true);
+                        Finish(0);
+                        return;
                     case -13:
                         AccessTools.Method(window.GetType(), "FrameAutofit").Invoke(window, null);
                         return;
@@ -187,6 +217,13 @@ namespace DreadScripts.ControllerEditor
                             throw new Exception("Repeated transition failed");
                         return;
                     case 3:
+                        Click(target, 2, EditorSettings.Instance.switchDoubleClick);
+                        var host = AnimatorGraphReflection.GraphAccessors.EdgeGUI;
+                        var edge = AccessTools.Field(host.GetType(), "m_DraggingEdge").GetValue(host) as UnityEditor.Graphs.Edge;
+                        if (edge?.fromSlot?.node == null || new AnimatorGraphReflection.GraphNodeRef(edge.fromSlot.node).state != b ||
+                            a.transitions.Length != 3 || b.transitions.Length != 0)
+                            throw new Exception("Destination double-click did not transfer the pending source");
+                        Debug.Log("Destination double-click transferred the pending source without adding an edge");
                         window.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Escape, mousePosition = target });
                         return;
                     case 4:
@@ -236,9 +273,31 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
+        static void CheckArrowSelection(bool sourceSelected)
+        {
+            var gui = AnimatorGraphReflection.GraphAccessors.ActiveGraphGUI;
+            var selected = HarmonyPatchManager.SelectedEdgesForAnimation(gui, !sourceSelected, sourceSelected);
+            if (selected?.Count != 1 || HarmonyPatchManager.SelectedEdgesForAnimation(gui, false, false) != null ||
+                (!sourceSelected && HarmonyPatchManager.SelectedEdgesForAnimation(gui, false, true) != null))
+                throw new Exception("Animation did not follow the selected node and edge direction");
+        }
+
+        static void CheckSwitch(AnimatorState state, AnimationClip clip)
+        {
+            if (Selection.activeObject != state || animation.animationClip != clip ||
+                !ControllerEditor.HasAnimationControllerOverride || ControllerEditor.AnimationBindingRoot(null) != dropped)
+                throw new Exception($"Click on {state} selected {Selection.activeObject} with {animation.animationClip}");
+            Debug.Log($"State click switched to {clip.name} with both overrides");
+        }
+
         static void Finish(int code)
         {
             EditorApplication.update -= Tick;
+            if (animation)
+            {
+                ControllerEditor.ClearAnimationOverrides();
+                animation.Close();
+            }
             new Harmony("tests.animator.gestures").UnpatchAll("tests.animator.gestures");
             if (window) window.Close();
             QuickToggleWindow.CloseAll();

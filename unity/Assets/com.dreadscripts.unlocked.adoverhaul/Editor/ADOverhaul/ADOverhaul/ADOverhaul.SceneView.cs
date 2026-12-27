@@ -73,48 +73,16 @@
 // domain reload and shows as a permanently stuck overlay, so where each one is registered is
 // recorded here.
 //
-//   DrawShapeEditOverlay (6060) -- the shape-handle overlay. Subscribed and unsubscribed ONLY by
-//       CancelConfiguration (6496), which has since landed in ADOverhaul.Lifecycle.cs as
-//       SetShapeEditOverlayActive(bool), so the subscription below is now real code rather than a
-//       deferred note. It does `duringSceneGui -= DrawShapeEditOverlay` first and then re-adds it
-//       when its argument is true; the remove-then-add idiom is what keeps the handler
-//       single-registered across the several inspector OnEnables that reach it (the OnEnable half
-//       via MapConfiguration, the OnDisable half directly). On the false path it also restores
-//       Tools.hidden, because DrawShapeEditOverlay sets it unconditionally and never clears it.
-//       Both of those were re-read against decompiled 6700-6711 when that member was ported, and
-//       both hold. The overlay is still not reached at runtime, but the blocker has moved one step
-//       out: what is missing now is the three inspectors that call SetShapeEditOverlayActive --
-//       ContactReceiverEditor, ContactSenderEditor and PhysBoneColliderEditor -- none of which is
-//       ported.
-//   DrawTestModeOverlay (6107) -- the test-mode overlay. Added by StartTestMode (6365-6366, again
-//       remove-then-add) when test mode starts, removed by StopTestMode (6372) when it stops.
-//       StopTestMode is reached from ToggleTestMode, which is also what FillConfiguration (6488)
-//       calls on ExitingEditMode, so entering play mode tears the subscription down.
-//
-// SHIPPED HAZARD, PRESERVED. There is no [InitializeOnLoad] unsubscribe anywhere in either build, so
-// a domain reload (script recompile, package import) during an active test session leaks the
-// DrawTestModeOverlay subscription: the delegate is re-registered on the reloaded static class with
-// isTesting back at false, so the handler returns immediately and the overlay disappears, but the
-// duplicated "Physbone Tester" hierarchy is hideFlags-only and survives until the next
-// GameObject.Find in StartTestMode destroys it, and the source roots stay SetActive(false) because
-// StopTestMode never ran. This is what shipped. It is documented, not repaired.
+//   Contact and PhysBone collider inspectors register DrawShapeEditOverlay through
+//   SetShapeEditOverlayActive. Disabling the overlay releases its claim on the transform tools.
+//   StartTestMode registers DrawTestModeOverlay and schedules EndTestSession before assembly
+//   reload so StopTestMode can release the preview objects and restore the source roots.
+//   Shape handles, PhysBone tools and preview mode share the original Tools.hidden value.
 //
 // ──────────────────── HELPERS INLINED BECAUSE THEY BELONG TO OTHER REGIONS ────────────────────
 //
-// Five members this region calls are declared at decompiled lines that fall inside other files'
-// regions, and are not ported there yet. Declaring them here would collide with those files the
-// moment their owners land them, and a collision does not compile -- so each is reproduced as a
-// LOCAL FUNCTION at its call site instead, following the precedent ADOverhaul.PhysBoneDrawing.cs
-// set with SearchConfiguration/LoginConfiguration and this file already set with ListAuthentication.
-// When the owning region lands the real member, delete the local copy and repoint the call.
+// The shared overlay frame and titled header live in ADOverhaul.Menus.cs.
 //
-//   MoveIdentifier      8266  the scene-view overlay frame (ADOverhaul.Menus.cs's region, deferred
-//                             there). Reproduced twice, as the `DrawFramedPanel` local function of
-//                             DrawShapeEditOverlay and of DrawTestModeOverlay. The duplication is
-//                             deliberate: one shared private method would be a name to collide on.
-//   WriteIdentifier     8249  the standard titled overlay -- icon spacer, centred title, settings
-//                             button, wrapped in MoveIdentifier (ADOverhaul.Menus.cs's region).
-//                             Folded into DrawShapeEditOverlay, its only caller in this region.
 //   PatchConfiguration  6735  } a GUIContent-wrapping shim and the tinted toggle button under it.
 //   CheckConfiguration  6740  } Folded together as DrawShapeEditToggles' `EditToggle` local.
 //   InsertConfiguration 6949  the collider restart prompt (ADOverhaul.MultiObjectApply.cs's region,
@@ -138,17 +106,8 @@
 // 2. Both Apply commands preserve the original hierarchy and collider references.
 //    The shipped overlay copied references to the temporary test hierarchy.
 //
-// 3. TickTestSimulation (6187) invokes the cached OnDisable MethodInfo with the array element as the
-//    instance on the branch that runs *because* that element is null or destroyed (decompiled 6220
-//    and 6230, 2019 lines 6178 and 6207). A truly-null element makes MethodInfo.Invoke throw
-//    TargetException and a destroyed one makes the SDK body throw MissingReferenceException; either
-//    way the editor update callback dies for that frame. In practice the arrays are rebuilt on every
-//    start and nothing destroys entries mid-session, so the branch is unreachable in normal use.
-//    Ported as written.
-//
-// 4. DrawTestModeOverlay's tools toggle assigns `Tools.hidden = false` on every press, including the
-//    press that turns hiding *on*. It is corrected on the next scene-GUI pass, where the same method
-//    ORs the setting back into Tools.hidden, so the tools flicker for at most one frame.
+// 3. TickTestSimulation delivers the last OnDisable to a destroyed component's managed
+//    wrapper as in the 2022 export. A genuinely null array entry has no callback target.
 //
 // ──────────────────────── LICENCE GATES AND OBFUSCATOR SCAFFOLDING, NOT PORTED ────────────────────────
 //
@@ -232,8 +191,8 @@ namespace DreadScripts.ADOverhaul
         /// A <c>SceneView.duringSceneGui</c> handler, subscribed and unsubscribed by
         /// <see cref="SetShapeEditOverlayActive"/> (ADOverhaul.Lifecycle.cs). It hides Unity's own
         /// transform tools for as long as an edit toggle is on, because the tool's handles and
-        /// Unity's would otherwise overlap on the same object; restoring <see cref="Tools.hidden"/>
-        /// is that method's job, not this one's -- see the registration audit in the file header.
+        /// Unity's would otherwise overlap on the same object; the last active tool restores
+        /// the previous visibility setting through SetToolsHidden.
         /// <para>
         /// The panel is sized from the number of rows <see cref="DrawShapeEditToggles"/> will
         /// actually draw: a base of one for the always-present Position row, plus one for each shape
@@ -243,12 +202,11 @@ namespace DreadScripts.ADOverhaul
         private static void DrawShapeEditOverlay(SceneView sceneView)
         {
             HandleShapeExit();
+            SetToolsHidden(ToolOwner.Shape, EditingShape);
             if (!EditingShape)
             {
                 return;
             }
-
-            Tools.hidden = true;
 
             int rows = 1;
             if (shapeHasRadius)
@@ -266,49 +224,7 @@ namespace DreadScripts.ADOverhaul
                 rows++;
             }
 
-            DrawFramedPanel(200f, 45 + 20 * rows);
-
-            // Local copy of MoveIdentifier (8266) with WriteIdentifier's (8249) standard header
-            // folded in; see the file header for why it is not a shared method.
-            void DrawFramedPanel(float width, float height)
-            {
-                Rect sceneViewRect = sceneView.GetSceneViewRect();
-                PositionFlag alignment = ADOSettings.instance.toolOverlayAlignment.GetEnumValue<PositionFlag>();
-
-                bool headerDragged;
-                using (new SceneViewPanel(sceneView, width, height, alignment, sceneViewPanelResizeHandle,
-                    TestPanelBounds(sceneView, alignment)))
-                {
-                    Rect titleRect;
-                    using (new GUILayout.HorizontalScope())
-                    {
-                        // Balances the settings button on the right so the title lands centred.
-                        ADOEditorUtility.IconSpacer();
-                        GUILayout.FlexibleSpace();
-                        GUILayout.Label("Editing", ADOEditorUtility.styles.centeredBoldRichLabel);
-                        titleRect = GUILayoutUtility.GetLastRect();
-                        GUILayout.FlexibleSpace();
-                        DrawSettingsButton();
-                    }
-
-                    ADOEditorUtility.AddCursorRect(titleRect, MouseCursor.Pan);
-                    headerDragged = ADOEditorUtility.HasMouseCapture(titleRect, tooltipDragControlId);
-
-                    ADOEditorUtility.Separator(2, 0);
-                    DrawShapeEditToggles();
-                }
-
-                // Dragging the title bar does not move the panel freely: it swaps the panel to
-                // whichever of the nine anchors the pointer is nearest, picked from an overlay drawn
-                // across the whole scene view.
-                if (headerDragged)
-                {
-                    Handles.BeginGUI();
-                    ADOSettings.instance.toolOverlayAlignment.IntValue =
-                        (int)ADOEditorUtility.AnchorPicker(alignment, sceneViewRect);
-                    Handles.EndGUI();
-                }
-            }
+            DrawTitledOverlay(sceneView, "Editing", DrawShapeEditToggles, 200f, 45 + 20 * rows);
         }
 
         /// <summary>
@@ -399,27 +315,20 @@ namespace DreadScripts.ADOverhaul
         /// </summary>
         internal static void ToggleTestMode()
         {
-            ResolvePhysBoneReflection();
-
-            isTesting = !isTesting;
-            if (Application.isPlaying)
-            {
-                isTesting = false;
-            }
-
             if (isTesting)
             {
-                try { StartTestMode(); }
-                catch
-                {
-                    isTesting = false;
-                    StopTestMode();
-                    throw;
-                }
+                EndTestSession();
+                return;
             }
-            else
+            if (Application.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode) return;
+
+            ResolvePhysBoneReflection();
+            isTesting = true;
+            try { StartTestMode(); }
+            catch
             {
-                StopTestMode();
+                EndTestSession();
+                throw;
             }
         }
 
@@ -492,7 +401,34 @@ namespace DreadScripts.ADOverhaul
         }
 
         private static PhysBoneManager previousManager;
+        [System.Flags]
+        internal enum ToolOwner { Shape = 1, PhysBone = 2, Preview = 4 }
+
+        private static ToolOwner hiddenBy;
         private static bool previousToolsHidden;
+
+        // Scene views share native tools. Capture the original setting once,
+        // even when a preview and an inspector tool overlap.
+        internal static void SetToolsHidden(ToolOwner owner, bool hide)
+        {
+            var next = hide ? hiddenBy | owner : hiddenBy & ~owner;
+            if (next == hiddenBy) return;
+            if (hiddenBy == 0)
+            {
+                previousToolsHidden = Tools.hidden;
+                AssemblyReloadEvents.beforeAssemblyReload += RestoreNativeTools;
+            }
+            hiddenBy = next;
+            if (hiddenBy == 0) RestoreNativeTools();
+            else Tools.hidden = true;
+        }
+
+        private static void RestoreNativeTools()
+        {
+            AssemblyReloadEvents.beforeAssemblyReload -= RestoreNativeTools;
+            hiddenBy = 0;
+            Tools.hidden = previousToolsHidden;
+        }
 
         private static void EndTestSession()
         {
@@ -534,22 +470,29 @@ namespace DreadScripts.ADOverhaul
             // even when the persisted "don't ask again" is off.
             hasShownColliderRestartPrompt |= ADOSettings.instance.hasReadColliderTestingWarning;
 
-            previousToolsHidden = Tools.hidden;
             previousManager = PhysBoneManager.Inst;
-            previousRootStates = new Dictionary<GameObject, bool>();
             selectedObjectsBeforeTest = Selection.gameObjects;
             activeObjectBeforeTest = Selection.activeGameObject;
 
+            // Project assets may be selected alongside scene instances. Never deactivate an asset.
+            testSourceRoots = Selection.transforms.Where(t => t && !EditorUtility.IsPersistent(t) &&
+                t.gameObject.scene.IsValid() && t.gameObject.scene.isLoaded)
+                .Select(t => t.root.gameObject).Distinct().ToArray();
+            if (testSourceRoots.Length == 0 || !activeObjectBeforeTest ||
+                !testSourceRoots.Contains(activeObjectBeforeTest.transform.root.gameObject))
+            {
+                isTesting = false;
+                previousManager = null;
+                Log("No Active Objects with PhysBones found in the scene.", CustomLogType.Error);
+                return;
+            }
+
+            previousRootStates = new Dictionary<GameObject, bool>();
             originalToClone = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
             cloneToOriginal = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
             cloneHasUnappliedChanges = new Dictionary<UnityEngine.Object, bool>();
             hasUnappliedTestChanges = false;
-
-            // The list the compiler lifted into _003C_003Ec__DisplayClass54_0, restored as the local
-            // it was: the duplicated transforms that correspond to what the user had selected.
-            List<Transform> clonesToSelect = new List<Transform>();
-
-            testSourceRoots = Selection.transforms.Select(t => t.root.gameObject).Distinct().ToArray();
+            var clonesToSelect = new List<Transform>();
 
             VRCPhysBone[] sourcePhysBones = testSourceRoots
                 .SelectMany(o => o.GetComponentsInChildren<VRCPhysBone>(true))
@@ -557,13 +500,6 @@ namespace DreadScripts.ADOverhaul
             VRCPhysBoneColliderBase[] sourceColliders = testSourceRoots
                 .SelectMany(o => o.GetComponentsInChildren<VRCPhysBoneColliderBase>(true))
                 .ToArray();
-
-            if (testSourceRoots.Length == 0 || !activeObjectBeforeTest)
-            {
-                isTesting = false;
-                Log("No Active Objects with PhysBones found in the scene.", CustomLogType.Error);
-                return;
-            }
 
             AssemblyReloadEvents.beforeAssemblyReload += EndTestSession;
             EditorSceneManager.sceneSaving += BeforePreviewSceneSave;
@@ -664,6 +600,8 @@ namespace DreadScripts.ADOverhaul
             EditorApplication.update += TickTestSimulation;
             Undo.undoRedoPerformed -= RefreshPendingChanges;
             Undo.undoRedoPerformed += RefreshPendingChanges;
+            Undo.postprocessModifications -= TrackPreviewEdits;
+            Undo.postprocessModifications += TrackPreviewEdits;
 
             SceneView.duringSceneGui -= DrawTestModeOverlay;
             SceneView.duringSceneGui += DrawTestModeOverlay;
@@ -718,6 +656,7 @@ namespace DreadScripts.ADOverhaul
             toolExitKey = KeyCode.None;
             EditorApplication.update -= TickTestSimulation;
             Undo.undoRedoPerformed -= RefreshPendingChanges;
+            Undo.postprocessModifications -= TrackPreviewEdits;
             SceneView.duringSceneGui -= DrawTestModeOverlay;
 
             AssemblyReloadEvents.beforeAssemblyReload -= EndTestSession;
@@ -726,7 +665,7 @@ namespace DreadScripts.ADOverhaul
             PrefabStage.prefabStageClosing -= OnPreviewPrefabClosing;
             savingPreviewScenes.Clear();
             EditorApplication.playModeStateChanged -= StopTestModeOnEnteringPlayMode;
-            Tools.hidden = previousToolsHidden;
+            SetToolsHidden(ToolOwner.Preview, false);
             Selection.objects = selectedObjectsBeforeTest;
             Selection.activeObject = activeObjectBeforeTest;
 
@@ -776,7 +715,7 @@ namespace DreadScripts.ADOverhaul
         /// SDK's OnEnable depends on.
         /// </para>
         /// <para>
-        /// Destroyed components are skipped because their instance callbacks are no longer valid.
+        /// A previously enabled component that was destroyed still needs to leave the SDK manager.
         /// </para>
         /// <para>
         /// The missing-manager early exit is what makes a session survive its own scene being
@@ -799,63 +738,39 @@ namespace DreadScripts.ADOverhaul
 
             physBoneManagerLateUpdate.Invoke(testPhysBoneManager, null);
 
-            for (int i = 0; i < testPhysBones.Length; i++)
+            TickComponents(testPhysBones, testPhysBoneEnabled, testPhysBoneStarted,
+                physBoneOnEnable, physBoneOnDisable, physBoneStart);
+            TickComponents(testColliders, testColliderEnabled, testColliderStarted,
+                physBoneColliderOnEnable, physBoneColliderOnDisable, physBoneColliderStart);
+        }
+
+        private static void TickComponents(Behaviour[] components, bool[] enabled, bool[] started,
+            MethodInfo onEnable, MethodInfo onDisable, MethodInfo start)
+        {
+            for (int i = 0; i < components.Length; i++)
             {
-                if (!testPhysBones[i])
+                var component = components[i];
+                bool active = component && component.enabled && component.gameObject.activeInHierarchy;
+                if (enabled[i] == active) continue;
+                enabled[i] = active;
+                if (!active)
                 {
-                    testPhysBoneEnabled[i] = false;
+                    // The managed wrapper retains the chain and shape IDs used by the
+                    // SDK removal queues, even after Unity destroys the native object.
+                    if (ReferenceEquals(component, null)) continue;
+                    try { onDisable.Invoke(component, null); }
+                    catch (TargetInvocationException error) when (!component && error.InnerException is MissingReferenceException)
+                    {
+                        // Older SDK callbacks may also access the destroyed native object.
+                    }
                     continue;
                 }
 
-                bool enabled = testPhysBones[i].enabled && testPhysBones[i].gameObject.activeInHierarchy;
-                if (testPhysBoneEnabled[i] == enabled)
-                {
-                    continue;
-                }
-
-                testPhysBoneEnabled[i] = enabled;
-                if (!enabled)
-                {
-                    physBoneOnDisable.Invoke(testPhysBones[i], null);
-                    continue;
-                }
-
-                physBoneOnEnable.Invoke(testPhysBones[i], null);
-                if (!testPhysBoneStarted[i])
-                {
-                    testPhysBoneStarted[i] = true;
-                    physBoneStart.Invoke(testPhysBones[i], null);
-                }
-            }
-
-            for (int i = 0; i < testColliders.Length; i++)
-            {
-                if (!testColliders[i])
-                {
-                    testColliderEnabled[i] = false;
-                    continue;
-                }
-
-                bool enabled = testColliders[i].enabled && testColliders[i].gameObject.activeInHierarchy;
-                if (testColliderEnabled[i] == enabled)
-                {
-                    continue;
-                }
-
-                testColliderEnabled[i] = enabled;
-                if (!enabled)
-                {
-                    physBoneColliderOnDisable.Invoke(testColliders[i], null);
-                    continue;
-                }
-
-                physBoneColliderOnEnable.Invoke(testColliders[i], null);
-                if (!testColliderStarted[i])
-                {
-                    testColliderStarted[i] = true;
-                    // Recent SDK colliders initialize in OnEnable and have no Start callback.
-                    physBoneColliderStart?.Invoke(testColliders[i], null);
-                }
+                onEnable.Invoke(component, null);
+                if (started[i]) continue;
+                started[i] = true;
+                // Recent SDK colliders initialize in OnEnable and have no Start callback.
+                start?.Invoke(component, null);
             }
         }
 
@@ -911,8 +826,7 @@ namespace DreadScripts.ADOverhaul
                 (input.rawType == EventType.KeyUp && input.keyCode == toolExitKey))
                 toolExitKey = KeyCode.None;
             HandleShapeExit();
-            // ORed, not assigned: turning the setting off does not reveal tools something else hid.
-            Tools.hidden |= ADOSettings.instance.hideToolsDuringTesting;
+            SetToolsHidden(ToolOwner.Preview, ADOSettings.instance.hideToolsDuringTesting);
 
             if (testRoot != null)
             {
@@ -926,60 +840,35 @@ namespace DreadScripts.ADOverhaul
                     suppressScale: true);
             }
 
-            DrawFramedPanel(TestPanelWidth, TestPanelHeight);
+            DrawOverlay(sceneView, DrawTestingHeader, DrawTestModeButtons, TestPanelWidth, TestPanelHeight,
+                sceneViewPanelResizeHandle);
+        }
 
-            // Local copy of MoveIdentifier (8266); see the file header for why it is not shared with
-            // DrawShapeEditOverlay's identical copy.
-            void DrawFramedPanel(float width, float height)
+        private static Rect DrawTestingHeader()
+        {
+            using (new GUILayout.HorizontalScope())
             {
-                Rect sceneViewRect = sceneView.GetSceneViewRect();
-                PositionFlag alignment = ADOSettings.instance.toolOverlayAlignment.GetEnumValue<PositionFlag>();
+                bool toolsHidden = ADOSettings.instance.hideToolsDuringTesting;
+                string tooltip = toolsHidden
+                    ? "Native tools are hidden during test."
+                    : "Native tools are visible during test.";
 
-                bool headerDragged;
-                using (new SceneViewPanel(sceneView, width, height, alignment, sceneViewPanelResizeHandle))
+                using (new GUIColorScope(GUIColorScope.ColoringType.FG, toolsHidden, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
                 {
-                    Rect titleRect;
-                    using (new GUILayout.HorizontalScope())
+                    if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.contents.customTool) { tooltip = tooltip }))
                     {
-                        bool toolsHidden = ADOSettings.instance.hideToolsDuringTesting;
-                        string tooltip = toolsHidden
-                            ? "Native tools are hidden during test."
-                            : "Native tools are visible during test.";
+                        ADOSettings.instance.hideToolsDuringTesting.Toggle();
 
-                        using (new GUIColorScope(GUIColorScope.ColoringType.FG, toolsHidden, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
-                        {
-                            if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.contents.customTool) { tooltip = tooltip }))
-                            {
-                                ADOSettings.instance.hideToolsDuringTesting.Toggle();
-
-                                // Cleared unconditionally, including when hiding was just switched
-                                // on -- the OR at the top of this method puts it back on the next
-                                // pass. Shipped behaviour; see the file header.
-                                Tools.hidden = false;
-                            }
-                        }
-
-                        GUILayout.FlexibleSpace();
-                        GUILayout.Label("Testing", ADOEditorUtility.styles.centeredBoldRichLabel);
-                        titleRect = GUILayoutUtility.GetLastRect();
-                        GUILayout.FlexibleSpace();
-                        DrawSettingsButton();
+                        SetToolsHidden(ToolOwner.Preview, ADOSettings.instance.hideToolsDuringTesting);
                     }
-
-                    ADOEditorUtility.AddCursorRect(titleRect, MouseCursor.Pan);
-                    headerDragged = ADOEditorUtility.HasMouseCapture(titleRect, tooltipDragControlId);
-
-                    ADOEditorUtility.Separator(2, 0);
-                    DrawTestModeButtons();
                 }
 
-                if (headerDragged)
-                {
-                    Handles.BeginGUI();
-                    ADOSettings.instance.toolOverlayAlignment.IntValue =
-                        (int)ADOEditorUtility.AnchorPicker(alignment, sceneViewRect);
-                    Handles.EndGUI();
-                }
+                GUILayout.FlexibleSpace();
+                GUILayout.Label("Testing", ADOEditorUtility.styles.centeredBoldRichLabel);
+                var titleRect = GUILayoutUtility.GetLastRect();
+                GUILayout.FlexibleSpace();
+                DrawSettingsButton();
+                return titleRect;
             }
         }
 
@@ -1002,7 +891,7 @@ namespace DreadScripts.ADOverhaul
                 !(ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())) return;
             RecordToolExit(key);
             editingPosition = editingRotation = editingRadius = editingHeight = false;
-            Tools.hidden = PhysBoneEditor.HasActiveTool || (isTesting && ADOSettings.instance.hideToolsDuringTesting);
+            SetToolsHidden(ToolOwner.Shape, false);
             SceneView.RepaintAll();
         }
 
@@ -1035,8 +924,10 @@ namespace DreadScripts.ADOverhaul
                 }
             }
 
-            using (new GUIColorScope(GUIColorScope.ColoringType.BG, hasUnappliedTestChanges, ADOEditorUtility.validColor))
-            using (new EditorGUI.DisabledScope(!hasUnappliedTestChanges))
+            bool pending = hasUnappliedTestChanges ||
+                (cloneHasUnappliedChanges != null && cloneHasUnappliedChanges.Keys.Any(HeaderChanged));
+            using (new GUIColorScope(GUIColorScope.ColoringType.BG, pending, ADOEditorUtility.validColor))
+            using (new EditorGUI.DisabledScope(!pending))
             {
                 if (ADOEditorUtility.Button("Apply All Changes"))
                 {

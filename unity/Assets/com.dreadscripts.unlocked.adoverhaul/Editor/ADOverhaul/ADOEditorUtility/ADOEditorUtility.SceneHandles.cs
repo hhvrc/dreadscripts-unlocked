@@ -49,10 +49,11 @@ namespace DreadScripts.ADOverhaul
         /// acts only if it won that decision. Registering several distances per handle is what lets
         /// one control cover more than one piece of geometry.
         /// </remarks>
-        internal static void DrawSphereHandle(SphereHandle handle)
+        internal static bool DrawSphereHandle(SphereHandle handle)
         {
             Event current = Event.current;
-            handle.onDraw?.Invoke(handle);
+            if (handle.onDraw != null) handle.onDraw(handle);
+            else if (current.type == EventType.Repaint) SphereHandle.DrawDefault(handle);
 
             int controlId = handle.controlId;
             switch (current.GetTypeForControl(controlId))
@@ -60,20 +61,22 @@ namespace DreadScripts.ADOverhaul
                 case EventType.MouseDown:
                     if (HandleUtility.nearestControl == controlId && current.button == 0)
                     {
-                        handle.onClick();
+                        handle.onClick?.Invoke();
                         current.Use();
+                        return true;
                     }
 
                     break;
 
                 case EventType.Layout:
-                    foreach (float distance in handle.GetDistances())
-                    {
-                        HandleUtility.AddControl(controlId, distance);
-                    }
-
+                    if (handle.distanceFunc == null)
+                        HandleUtility.AddControl(controlId, HandleUtility.DistanceToCircle(handle.position, handle.size * .5f));
+                    else
+                        foreach (float distance in handle.GetDistances())
+                            HandleUtility.AddControl(controlId, distance);
                     break;
             }
+            return false;
         }
 
         /// <summary>

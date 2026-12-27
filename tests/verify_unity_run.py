@@ -19,14 +19,19 @@ def check_log(path, log, *required):
     for pattern in required:
         if not re.search(pattern, log, re.MULTILINE):
             raise ValueError(f"{path.name} missing {pattern}")
-    failure = re.search(r"^(?:FAIL |Assertion failed on expression:|Window issue |[A-Za-z.]*Exception:|.*could not patch |.*error CS[0-9]+:)", log, re.MULTILINE)
+    # A persistent editor may report more than one result in a single log.
+    # A successful probe must never mask another probe's nonzero exit.
+    failure = re.search(
+        r"^(?:FAIL |Assertion failed on expression:|Window issue |[A-Za-z0-9_.+]+Exception:|Exception:|"
+        r"Live probe finished (?!0$).*|.*\breturn code -?[1-9]\d*\b|.*could not patch |.*error CS[0-9]+:)",
+        log, re.MULTILINE)
     if failure:
         raise ValueError(f"{path.name} reported {failure.group()}")
     print(f"PASS {path.name}")
     return log
 
 
-def check_hierarchy_drop(path, add):
+def check_hierarchy_drop(path, add, layout=None):
     mode = "add" if add else "retarget"
     log = check(path, "^Hierarchy started native Hat drag$",
                 "^UnityEditor.GameObjectsTreeViewDragging:StartDrag ",
@@ -40,22 +45,53 @@ def check_hierarchy_drop(path, add):
     x, y = map(int, drops[0])
     if (sx, sy) == (x, y) or max(abs(x - tx), abs(y - ty)) > 2:
         raise ValueError(f"{path.name} missed measured target {(tx, ty)} at {(x, y)}")
+    if layout:
+        measurements = re.findall(r"^Native drag layout (\w+) docked=(True|False) "
+                                  r"sourceScale=([\d.]+) targetScale=([\d.]+)$", log, re.M)
+        if len(measurements) != 1:
+            raise ValueError(f"{path.name} expected one measured drag layout")
+        name, docked, source_scale, target_scale = measurements[0]
+        if name != layout or (docked == "True") != (layout == "Docked"):
+            raise ValueError(f"{path.name} expected {layout} drag")
+        if layout == "Docked":
+            if (sx < 0) == (tx < 0):
+                raise ValueError(f"{path.name} docked drag did not cross displays")
+        elif (sx < 0) != (layout == "Left") or (tx < 0) != (layout == "Left"):
+            raise ValueError(f"{path.name} wrong floating display")
+        if float(source_scale) != (1 if sx < 0 else 1.5) or float(target_scale) != (1 if tx < 0 else 1.5):
+            raise ValueError(f"{path.name} unexpected display scales")
 
 
 def check_animation_rows(path, docked):
     log = check(path, "^Active drop below Add Property and Undo passed",
+                "^Property picker matched the clicked Animation row$",
+                "^Type picker matched the clicked Animation row$",
+                "^Mixed row drag selected the first GameObject$",
+                "^Mixed Add Property drop added two active curves and one Undo restored the edited binding$",
                 "^Animation row type change and Undo passed",
                 "^Unresolved target search and type change passed",
                 "^Removed component property discovery passed",
                 "^Animation row drop, property picker, type picker and Shift preview passed")
     if bool(re.search("^Animation docked beside Scene ", log, re.MULTILINE)) != docked:
         raise ValueError(f"{path.name} wrong Animation window layout")
-    if len(re.findall("^Row callbacks processed after ", log, re.MULTILINE)) != 3:
-        raise ValueError(f"{path.name} expected three completed drop callbacks")
+    immediate = len(re.findall("^Active drop applied during DragPerform$", log, re.MULTILINE))
+    observed = re.findall(r"^Row drop observed at step (\d+)$", log, re.MULTILINE)
+    if observed != ["2", "8"] or immediate != 1:
+        raise ValueError(f"{path.name} missing retarget, preview or Add Property drop")
     return log
 
 
 def check_row_menus(log, expected_scale=None):
+    full_points = re.findall(r"^Animation full menu at \((-?[\d.]+), (-?[\d.]+)\) owner=.* scale=([\d.]+)$", log, re.M)
+    full_bounds = re.findall(r"^Animation full bounds (-?\d+) (-?\d+) (-?\d+) (-?\d+)$", log, re.M)
+    labels = re.findall(r"^Animation full entries (.*)$", log, re.M)
+    if len(full_points) != 1 or len(full_bounds) != 1 or len(labels) != 1:
+        raise ValueError("Expected one intact native Animation row menu")
+    entries = labels[0].split("|")
+    commands = ["Set Property Name", "Set Type", "Edit Property"]
+    if (len(entries) < 5 or entries[-4:] != ["", *commands] or not entries[-5] or
+            any(entries.count(command) != 1 for command in commands)):
+        raise ValueError(f"Unexpected Animation property commands or separator: {entries}")
     points = re.findall(r"^Animation menu at \((-?[\d.]+), (-?[\d.]+)\) owner=.* scale=([\d.]+)$", log, re.M)
     bounds = re.findall(r"^Animation native menu (-?\d+) (-?\d+) (-?\d+) (-?\d+)$", log, re.M)
     commands = re.findall(r"^Animation selected (.+) scale=", log, re.M)
@@ -64,6 +100,12 @@ def check_row_menus(log, expected_scale=None):
     popups = re.findall(r"^Animation active (-?\d+) (-?\d+) (-?\d+) (-?\d+) +\(UnityEditor.PopupWindow\)$", log, re.M)
     if len(points) != 4 or len(bounds) != 4 or len(popups) != 4:
         raise ValueError("Expected four native row menu measurements")
+    x, y, scale = map(float, full_points[0])
+    left, top, right, bottom = map(int, full_bounds[0])
+    if (scale != float(points[0][2]) or (x < 0) != (float(points[0][0]) < 0) or
+            max(abs(x * scale - left), abs(y * scale - top)) > 2 or right <= left or
+            bottom - top <= max(int(b) - int(t) for _, t, _, b in bounds)):
+        raise ValueError(f"Full native menu misplaced or truncated: {full_bounds[0]}")
     for point, rect, popup in zip(points, bounds, popups):
         x, y, scale = map(float, point)
         left, top, right, bottom = map(int, rect)
@@ -74,9 +116,8 @@ def check_row_menus(log, expected_scale=None):
         px, py, right, bottom = map(int, popup)
         if right <= px or bottom <= py:
             raise ValueError(f"Invalid picker bounds: {popup}")
-        # Floating runs require the pointer on the same display. A dock can
-        # be on either display while Unity fits popups to the pointer screen.
-        if expected_scale is not None and max(abs(px - left), abs(py - top - scale)) > 2:
+        # Both floating and docked fixtures have room for the picker below the row.
+        if max(abs(px - left), abs(py - top - scale)) > 2:
             raise ValueError(f"Picker missed native row menu {rect}: {popup}")
 
 
@@ -157,6 +198,17 @@ def check_collision_pair(original, restored, shape, baseline, current, interacti
     collision_responses(actual_log, actual)
     if any(abs(a - b) > .5 for a, b in zip(reference, actual)):
         raise ValueError(f"Collision response differs by more than half a degree: {reference} / {actual}")
+
+
+def check_selector_bounds(log):
+    rows = re.findall(r"^Collision selector bounds (.+) gear (.+)$", log, re.M)
+    if len(rows) != 1:
+        raise ValueError("Expected one bottom-left selector measurement")
+    (left, top, right, bottom), (x0, y0, x1, y1) = (map(float, row.split()) for row in rows[0])
+    # Allow one GUI point for pixel snapping at fractional display scales.
+    if not (left == 8 and right == 250 and top >= 0 and abs(bottom - top - 26) < .01 and
+            left - 1 <= x0 < x1 <= right + 1 and top - 1 <= y0 < y1 <= bottom + 1):
+        raise ValueError(f"Clipped settings gear or unexpected selector bounds: {rows}")
 
 
 def check_scene_anchors(log):
@@ -244,6 +296,12 @@ def check_special_nodes(path):
           *(f"^Special command {kind} Select {direction} Transitions selected {count}$"
             for kind, count in (("EntryNode", 2), ("AnyStateNode", 2), ("ExitNode", 1))
             for direction in ("Shared", "In" if kind == "ExitNode" else "Out")),
+          "^Mixed state menu EntryAndAny Select Shared Transitions selected 4$",
+          "^Mixed state menu EntryAndAny Select Out Transitions selected 5$",
+          *(f"^Mixed state menu {kind} Select {direction} Transitions selected {count}$"
+            for kind in ("EntryNode", "AnyStateNode", "ExitNode")
+            for direction, count in ((("Shared", 1), ("In", 1)) if kind == "ExitNode"
+                                     else (("Shared", 2), ("Out", 3)))),
           *(f"^Special gesture {kind} {action} dragging={kind != 'ExitNode' or action == 3}$"
             for kind in ("EntryNode", "AnyStateNode", "ExitNode") for action in (1, 3)),
           *(f"^Special menu {kind} {re.escape(items)}$" for kind, items in {
@@ -269,6 +327,7 @@ def check_animator_gestures(path):
           "^Unselected state motion drop and Undo preserved preceding edit",
           "^Cosmetic tag blocked Quick Toggle and Square Big accepted it",
           "^Visual connection, cancellation and controller isolation passed",
+          "^Destination double-click transferred the pending source without adding an edge$",
           "^Repeated transition drag, Escape and nested layer selection passed")
 
 
@@ -281,8 +340,16 @@ def check_driver_dock(path):
         raise ValueError(f"Missing narrow, wide or restored dock sizes: {widths}")
 
 
+def check_edge_menu(log):
+    expected = [r"Reverse Transitions|Redirect Transitions|Replicate Transitions|From\To Any Transition||(Replacing)"]
+    menus = re.findall(r"^Animator edge menu (.*)$", log, re.M)
+    if menus != expected:
+        raise ValueError(f"Unexpected Animator edge menu: {menus}")
+
+
 def check_two_animators(path):
-    return check(path, "^Two Animators kept the Entry transition and chained drag on the second graph$",
+    log = check(path, "^Two Animators kept the Entry transition and chained drag on the second graph$",
+                 "^Cancelling a simultaneous first-window drag preserved the second chain$",
                  "^Layer switch cancelled the second Animator drag$",
                  "^Second Animator edge menu reversed only its own edge after focus changed$",
                  "^Second Animator reverse Undo preserved both original edges$",
@@ -290,6 +357,8 @@ def check_two_animators(path):
                  "^Second Animator background menu selected its own states$",
                  "^Second Animator motion drop and Undo affected only its selected states$",
                  "^Live probe finished 0$")
+    check_edge_menu(log)
+    return log
 
 
 def check_edge_popup(log, scale):
@@ -337,15 +406,29 @@ def check_driver_fields(original, restored):
 
 def check_shape_gestures(path):
     log = check(path, "^Collider and contact shape gestures passed",
-                *(f"^Shape gesture {i} active=" for i in range(54)))
+                "^Shift capsule radius and height deltas passed for collider, sender and receiver$",
+                *(f"^Shape gesture {i} active=" for i in range(57)))
     pairs = re.findall(r"^Shape gesture (\d+) active=(\S+) peer=(\S+)", log, re.MULTILINE)
-    if len(pairs) != 54 or "Shape gesture unchanged" in log:
+    if len(pairs) != 57 or "Shape gesture unchanged" in log:
         raise ValueError(f"{path.name} has duplicate or unchanged shape gestures")
     return {int(index): (float(active), float(peer)) for index, active, peer in pairs}
 
 
-def main():
+def missing_evidence(args):
+    # The six-layout native drop test includes both legacy drop cases.
+    covered = {"full"}
+    if args.hierarchy_layouts:
+        covered.add("hierarchy_drops")
+    if args.native_rows:
+        covered.update(("rows", "docked_rows"))
+    return ["--" + name.replace("_", "-") for name, value in vars(args).items()
+            if not value and name not in covered]
+
+
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--full", action="store_true",
+                        help="Require all comparison and interaction evidence, including Windows menu captures")
     for name in ("inventory", "batch", "gui", "play", "export", "fbx"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--nodes", type=Path, help="Windows NodeInteractionProbe log")
@@ -366,9 +449,12 @@ def main():
     parser.add_argument("--blend", type=Path, help="BlendGestureProbe log")
     parser.add_argument("--templates", type=Path)
     parser.add_argument("--hierarchy-drops", type=Path, nargs=2, metavar=("ADD", "RETARGET"))
+    parser.add_argument("--hierarchy-layouts", type=Path, nargs=6,
+                        metavar=("LEFT_ADD", "LEFT_ROW", "PRIMARY_ADD", "PRIMARY_ROW", "DOCK_ADD", "DOCK_ROW"))
     parser.add_argument("--native-rows", type=Path, nargs=3, metavar=("LEFT", "PRIMARY", "DOCKED"))
     parser.add_argument("--rows", type=Path, help="AnimationRowProbe log")
     parser.add_argument("--gestures", type=Path, help="AnimatorGestureProbe log")
+    parser.add_argument("--switch-clips", type=Path, help="Animator state click log with both Animation overrides")
     parser.add_argument("--shapes", type=Path, help="ShapeGestureProbe log")
     parser.add_argument("--original-shapes", type=Path, help="Original ShapeGestureProbe log at matching Scene view scale")
     parser.add_argument("--shape-inspector", type=Path, help="ShapeInspectorProbe log")
@@ -394,8 +480,24 @@ def main():
     parser.add_argument("--special-nodes", type=Path, help="SpecialNodeProbe restored log")
     parser.add_argument("--docked-rows", type=Path, help="AnimationRowProbe.RunDocked log")
     parser.add_argument("--native-menus", type=Path, nargs=2, metavar=("ORIGINAL", "RESTORED"))
+    parser.add_argument("--display-fit", type=Path, help="DisplayFitProbe log")
     parser.add_argument("--quick-placement", type=Path, nargs=2, metavar=("ORIGINAL", "RESTORED"))
-    args = parser.parse_args()
+    parser.add_argument("--simulation-startup", action="store_true",
+                        help="Require continuous samples and compare both startup cycles too")
+    args = parser.parse_args(argv)
+    if args.simulation_startup and not args.simulation_traces:
+        parser.error("--simulation-startup requires --simulation-traces")
+    missing = missing_evidence(args)
+    if args.full and missing:
+        parser.error("Missing full-suite evidence: " + ", ".join(missing))
+    return args
+
+
+def main():
+    args = parse_args()
+    if args.display_fit:
+        check(args.display_fit, "^Both cross-display moves and same-display preservation passed$",
+              "^Live probe finished 0$")
     if args.quick_placement:
         check_quick_placement(*args.quick_placement)
     if args.native_menus:
@@ -410,11 +512,15 @@ def main():
         check(args.preview_storage, "^Ignore cleanup preserved independent branches through Undo and Redo$",
               "^Preview selected Apply Undo and Redo restored pending edits$",
               "^Preview clone Undo and Redo restored Apply All state$",
+              "^Preview detected external inspector curve and ignored source-only edits$",
               "^Applying a curve preserved a newer source pull through Undo, Redo and reload$",
+              "^Snapped gravity key and adjacent weighted tangent survived Undo, Redo, Apply, Stop and reload$",
+              "^Partial preview Apply, Undo, Redo, retry and reload preserved gravity and source colliders$",
               "^Concurrent source radius and collider list survived Apply All and reload$",
               "^Multi-shape self roots, Undo, Redo and preview reload passed$",
               "^Preview duplicate sibling references and enabled state passed$",
               "^Preview selected Apply, repeated Apply All, Stop and prefab scene reload passed$",
+              "^Preview collider disable, re-enable and deletion queued one removal$",
               "^Preview cross-root references, external collider and active-session scene save passed$",
               "^Live probe finished 0$")
     for path in (args.prefab_preview, args.prefab_autosave):
@@ -474,6 +580,9 @@ def main():
     if args.hierarchy_drops:
         check_hierarchy_drop(args.hierarchy_drops[0], add=True)
         check_hierarchy_drop(args.hierarchy_drops[1], add=False)
+    if args.hierarchy_layouts:
+        for i, path in enumerate(args.hierarchy_layouts):
+            check_hierarchy_drop(path, add=i % 2 == 0, layout=("Left", "Primary", "Docked")[i // 2])
     if args.native_rows:
         for path, scale in zip(args.native_rows, (1.0, 1.5, None)):
             check_row_menus(check_animation_rows(path, docked=scale is None), scale)
@@ -509,7 +618,7 @@ def main():
         check(args.mask_animator, "^Mask target validation, Use Once and Always Use passed")
     if args.simulation_traces:
         old_log, old_trace, new_log, new_trace = args.simulation_traces
-        old_count, new_count = compare_response(old_trace, new_trace)
+        old_count, new_count = compare_response(old_trace, new_trace, args.simulation_startup)
         check(old_log, f"^Simulation trace original {old_count} samples, source isolated and restored$")
         check(new_log, f"^Simulation trace restored {new_count} samples, source isolated and restored$",
               "^Live probe finished 0$")
@@ -529,11 +638,13 @@ def main():
               "^Live probe finished 0$")
     if args.preview_buttons:
         buttons = check(args.preview_buttons, "^Preview button Test PhysBones in Scene ",
+                        "^Preview Apply All captured external inspector pull$",
                         "^Preview button Apply All Changes ", "^Preview button Stop Testing ",
                         "^Compact preview kept selector and editing hints clear",
                         "^Escape left the PhysBone edit pending in preview$",
                         "^Enter left shape mode without stopping preview$",
                         "^Preview and shape panel titles separated",
+                        "^Preview and shape headers captured and released distinct controls$",
                         "^Preview buttons Apply, Undo, reapply, Apply All and Stop passed",
                         "^Live probe finished 0$")
         if len(re.findall("^Preview button Apply Changes ", buttons, re.MULTILINE)) != 2:
@@ -562,15 +673,20 @@ def main():
             log = check(path, f"^Scene overlay ready {docked} ", "^Live probe finished 0$",
                   "^Scene tool resize and double-click reset passed",
                   "^Both scene titles dragged and released",
+                  "^Scene settings buttons, hidden hints and bottom-left Collision Selection passed$",
                   "^Scene overlay anchors, picking toggle, gizmos and Escape passed")
             check_scene_anchors(log)
+            check_selector_bounds(log)
     if args.blend:
-        if sys.platform == "win32":
+        if args.full or sys.platform == "win32":
             check(args.blend, r"^Native blend menu bounds -?\d+ -?\d+ -?\d+ -?\d+")
         check(args.blend, "^Blend Tree context menu and Add Root Tree passed",
-              "^Blend Tree node drops, native defaults and Undo passed")
+              "^Blend Tree node drops, exported defaults and Undo passed")
     if args.gestures:
         check_animator_gestures(args.gestures)
+    if args.switch_clips:
+        check(args.switch_clips, "^State click switched to Second with both overrides$",
+              "^State click switched to First with both overrides$", "^Live probe finished 0$")
     if args.shapes:
         shapes = check_shape_gestures(args.shapes)
         if args.original_shapes:
@@ -598,22 +714,34 @@ def main():
     check(args.batch, "^Temporary standalone template outputs removed$", "^Driver Copy source and active range matching passed",
           "^Driver addition, mixed templates and Undo passed",
           "^Controller cleanup reachability and Write Defaults exceptions passed",
+          "^State node Connect and Any State template self transition checks passed$",
+          "^Embedded Quick Toggle validation, merge, Undo, Redo and extraction passed$",
           "^Shared motion embed and same-name extraction survived reimport$",
           "^Unbound animation type and property discovery passed",
           "^Secondary material animation properties passed",
+          "^Animation master, property and stale row targeting passed$",
           "^Animation row commands, collision prevention and grouped Undo passed",
           "^Quick Toggle pose duration and 30 fps clip passed",
           "^Quick Toggle presets, target cycling and default motion protection passed",
+          "^PhysBone single-key sampling, endpoint seeding and depth snapping passed$",
           "^Quick Toggle dropped object binding passed", "^PhysBone per-joint curve editing passed", "^State motion drop and coordinate Undo passed",
+          "^Transition menus, Shift inversion, mode checkmarks and cancellation passed$",
+          "^Six sub-asset tabs, unselected tab and unknown node fallback passed$",
+          "^Nested Any State expansion respected local sources and self-transition eligibility$",
+          "^Entry and child route ownership, replication, replacement, Undo and Redo passed$",
+          "^Mixed transition creation selected state, Any State, Entry and child machine in order$",
           "^Animator graph shortcuts and transition modes passed", "^Animator repeated state paste",
           "^Animation active curve drop and Undo passed", "^Animator unique empty state names and grid placement passed",
           "^Animator layer toolbar and index hooks passed", "^Animator rename updated driver targets",
           "^Repaired controller copies,", "^Hamburger menu standalone", "^Batch layer repair,", "^Nested layer categories,",
+          "^Blend Tree mixed leaf and atomic append defaults passed$",
           "^In-place controller merge,", "^Controller defaults smoke passed", "^Window commands, root tree", "^Driver occurrence",
+          "^Preview missing scalar and list reference staging passed$",
           "^Simulation writeback survived", "^Layer mask, insertion", "^Avatar references, playable repair",
           "^Transition search, folder import", "^Collider move, contact conversions", "return code 0")
     gui = check(args.gui, "^Multi-shape self roots, Undo, Redo and preview reload passed",
                 "^Preview links collider=True external=True root=True$",
+                "^Preview collider disable, re-enable and deletion queued one removal$",
                 "^Preview cross-root references, external collider and active-session scene save passed$",
                 "^Preview selected Apply Undo and Redo restored pending edits",
                 "^Preview clone Undo and Redo restored Apply All state",
@@ -631,7 +759,11 @@ def main():
     check_extended_play(args.play)
     check(args.fbx, "^Embedded FBX clip discovery, import and duplicate prevention passed", "return code 0")
     check(args.export, "^Local avatar export passed [1-9]", "^Bundle reload passed with [1-9]", "return code 0")
-    print("Verified all supplied evidence files")
+    missing = missing_evidence(args)
+    if missing:
+        print("Verified supplied evidence only. Unchecked options: " + ", ".join(missing))
+    else:
+        print("Verified all supplied evidence files" if not args.full else "Verified full Unity evidence suite")
 
 
 if __name__ == "__main__":

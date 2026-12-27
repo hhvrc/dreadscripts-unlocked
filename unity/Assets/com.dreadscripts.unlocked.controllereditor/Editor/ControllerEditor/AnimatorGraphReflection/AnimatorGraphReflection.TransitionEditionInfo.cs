@@ -126,18 +126,16 @@ namespace DreadScripts.ControllerEditor
                 ownerStateMachine = (AnimatorStateMachine)ownerStateMachineRef.Member.GetValue(context);
                 sourceState = (AnimatorState)sourceStateRef.Member.GetValue(context);
 
-                // Any State and default Entry transitions are held by the owner itself, and the
-                // graph leaves their sourceStateMachine unset.
-                sourceStateMachine = isAnyStateTransition || isDefaultTransition
-                    ? ownerStateMachine
-                    : (AnimatorStateMachine)sourceStateMachineRef.Member.GetValue(context);
-
+                // Unity leaves the source machine empty for both kinds of Entry and
+                // Any State. A child-machine route has a source AND an owning parent.
+                var child = (AnimatorStateMachine)sourceStateMachineRef.Member.GetValue(context);
+                sourceStateMachine = child ? child : ownerStateMachine;
                 sourceType =
-                    sourceState != null ? GraphNodeRef.NodeType.state :
-                    sourceStateMachine == null ? GraphNodeRef.NodeType.unknown :
+                    sourceState ? GraphNodeRef.NodeType.state :
                     isAnyStateTransition ? GraphNodeRef.NodeType.any :
-                    isDefaultTransition || ownerStateMachine != null ? GraphNodeRef.NodeType.entry :
-                    GraphNodeRef.NodeType.machine;
+                    child ? GraphNodeRef.NodeType.machine :
+                    ownerStateMachine ? GraphNodeRef.NodeType.entry :
+                    GraphNodeRef.NodeType.unknown;
 
                 // A transition with neither destination goes to Exit; Unity records that by leaving
                 // both destinations null rather than by naming the exit node.

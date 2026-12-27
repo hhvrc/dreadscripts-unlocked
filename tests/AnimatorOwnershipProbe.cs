@@ -1,6 +1,7 @@
 // Disposable Controller Editor assembly. Exercise two native graph hosts at once.
 using System;
 using System.Collections;
+using System.Linq;
 using HarmonyLib;
 using DreadScripts.Common;
 using UnityEditor;
@@ -125,6 +126,12 @@ namespace DreadScripts.ControllerEditor
         {
             if (!capture) return true;
             var items = (IEnumerable)AccessTools.Field(typeof(GenericMenu), "m_MenuItems").GetValue(__instance);
+            if (command == "Reverse Transitions")
+            {
+                var labels = items.Cast<object>().Select(item =>
+                    ((GUIContent)AccessTools.Field(item.GetType(), "content").GetValue(item))?.text ?? "");
+                Debug.Log("Animator edge menu " + string.Join("|", labels));
+            }
             foreach (var item in items)
             {
                 var label = (GUIContent)AccessTools.Field(item.GetType(), "content").GetValue(item);
@@ -192,6 +199,13 @@ namespace DreadScripts.ControllerEditor
                         break;
                     case 1:
                         if (!Dragging(second) || Dragging(first)) throw new Exception("Entry drag reached wrong Animator");
+                        var firstGraph = (UnityEditor.Graphs.Graph)AnimatorGraphReflection.MemberRefs.stateMachineGraph.Member.GetValue(first);
+                        var firstEntry = firstGraph.nodes.Select(n => new AnimatorGraphReflection.GraphNodeRef(n))
+                            .Single(n => n.nodeType == AnimatorGraphReflection.GraphNodeRef.NodeType.entry);
+                        if (!HarmonyPatchManager.StartNodeDrag(firstEntry) || !Dragging(first) || !Dragging(second))
+                            throw new Exception("Could not hold both Entry drags");
+                        AnimatorGraphReflection.GraphAccessors.EdgesFor(firstGraph).EndDragging();
+                        if (Dragging(first) || !Dragging(second)) throw new Exception("Cancel crossed Animator windows");
                         Click(target, 1);
                         break;
                     case 2:
@@ -200,6 +214,7 @@ namespace DreadScripts.ControllerEditor
                             machine.entryTransitions.Length != 1 || machine.entryTransitions[0].destinationState != machine.states[1].state)
                             throw new Exception($"Unexpected chained drag first={Dragging(first)} second={Dragging(second)} entries={left.layers[0].stateMachine.entryTransitions.Length}/{machine.entryTransitions.Length} selected={Selection.activeObject}");
                         Debug.Log("Two Animators kept the Entry transition and chained drag on the second graph");
+                        Debug.Log("Cancelling a simultaneous first-window drag preserved the second chain");
                         AccessTools.Property(second.GetType(), "selectedLayerIndex").SetValue(second, 1);
                         second.Repaint();
                         break;

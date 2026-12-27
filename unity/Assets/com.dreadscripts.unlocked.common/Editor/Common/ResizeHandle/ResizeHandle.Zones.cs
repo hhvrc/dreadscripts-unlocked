@@ -76,24 +76,18 @@ namespace DreadScripts.Common
         {
             Event current = Event.current;
 
-            // A double-click arms pendingReset on mouse-down; the reset itself waits for the matching
-            // mouse-up so that a click-and-drag can still cancel it (see below).
-            if (!pendingReset && current.rawType == EventType.MouseUp && GUIUtility.hotControl == controlID)
+            int controlID = GUIUtility.GetControlID(resizeHint, FocusType.Passive);
+            if (current.rawType == EventType.MouseUp && current.button == 0)
             {
-                GUIUtility.hotControl = 0;
-                current.Use();
-                return;
-            }
-            if (pendingReset && current.type == EventType.MouseUp)
-            {
+                bool reset = pendingReset;
+                pendingReset = false;
                 if (GUIUtility.hotControl == controlID)
                 {
                     GUIUtility.hotControl = 0;
+                    if (reset) ResetSize();
+                    current.Use();
+                    return;
                 }
-
-                ResetSize();
-                current.Use();
-                pendingReset = false;
             }
 
             ResizeZone[] zones = BuildZones(rect, thickness);
@@ -119,10 +113,7 @@ namespace DreadScripts.Common
 
                 if (isLeftButton && current.type == EventType.MouseDown && zone.rect.Contains(current.mousePosition))
                 {
-                    if (current.clickCount == 2)
-                    {
-                        pendingReset = true;
-                    }
+                    pendingReset = current.clickCount == 2;
 
                     activeZoneIndex = zone.index;
                     GUIUtility.hotControl = controlID;

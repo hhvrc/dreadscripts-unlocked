@@ -21,37 +21,45 @@ namespace DreadScripts.ControllerEditor
             if (delete != null)
             {
                 menu.AddItem(new GUIContent("Delete"), false, delete);
-                menu.AddSeparator("");
             }
-            foreach (Kind type in Enum.GetValues(typeof(Kind)))
+            if (parameter.type == Kind.Float)
+            {
+                var window = ActiveAnimationWindow();
+                var clip = window ? window.animationClip : null;
+                var label = new GUIContent("Animate");
+                if (ClipBindingEditor.CanEdit(clip) &&
+                    AnimationUtility.GetEditorCurve(clip, ParameterBinding(name)) == null)
+                    menu.AddItem(label, false, () =>
+                    {
+                        if (!window || !clip || window.animationClip != clip ||
+                            !controller || !controller.parameters.Any(p => p.name == name && p.type == Kind.Float)) return;
+                        AnimateParameter(clip, parameter);
+                        window.Repaint();
+                    });
+                else menu.AddDisabledItem(label);
+            }
+            if (menu.GetItemCount() > 0) menu.AddSeparator("");
+            foreach (Kind type in new[] { Kind.Bool, Kind.Int, Kind.Float, Kind.Trigger })
             {
                 var label = new GUIContent("Convert/" + type);
                 if (parameter.type == type) menu.AddDisabledItem(label, true);
                 else menu.AddItem(label, false, () =>
                 {
+                    if (!controller || !controller.parameters.Any(p => p.name == name && p.type == parameter.type)) return;
+                    if (parameter.type == Kind.Float && FloatUsage(controller, name) is string usage &&
+                        !EditorUtility.DisplayDialog("Float parameter in use",
+                            $"Converting {name} can break playback in [{usage}].", "Continue", "Cancel")) return;
                     if (EditorSettings.Instance.warnParameterConversion)
                     {
                         int choice = EditorUtility.DisplayDialogComplex("Convert parameter",
-                            $"Convert {name} to {type}? Numeric thresholds may lose precision. Check drivers and expression parameters separately.",
-                            "Convert", "Cancel", "Always Continue");
-                        if (choice == 1) return;
-                        if (choice == 2) EditorSettings.Instance.warnParameterConversion.value = false;
+                            $"Convert {name} to {type}? Numeric thresholds may lose precision. Check drivers and expression parameters separately. You can undo this conversion.",
+                            "Continue", "Always Continue", "Cancel");
+                        if (choice == 2) return;
+                        if (choice == 1) EditorSettings.Instance.warnParameterConversion.value = false;
                     }
-                    if (parameter.type == Kind.Float && NeedsFloat(controller, name) &&
-                        !EditorUtility.DisplayDialog("Float parameter in use",
-                            "Blend trees or state properties use this float. Converting it can break playback.", "Convert anyway", "Cancel")) return;
-                    ConvertParameter(controller, name, type);
+                    ConvertParameter(controller, name, type, true);
                     if (ActiveController == controller) RefreshParameterNames();
                 });
-            }
-            if (parameter.type == Kind.Float)
-            {
-                var clip = Resources.FindObjectsOfTypeAll<AnimationWindow>().Select(w => w.animationClip).FirstOrDefault(c => c);
-                var label = new GUIContent("Animate");
-                if (clip && AssetDatabase.IsMainAsset(clip) && AssetDatabase.IsOpenForEdit(clip) &&
-                    AnimationUtility.GetEditorCurve(clip, ParameterBinding(name)) == null)
-                    menu.AddItem(label, false, () => AnimateParameter(clip, parameter));
-                else menu.AddDisabledItem(label);
             }
             menu.ShowAsContext();
         }
@@ -61,6 +69,7 @@ namespace DreadScripts.ControllerEditor
 
         internal static void AnimateParameter(AnimationClip clip, AnimatorControllerParameter parameter)
         {
+            if (!ClipBindingEditor.CanEdit(clip) || parameter == null || parameter.type != Kind.Float) return;
             var binding = ParameterBinding(parameter.name);
             if (AnimationUtility.GetEditorCurve(clip, binding) != null) return;
             Undo.RecordObject(clip, "Animate parameter");
@@ -68,24 +77,127 @@ namespace DreadScripts.ControllerEditor
                 Mathf.Max(clip.length, 1f / Mathf.Max(1, clip.frameRate)), parameter.defaultFloat));
         }
 
-        private static bool NeedsFloat(AnimatorController controller, string name)
+        // A tree keeps serialized values for inactive axes when its blend type changes.
+        // Only warn for fields that actually drive playback.
+        internal static string FloatUsage(AnimatorController controller, string name)
         {
-            bool found = false;
-            foreach (var layer in controller.layers)
-                if (layer.stateMachine) layer.stateMachine.ForEachState(s =>
-                    found |= s.speedParameterActive && s.speedParameter == name ||
-                        s.timeParameterActive && s.timeParameter == name ||
-                        s.cycleOffsetParameterActive && s.cycleOffsetParameter == name ||
-                        s.motion.AnyMotion(tree => tree.blendParameter == name || tree.blendParameterY == name ||
-                            tree.children.Any(c => c.directBlendParameter == name), null));
-            return found;
+            var visited = new HashSet<BlendTree>();
+            bool UsesTree(Motion motion)
+            {
+                if (!(motion is BlendTree tree) || !tree || !visited.Add(tree)) return false;
+                bool direct = tree.blendType == BlendTreeType.Direct;
+                if (!direct && (tree.blendParameter == name ||
+                    tree.blendType != BlendTreeType.Simple1D && tree.blendParameterY == name)) return true;
+                foreach (var child in tree.children)
+                    if ((direct && child.directBlendParameter == name) || UsesTree(child.motion)) return true;
+                return false;
+            }
+
+            var layers = controller.layers;
+            foreach (var layer in layers)
+            {
+                int sync = layer.syncedLayerIndex;
+                if (sync >= layers.Length) continue;
+                var machine = sync >= 0 ? layers[sync].stateMachine : layer.stateMachine;
+                if (!machine) continue;
+                string usage = null;
+                if (machine.AnyState(state =>
+                {
+                    if (!state) return false;
+                    var motion = sync >= 0 ? layer.GetOverrideMotion(state) : state.motion;
+                    if (!(state.speedParameterActive && state.speedParameter == name ||
+                          state.timeParameterActive && state.timeParameter == name ||
+                          state.cycleOffsetParameterActive && state.cycleOffsetParameter == name ||
+                          UsesTree(motion))) return false;
+                    usage = layer.name + " -> " + state.name;
+                    return true;
+                })) return usage;
+            }
+            return null;
         }
 
-        internal static void ConvertParameter(AnimatorController controller, string name, Kind type)
+        // A narrow pair of strict bounds can contain exactly one integer.
+        private static AnimatorCondition[] RestoreEqualities(AnimatorCondition[] conditions, string name)
+        {
+            var rules = conditions.ToList();
+            for (int i = 0; i < rules.Count; i++)
+            {
+                var a = rules[i];
+                if (a.parameter != name || (a.mode != Mode.Less && a.mode != Mode.Greater)) continue;
+                for (int j = i + 1; j < rules.Count; j++)
+                {
+                    var b = rules[j];
+                    if (b.parameter != name || b.mode != (a.mode == Mode.Less ? Mode.Greater : Mode.Less)) continue;
+                    float lower = a.mode == Mode.Greater ? a.threshold : b.threshold;
+                    float upper = a.mode == Mode.Less ? a.threshold : b.threshold;
+                    float integer = Mathf.Floor(lower) + 1;
+                    if (upper - lower > .9f || integer >= upper) continue;
+                    a.mode = Mode.Equals;
+                    a.threshold = integer;
+                    rules[i] = a;
+                    rules.RemoveAt(j);
+                    break;
+                }
+            }
+            return rules.ToArray();
+        }
+
+        private static bool SameTransitionSettings(AnimatorTransitionBase left, AnimatorTransitionBase right)
+        {
+            if (!right || right == left || left.GetType() != right.GetType()) return false;
+            using var a = new SerializedObject(left);
+            using var b = new SerializedObject(right);
+            using var field = a.GetIterator();
+            for (bool enter = true; field.Next(enter); enter = false)
+            {
+                // Unity can reset hide flags when it recreates a split edge on Redo.
+                // They affect editor visibility, not the transition's behavior.
+                if (field.name == "m_Conditions" || field.name == "m_ObjectHideFlags") continue;
+                using var other = b.FindProperty(field.propertyPath);
+                if (other == null || !SerializedProperty.DataEquals(field, other)) return false;
+            }
+            return true;
+        }
+
+        // Reassemble only a complete run of adjacent intervals. Crossing another
+        // transition would change its priority, even if the two outer edges match.
+        private static int RejoinIntervals<T>(T[] edges, int start, string name, ref AnimatorCondition[] conditions)
+            where T : AnimatorTransitionBase
+        {
+            int prefix = conditions.Length - 1;
+            var upper = conditions[prefix];
+            if (upper.parameter != name || upper.mode != Mode.Less) return start;
+            var restored = conditions.Take(prefix).ToList();
+            for (int i = start + 1; i < edges.Length; i++)
+            {
+                if (!edges[i]) break;
+                var next = edges[i].conditions;
+                if (next.Length < prefix + 1 || next.Length > prefix + 2) break;
+                var lower = next[prefix];
+                if (lower.parameter != name || lower.mode != Mode.Greater) break;
+                float gap = lower.threshold - upper.threshold;
+                float excluded = Mathf.Round((upper.threshold + lower.threshold) * .5f);
+                if (gap < 0 || gap > .032f || excluded < upper.threshold || excluded > lower.threshold ||
+                    !conditions.Take(prefix).SequenceEqual(next.Take(prefix)) ||
+                    !SameTransitionSettings(edges[start], edges[i])) break;
+                restored.Add(new AnimatorCondition { parameter = name, mode = Mode.NotEqual, threshold = excluded });
+                if (next.Length == prefix + 1)
+                {
+                    conditions = restored.ToArray();
+                    return i;
+                }
+                upper = next[prefix + 1];
+                if (upper.parameter != name || upper.mode != Mode.Less || upper.threshold <= lower.threshold) break;
+            }
+            return start;
+        }
+
+        internal static void ConvertParameter(AnimatorController controller, string name, Kind type, bool showProgress = false)
         {
             var parameters = controller.parameters;
             var p = parameters.Single(v => v.name == name);
             if (p.type == type) return;
+            bool restoreInteger = p.type == Kind.Float && type == Kind.Int;
             float value = p.type == Kind.Float ? p.defaultFloat : p.type == Kind.Int ? p.defaultInt : p.defaultBool ? 1 : 0;
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
@@ -98,8 +210,13 @@ namespace DreadScripts.ControllerEditor
                 p.defaultBool = type != Kind.Trigger && value > .5f;
                 controller.parameters = parameters;
                 var seen = new HashSet<AnimatorStateMachine>();
-                foreach (var layer in controller.layers)
+                var layers = controller.layers;
+                for (int i = 0; i < layers.Length; i++)
                 {
+                    var layer = layers[i];
+                    if (showProgress)
+                        EditorUtility.DisplayProgressBar("Converting Parameter", $"{layer.name} ({i + 1}/{layers.Length})",
+                            (i + 1f) / layers.Length);
                     if (!layer.stateMachine) continue;
                     layer.stateMachine.ForEachStateMachine(machine =>
                     {
@@ -121,14 +238,27 @@ namespace DreadScripts.ControllerEditor
                 Undo.RevertAllDownToGroup(group);
                 throw;
             }
+            finally
+            {
+                if (showProgress) EditorUtility.ClearProgressBar();
+            }
 
             void Rewrite<T>(Object owner, T[] edges, Action<T[]> assign) where T : AnimatorTransitionBase
             {
                 var result = new List<T>();
-                foreach (var edge in edges)
+                var joined = new List<T>();
+                for (int index = 0; index < edges.Length; index++)
                 {
+                    var edge = edges[index];
+                    if (!edge) { result.Add(edge); continue; }
                     var conditions = edge.conditions;
                     if (!conditions.Any(c => c.parameter == name)) { result.Add(edge); continue; }
+                    if (restoreInteger)
+                    {
+                        int end = RejoinIntervals(edges, index, name, ref conditions);
+                        while (index < end) joined.Add(edges[++index]);
+                        conditions = RestoreEqualities(conditions, name);
+                    }
                     var rules = conditions.Where(c => c.parameter != name).ToList();
                     var excluded = new SortedSet<float>();
                     AnimatorCondition Rule(Mode mode, float threshold) =>
@@ -150,8 +280,8 @@ namespace DreadScripts.ControllerEditor
                         }
                         if (type == Kind.Trigger || type == Kind.Bool)
                         {
-                            bool high = mode == Mode.Greater ? 1 > n : mode == Mode.Less ? 1 < n :
-                                mode == Mode.Equals ? n > .5f : n <= .5f;
+                            bool high = mode == Mode.Equals ? n >= 1 : mode == Mode.NotEqual ? n != 1 :
+                                n > 1 || n >= 0 && mode == Mode.Greater;
                             rules.Add(Rule(type == Kind.Trigger || high ? Mode.If : Mode.IfNot, 0));
                         }
                         else if (type == Kind.Int)
@@ -176,6 +306,7 @@ namespace DreadScripts.ControllerEditor
                             current = Object.Instantiate(edge);
                             current.name = edge.name;
                             if (AssetDatabase.Contains(controller)) AssetDatabase.AddObjectToAsset(current, controller);
+                            current.hideFlags = edge.hideFlags;
                             Undo.RegisterCreatedObjectUndo(current, "Split transition");
                         }
                         var conditionsForInterval = new List<AnimatorCondition>(rules);
@@ -188,8 +319,12 @@ namespace DreadScripts.ControllerEditor
                     }
                 }
                 if (result.Count == edges.Length) return;
-                Undo.RegisterCompleteObjectUndo(owner, "Split transitions");
+                Undo.RegisterCompleteObjectUndo(owner, "Convert transitions");
                 assign(result.ToArray());
+                foreach (var obsolete in joined)
+                    if (obsolete && !result.Contains(obsolete) && AssetDatabase.IsSubAsset(obsolete) &&
+                        AssetDatabase.GetAssetPath(obsolete) == AssetDatabase.GetAssetPath(controller))
+                        Undo.DestroyObjectImmediate(obsolete);
                 EditorUtility.SetDirty(owner);
             }
         }

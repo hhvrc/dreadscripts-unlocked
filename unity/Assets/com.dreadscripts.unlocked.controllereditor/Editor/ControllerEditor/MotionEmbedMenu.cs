@@ -73,7 +73,7 @@ namespace DreadScripts.ControllerEditor
                 AssetDatabase.IsOpenForEdit(state) && AssetDatabase.LoadMainAssetAtPath(path) is AnimatorController;
         }
 
-        private static bool CanEmbed(AnimatorState state) => CanEdit(state) && !AssetDatabase.IsSubAsset(state.motion);
+        private static bool CanEmbed(AnimatorState state) => CanEdit(state) && !IsEmbedded(state.motion);
 
         // Other states and blend trees can reference the same motion. Changing
         // its GUID or local ID would invalidate those references on reload.
@@ -94,7 +94,7 @@ namespace DreadScripts.ControllerEditor
                 for (int i = 0; i < paths.Length; i++)
                 {
                     var path = paths[i];
-                    if (i % 128 == 0 && EditorUtility.DisplayCancelableProgressBar(
+                    if (!Application.isBatchMode && i % 128 == 0 && EditorUtility.DisplayCancelableProgressBar(
                         "Checking motion references", path, (float)i / paths.Length))
                         throw new System.OperationCanceledException();
                     if (path == controllerPath || path == motionPath || AssetDatabase.IsValidFolder(path)) continue;
@@ -104,7 +104,7 @@ namespace DreadScripts.ControllerEditor
                 }
                 return false;
             }
-            finally { EditorUtility.ClearProgressBar(); }
+            finally { if (!Application.isBatchMode) EditorUtility.ClearProgressBar(); }
         }
 
         internal static void EmbedMotion(AnimatorState state)
@@ -132,12 +132,12 @@ namespace DreadScripts.ControllerEditor
             state.motion = embedded;
             EditorUtility.SetDirty(embedded);
             EditorUtility.SetDirty(state);
-            if (!move) return;
 
+            // Persist shared copies too so Extract sees the new sub-asset immediately.
             // Keep the original until the new owner is saved and no longer
             // depends on it. A rejected save must never cost the source file.
             AssetDatabase.SaveAssetIfDirty(state);
-            if (EditorUtility.IsDirty(state) || EditorUtility.IsDirty(embedded) ||
+            if (!move || EditorUtility.IsDirty(state) || EditorUtility.IsDirty(embedded) ||
                 AssetDatabase.GetDependencies(owner, false).Contains(path)) return;
             if (!Application.isBatchMode && EditorUtility.DisplayDialog("Embed Motion",
                 $"The motion is embedded. Delete the original file at {path}? Unsaved references cannot be checked.",
@@ -151,7 +151,7 @@ namespace DreadScripts.ControllerEditor
             return CanExtract(command.context as AnimatorState);
         }
 
-        private static bool CanExtract(AnimatorState state) => CanEdit(state) && AssetDatabase.IsSubAsset(state.motion);
+        private static bool CanExtract(AnimatorState state) => CanEdit(state) && IsEmbedded(state.motion);
 
         [MenuItem("CONTEXT/AnimatorState/Motion/Extract")]
         private static void ExtractMotion(MenuCommand command) => ExtractMotion(command.context as AnimatorState);
@@ -171,35 +171,28 @@ namespace DreadScripts.ControllerEditor
             bool shared;
             try { shared = source != owner || HasOtherReferences(state, owner, source); }
             catch (System.OperationCanceledException) { return; }
-            if (shared)
+            // NativeFormatImporter cannot remap a controller clip with ExtractAsset.
+            // Write and verify the standalone copy before changing the state.
+            var copy = Object.Instantiate(motion);
+            copy.name = motion.name;
+            copy.hideFlags &= ~HideFlags.HideInHierarchy;
+            AssetDatabase.CreateAsset(copy, path);
+            if (AssetDatabase.LoadMainAssetAtPath(path) != copy)
             {
-                // A model clip, another controller's sub-asset, or a shared child.
-                var copy = Object.Instantiate(motion);
-                copy.name = motion.name;
-                copy.hideFlags &= ~HideFlags.HideInHierarchy;
-                AssetDatabase.CreateAsset(copy, path);
-                if (AssetDatabase.GetAssetPath(copy) != path)
-                {
-                    if (!AssetDatabase.Contains(copy)) Object.DestroyImmediate(copy);
-                    return;
-                }
-                motion = copy;
+                if (!AssetDatabase.Contains(copy)) Object.DestroyImmediate(copy);
+                return;
             }
-            else
-            {
-                var error = AssetDatabase.ExtractAsset(motion, path);
-                if (!string.IsNullOrEmpty(error))
-                {
-                    Debug.LogError(error, state);
-                    return;
-                }
-                motion = AssetDatabase.LoadAssetAtPath<Motion>(path);
-                if (!motion) return;
-            }
-            motion.hideFlags &= ~HideFlags.HideInHierarchy;
-            state.motion = motion;
-            EditorUtility.SetDirty(motion);
+            state.motion = copy;
             EditorUtility.SetDirty(state);
+            AssetDatabase.SaveAssetIfDirty(state);
+            if (shared || EditorUtility.IsDirty(state) || state.motion != copy ||
+                !AssetDatabase.GetDependencies(owner, false).Contains(path)) return;
+
+            // Only the selected state's private child can be removed. Imported and
+            // shared motions retain their file IDs for other consumers.
+            AssetDatabase.RemoveObjectFromAsset(motion);
+            EditorUtility.SetDirty(state);
+            AssetDatabase.SaveAssetIfDirty(state);
         }
 
         [MenuItem("CONTEXT/AnimatorState/Motion/Rename", true)]

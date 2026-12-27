@@ -184,9 +184,7 @@ namespace DreadScripts.ControllerEditor
                         case NodeType.state:
                             cachedNode = FindNode(state).Node;
                             break;
-                        case NodeType.tree:
-                            break;
-                        default:
+                        case NodeType.machine:
                             cachedNode = FindNode(stateMachine).Node;
                             break;
                     }

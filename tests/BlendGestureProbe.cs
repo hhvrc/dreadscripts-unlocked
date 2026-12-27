@@ -22,12 +22,17 @@ namespace DreadScripts.ControllerEditor
         {
             if (!observingMenu) return true;
             var items = (System.Collections.IEnumerable)AccessTools.Field(typeof(GenericMenu), "m_MenuItems").GetValue(__instance);
-            foreach (object row in items)
+            var rows = items.Cast<object>().ToArray();
+            bool Native(int index, string method)
             {
-                var label = (GUIContent)AccessTools.Field(row.GetType(), "content").GetValue(row);
-                if (label.text == "Add Root Tree")
-                    wrap = (GenericMenu.MenuFunction)AccessTools.Field(row.GetType(), "func").GetValue(row);
+                var row = rows[index];
+                return AccessTools.Field(row.GetType(), "func2").GetValue(row) is GenericMenu.MenuFunction2 callback &&
+                    callback.Method.Name == method && ReferenceEquals(AccessTools.Field(row.GetType(), "userData").GetValue(row), tree);
             }
+            if (rows.Length != 3 || !Native(0, "CreateMotionCallback") || !Native(1, "CreateBlendTreeCallback") ||
+                ((GUIContent)AccessTools.Field(rows[2].GetType(), "content").GetValue(rows[2])).text != "Add Root Tree")
+                throw new Exception("Blend Tree menu lost native callbacks or changed order");
+            wrap = (GenericMenu.MenuFunction)AccessTools.Field(rows[2].GetType(), "func").GetValue(rows[2]);
             return false;
         }
         private static int step;
@@ -37,6 +42,7 @@ namespace DreadScripts.ControllerEditor
         {
             path = AssetDatabase.GenerateUniqueAssetPath("Assets/BlendGestures.controller");
             var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.AddParameter("Other", AnimatorControllerParameterType.Float);
             controller.AddParameter("Weight", AnimatorControllerParameterType.Float);
             var state = controller.layers[0].stateMachine.AddState("Blend");
             tree = new BlendTree { name = "Root", blendParameter = "Weight", useAutomaticThresholds = false };
@@ -101,7 +107,7 @@ namespace DreadScripts.ControllerEditor
                         return;
                     case 2:
                         Undo.IncrementCurrentGroup();
-                        Drop(leaf, replacement);
+                        Drop(leaf, replacement, tree);
                         return;
                     case 3:
                         var children = tree.children;
@@ -120,8 +126,8 @@ namespace DreadScripts.ControllerEditor
                         var added = tree.children.Skip(3).ToArray();
                         Debug.Log("Dropped motions " + string.Join(",", added.Select(c => $"{c.motion.name}/{c.threshold}/{c.directBlendParameter}")));
                         if (added.Length != 2 || added[0].motion != clip || added[1].motion != replacement ||
-                            added[0].threshold != 6 || added[1].threshold != 8 || added.Any(c => c.directBlendParameter != "Weight"))
-                            throw new Exception("Native motion defaults failed");
+                            added.Any(c => c.threshold != 0 || c.timeScale != 1 || c.directBlendParameter != "Weight"))
+                            throw new Exception("Dropped motion defaults failed");
                         Undo.PerformUndo();
                         return;
                     case 6:
@@ -161,7 +167,7 @@ namespace DreadScripts.ControllerEditor
                         EditorApplication.update -= Tick;
                         window.Close();
                         AssetDatabase.DeleteAsset(path);
-                        Debug.Log("Blend Tree node drops, native defaults and Undo passed");
+                        Debug.Log("Blend Tree node drops, exported defaults and Undo passed");
                         EditorApplication.Exit(0);
                         break;
                 }

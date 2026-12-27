@@ -1,5 +1,5 @@
 import unittest
-from verify_unity_run import check_edge_popup
+from verify_unity_run import check_edge_menu, check_edge_popup
 
 
 class EdgePopup(unittest.TestCase):
@@ -12,3 +12,12 @@ class EdgePopup(unittest.TestCase):
                     primary.replace("2419", "2104"), primary.replace("467", "471")):
             with self.assertRaises(ValueError):
                 check_edge_popup(log, 1.5)
+
+    def test_edge_menu_must_match_original(self):
+        log = (r"Animator edge menu Reverse Transitions|Redirect Transitions|"
+               r"Replicate Transitions|From\To Any Transition||(Replacing)")
+        check_edge_menu(log)
+        for bad in ("", log + "\n" + log, log.replace("||", "|||"), log + "||Select transitions",
+                    log.replace(r"From\To Any Transition|", ""), log.replace("Reverse", "Redirect")):
+            with self.assertRaises(ValueError):
+                check_edge_menu(bad)

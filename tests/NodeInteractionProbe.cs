@@ -195,7 +195,7 @@ namespace DreadScripts.ControllerEditor
                         var picker = EditorWindow.focusedWindow;
                         if (!(picker is PopupWindow)) throw new Exception("Target picker did not open");
                         Debug.Log("Target picker opened at " + picker.position);
-                        Click(new Vector2(70, 93), 1, false, picker);
+                        Click(new Vector2(70, 72), 1, false, picker);
                         return;
                     case 7:
                         var panel = Resources.FindObjectsOfTypeAll<QuickToggleWindow>().Single();

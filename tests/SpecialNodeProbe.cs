@@ -12,6 +12,12 @@ public static class SpecialNodeProbe
 {
     const string Graph = "UnityEditor.Graphs.AnimationStateMachine.";
     static readonly string[] Kinds = { "EntryNode", "AnyStateNode", "ExitNode" };
+    static readonly (string kind, bool shared, bool fromState)[] SelectionCases =
+        (from fromState in new[] { false, true }
+         from shared in new[] { false, true }
+         from kind in Kinds
+         select (kind, shared, fromState))
+        .Concat(new[] { ("EntryAndAny", false, true), ("EntryAndAny", true, true) }).ToArray();
     static readonly Dictionary<string, Vector2> Centers = new Dictionary<string, Vector2>();
     static readonly Dictionary<string, UnityEditor.Graphs.Node> Nodes = new Dictionary<string, UnityEditor.Graphs.Node>();
     static EditorWindow window;
@@ -119,27 +125,35 @@ public static class SpecialNodeProbe
                 control = visual || extend, shift = visual, mousePosition = Centers[kind] });
     }
 
-    static void CheckCommand(string kind, bool shared)
+    static void CheckCommand(string kind, bool shared, bool fromState)
     {
         var machine = controller.layers[0].stateMachine;
         var target = machine.states.Single(s => s.state.name == "Target").state;
-        var expected = kind == "EntryNode" ? machine.entryTransitions.Cast<AnimatorTransitionBase>() :
-            kind == "AnyStateNode" ? machine.anyStateTransitions : target.transitions;
+        var entry = machine.entryTransitions.Cast<AnimatorTransitionBase>();
+        var any = machine.anyStateTransitions.Cast<AnimatorTransitionBase>();
+        var exits = target.transitions.Cast<AnimatorTransitionBase>();
+        var expected = kind == "EntryAndAny" ? (shared ? any.Concat(entry) : exits.Concat(entry).Concat(any)) :
+            kind == "EntryNode" ? entry : kind == "AnyStateNode" ? any : exits;
+        if (fromState && !shared && (kind == "EntryNode" || kind == "AnyStateNode"))
+            expected = exits.Concat(expected);
+        string origin = fromState ? "Target" : kind;
         string label = shared ? "Select Shared Transitions" :
             kind == "ExitNode" ? "Select In Transitions" : "Select Out Transitions";
         Commands.Clear();
         capturing = true;
         string SelectionNames() => string.Join(",", Selection.objects.Select(o => o.name + "#" + o.GetInstanceID()));
         Debug.Log($"Special selection before {kind} {label}: {SelectionNames()}");
-        try { window.SendEvent(new Event { type = EventType.ContextClick, button = 1, mousePosition = Centers[kind] }); }
+        try { window.SendEvent(new Event { type = EventType.ContextClick, button = 1, mousePosition = Centers[origin] }); }
         finally { capturing = false; }
         if (!Commands.TryGetValue(label, out var invoke)) throw new Exception($"Missing or disabled {kind} {label}");
         invoke();
         Debug.Log($"Special selection after {kind} {label}: {SelectionNames()}, expected {string.Join(",", expected.Select(t => t.GetInstanceID()))}");
-        if (!expected.Any() || !new HashSet<AnimatorTransitionBase>(expected).SetEquals(Selection.objects.OfType<AnimatorTransitionBase>()) ||
-            (shared && !Selection.Contains(target)))
+        if (!expected.Any() || !expected.SequenceEqual(Selection.objects.OfType<AnimatorTransitionBase>()) ||
+            ((shared || fromState) && !Selection.Contains(target)))
             throw new Exception($"Wrong {kind} selection after {label}");
-        Debug.Log($"Special command {kind} {label} selected {expected.Count()}");
+        if (fromState)
+            Debug.Log($"Mixed state menu {kind} {label} selected {expected.Count()}");
+        else Debug.Log($"Special command {kind} {label} selected {expected.Count()}");
     }
 
     static void CompleteLinks(int index)
@@ -191,23 +205,34 @@ public static class SpecialNodeProbe
             window.Repaint();
             return;
         }
-        if (index < 30)
+        int commandStep = index - 18;
+        if (commandStep < SelectionCases.Length * 2)
         {
-            int test = (index - 18) / 2;
-            string kind = Kinds[test % 3];
-            if (index % 2 == 0)
+            var (kind, shared, fromState) = SelectionCases[commandStep / 2];
+            if (commandStep % 2 == 0)
             {
-                if (test >= 3)
+                bool extend = shared || fromState;
+                if (extend)
                 {
                     Click("Default", 1);
                     Click("Target", 1);
                 }
-                Click(kind, 1, extend: test >= 3);
+                if (kind == "EntryAndAny")
+                {
+                    Click("EntryNode", 1, extend: true);
+                    Click("AnyStateNode", 1, extend: true);
+                }
+                else Click(kind, 1, extend: extend);
             }
-            else CheckCommand(kind, test >= 3);
+            else CheckCommand(kind, shared, fromState);
             return;
         }
-        if (index == 30)
+        CheckControllerSwitch(commandStep - SelectionCases.Length * 2);
+    }
+
+    static void CheckControllerSwitch(int index)
+    {
+        if (index == 0)
         {
             alternate = AnimatorController.CreateAnimatorControllerAtPath(
                 AssetDatabase.GenerateUniqueAssetPath("Assets/AlternateSpecialNode.controller"));
@@ -220,11 +245,11 @@ public static class SpecialNodeProbe
             window.Repaint();
             return;
         }
-        if (index == 31 || index == 33)
+        if (index == 1 || index == 3)
         {
             if (Dragging()) throw new Exception("Pending edge survived controller switch at " + index);
-            Debug.Log("Controller switch cancelled " + (index == 31 ? "Entry" : "visual") + " drag");
-            var expected = index == 31 ? alternate : controller;
+            Debug.Log("Controller switch cancelled " + (index == 1 ? "Entry" : "visual") + " drag");
+            var expected = index == 1 ? alternate : controller;
             var exit = Nodes["ExitNode"];
             var owner = AccessTools.Property(exit.GetType(), "undoableObject").GetValue(exit);
             if (!ReferenceEquals(owner, expected.layers[0].stateMachine))
@@ -233,7 +258,7 @@ public static class SpecialNodeProbe
             if (Dragging()) throw new Exception("Exit started a transition after controller switch");
             return;
         }
-        if (index == 32)
+        if (index == 2)
         {
             Click("Alternate", 1);
             if (Selection.activeObject != alternate.layers[0].stateMachine.defaultState)

@@ -322,7 +322,8 @@ namespace DreadScripts.ADOverhaul
                     DrawSettingsButton();
                     return titleRect;
                 }
-            }, body, width, height);
+            }, body, width, height, shapePanelResizeHandle,
+                TestPanelBounds(sceneView, ADOSettings.instance.toolOverlayAlignment.GetEnumValue<PositionFlag>()));
         }
 
         /// <summary>
@@ -348,17 +349,20 @@ namespace DreadScripts.ADOverhaul
         /// mouse-up.
         /// </para>
         /// </remarks>
-        internal static void DrawOverlay(SceneView sceneView, Func<Rect> drawHeader, Action body, float width, float height)
+        internal static void DrawOverlay(SceneView sceneView, Func<Rect> drawHeader, Action body, float width, float height,
+            ResizeHandle resizeHandle, Rect? avoid = null)
         {
             Rect sceneViewRect = sceneView.GetSceneViewRect();
             PositionFlag alignment = ADOSettings.instance.toolOverlayAlignment.GetEnumValue<PositionFlag>();
 
             bool isDragging;
-            using (new SceneViewPanel(sceneView, width, height, alignment, sceneViewPanelResizeHandle))
+            using (new SceneViewPanel(sceneView, width, height, alignment, resizeHandle, avoid))
             {
                 Rect dragHandle = drawHeader();
                 ADOEditorUtility.AddCursorRect(dragHandle, MouseCursor.Pan);
-                isDragging = ADOEditorUtility.HasMouseCapture(dragHandle, tooltipDragControlId);
+                // Editing and Testing may both be drawn in the same Scene view.
+                int dragId = GUIUtility.GetControlID(tooltipDragHint, FocusType.Passive);
+                isDragging = ADOEditorUtility.HasMouseCapture(dragHandle, dragId);
 
                 if (body != null)
                 {

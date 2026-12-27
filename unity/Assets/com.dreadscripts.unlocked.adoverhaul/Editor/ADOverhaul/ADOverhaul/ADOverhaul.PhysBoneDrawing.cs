@@ -540,7 +540,12 @@ namespace DreadScripts.ADOverhaul
                                 continue;
                             }
 
-                            ResizeToRadius(ref snapshots[i], snapshots[activeIndex].radius - snapshots[i].radius);
+                            // Shift matches radius, but capsule height follows the active
+                            // handle's delta even when the starting radii differ.
+                            float radius = snapshots[activeIndex].radius;
+                            snapshots[i].radius = radius;
+                            snapshots[i].height = snapshots[i].shapeType == 0 ? 2f * radius :
+                                Mathf.Max(2f * radius, snapshots[i].height + 2f * radiusDelta);
                         }
 
                         break;
@@ -549,7 +554,7 @@ namespace DreadScripts.ADOverhaul
                         ResizeToRadius(ref snapshots[activeIndex], radiusDelta);
                         break;
 
-                    default:
+                    case 0:
                         for (int i = 0; i < snapshots.Length; i++)
                         {
                             ResizeToRadius(ref snapshots[i], radiusDelta);
@@ -590,7 +595,7 @@ namespace DreadScripts.ADOverhaul
                         snapshots[activeIndex].height += heightDelta;
                         break;
 
-                    default:
+                    case 0:
                         for (int i = 0; i < snapshots.Length; i++)
                         {
                             snapshots[i].height += heightDelta;

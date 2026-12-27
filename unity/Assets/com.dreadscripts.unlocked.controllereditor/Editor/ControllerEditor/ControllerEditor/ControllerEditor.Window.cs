@@ -219,13 +219,11 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private void OnDisable()
         {
-            makeMultipleTransitionsMode = false;
-            redirectTransitionsMode = false;
-            replicateTransitionsMode = false;
+            CancelGraphEdit();
 
             EditorApplication.projectChanged -= InvalidateInventory;
             Undo.undoRedoPerformed -= OnUndoRedo;
-            EditorApplication.playmodeStateChanged -= ApplyGraphBackground;
+            EditorApplication.playModeStateChanged -= OnAnimatorPlayModeChange;
         }
 
         /// <summary>
@@ -264,12 +262,8 @@ namespace DreadScripts.ControllerEditor
             EditorApplication.projectChanged += InvalidateInventory;
             Undo.undoRedoPerformed += OnUndoRedo;
 
-            // The graph background is a GUIStyle held in a static field of Unity's own graph code,
-            // and entering or leaving play mode rebuilds those styles -- so the cosmetic background
-            // has to be written back over the top afterwards or it reverts. Same remove-then-add
-            // shape, for the same reason.
-            EditorApplication.playmodeStateChanged -= ApplyGraphBackground;
-            EditorApplication.playmodeStateChanged += ApplyGraphBackground;
+            EditorApplication.playModeStateChanged -= OnAnimatorPlayModeChange;
+            EditorApplication.playModeStateChanged += OnAnimatorPlayModeChange;
 
             if (mixedValueTransitionPair == null)
             {

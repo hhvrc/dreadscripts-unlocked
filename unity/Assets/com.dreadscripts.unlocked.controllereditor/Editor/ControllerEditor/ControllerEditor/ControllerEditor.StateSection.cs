@@ -15,37 +15,56 @@ namespace DreadScripts.ControllerEditor
             var settings = EditorSettings.Instance;
             var states = selectedStates.Where(s => s).ToArray();
             int nodes = states.Length + (entryNodeSelected ? 1 : 0) + (anyStateNodeSelected ? 1 : 0) + (exitNodeSelected ? 1 : 0);
-            settings.showStateCount.value = EditorGUILayout.Foldout(settings.showStateCount, $"State Count: {nodes}", true);
-            if (settings.showStateCount) DrawStateSelection(states, nodes);
-            settings.showStateSettings.value = EditorGUILayout.Foldout(settings.showStateSettings,
-                $"State settings ({states.Length})", true);
-            if (settings.showStateSettings) DrawStateSettings(states);
+            DrawCollapsibleSection(() => DrawStateSelection(states, nodes), $"State Count: {nodes}",
+                settings.showStateCount, boxed: true, index: 3);
+            DrawCollapsibleSection(() => DrawStateSettings(states), "State Settings",
+                settings.showStateSettings, boxed: true, index: 4);
             if (!AnimatorTypeCache.IsVRCSDKAvailable()) return;
-            settings.showVRCDrivers.value = EditorGUILayout.Foldout(settings.showVRCDrivers, "VRC Parameter Drivers", true);
-            if (settings.showVRCDrivers) DrawBehaviours(AnimatorTypeCache.ParameterDriverType);
-            settings.showVRCTracking.value = EditorGUILayout.Foldout(settings.showVRCTracking, "VRC Tracking Control", true);
-            if (settings.showVRCTracking) DrawBehaviours(AnimatorTypeCache.TrackingControlType);
+            DrawCollapsibleSection(() => DrawBehaviours(AnimatorTypeCache.ParameterDriverType),
+                "VRC Parameter Drivers", settings.showVRCDrivers, boxed: false, index: 5);
+            DrawCollapsibleSection(() => DrawBehaviours(AnimatorTypeCache.TrackingControlType),
+                "VRC Tracking Control", settings.showVRCTracking, boxed: false, index: 6);
+        }
+
+        internal static void DeselectStateNodes(AnimatorStateMachine machine)
+        {
+            var states = machine ? machine.states.Select(c => c.state).ToHashSet() : null;
+            var entry = AnimatorGraphReflection.TypeResolvers.entryNode.ResolvedType;
+            var any = AnimatorGraphReflection.TypeResolvers.anyStateNode.ResolvedType;
+            var exit = AnimatorGraphReflection.TypeResolvers.exitNode.ResolvedType;
+            Selection.objects = Selection.objects.Where(o => o && o.GetType() != entry &&
+                o.GetType() != any && o.GetType() != exit &&
+                !(o is AnimatorState state && states != null && states.Contains(state))).ToArray();
         }
 
         private static void DrawStateSelection(AnimatorState[] states, int nodes)
         {
+            var machine = ActiveStateMachine;
+            var anyTransitions = machine && (states.Length > 0 || anyStateNodeSelected)
+                ? AnyStateTransitionsInto(machine) : Array.Empty<AnimatorTransitionBase>();
             if (nodes == 0)
             {
-                GUILayout.Label("Selected 0 States", EditorUtils.styles.centeredBoldRichLabel);
+                using (new GUILayout.HorizontalScope())
+                {
+                    GUILayout.FlexibleSpace();
+                    GUILayout.Label("Selected 0 States", EditorUtils.styles.centeredBoldRichLabel, GUILayout.Width(140f));
+                    GUILayout.FlexibleSpace();
+                }
                 EditorGUILayout.Space();
                 GUILayout.Space(37f);
-                return;
             }
-            var machine = ActiveStateMachine;
-            using (new GUILayout.HorizontalScope())
+            else using (new GUILayout.HorizontalScope())
             {
+                GUILayout.Space(5f);
+                if (DeselectButton()) DeselectStateNodes(machine);
+                GUILayout.Space(18f);
                 GUILayout.FlexibleSpace();
                 using (new EditorGUI.DisabledScope(!machine))
                     if (GUILayout.Button("Out", GUILayout.Width(34f)))
                     {
                         var outgoing = states.SelectMany(s => s.transitions).Cast<AnimatorTransitionBase>();
                         if (entryNodeSelected) outgoing = outgoing.Concat(machine.entryTransitions);
-                        if (anyStateNodeSelected) outgoing = outgoing.Concat(AnyStateTransitionsInto(machine));
+                        if (anyStateNodeSelected) outgoing = outgoing.Concat(anyTransitions);
                         AddToSelection(outgoing);
                     }
                 GUILayout.Label($"Selected {nodes} States", EditorUtils.styles.centeredBoldRichLabel, GUILayout.Width(140f));
@@ -54,8 +73,19 @@ namespace DreadScripts.ControllerEditor
                         AddToSelection(machine.states.SelectMany(c => c.state.transitions)
                             .Where(t => (t.destinationState && states.Contains(t.destinationState)) || (exitNodeSelected && t.isExit)));
                 GUILayout.FlexibleSpace();
+                GUILayout.Space(42f);
             }
+            if (nodes > 0) EditorGUILayout.Space();
 
+            // Unity materializes the transition arrays on access. Index the graph once per
+            // draw instead of scanning every state's edges for each selected row.
+            var incoming = !machine || states.Length == 0 ? null : machine.states
+                .Where(c => c.state).SelectMany(c => c.state.transitions).Cast<AnimatorTransitionBase>()
+                .Concat(anyTransitions)
+                .Concat(machine.entryTransitions)
+                .Concat(machine.stateMachines.Where(c => c.stateMachine)
+                    .SelectMany(c => machine.GetStateMachineTransitions(c.stateMachine)))
+                .Where(t => t && t.destinationState).ToLookup(t => t.destinationState);
             foreach (var state in states)
                 using (new GUILayout.HorizontalScope(GUI.skin.box))
                 {
@@ -63,22 +93,18 @@ namespace DreadScripts.ControllerEditor
                     using (new EditorGUI.DisabledScope(!state.motion))
                         if (EditorUtils.Button(EditorUtils.contents.animationClip, EditorUtils.styles.paddedBox, GUILayout.Width(17f)))
                             EditorGUIUtility.PingObject(state.motion);
-                    var incoming = !machine ? new AnimatorTransitionBase[0] : machine.states
-                        .SelectMany(c => c.state.transitions).Cast<AnimatorTransitionBase>()
-                        .Concat(AnyStateTransitionsInto(machine))
-                        .Concat(machine.entryTransitions)
-                        .Concat(machine.stateMachines.SelectMany(c => machine.GetStateMachineTransitions(c.stateMachine)))
-                        .Where(t => t.destinationState == state).ToArray();
-                    DrawNodeLinks(state.name, state.transitions, incoming);
+                    DrawNodeLinks(state.name, state.transitions, incoming?[state].ToArray());
                 }
 
+            if (anyStateNodeSelected) DrawSpecialNode("Any State", AnimatorGraphReflection.TypeResolvers.anyStateNode.ResolvedType,
+                ref anyStateNodeSelected, anyTransitions, null);
             if (entryNodeSelected) DrawSpecialNode("Entry", AnimatorGraphReflection.TypeResolvers.entryNode.ResolvedType,
                 ref entryNodeSelected, machine ? machine.entryTransitions : null, null);
-            if (anyStateNodeSelected) DrawSpecialNode("Any State", AnimatorGraphReflection.TypeResolvers.anyStateNode.ResolvedType,
-                ref anyStateNodeSelected, machine ? AnyStateTransitionsInto(machine) : null, null);
             if (exitNodeSelected) DrawSpecialNode("Exit", AnimatorGraphReflection.TypeResolvers.exitNode.ResolvedType,
                 ref exitNodeSelected, null, exitNodeIncomingTransitions);
 
+            EditorGUILayout.Space();
+            EditorGUILayout.Space();
             using (new EditorGUI.DisabledScope(!machine || nodes < 2))
             using (new GUILayout.HorizontalScope())
             {
@@ -99,8 +125,9 @@ namespace DreadScripts.ControllerEditor
         private static AnimatorTransitionBase[] AnyStateTransitionsInto(AnimatorStateMachine machine)
         {
             var root = RootStateMachine ? RootStateMachine : machine;
+            var destinations = machine.states.Select(c => c.state).ToHashSet();
             return root.anyStateTransitions
-                .Where(t => machine.states.Any(c => c.state == t.destinationState))
+                .Where(t => t && t.destinationState && destinations.Contains(t.destinationState))
                 .Cast<AnimatorTransitionBase>().ToArray();
         }
 
@@ -112,16 +139,17 @@ namespace DreadScripts.ControllerEditor
         private static bool DeselectButton() =>
             EditorUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(17f));
 
-        private static void DrawNodeLinks(string name, AnimatorTransitionBase[] outgoing, AnimatorTransitionBase[] incoming)
+        private static void DrawNodeLinks(string name, AnimatorTransitionBase[] outgoing, AnimatorTransitionBase[] incoming, float width = 34f)
         {
             GUILayout.FlexibleSpace();
             using (new EditorGUI.DisabledScope(outgoing == null || outgoing.Length == 0))
-                if (GUILayout.Button("Out", GUILayout.Width(34f))) AddToSelection(outgoing);
+                if (GUILayout.Button("Out", GUILayout.Width(width))) AddToSelection(outgoing);
             GUILayout.Label(new GUIContent(name.Length <= 18 ? name : name.Substring(0, 15) + "...", name),
                 EditorUtils.styles.centeredBoldRichLabel, GUILayout.Width(140f));
             using (new EditorGUI.DisabledScope(incoming == null || incoming.Length == 0))
-                if (GUILayout.Button("In", GUILayout.Width(34f))) AddToSelection(incoming);
+                if (GUILayout.Button("In", GUILayout.Width(width))) AddToSelection(incoming);
             GUILayout.FlexibleSpace();
+            GUILayout.Space(42f);
         }
 
         private static void DrawSpecialNode(string name, Type nodeType, ref bool selected,
@@ -135,7 +163,7 @@ namespace DreadScripts.ControllerEditor
                     Selection.objects = Selection.objects.Where(o => o && o.GetType() != nodeType).ToArray();
                 }
                 GUILayout.Space(21f);
-                DrawNodeLinks(name, outgoing, incoming);
+                DrawNodeLinks(name, outgoing, incoming, name == "Exit" ? 30f : 34f);
             }
         }
 
@@ -167,76 +195,113 @@ namespace DreadScripts.ControllerEditor
             if (anyStateNodeSelected) machine.anyStatePosition = move(machine.anyStatePosition);
             if (exitNodeSelected) machine.exitPosition = move(machine.exitPosition);
             EditorUtility.SetDirty(machine);
-            var tool = AnimatorGraphReflection.GraphAccessors.Tool;
-            if (tool) rebuildGraphMethod?.Invoke(tool, new object[] { false });
+            RebuildAnimatorGraph(AnimatorGraphReflection.GraphAccessors.Tool);
         }
 
         private static void DrawStateSettings(AnimatorState[] states)
         {
             var serialized = selectedStatesSerialized;
-            if (states.Length == 0 || serialized == null || states.Length != selectedStates.Count)
-            {
-                using (new EditorGUI.DisabledScope(true))
-                {
-                    EditorGUILayout.TextField("Name", "");
-                    EditorGUILayout.TextField("Tag", "");
-                    EditorGUILayout.ObjectField("Motion", null, typeof(Motion), false);
-                }
-                return;
-            }
+            bool empty = states.Length == 0 || serialized == null || states.Length != selectedStates.Count;
+            if (empty) serialized = null;
+            else serialized.Update();
 
-            serialized.Update();
-            var stateName = serialized.FindProperty("m_Name");
-            using (new MixedValueScope(stateName))
+            using var disabled = new EditorGUI.DisabledScope(empty);
+            using var mixed = new MixedValueScope(empty);
+            using (new GUILayout.HorizontalScope())
             {
-                EditorGUI.BeginChangeCheck();
-                string renamed = EditorGUILayout.DelayedTextField("Name", stateName.stringValue);
-                if (EditorGUI.EndChangeCheck() && !string.IsNullOrWhiteSpace(renamed) && ActiveStateMachine)
+                GUILayout.Label(EditorUtils.contents.animatorStates, GUILayout.Width(35f), GUILayout.Height(35f));
+                using (new GUILayout.VerticalScope())
                 {
-                    RenameStates(ActiveStateMachine, states, renamed);
-                    serialized.Update();
+                    if (empty) GUILayout.TextField("");
+                    else
+                    {
+                        var stateName = serialized.FindProperty("m_Name");
+                        using var names = new MixedValueScope(stateName);
+                        EditorGUI.BeginChangeCheck();
+                        string renamed = EditorGUILayout.DelayedTextField(stateName.stringValue);
+                        if (EditorGUI.EndChangeCheck() && !string.IsNullOrWhiteSpace(renamed) && ActiveStateMachine)
+                        {
+                            RenameStates(ActiveStateMachine, states, renamed);
+                            serialized.Update();
+                        }
+                    }
+                    float previous = EditorGUIUtility.labelWidth;
+                    try
+                    {
+                        EditorGUIUtility.labelWidth = 35f;
+                        if (empty) EditorGUILayout.TextField("Tag", "");
+                        else EditorGUILayout.PropertyField(serialized.FindProperty("m_Tag"), new GUIContent("Tag"));
+                    }
+                    finally { EditorGUIUtility.labelWidth = previous; }
                 }
             }
-            EditorGUILayout.PropertyField(serialized.FindProperty("m_Tag"), new GUIContent("Tag"));
-            EditorGUILayout.PropertyField(serialized.FindProperty("m_Motion"), new GUIContent("Motion"));
-            EditorGUILayout.PropertyField(serialized.FindProperty("m_Speed"), new GUIContent("Speed"));
-            DrawStateParameter(serialized, "Multiplier", null, "m_SpeedParameter", floatParameterNames);
-            DrawStateParameter(serialized, "Motion Time", null, "m_TimeParameter", floatParameterNames);
+            EditorGUILayout.Space();
+            if (empty)
+            {
+                EditorGUILayout.ObjectField("Motion", null, typeof(Motion), false);
+                EditorGUILayout.IntField("Speed", 0);
+            }
+            else
+            {
+                EditorGUILayout.PropertyField(serialized.FindProperty("m_Motion"), new GUIContent("Motion"));
+                EditorGUILayout.PropertyField(serialized.FindProperty("m_Speed"), new GUIContent("Speed"));
+            }
+            DrawStateParameter(serialized, "Multiplier", null, "m_SpeedParameter", floatParameterNames, true);
+            DrawStateParameter(serialized, empty ? "Normalized Time" : "Motion Time", null, "m_TimeParameter", floatParameterNames);
             DrawStateParameter(serialized, "Mirror", "m_Mirror", "m_MirrorParameter", boolParameterNames);
             DrawStateParameter(serialized, "Cycle Offset", "m_CycleOffset", "m_CycleOffsetParameter", floatParameterNames);
-            EditorGUILayout.PropertyField(serialized.FindProperty("m_WriteDefaultValues"), new GUIContent("Write Defaults"));
-            EditorGUILayout.PropertyField(serialized.FindProperty("m_IKOnFeet"), new GUIContent("Foot IK"));
+            using (new GUILayout.HorizontalScope())
+            {
+                if (empty)
+                {
+                    EditorGUILayout.Toggle("Write Defaults", false);
+                    EditorGUILayout.Toggle("Foot IK", false);
+                }
+                else
+                {
+                    EditorGUILayout.PropertyField(serialized.FindProperty("m_WriteDefaultValues"), new GUIContent("Write Defaults"));
+                    EditorGUILayout.PropertyField(serialized.FindProperty("m_IKOnFeet"), new GUIContent("Foot IK"));
+                }
+            }
+            if (empty) return;
             serialized.ApplyModifiedProperties();
-            if (GUILayout.Button("Quick Toggle")) QuickToggleWindow.Open(selectedStates.ToArray());
+            if (GUILayout.Button("Quick Toggle")) QuickToggleWindow.Open(states);
         }
 
         private static void DrawStateParameter(SerializedObject serialized, string label, string valuePath,
-            string parameterPath, string[] suggestions)
+            string parameterPath, string[] suggestions, bool multiplier = false)
         {
-            var parameter = serialized.FindProperty(parameterPath);
-            var active = serialized.FindProperty(parameterPath + "Active");
+            var active = serialized?.FindProperty(parameterPath + "Active");
             using (new GUILayout.HorizontalScope())
             {
-                if (active.boolValue || active.hasMultipleDifferentValues)
+                using (new EditorGUI.IndentLevelScope(multiplier ? 1 : 0))
                 {
-                    using (new MixedValueScope(parameter))
+                    if (active == null)
                     {
+                        if (multiplier) EditorGUILayout.TextField(label, "");
+                        else if (valuePath == "m_Mirror") EditorGUILayout.Toggle(label, false);
+                        else if (valuePath != null) EditorGUILayout.IntField(label, 0);
+                        else EditorGUILayout.LabelField(label);
+                    }
+                    else if (multiplier || active.boolValue || active.hasMultipleDifferentValues)
+                    {
+                        var parameter = serialized.FindProperty(parameterPath);
+                        using var inactive = new EditorGUI.DisabledScope(!active.boolValue && !active.hasMultipleDifferentValues);
+                        using var mixed = new MixedValueScope(parameter);
                         EditorGUI.BeginChangeCheck();
                         string picked = EditorUtils.TextFieldDropDown(EditorGUILayout.GetControlRect(), label,
-                            parameter.stringValue, suggestions ?? new string[0]);
+                            parameter.stringValue, suggestions ?? Array.Empty<string>());
                         if (EditorGUI.EndChangeCheck()) parameter.stringValue = picked;
                     }
+                    else if (valuePath != null)
+                        EditorGUILayout.PropertyField(serialized.FindProperty(valuePath), new GUIContent(label));
+                    else EditorGUILayout.LabelField(label);
                 }
-                else if (valuePath != null)
-                    EditorGUILayout.PropertyField(serialized.FindProperty(valuePath), new GUIContent(label));
-                else
-                    EditorGUILayout.LabelField(label);
-
-                using (new MixedValueScope(active))
+                using (new MixedValueScope(active == null || active.hasMultipleDifferentValues))
                 {
                     EditorGUI.BeginChangeCheck();
-                    bool use = EditorGUILayout.ToggleLeft("Parameter", active.boolValue, GUILayout.Width(90f));
-                    if (EditorGUI.EndChangeCheck()) active.boolValue = use;
+                    bool use = EditorGUILayout.ToggleLeft("Parameter", active?.boolValue ?? false, GUILayout.Width(active == null ? 90f : 100f));
+                    if (EditorGUI.EndChangeCheck() && active != null) active.boolValue = use;
                 }
             }
         }
@@ -246,15 +311,13 @@ namespace DreadScripts.ControllerEditor
             if (type == null) return;
             var states = selectedStates.Where(s => s).ToArray();
             var groups = states.Select(s => s.behaviours.Where(b => b && b.GetType() == type).ToArray()).ToArray();
+            var targets = groups.SelectMany(g => g).Distinct().ToArray();
             bool tracking = type == AnimatorTypeCache.TrackingControlType;
             if (states.Length == 0 || groups.Any(g => g.Length == 0))
             {
                 using var disabled = new EditorGUI.DisabledScope(states.Length == 0);
-                if (!tracking && GUILayout.Button("Add Parameter"))
-                {
-                    AppendDriverParameter(states, ActiveController);
-                    GUIUtility.ExitGUI();
-                }
+                if (!tracking)
+                    DrawDriverControls(targets, states, ActiveController, missingDrivers: true);
                 using var header = new GUILayout.HorizontalScope("in bigtitle");
                 if (GUILayout.Button(tracking ? "Add Tracking to Selected States" : "Add to missing states"))
                 {
@@ -264,7 +327,6 @@ namespace DreadScripts.ControllerEditor
                 }
                 return;
             }
-            var targets = groups.SelectMany(g => g).Distinct().ToArray();
             if (tracking)
             {
                 using var editor = new TrackingControlEditor(targets);
@@ -436,8 +498,8 @@ namespace DreadScripts.ControllerEditor
             if (controller.parameters.Any(p => p.name == name)) return;
             Undo.RegisterCompleteObjectUndo(controller, "Create driver target");
             controller.AddParameter(name, type);
-            foreach (var entry in entries)
-                entry.FindPropertyRelative("name").stringValue = name;
+            SetDriverTarget(entries, name, controller);
+            if (controller == currentController) RefreshParameterNames();
         }
 
         private static void SetDriverTarget(SerializedProperty[] entries, string name, AnimatorController controller)
@@ -458,6 +520,34 @@ namespace DreadScripts.ControllerEditor
             if (type != AnimatorControllerParameterType.Bool && type != AnimatorControllerParameterType.Trigger)
                 return op.enumNames;
             return op.enumNames.Where(n => n != "Add" && (n != "Copy" || type != AnimatorControllerParameterType.Trigger)).ToArray();
+        }
+
+        private static void DrawMissingDriverTarget(Rect row, SerializedProperty[] entries,
+            AnimatorController controller, string[] names)
+        {
+            var first = entries[0];
+            var target = first.FindPropertyRelative("name").stringValue;
+            var foldout = new Rect(row.x, row.y + 2, 14, EditorGUIUtility.singleLineHeight);
+            first.isExpanded = EditorGUI.Foldout(foldout, first.isExpanded, GUIContent.none);
+            var add = new Rect(row.xMax - 88, foldout.y, 50, foldout.height);
+            float available = add.x - foldout.xMax - 6;
+            var picker = new Rect(foldout.xMax, foldout.y, available * .47f, foldout.height);
+            using (new EditorGUI.DisabledScope(names.Length == 0))
+            {
+                int selected = EditorGUI.Popup(picker, -1, names);
+                if (selected >= 0 && selected < names.Length)
+                    SetDriverTarget(entries, names[selected], controller);
+            }
+            GUI.Label(new Rect(picker.x + 4, picker.y, picker.width - 20, picker.height),
+                new GUIContent(target, target), EditorStyles.miniLabel);
+            const string missing = "Parameter not found in Controller!";
+            var message = new Rect(picker.xMax + 3, picker.y, available - picker.width, picker.height);
+            GUI.Label(message, new GUIContent(message.width >= 177 ? missing : "Parameter not found", missing),
+                EditorStyles.miniLabel);
+            EditorGUI.BeginChangeCheck();
+            var type = (AnimatorControllerParameterType)EditorGUI.EnumPopup(add, (AnimatorControllerParameterType)(-1));
+            if (EditorGUI.EndChangeCheck()) CreateDriverTarget(controller, entries, type);
+            GUI.Label(new Rect(add.x + 4, add.y, add.width - 15, add.height), "Add", EditorStyles.miniLabel);
         }
 
         // The original row reserves half of the editable width for the controller parameter.
@@ -666,23 +756,40 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        internal static void DrawDriverControls(StateMachineBehaviour[] targets, AnimatorState[] states, AnimatorController controller)
+        private static void DrawAddDriverParameter(AnimatorState[] states, AnimatorController controller, bool includePartial)
+        {
+            using var footer = new EditorGUILayout.HorizontalScope();
+            GUILayout.FlexibleSpace();
+            if (!GUILayout.Button("Add Parameter", GUILayout.Width(110))) return;
+            AppendDriverParameter(states, controller, includePartial);
+            GUIUtility.ExitGUI();
+        }
+
+        internal static void DrawDriverControls(StateMachineBehaviour[] targets, AnimatorState[] states, AnimatorController controller,
+            bool missingDrivers = false)
         {
             var drivers = targets.Select(t => new SerializedObject(t)).ToArray();
             try
             {
-                var lists = drivers.Select(d => d.FindProperty("parameters")).ToArray();
-                var names = controller ? controller.parameters.Select(p => p.name).ToArray() : Array.Empty<string>();
                 using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
                 {
                     GUILayout.Label("Shared VRCParameter Drivers", EditorStyles.boldLabel, GUILayout.MinWidth(0));
                     var locals = drivers.Select(d => d.FindProperty("localOnly")).ToArray();
-                    bool allLocal = locals.All(l => l.boolValue);
-                    using (new GUIColorScope(GUIColorScope.ColoringType.BG,
-                        allLocal ? 2 : locals.Any(l => l.boolValue) ? 1 : 0, Color.red, Color.yellow, Color.green))
-                        if (GUILayout.Button("Local Only", GUILayout.Width(90)))
+                    bool allLocal = locals.Length > 0 && locals.All(l => l.boolValue);
+                    int status = locals.Length == 0 ? 0 : allLocal ? 3 : locals.Any(l => l.boolValue) ? 2 : 1;
+                    using (new EditorGUI.DisabledScope(locals.Length == 0))
+                    using (new GUIColorScope(GUIColorScope.ColoringType.BG, status, Color.grey, Color.red, Color.yellow, Color.green))
+                        if (GUILayout.Button(new GUIContent("Local Only", "Toggle Local Only on existing drivers in the selection"), GUILayout.Width(80)))
                             foreach (var local in locals) local.boolValue = !allLocal;
                 }
+                if (missingDrivers)
+                {
+                    foreach (var driver in drivers) driver.ApplyModifiedProperties();
+                    DrawAddDriverParameter(states, controller, false);
+                    return;
+                }
+                var lists = drivers.Select(d => d.FindProperty("parameters")).ToArray();
+                var names = controller ? controller.parameters.Select(p => p.name).ToArray() : Array.Empty<string>();
                 if (targets.Length == 1)
                 {
                     showRawDriverList = EditorGUILayout.ToggleLeft("Show SDK list for reordering", showRawDriverList);
@@ -706,8 +813,8 @@ namespace DreadScripts.ControllerEditor
                     var first = entries[0];
                     var op = first.FindPropertyRelative("type");
                     string mode = op.enumValueIndex >= 0 ? op.enumNames[op.enumValueIndex] : "";
-                    bool compact = (targets.Length == 1 || !includePartialDrivers) &&
-                        names.Contains(first.FindPropertyRelative("name").stringValue) &&
+                    bool known = names.Contains(first.FindPropertyRelative("name").stringValue);
+                    bool compact = (targets.Length == 1 || !includePartialDrivers) && known &&
                         (mode == "Set" || mode == "Random" || mode == "Add");
                     var row = EditorGUILayout.GetControlRect(false, 22);
                     // GetControlRect returns a placeholder during Layout. Use the view width in
@@ -715,6 +822,9 @@ namespace DreadScripts.ControllerEditor
                     // space for the editor margins and the vertical scrollbar.
                     compact &= EditorGUIUtility.currentViewWidth >= 410;
                     if (compact) DrawCompactDriverRow(row, entries, controller, names);
+                    else if (!known && controller && !first.isExpanded && EditorGUIUtility.currentViewWidth >= 410 &&
+                        (targets.Length == 1 || !includePartialDrivers))
+                        DrawMissingDriverTarget(row, entries, controller, names);
                     else first.isExpanded = EditorGUI.Foldout(new Rect(row.x, row.y, row.width - 38, row.height),
                         first.isExpanded, name, true);
                     var remove = new Rect(row.xMax - 32, row.y + 2, 32, EditorGUIUtility.singleLineHeight);
@@ -750,15 +860,7 @@ namespace DreadScripts.ControllerEditor
                     using (new EditorGUI.IndentLevelScope())
                         DrawDriverEntry(entries, controller, names);
                 }
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    GUILayout.FlexibleSpace();
-                    if (GUILayout.Button("Add Parameter", GUILayout.Width(110)))
-                    {
-                        AppendDriverParameter(states, controller, targets.Length > 1 && includePartialDrivers);
-                        GUIUtility.ExitGUI();
-                    }
-                }
+                DrawAddDriverParameter(states, controller, targets.Length > 1 && includePartialDrivers);
                 foreach (var driver in drivers) driver.ApplyModifiedProperties();
             }
             finally { foreach (var driver in drivers) driver.Dispose(); }

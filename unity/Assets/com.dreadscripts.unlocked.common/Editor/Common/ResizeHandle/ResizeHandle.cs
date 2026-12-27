@@ -93,16 +93,8 @@ namespace DreadScripts.Common
         /// <summary>Last observed mouse position, in screen space. See the class remarks.</summary>
         private Vector2 lastMousePosition = Vector2.zero;
 
-        /// <summary>
-        /// The control ID that marks this handle as the active drag target.
-        /// </summary>
-        /// <remarks>
-        /// Seeded from a fixed string hash rather than left to Unity's automatic numbering, so the ID
-        /// stays the same across the frames of a drag even though the handle is not drawn through the
-        /// usual per-control ordering. Note that this is a field initialiser: a handle must therefore
-        /// be constructed from inside a GUI callback, where <c>GUIUtility.GetControlID</c> is legal.
-        /// </remarks>
-        private readonly int controlID = GUIUtility.GetControlID("ResizeStateControlID".GetHashCode(), FocusType.Passive);
+        // Handles can be constructed outside IMGUI. Reserve the actual ID in HandleResize.
+        private static readonly int resizeHint = "ResizeStateControlID".GetHashCode();
 
         /// <summary>Raised whenever the offsets change, including on reset.</summary>
         public Action onResized;

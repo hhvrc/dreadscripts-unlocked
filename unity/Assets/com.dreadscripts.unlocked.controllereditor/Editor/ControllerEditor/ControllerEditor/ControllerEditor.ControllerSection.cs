@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -220,6 +219,7 @@ namespace DreadScripts.ControllerEditor
                 bool defaults = EditorUtils.ToggleButton(writeDefaultsPanelOpen, "Write Defaults", EditorStyles.toolbarButton);
                 if (defaults != writeDefaultsPanelOpen)
                 {
+                    subAssetTabIndex = -1;
                     writeDefaultsPanelOpen = defaults;
                     subAssetPanelOpen = false;
                     InvalidateInventory();
@@ -227,6 +227,7 @@ namespace DreadScripts.ControllerEditor
                 bool assets = EditorUtils.ToggleButton(subAssetPanelOpen, "Explore Controller Sub-Assets", EditorStyles.toolbarButton);
                 if (assets != subAssetPanelOpen)
                 {
+                    subAssetTabIndex = -1;
                     subAssetPanelOpen = assets;
                     writeDefaultsPanelOpen = false;
                     InvalidateInventory();
@@ -250,17 +251,9 @@ namespace DreadScripts.ControllerEditor
                 return;
             }
 
-            subAssetTabIndex = GUILayout.Toolbar(Mathf.Max(0, subAssetTabIndex),
+            subAssetTabIndex = GUILayout.Toolbar(subAssetTabIndex,
                 EditorUtils.contents.animatorElementTypes, EditorStyles.toolbarButton);
-            IEnumerable<Object> items = subAssetTabIndex switch
-            {
-                0 => assetInventory.stateMachines,
-                1 => assetInventory.states,
-                2 => assetInventory.transitions,
-                3 => assetInventory.blendTrees,
-                4 => assetInventory.behaviours,
-                _ => assetInventory.others
-            };
+            var items = assetInventory.ForTab(subAssetTabIndex);
             foreach (var asset in items)
             {
                 if (!asset) continue;

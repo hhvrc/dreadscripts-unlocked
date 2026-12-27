@@ -138,11 +138,6 @@ namespace DreadScripts.ControllerEditor
         /// The exclusions match what VRChat itself uploads, so this is the figure to compare against
         /// <see cref="MaxParameterCost"/>.
         /// <para>
-        /// The per-type prices are the literal 1 and 8 the original used rather than
-        /// <see cref="VRCExpressionParameters.TypeCost"/>; they agree with the SDK today, and are
-        /// kept as they shipped.
-        /// </para>
-        /// <para>
         /// A name is remembered only when it is charged for, so a duplicate name whose first
         /// occurrence was unsynced can still be billed by a later synced occurrence. That falls out
         /// of the original's ordering and is preserved.
@@ -151,19 +146,37 @@ namespace DreadScripts.ControllerEditor
         internal static int CalcSyncedTotalCost(this VRCExpressionParameters parameters)
         {
             int totalCost = 0;
-            List<string> countedNames = new List<string>();
+            var countedNames = new HashSet<string>();
 
             foreach (VRCExpressionParameters.Parameter parameter in parameters.parameters)
             {
-                if (!string.IsNullOrEmpty(parameter.name) && !countedNames.Contains(parameter.name)
-                    && parameter.IsNetworkSynced())
+                if (parameter != null && !string.IsNullOrEmpty(parameter.name) && parameter.IsNetworkSynced()
+                    && countedNames.Add(parameter.name))
                 {
-                    countedNames.Add(parameter.name);
-                    totalCost += (parameter.valueType == VRCExpressionParameters.ValueType.Bool) ? 1 : 8;
+                    totalCost += ParameterBitCost(parameter);
                 }
             }
 
             return totalCost;
+        }
+
+        // SDKs before variable-width parameters have neither bitWidth nor GetBitWidthByType.
+        private static readonly System.Func<VRCExpressionParameters.Parameter, byte> ReadBitWidth = ResolveBitWidth();
+
+        private static System.Func<VRCExpressionParameters.Parameter, byte> ResolveBitWidth()
+        {
+            var method = typeof(VRCExpressionParameters.Parameter).GetMethod("GetBitWidthByType",
+                BindingFlags.Public | BindingFlags.Instance, null, System.Type.EmptyTypes, null);
+            if (method?.ReturnType != typeof(byte)) return null;
+            return (System.Func<VRCExpressionParameters.Parameter, byte>)method.CreateDelegate(
+                typeof(System.Func<VRCExpressionParameters.Parameter, byte>));
+        }
+
+        internal static int ParameterBitCost(VRCExpressionParameters.Parameter parameter)
+        {
+            if (parameter == null) return 0;
+            if (ReadBitWidth != null) return ReadBitWidth(parameter);
+            return parameter.valueType == VRCExpressionParameters.ValueType.Bool ? 1 : 8;
         }
 
         /// <summary>

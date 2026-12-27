@@ -292,15 +292,6 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        /// <remarks>
-        /// The master switch is the only control on this tab wrapped in a
-        /// <see cref="SettingsChangeScope"/>. It has to be: the graph background is not a value the
-        /// Animator window reads back every frame but a <c>GUIStyle</c> written into
-        /// <c>UnityEditor.Graphs.Styles.graphBackground</c> by reflection, so turning the switch off
-        /// has no effect until something rebuilds that style. The other three settings that feed the
-        /// same style raise the hook from their own change callbacks instead -- see
-        /// <see cref="EditorSettings.onGraphBackgroundChanged"/>.
-        /// </remarks>
         private static void DrawGraphColors()
         {
             using (new GUILayout.VerticalScope(GUI.skin.box))

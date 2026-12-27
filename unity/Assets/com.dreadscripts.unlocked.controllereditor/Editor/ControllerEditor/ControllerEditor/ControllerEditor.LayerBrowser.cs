@@ -9,7 +9,31 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor
     {
-        internal static void DrawCompactLayer(Rect rect, AnimatorController controller, int index, AnimatorControllerLayer layer)
+        internal static void DrawLayerWarning(Rect rect, AnimatorControllerLayer layer)
+        {
+            float width = EditorStyles.label.CalcSize(new GUIContent(layer.name)).x;
+            var icon = new Rect(Mathf.Min(rect.x + width, rect.xMax - 16), rect.y + (rect.height > 24 ? 6 : 2), 16, 14);
+            GUI.Label(icon, new GUIContent(EditorUtils.contents.warning)
+                { tooltip = "This layer has no state machine." });
+        }
+
+        private static float LayerWeight(object host, int index, AnimatorControllerLayer layer)
+        {
+            if (index == 0) return 1f;
+            liveLinkProperty ??= AccessTools.Property(host.GetType(), "liveLink");
+            if (liveLinkProperty?.GetValue(host) is true)
+            {
+                previewAnimatorField ??= AccessTools.Field(host.GetType(), "m_PreviewAnimator");
+                if (previewAnimatorField?.GetValue(host) is Animator animator && animator &&
+                    animator.isInitialized && index < animator.layerCount)
+                    return animator.GetLayerWeight(index);
+            }
+            return layer.defaultWeight;
+        }
+
+        private static GUIStyle compactBadge;
+
+        internal static void DrawCompactLayer(Rect rect, AnimatorController controller, int index, AnimatorControllerLayer layer, object host)
         {
             if (EditorSettings.Instance.displayLayerIndex)
             {
@@ -18,27 +42,46 @@ namespace DreadScripts.ControllerEditor
                 GUI.Label(gutter, new GUIContent(index.ToString(), "Layer index (zero-based)"), EditorUtils.styles.noteCenter);
             }
             rect.xMin += 20;
-            var gear = new Rect(rect.xMax - 20, rect.y, 20, rect.height);
+            var gear = new Rect(rect.xMax - 16, rect.y + 2, 16, rect.height);
             showAtPositionMethod ??= AccessTools.Method(Type.GetType(
                 "UnityEditor.Graphs.LayerSettingsWindow, UnityEditor.Graphs"), "ShowAtPosition");
             if (showAtPositionMethod != null && GUI.Button(gear, EditorUtils.contents.settingsGear, EditorUtils.styles.paddedBox) &&
-                (bool)showAtPositionMethod.Invoke(null, new object[] { gear, layer, index, controller }))
+                showAtPositionMethod.Invoke(null, new object[] { gear, layer, index, controller }) is true)
                 GUIUtility.ExitGUI();
             rect.xMax = gear.x;
-            void Badge(string label, string tip)
+            compactBadge ??= new GUIStyle(EditorStyles.miniBoldLabel)
             {
-                float width = EditorStyles.miniBoldLabel.CalcSize(new GUIContent(label)).x + 3;
+                margin = new RectOffset(), padding = new RectOffset(), alignment = TextAnchor.MiddleCenter
+            };
+            void Badge(string label, string tip, float width = 14)
+            {
                 if (rect.width < width + 30) return;
                 rect.xMax -= width;
-                GUI.Label(new Rect(rect.xMax, rect.y, width, rect.height), new GUIContent(label, tip), EditorStyles.miniBoldLabel);
+                GUI.Label(new Rect(rect.xMax, rect.y, width, rect.height), new GUIContent(label, tip), compactBadge);
             }
-            if (layer.syncedLayerIndex >= 0) Badge(layer.syncedLayerAffectsTiming ? "S+T" : "S", "Synced layer");
+            if (layer.syncedLayerIndex >= 0)
+            {
+                bool timing = layer.syncedLayerAffectsTiming;
+                Badge(timing ? "S+T" : "S", "Synced layer", timing ? 28 : 14);
+            }
             if (layer.iKPass) Badge("IK", "IK pass");
             if (layer.blendingMode == AnimatorLayerBlendingMode.Additive) Badge("A", "Additive blending");
             if (layer.avatarMask) Badge("M", layer.avatarMask.name);
-            float weight = index == 0 ? 1 : layer.defaultWeight;
-            if (weight > 0 && weight < 1) Badge(weight.ToString("F2"), "Default layer weight");
-            using (new EditorGUI.DisabledScope(weight == 0))
+            float weight = LayerWeight(host, index, layer);
+            if (weight > 0 && weight < 1 && rect.width >= 64)
+            {
+                rect.xMax -= 34;
+                GUI.Label(new Rect(rect.xMax, rect.y - 1, 32, rect.height),
+                    new GUIContent(weight.ToString("F2"), "Layer weight"), EditorUtils.styles.noteRight);
+            }
+            if (!layer.stateMachine && rect.width >= 16)
+            {
+                DrawLayerWarning(rect, layer);
+                rect.xMax -= 16;
+            }
+            float tint = Mathf.Lerp(.5f, 1f, weight);
+            using (new DreadScripts.Common.GUIColorScope(DreadScripts.Common.GUIColorScope.ColoringType.FG,
+                weight < 1, new Color(tint, tint, tint)))
                 GUI.Label(rect, new GUIContent(layer.name, layer.name));
         }
 

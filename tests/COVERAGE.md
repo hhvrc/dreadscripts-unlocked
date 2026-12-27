@@ -7,7 +7,7 @@ control existed. It does not establish its exact layout, defaults or side effect
 | Workflow | Implementation and verification | Remaining comparison |
 | --- | --- | --- |
 | Menu registrations | The assembly check compares all original Controller Editor and ADOverhaul 2022 menu attributes, including validators, priorities and shortcut strings. | Dynamic menus are outside the attribute check. |
-| Blend trees | The Animator probe replaced the second occurrence of a clip following an empty slot, retained mirror and speed, appended two clips with thresholds 6 and 8 and parameter Weight, and invoked Add Root Tree from the right-click menu. Undo and Redo, cycle rejection and saved-copy round trips have regression checks. | The native Windows popup opened at the node on a negative-X monitor. A second invocation exercised the callback. Other window managers are untested. |
+| Blend trees | Before RC30 the Animator probe replaced the second occurrence of a clip following an empty slot, retained mirror and speed, appended two clips with thresholds 6 and 8 and parameter Weight, and invoked Add Root Tree from the right-click menu. Undo and Redo, cycle rejection and saved-copy round trips have regression checks. | The native Windows popup opened at the node on a negative-X monitor. A second invocation exercised the callback. RC30 changed drop defaults and menu construction. Both need fresh live verification. Other window managers are untested. |
 | State and transition defaults | Creation hooks and regression checks cover enabled and disabled defaults, transition conditions, nested states, unique custom names and grid placement. | Other Unity versions |
 | Transition commands | Unity tests exercise mixed selection toggles, Enter, keypad Enter, Escape, empty replacement, redirects from states, Entry and Any State, replication, reverse replacement, Any State expansion without self-loops and repeated paste selection. | A Unity 2022.3.22f1 Animator window received Ctrl+A, Ctrl+Shift+A and Enter via SendEvent. The selection counts were 2 states, 2 states plus 1 edge, 1 edge and then empty. The restored editor passed Entry and Any State double-click, Exit exclusion, all three visual drags and Escape. Menu order follows the exported source. The original runtime showed only stock Unity menus, so its plugin gestures could not be confirmed live. |
 | Animation overrides | Dropped a controller and separate root into the Animation window. The clip stayed selected across hierarchy selection changes, preview and recording were disabled, and closing the window removed the proxy. Numeric and object curves retained destination-only keys and used the source at equal times through grouped Undo/Redo. | Two Animation windows and Timeline 1.7.7 passed independent property lookup, playback permissions, takeover and unlink. Other sequencer packages are untested. |
@@ -25,6 +25,485 @@ control existed. It does not establish its exact layout, defaults or side effect
 | Dynamics table | Tests sample a clip on a clone, verify source isolation, capture a ghost and transfer two settings through actual Play Mode exit with Undo. | A 30-second Play Mode run captured two identically named targets and checked scalar, curve and vector writeback through Undo, Redo and saved scene reload. It does not measure simulation accuracy or third-party runtime effects. |
 | Avatar export | The export probe invokes the installed SDK’s local builder and checks the reopened bundle for skinned meshes, animators and playable controllers. | In-client playback and SDK upload validation |
 
+## 0.3.2-rc.31 release rehearsal
+
+Downloaded the three published v0.3.1 ZIPs and matched each SHA-256 digest
+to its VPM listing. Combined their entries under the package names, keeping
+the original ZIP timestamps. The RC31 upgrade check found no obsolete paths
+and distinct timestamps on all 60 changed entries. The extracted RC31 ZIP
+matched all 724 entries. Roslyn compiled the extracted sources alone against
+cached Unity 2022.3.22f1 and SDK references with warnings treated as errors.
+The builds included 30 Common, 208 Controller Editor and 65 ADOverhaul files,
+with no probes or workspace package sources.
+
+The expanded Python suite passed 26 tests. The Unity evidence verifier now
+rejects mixed pass/failure logs and can require the full set of comparisons
+with `--full`. These offline checks do not establish current Unity runtime
+parity. No editor, source avatar or installed VPM package was changed.
+
+## 0.3.2-rc.31 offline checks
+
+Compared the December 27 exports for Animator selection shortcuts, transition
+menus, graph footer and ADOverhaul preview controls. The three transition
+modes now use the original centered bold caption over a box five points
+above the controller bar. The batch probe checks the mode text. This does
+not verify clipping or rendering in the native Animator.
+
+Testing and Editing now use the common overlay drawing code. The two panels
+have separate resize state and reserve drag IDs in the current IMGUI event.
+This intentionally fixes shared capture when the panels are visible together.
+A resize reset requires the releasing handle to still own the gesture. The
+Apply probe now checks distinct title capture and release while both panels
+are present. It has compiled and still needs a fresh Unity run.
+
+A temporary .NET harness ran the extracted resize handler through 24 combinations
+of panel, click count, movement and lost capture using stand-in IMGUI events.
+All passed. Four assemblies compiled offline and 23 Python tests passed.
+RC31 verified 724 entries, three manifests, four SHA-256 checksums and nine
+changed timestamps against RC30. No Unity session was started. Native input,
+placement, physics over time and avatar integration remain unverified on RC31.
+
+## 0.3.2-rc.30 offline checks
+
+The December 27 Controller Editor TreeNodeGUIPost and CollectThread
+callbacks use the first motion for a leaf and append all motions to a
+tree with threshold 0, timeScale 1 and the tree's blend parameter.
+Earlier builds invoked Unity's CreateMotionCallback for each drop,
+which used the controller default parameter and extrapolated thresholds.
+RC30 restores the exported child values. It still resolves repeated
+leaves by edge, rejects cycles before writing and isolates each drop in
+one Undo group. Add Root Tree now extends the native HandleNodeInput
+menu, preserving Unity's own translated labels and callbacks.
+
+A temporary .NET harness compared the extracted drop method to exported
+child construction and expected leaf and cycle behavior in 576 cases.
+Nine generated IL checks with Harmony and stand-in menus covered the
+Blend Tree, state node and graph selection extension paths. All passed.
+The batch and gesture fixtures now check mixed drags and appended values.
+The gesture fixture checks the actual native creation delegates and tree
+arguments. The fixtures compiled but have not run in Unity. Older logs
+with thresholds 6 and 8 do not verify these new expectations.
+
+All four assemblies compiled offline. The 23 Python tests passed. RC30
+verified 724 entries, three manifests, four checksums and four changed
+timestamps against RC29. Native menu rendering and placement, saved tree
+behavior, live dynamics and avatar integration still need verification.
+
+## 0.3.2-rc.29 offline checks
+
+The December 27 Controller Editor export shifts the clicked Animation
+row down by 60 points and adds the local mouse X before opening Set
+Property Name or Set Type. The restoration now captures that rectangle
+in screen coordinates while the row GUI is active. The click still
+determines the fallback monitor if the native menu crosses displays.
+The hamburger menu already adds a separator only after a nonempty
+contribution. No separator change was needed in this pass.
+
+A temporary .NET harness compared the exported arithmetic and restored
+helper using stand-in rectangles. All 405 cases matched. This checks
+local geometry only. The Animation row probe now checks Unity's stored
+activator rectangle for both commands within one point. Both drag probes
+require a bound property row. Live placement, scrolling and native menu
+selection in docked and floating layouts remain pending.
+
+All four assemblies compiled offline and 23 Python tests passed. RC29
+verified 724 entries, three manifests, four SHA-256 checksums and six
+changed timestamps against RC28. Unity was not run.
+
+## 0.3.2-rc.28 offline checks
+
+The ADOverhaul 2022 update loop invokes OnDisable once when a previously
+enabled preview component is destroyed. The restoration had only reset
+the enabled flag. The installed VRC.Dynamics assembly uses that callback
+to queue removal with managed chain and shape data. Bones and colliders
+now share the same transition logic. A genuinely null entry is skipped.
+A MissingReferenceException from a destroyed component's disable callback
+does not interrupt updates to surviving components.
+
+A temporary .NET harness ran the exported loops and restored TickComponents
+against stand-in behaviours. Callback order and enabled and started flags
+matched after each of 24,576 steps for both component types across 4,096
+six-step sequences of active, disabled, inactive and destroyed states.
+Separate checks covered a null slot, a destroyed wrapper accessing native
+state and a collider without Start. This comparison does not model physics.
+
+The previewstorage and GUI probes now require one SDK collider removal
+after disable, re-enable, deletion and two synchronous updates. This check
+compiled and still needs a live run, along with the timed simulation and
+avatar checks. All four assemblies compiled offline. All 23 Python tests
+passed. RC28 verified 724 entries, three manifests, four SHA-256 checksums
+and four changed timestamps against RC27. Unity was not run.
+
+## 0.3.2-rc.27 offline checks
+
+The ADOverhaul 2022 export preserves rootTransform, ignoreTransforms and
+colliders during preview Apply. The restoration also supports deliberate
+edits to these fields through clone-to-original mapping. This is an
+intentional extension. Both Apply actions now distinguish an explicit
+clear (ID zero) from a missing object (nonzero ID). A matching missing
+ID survives edits to other list entries. A different unresolved ID keeps
+the entire reference field pending without blocking unrelated fields.
+
+A temporary .NET harness ran 40 scalar and list cases with stand-in
+serialized properties. The previous CopyReferences failed 22 assertions
+and the revised version failed none. The partial-Apply harness also
+passed 48 scenarios with 408 partial writes and 408 retries. These checks
+model reference IDs and snapshot changes. They cannot prove Unity's native
+serialization or persistence across a scene reload.
+
+The batch smoke probe now stages a deleted transform in rootTransform and
+ignoreTransforms and checks atomic rejection and explicit clearing. This
+probe compiled but has not run. All four assemblies compiled offline and
+23 Python tests passed. RC27 verified 724 entries, three manifests, four
+SHA-256 checksums and four changed timestamps against RC26. Live preview,
+Undo, Stop and scene or prefab reload checks remain pending.
+
+## 0.3.2-rc.26 offline checks
+
+The exported AnimationWindowHierarchyNodeGUIPrefix requires a binding
+on the row itself. The menu callback also filters out rows with children.
+Static inspection of Unity 2022.3.22f1 AnimationWindowHierarchyDataSource
+confirmed that the master row carries every curve, even for a single
+property. Property groups carry their children's curves. Only property
+nodes assign the nullable binding. Row drops and binding commands now
+require that binding and a matching curve. Material label rendering still
+reads grouped curves. The Add Property button and drop target calculations
+matched the export and were left unchanged.
+
+A temporary .NET harness ran the extracted row readers with Harmony and
+stand-in hierarchy types. All 12 header and mixed-selection cases passed.
+The batch probe now constructs Unity master and property nodes and checks
+an unbound header, a mixed selection and a stale row. That probe compiled
+but has not run. Native pointer hits in scrolled and docked layouts and
+popup placement still require a live check.
+
+All four assemblies compiled offline. The 23 Python tests passed. RC26
+verified 724 entries, three manifests, four SHA-256 checksums and four
+changed timestamps against RC25. Unity was not run.
+
+## 0.3.2-rc.25 offline checks
+
+The exported StateNodeConnectPost forces canTransitionToSelf after copying
+defaults, including the nested destination callback. AnyStateNodeConnectPost
+keeps the template value. With defaults enabled the Animator hooks now make
+that distinction. Other callers of ApplyTransitionDefaults retain the template
+setting. The disabled option still leaves Unity's values alone.
+
+Static inspection of UnityEditor.Graphs 2022.3.22f1 confirmed AddTransition
+and AddExitTransition on StateNode and AddAnyStateTransition on AnyStateNode,
+including the two Connect menu callbacks. A temporary .NET harness used the
+project's Harmony library, extracted InjectDefaults and ApplyTransitionDefaults
+and stand-in transition factories. It emitted and executed the resulting IL
+for all three factory names with both settings toggled independently. All 12
+cases passed, including preservation of the template.
+
+Four assemblies compiled offline and 23 Python tests passed. RC25 verified
+724 entries, three manifests, four SHA-256 checksums and four changed entry
+timestamps against RC24. The batch probe now invokes Connect for state,
+Exit and Any State destinations or sources with a false template flag.
+It has only compiled. Actual callbacks, menu placement, persistence and
+avatar integration remain pending. Unity was not run.
+
+## 0.3.2-rc.24 offline checks
+
+The refreshed dreadful-re Controller Editor export resolves the first
+dropped object's hierarchy to its child Animator before filtering targets.
+Quick Toggle now keeps the avatar as the binding root even when a sibling
+prop comes first. It skips empty add rows, derives the initial merge choice
+from the configured default motion and accepts editable controller clips.
+Assigned targets outside the root, locked or imported merge destinations
+and Blend Trees still block the operation before any assets are created.
+
+A temporary .NET harness ran 17 checks on the extracted drop filter,
+ValidTargets and CanEdit with stand-ins for hierarchy and asset queries.
+All passed. All four assemblies compiled offline and 23 Python tests passed.
+Package verification checked 724 entries, three manifests, four SHA-256
+checksums and four changed entry timestamps against RC23.
+
+ControllerDefaultsSmoke now checks a mixed hierarchy drop, duplicate
+targets, empty rows, locked clips, embedded merge, Undo/Redo and extraction
+after controller reimport. This probe has only compiled. Real asset
+permissions, persistence, native interactions and avatar integration still
+need live verification. No Unity session ran for RC24.
+
+## 0.3.2-rc.23 offline checks
+
+The ADOverhaul 2022 FillSingleton callback uses the stored value of the
+first key less than 0.01 from the dragged joint depth. Previously the
+restoration used the interpolated value and chose the closest key. A
+single key contributes to radius handles, while a graph slider reads it
+as weight one and an Alt edit starts with two unit endpoints.
+
+A .NET comparison ran the extracted callback and restored calculation
+with the same stand-in curve and linear sampler. All 864 compared outputs
+matched within 0.00001. An additional 288 insertion and rescaling cases
+checked preservation of the other endpoint. These are separate checks
+because the export scales a pre-insertion key array. The restoration
+also prioritizes exact hits over adjacent keys to prevent key collisions
+and keeps finite-value guards. Both single-key sampling checks passed.
+
+The six fixture curves from dreadful-re/scripts/UnitySwitchProbe.cs gave
+714 bit-identical spline, tangent estimate and tangent lookup results
+between the two exported helpers and their restored counterparts using
+stand-in keyframes and shared .NET math. This verifies arithmetic, not
+Unity curve evaluation. No editor or original DLL ran for RC23.
+
+All four assemblies compiled. The updated previewstorage probe tests a
+snapped gravity key and an adjacent weighted tangent through Undo, Redo,
+Apply, Stop and reload. That persistence check and real Alt drags remain
+pending. Older logs lack the new assertions.
+
+## 0.3.2-rc.22 offline checks
+
+The fresh dreadful-re export changed 15 source files. Controller Editor's
+node lookup now has an explicit machine arm, leaving unknown nodes
+unresolved. The six sub-asset categories have no default arm. Opening the
+browser resets the selection to -1 and shows no items until a category is
+chosen. Behaviour copy also handles a missing source or behaviour array.
+
+The exported PushAlgo expands a layer-owned Any State transition using
+only ActiveStateMachine().states. The previous smoke assertion incorrectly
+required layer-wide expansion. Using stand-in graphs, 103 local expansions
+matched the exported source filter and converted back successfully. Five
+cases with no eligible source retained the original edge to avoid data loss.
+Static inspection of Unity 2022.3.22f1 Graph and TransitionEditionContext
+confirmed that explicit Entry supplies only an owner, while a child route
+supplies both source and parent. Replicate now recognizes the latter and
+removes it from the parent only after creating a replacement.
+
+For ADOverhaul, the exported CollectIdentifier uses the active radius
+delta for every capsule's height during Shift edits. A .NET comparison
+of the extracted calculations with stand-in snapshots matched 2,272 valid
+radius and height pairs. Another 32 results retained the safety limits on
+negative radii and heights below the diameter. The original 54 gesture
+cases did not check this combination. Three new cases cover mismatched
+capsule radii on a collider, contact sender and contact receiver.
+
+No Unity tests ran for RC22. The new nested route Undo and Redo checks,
+sub-asset and node fallbacks and 57-case shape comparison still need live
+runs. The older 54-case results below apply only to the earlier fixtures.
+
+## 0.3.2-rc.21 offline checks
+
+The exported edge menu has five actions and one separator, including on
+Entry transitions. The restored popup now follows that layout without the
+additional per-state submenus. The active redirect or replicate action on
+a node is separated from the native commands. Multiple-transition creation
+uses the source graph's selection and appends child-machine routes after
+state, Any State and Entry routes.
+
+An isolated .NET comparison checked menu order, separators and checkmarks
+against the exported GraphGUIContextMenuPrefix menu block. It also checked
+restored callback dispatch with stand-ins for graph mutations. All 144
+cases passed across Shift, Ctrl, both default flags, three editing modes
+and state, Entry and mixed edge selections. All four assemblies compiled.
+The smoke test now invokes menu callbacks and checks cancellation, Shift
+inversion, unchanged Entry conversion and mixed creation order. The
+two-Animator probes log the complete edge menu before display. The verifier
+rejects extra, missing or duplicate menu entries and separators.
+
+No Unity runs were made for RC21. Actual callbacks, returned selection
+order, popup height, placement and rendering on both displays still need
+fresh runs. Prior measurements included the additional menu section.
+
+## 0.3.2-rc.20 offline checks
+
+The native state menu previously ignored selected special nodes for Out
+and In. It now shares the graph selection used by Entry, Any State and
+Exit. In scans ordinary state sources in the current machine. Out appends
+Entry before Any State. Shared appends Any State before Entry. With Exit
+selected, the export treats state-to-submachine edges as having no target
+state for Shared, but only counts actual Exit transitions for In.
+
+An isolated .NET comparison ran the exported GetAlgo, CalcAlgo and
+IncludeAlgo callbacks against the restored menu callbacks using stand-in
+graph objects. It checked exact selection order for 127 nonempty subsets
+of four states, Entry, Any State and Exit in forward and reverse state
+order. The two fixtures included self and Exit edges, with additional
+submachine destinations in the second. All 2,976 comparisons matched.
+This assumes the same ordered selection as input to both implementations.
+
+The updated special probe covers 14 menu selections and checks transition
+identity and order. It compiled offline along with all four assemblies.
+RC20 has no live Unity results. Event routing, actual graph selection
+order, menu rendering, drag cancellation and reimport still require fresh
+editor runs. Earlier logs cannot prove the eight new mixed-state cases.
+
+## 0.3.2-rc.19 offline checks
+
+A preview-only reference can fail while other fields on the same component
+are saved. Previously the next Apply compared every field to the pre-Apply
+snapshot, so reverting a saved scalar could silently leave the intermediate
+value on the original. Both Apply actions now retain the prior comparison
+only for rejected reference fields when other values are written.
+
+An isolated .NET harness ran the extracted baseline, staging and writeback
+methods with stand-ins for serialization and reference resolution. The old
+snapshot condition reproduced a stale scalar. The current code passed 48
+scenarios with one or two rejected references, 408 partial writes, 408
+unchanged retries and final reversions. Moving the snapshot index backward
+and forward checked the comparison state only. This did not exercise Unity
+Undo, reference arrays or prefab persistence.
+
+The previewstorage probe now combines a temporary collider with gravity
+edits, Undo, Redo, a retry back to the initial gravity and a scene reload.
+The source-only collider must survive and the unresolved list must remain
+pending until corrected. Two warnings about preview-only references are
+expected in this fixture. All four assemblies compiled offline. No Unity
+session ran for RC19. Fresh prefab, avatar and simulation results are pending.
+
+## 0.3.2-rc.18 offline checks
+
+The ADOverhaul 2022 export draws the property panel divider even when its
+hint callback draws no text. Enable Gizmos uses the same link cursor and
+button behavior as other overlay actions. Both details are restored.
+
+The Scene probe previously checked only the first settings gear. It now
+checks both against the viewport, titles and hints across all nine anchors,
+then checks property editing with hints off and the Collision Selection
+gear inside the bottom-left panel. The log verifier rejects missing,
+duplicate, clipped and degenerate measurements in synthetic tests. These
+are checks of the verifier only. The probe compiled offline. No Unity run
+was made for RC18. Floating, docked and compact results from older runs
+cannot establish these new checks or confirm cursor and divider rendering.
+
+## 0.3.2-rc.17 offline checks
+
+The export positions the drop area at X zero, four points below the native
+Add Property button. Unity 2022.3.22f1 centers a fixed 230-point button even
+in narrow panes. The restoration now uses those bounds and the original
+first-match row and multi-object drop helpers. An isolated .NET harness
+ran the extracted methods with stand-in types. All 108 geometry cases and
+90 event cases passed, including mixed payloads, filtering, edge hits,
+rejected drops and the order of hover, acceptance, callback and event use.
+
+The row probe now checks mixed selections, both keys per new active curve
+and a single Undo. The intact menu verifier now accounts for Edit Property
+following Set Type. The six native Hierarchy probes cover floating left,
+floating primary and docked Animation targets, measuring source and target
+scale separately. These probes compiled offline. No Unity tests ran for
+RC17. Actual delivery, curve persistence, Undo and native placement remain
+unverified for the new cases, alongside the outstanding RC14–16 live checks.
+
+## 0.3.2-rc.16 offline checks
+
+The exported ConnectMapper permits a destination double-click to transfer
+the source during chained transitions. Unity 2022.3.22f1 keeps an unfinished
+edge per EdgeGUI. The restoration previously held a single pending source
+across windows. Each graph now tracks its own regular or visual drag.
+The updated gestures and twoanimators probes check a transferred source
+and cancellation of one simultaneous Entry drag while the other continues.
+An isolated .NET run exercised the extracted transition predicate with 640
+combinations of node, event, button, click count, modifiers, preference and
+chain state. All passed. The event and node inputs were stand-ins, so this
+checks the decision logic only. Unity dispatch and graph rebuilds remain open.
+
+Earlier native row tests displayed one isolated command at a time. The
+updated probe first shows the intact menu, records its managed labels and
+native bounds and dismisses it before the four isolated selections. The
+verifier checks order, separator, position and height. This does not prove
+pixel-level rendering of individual menu items. The new probes compiled
+offline. No RC16 Unity run has taken place. All three native row layouts,
+the two-window tests, the special-node suite and the earlier open live cases
+still require an editor session.
+
+## 0.3.2-rc.15 offline checks
+
+The replacement inspector flags edits through its own commit helper. An SDK
+inspector or another Unity property editor can bypass that helper. Preview now
+subscribes to Undo modifications while active and filters them to mapped
+components. The button probe edits pull through Undo directly, and the storage
+probe edits a curve through a separate SerializedObject. Both checks still
+require a live run, including confirmation that original-only edits stay intact.
+The preview start guard also needs a mixed scene and prefab asset selection
+and an attempted start during the transition into Play Mode.
+
+An offline replay of the RC25 traces checked each one-second window from
+3 to 10 seconds. The worst RMS errors for pulls 0.20 and 0.65 were 0.164 and
+0.096 degrees in the active capture, and 0.176 and 0.094 in the repeat.
+The frozen, idle, stalled and under-load captures failed the verifier.
+The original trace jumps from 0.365 to 2.046 seconds. Both original captures
+miss startup samples, so the new `--simulation-startup` check still needs fresh
+paired traces. These historical measurements do not verify RC15 in Unity.
+
+## 0.3.2-rc.14 offline checks
+
+Compared the Animator template popup, graph selection, settings callbacks,
+parameter warning and Animation window menus against the regenerated export.
+The toolbar refreshes on hover and captures the destination per window. The
+binding editor accepts writable controller clips. Qualified type search remains
+available alongside the original simple-name search.
+
+The offline compiler used the cached Unity 2022.3.22f1 references. The new
+checks for embedded clip extraction, picker geometry, category reset, selected
+edge direction and SDK bit widths have compiled. They have **not** run in Unity.
+Retest the template dropdown in two Animator windows, arrow movement with
+custom colors disabled, cosmetic refresh, and the three native popup cases
+below. Earlier live results describe their respective candidates only.
+
+## 0.3.2-rc.13 interaction checks
+
+The two-choice Quick Toggle target picker matches the original 362 × 200
+window and row positions. Five opens across both displays selected the
+renderer on the second row. Longer lists retain search when they overflow.
+Floating and docked Animation rows passed retargeting and Shift preview
+after moving the deferred drop to a single editor update. A fixed-size
+utility window moved between displays and kept its size. This check does
+not cover focus retention after a native context menu closes.
+
+The native menu runs remain open. The left display showed both pickers
+within one pixel of the menu, but the subsequent Shift preview was absent
+when sampled. The primary and docked runs timed out waiting for the first
+picker to finish layout. The combined passing log set excludes these three
+runs. Repeat them with Unity in the foreground to isolate focus loss.
+
+The live `switchclips` test clicked B and then A in the Animator. Selection
+and the Animation clip followed each click with both overrides active.
+With only Override Root active, recording a local X position of 3 at 0.5 s
+wrote the key at the Animator-relative empty path. This agrees with the
+export, which substitutes the root during binding lookup and Add Property.
+
+Yuna passed 22,281 binding round trips and the 53-PhysBone preview fixture.
+All 11,534 asset paths and the file inventory of 21,270 entries were unchanged.
+The installed 0.3.1 packages were restored. All 724 staged entries matched RC13.
+
+## 0.3.2-rc.12 Unity regression pass
+
+Unity 2022.3.22f1 ran the candidate in the Yuna project with the installed
+0.3.1 packages temporarily staged outside the project. The batch process exited
+with code 0. The original packages were restored. The inventory contained 104
+controllers, 6,900 states and 2,167 clips. Five controller copies and 13 templates
+passed, along with 22,281 numeric and object binding round trips. The preview
+fixture exercised Apply, Undo, Apply All, saving during preview, Stop and reload
+on a scene copy with 53 PhysBones across two roots. The 11,534 Unity asset paths
+and the names, sizes and timestamps of 21,270 files under Assets were unchanged.
+
+The earlier candidates exposed two regressions. Unity did not classify a hidden
+controller clip as a sub-asset and NativeFormatImporter rejected ExtractAsset.
+The restored command now checks the main asset and its children, writes a unique
+copy and verifies the assigned dependency before detaching an unshared child.
+The separate controller retained its original clip after reimport. Redo changed
+the visibility flags of a split transition. Ignoring those flags during comparison
+restored the guarded NotEqual edge while still keeping different durations separate.
+
+Across the candidate iterations, 32 live commands passed in one scratch editor.
+An initial Safe Mode startup required a script reload before graph tests passed.
+The run included native Hierarchy drops onto both Animation targets, floating and
+docked row editing, ownership across Animation and Animator windows, special
+nodes, rendered styles, driver edits, conversion, mask naming, preview storage,
+idle Apply, motion, compact and docked overlays, and prefab saves. The sphere and
+capsule checks passed against the recorded original sphere32 and capsule32 traces.
+Both original logs had a collider initialization exception before sampling.
+The original assemblies matched 17 command registrations and three validators.
+A separate fixture ran Play Mode for 30 seconds and 90,510 updates. Two targets,
+curve and vector writeback, Undo, Redo and scene reload passed. Embedded FBX
+import and duplicate prevention passed. A local SDK export reopened with one
+skinned renderer, animator, playable controller and clip. The combined evidence
+verifier passed. All 724 package entries matched the staged fixture, including
+the three manifests. Four SHA-256 checksums and the RC7 upgrade timestamps passed.
+This pass did not repeat every native popup placement or compare every window
+pixel against the original. Counts cover successful reruns as well as first passes.
+
 ## RC36 motion ownership and release validation
 
 The shipped Embed command detached the motion before adding it to the
@@ -35,7 +514,7 @@ is saved. Extract uses a unique path and preserves imported or shared
 sources by copying them. Clips use .anim and blend trees use .asset.
 Dependency checks cannot see unsaved references. The new smoke test uses two
 controllers and the original clip as a same-name sentinel, then reimports
-both controllers. It has only been compiled. Unity testing remains paused.
+both controllers. The 0.3.2-rc.12 run above verified this scenario in Unity.
 
 The release tool rejected animator-graph.md because eight lines appeared
 above the first section. The release note heading now follows the title.
@@ -222,8 +701,8 @@ animation state with a clip is selected. The restored FocusClip handler
 skipped the override owner. The live `over` probe now invokes that handler
 with two clips under combined controller and root overrides and under a
 root override alone. Both switches passed, as did the separate Timeline
-and peer-window ownership checks. Selecting the state via mouse with an
-override and checking the first key recorded on another root remain open.
+and peer-window ownership checks. The 0.3.2-rc.13 tests above cover mouse
+selection and recording with a separate binding root.
 One run after assembly reload missed the initial Override Root control.
 Two subsequent runs passed. The UI measurement is timing-sensitive.
 
@@ -504,7 +983,7 @@ and the first two drive cycles. It compares the median fundamental amplitude
 and phase over six complete cycles and the RMS angle difference including
 the first second after stopping. Settling is the last sample more than 0.1
 degrees from rest after second 9. Regression tolerances are 10% amplitude,
-8 degrees phase, 0.5 degrees RMS and 0.1 seconds settling difference.
+8 degrees phase, 0.5 degrees RMS per one-second window and 0.1 seconds settling difference.
 Both final poses must be stable and within 0.1 degrees of rest. These are
 local test thresholds, not vendor accuracy specifications.
 

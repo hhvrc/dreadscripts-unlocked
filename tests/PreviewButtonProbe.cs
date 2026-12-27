@@ -63,6 +63,23 @@ namespace DreadScripts.ADOverhaul
                 window.SendEvent(new Event { type = type, mousePosition = point, button = 0, clickCount = 1 });
         }
 
+        private int HeaderCapture(string title)
+        {
+            int pressed = 0, released = -1;
+            void Observe(SceneView current)
+            {
+                if (current != scene) return;
+                if (Event.current.rawType == EventType.MouseDown) pressed = GUIUtility.hotControl;
+                if (Event.current.rawType == EventType.MouseUp) released = GUIUtility.hotControl;
+            }
+            SceneView.duringSceneGui += Observe;
+            try { Click(scene, title); }
+            finally { SceneView.duringSceneGui -= Observe; }
+            if (pressed == 0 || released != 0)
+                throw new Exception($"{title} header capture failed ({pressed}, {released})");
+            return pressed;
+        }
+
         private void Edit(float value)
         {
             PhysBoneEditor.ApplyScalar(new[] { clone }, clone, "pull", value, 0, 1, true, true);
@@ -103,7 +120,12 @@ namespace DreadScripts.ADOverhaul
                         Measure(scene);
                         typeof(PhysBoneEditor).GetMethod("SelectSceneTool", BindingFlags.NonPublic | BindingFlags.Static)
                             .Invoke(null, new object[] { 6 });
-                        Edit(.7f);
+                        // Exercise the direct component edits made by a different inspector.
+                        Undo.IncrementCurrentGroup();
+                        Undo.RecordObject(clone, "External preview inspector");
+                        clone.pull = .7f;
+                        Undo.FlushUndoRecordObjects();
+                        scene.Repaint();
                         break;
                     case 7:
                         var hint = Find("Hold Alt to edit the curve");
@@ -113,7 +135,8 @@ namespace DreadScripts.ADOverhaul
                         Click(scene, "Apply All Changes");
                         break;
                     case 8:
-                        if (source.pull != .7f) throw new Exception("Apply All Changes failed");
+                        if (source.pull != .7f) throw new Exception("Apply All missed external inspector edit");
+                        Debug.Log("Preview Apply All captured external inspector pull");
                         Edit(.9f);
                         scene.position = new Rect(100, 150, 420, 330);
                         scene.Repaint();
@@ -142,6 +165,9 @@ namespace DreadScripts.ADOverhaul
                         if (title.Overlaps(occupied) || Find("Position").Overlaps(occupied))
                             throw new Exception($"Shape panel covers preview: {title}, {testing}");
                         Debug.Log("Preview and shape panel titles separated");
+                        if (HeaderCapture("Testing") == HeaderCapture("Editing"))
+                            throw new Exception("Preview and shape headers share a drag control");
+                        Debug.Log("Preview and shape headers captured and released distinct controls");
                         scene.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Return });
                         scene.SendEvent(new Event { type = EventType.KeyDown, keyCode = KeyCode.Return });
                         scene.SendEvent(new Event { type = EventType.KeyUp, keyCode = KeyCode.Return });

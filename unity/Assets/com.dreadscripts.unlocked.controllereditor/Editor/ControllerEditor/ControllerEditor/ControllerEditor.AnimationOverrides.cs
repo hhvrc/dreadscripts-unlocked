@@ -177,17 +177,19 @@ namespace DreadScripts.ControllerEditor
             }
             if (controller == overrideAnimationController && HasAnimationControllerOverride) return;
             if (!owner || SequencerLinked(owner) || (animationWindow && owner != animationWindow)) return;
-            if (previewRoot) SetAnimationController(null);
             try
             {
                 animationWindow = owner;
-                // AnimationWindow refuses objects with NotEditable, including HideAndDontSave.
-                previewRoot = new GameObject("OverrideGameObject")
+                if (!previewRoot)
                 {
-                    hideFlags = HideFlags.HideInHierarchy | HideFlags.HideInInspector |
-                                HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild
-                };
-                previewAnimator = previewRoot.AddComponent<Animator>();
+                    // AnimationWindow refuses objects with NotEditable, including HideAndDontSave.
+                    previewRoot = new GameObject("OverrideGameObject")
+                    {
+                        hideFlags = HideFlags.HideInHierarchy | HideFlags.HideInInspector |
+                                    HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild
+                    };
+                }
+                if (!previewAnimator) previewAnimator = previewRoot.AddComponent<Animator>();
                 previewAnimator.runtimeAnimatorController = controller;
                 forceGameObjectSelectionUpdate = true;
                 AccessTools.Method(typeof(AnimationWindow), "EditGameObjectInternal")
@@ -229,14 +231,23 @@ namespace DreadScripts.ControllerEditor
                     if (!rect.Contains(e.mousePosition)) return;
                     if (e.type == EventType.MouseDown && e.button == 0)
                     {
-                        EditorUtils.ShowObjectPicker(null, typeof(T), onSelectorClosed: obj => apply(obj as T));
+                        // Selection changes preview immediately. The final callback also
+                        // handles Escape restoring the picker's initial selection.
+                        void Preview(Object obj)
+                        {
+                            if (!owner || (animationWindow && animationWindow != owner) ||
+                                !settings.aw_active || !settings.aw_enableOverride || SequencerLinked(owner)) return;
+                            apply(obj as T);
+                        }
+                        EditorUtils.ShowObjectPicker(null, typeof(T),
+                            onSelectorClosed: Preview, onSelectionChanged: Preview);
                         e.Use();
                     }
                     else if (e.type == EventType.DragUpdated || e.type == EventType.DragPerform)
                     {
                         var value = DragAndDrop.objectReferences.OfType<T>().FirstOrDefault();
                         if (!value) return;
-                        DragAndDrop.visualMode = DragAndDropVisualMode.Link;
+                        DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
                         if (e.type == EventType.DragPerform) { DragAndDrop.AcceptDrag(); apply(value); }
                         e.Use();
                     }

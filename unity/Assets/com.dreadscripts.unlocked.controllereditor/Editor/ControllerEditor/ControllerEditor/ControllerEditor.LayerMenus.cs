@@ -29,6 +29,7 @@ namespace DreadScripts.ControllerEditor
             switch (command)
             {
                 case "Copy":
+                    if (!layer.stateMachine) return;
                     clipboardController = controller;
                     copiedLayer = layer;
                     break;
@@ -37,6 +38,7 @@ namespace DreadScripts.ControllerEditor
                     if (pasted != null) InsertLayer(clipboardController, pasted, controller, index);
                     break;
                 case "Duplicate":
+                    if (!layer.stateMachine) return;
                     InsertLayer(controller, layer, controller, index);
                     break;
                 case "Delete":
@@ -61,8 +63,8 @@ namespace DreadScripts.ControllerEditor
                 else menu.AddDisabledItem(label);
             }
             Add("Delete", () => LayerCommand(controller, index, "Delete"), CanDeleteLayer(controller, index));
-            Add("Duplicate", () => LayerCommand(controller, index, "Duplicate"));
-            Add("Copy", () => LayerCommand(controller, index, "Copy"));
+            Add("Duplicate", () => LayerCommand(controller, index, "Duplicate"), layer.stateMachine);
+            Add("Copy", () => LayerCommand(controller, index, "Copy"), layer.stateMachine);
             Add("Paste", () => LayerCommand(controller, index, "Paste"), ClipboardLayer(controller) != null);
 
             menu.AddSeparator("");
@@ -91,19 +93,28 @@ namespace DreadScripts.ControllerEditor
             }, layer.stateMachine);
             menu.AddSeparator("");
 
+            var machine = layer.stateMachine;
             void Build(bool all, bool fromAnimator)
             {
                 void Generate(Transform root)
                 {
-                    var mask = all ? EditorUtils.CreateCombinedMask(controller, root) : EditorUtils.CreateMaskForLayer(layer, root);
-                    AssignMask(controller, index, mask);
+                    if (!controller) return;
+                    var current = controller.layers;
+                    int target = all ? 0 : MaskLayerIndex(current, machine);
+                    if (target < 0 || target >= current.Length)
+                    {
+                        Debug.LogWarning("The mask target layer no longer exists or is ambiguous. Select the layer again.");
+                        return;
+                    }
+                    var mask = all ? EditorUtils.CreateCombinedMask(controller, root) : EditorUtils.CreateMaskForLayer(current[target], root);
+                    AssignMask(controller, target, mask, cumulative: all);
                 }
                 if (!fromAnimator) Generate(null);
                 else PickMaskAnimator(mouse, Generate);
             }
             if (index == 0)
             {
-                Add("Build Cumulative Mask/From Masks", () => AssignMask(controller, 0, EditorUtils.CreateBaseLayerMask(controller)));
+                Add("Build Cumulative Mask/From Masks", () => AssignMask(controller, 0, EditorUtils.CreateBaseLayerMask(controller), cumulative: true));
                 Add("Build Cumulative Mask/From Layers/From Animator", () => Build(true, true));
                 Add("Build Cumulative Mask/From Layers/Generic", () => Build(true, false));
             }
@@ -139,12 +150,28 @@ namespace DreadScripts.ControllerEditor
             picker.ShowAt(mouse);
         }
 
-        internal static void AssignMask(AnimatorController controller, int index, AvatarMask mask, string directory = null)
+        // The animator picker can stay open while layers are renamed, reordered or removed.
+        internal static int MaskLayerIndex(AnimatorControllerLayer[] layers, AnimatorStateMachine machine)
+        {
+            if (!machine) return -1;
+            int match = -1;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (layers[i].stateMachine != machine) continue;
+                if (match >= 0) return -1;
+                match = i;
+            }
+            return match;
+        }
+
+        internal static void AssignMask(AnimatorController controller, int index, AvatarMask mask, string directory = null,
+            bool cumulative = false)
         {
             if (!mask) return;
             var layers = controller.layers;
             directory ??= EditorSettings.Instance.saveFolder + "/Generated Masks/" + EditorUtils.SanitizeFileName(controller.name);
-            string path = EditorUtils.PrepareAssetPath(directory, layers[index].name + ".mask", true);
+            var name = cumulative ? controller.name : layers[index].name;
+            string path = EditorUtils.PrepareAssetPath(directory, name + ".mask", true);
             AssetDatabase.CreateAsset(mask, path);
             if (!AssetDatabase.Contains(mask)) throw new InvalidOperationException("Mask creation failed");
             Undo.RegisterCreatedObjectUndo(mask, "Create layer mask");

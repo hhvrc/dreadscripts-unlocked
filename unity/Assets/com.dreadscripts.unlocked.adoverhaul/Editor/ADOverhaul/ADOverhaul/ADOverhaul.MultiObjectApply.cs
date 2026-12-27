@@ -29,23 +29,33 @@ namespace DreadScripts.ADOverhaul
         private sealed class PreviewBaseline : ScriptableObject
         {
             [SerializeField] private int current;
-            private readonly List<SerializedObject> snapshots = new List<SerializedObject>();
+            private readonly List<(SerializedObject data, bool enabled, Dictionary<string, SerializedObject> retained)>
+                snapshots = new List<(SerializedObject, bool, Dictionary<string, SerializedObject>)>();
 
-            internal SerializedObject Current => snapshots[current];
+            // A failed reference still compares against its last successful Apply, even
+            // across repeated failures. The referenced snapshots are owned by this list.
+            internal SerializedObject ForField(string path)
+            {
+                var snapshot = snapshots[current];
+                return snapshot.retained != null && snapshot.retained.TryGetValue(path, out var prior)
+                    ? prior : snapshot.data;
+            }
 
-            internal void Capture(UnityEngine.Object clone)
+            internal bool WasEnabled => snapshots[current].enabled;
+
+            internal void Capture(UnityEngine.Object clone, Dictionary<string, SerializedObject> retained = null)
             {
                 if (snapshots.Count != 0)
                 {
                     Undo.RegisterCompleteObjectUndo(this, "Apply preview changes");
                     current = snapshots.Count;
                 }
-                snapshots.Add(new SerializedObject(clone));
+                snapshots.Add((new SerializedObject(clone), clone is Behaviour component && component.enabled, retained));
             }
 
             internal void Release()
             {
-                foreach (var snapshot in snapshots) snapshot.Dispose();
+                foreach (var snapshot in snapshots) snapshot.data.Dispose();
                 snapshots.Clear();
                 DestroyImmediate(this);
             }
@@ -68,7 +78,8 @@ namespace DreadScripts.ADOverhaul
         // The simulation owns a temporary hierarchy, so references into it are translated to the
         // originals. A field holding a reference with no original keeps its previous value.
         // Returns false when such a field was edited and could not be written back.
-        private static bool StageTestValues(UnityEngine.Object clone, SerializedObject destination)
+        private static bool StageTestValues(UnityEngine.Object clone, SerializedObject destination,
+            Dictionary<string, SerializedObject> retained = null)
         {
             bool complete = true;
             previewBaselines.TryGetValue(clone, out var baseline);
@@ -79,12 +90,18 @@ namespace DreadScripts.ADOverhaul
                 if (field.name.StartsWith("m_") && field.name != "m_Enabled") continue;
                 if (baseline)
                 {
-                    using var prior = baseline.Current.FindProperty(field.propertyPath);
+                    using var prior = baseline.ForField(field.propertyPath).FindProperty(field.propertyPath);
                     if (prior != null && SerializedProperty.DataEquals(field, prior)) continue;
                 }
                 bool isReferenceArray = field.isArray && field.arrayElementType.StartsWith("PPtr<");
                 if (isReferenceArray || field.propertyType == SerializedPropertyType.ObjectReference)
-                    complete &= CopyReferences(field, destination.FindProperty(field.propertyPath), clone);
+                {
+                    using var target = destination.FindProperty(field.propertyPath);
+                    if (CopyReferences(field, target, clone)) continue;
+                    complete = false;
+                    if (baseline && retained != null)
+                        retained.Add(field.propertyPath, baseline.ForField(field.propertyPath));
+                }
                 else
                     destination.CopyFromSerializedPropertyIfDifferent(field);
             }
@@ -115,8 +132,13 @@ namespace DreadScripts.ADOverhaul
         {
             if (!clone || !original || original.GetType() != clone.GetType()) return false;
             using var destination = new SerializedObject(original);
-            bool complete = StageTestValues(clone, destination);
-            if (!destination.ApplyModifiedProperties() || !(original is Component component)) return complete;
+            previewBaselines.TryGetValue(clone, out var baseline);
+            var retained = baseline ? new Dictionary<string, SerializedObject>() : null;
+            bool complete = StageTestValues(clone, destination, retained);
+            bool applied = destination.ApplyModifiedProperties();
+            if (baseline && (complete || applied))
+                baseline.Capture(clone, complete ? null : retained);
+            if (!applied || !(original is Component component)) return complete;
 
             // Stop can destroy the preview before Unity's next Undo flush. Make the
             // original scene eligible for Save immediately, including prefab overrides.
@@ -136,29 +158,46 @@ namespace DreadScripts.ADOverhaul
             if (!source.isArray)
             {
                 if (!TryResolveReference(source, clone, out var value))
-                    return !source.objectReferenceValue && !destination.objectReferenceValue;
-                if (destination.objectReferenceValue != value) destination.objectReferenceValue = value;
+                    return SameMissingReference(source, destination);
+                WriteReference(destination, value);
                 return true;
             }
 
-            var values = new UnityEngine.Object[source.arraySize];
+            var values = new (UnityEngine.Object value, bool preserve)[source.arraySize];
             for (int i = 0; i < values.Length; i++)
             {
-                var element = source.GetArrayElementAtIndex(i);
-                if (TryResolveReference(element, clone, out values[i])) continue;
-
-                // A reference that was already missing on the original is not an edit.
-                if (element.objectReferenceValue || i >= destination.arraySize ||
-                    destination.GetArrayElementAtIndex(i).objectReferenceValue) return false;
+                using var element = source.GetArrayElementAtIndex(i);
+                if (TryResolveReference(element, clone, out values[i].value)) continue;
+                if (i >= destination.arraySize) return false;
+                using var prior = destination.GetArrayElementAtIndex(i);
+                if (!SameMissingReference(element, prior)) return false;
+                values[i].preserve = true;
             }
 
             if (destination.arraySize != values.Length) destination.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++)
             {
-                var element = destination.GetArrayElementAtIndex(i);
-                if (element.objectReferenceValue != values[i]) element.objectReferenceValue = values[i];
+                if (values[i].preserve) continue;
+                using var element = destination.GetArrayElementAtIndex(i);
+                WriteReference(element, values[i].value);
             }
             return true;
+        }
+
+        // Missing and cleared references both read as null. Preserve only the same
+        // missing ID, and write an explicit clear even if the old object is gone.
+        private static bool SameMissingReference(SerializedProperty source, SerializedProperty destination) =>
+            !source.objectReferenceValue && !destination.objectReferenceValue &&
+            source.objectReferenceInstanceIDValue != 0 &&
+            source.objectReferenceInstanceIDValue == destination.objectReferenceInstanceIDValue;
+
+        private static void WriteReference(SerializedProperty destination, UnityEngine.Object value)
+        {
+            if (!value)
+            {
+                if (destination.objectReferenceInstanceIDValue != 0) destination.objectReferenceInstanceIDValue = 0;
+            }
+            else if (destination.objectReferenceValue != value) destination.objectReferenceValue = value;
         }
 
         // Cleared references and references outside the preview are valid as they are. Missing
@@ -196,28 +235,56 @@ namespace DreadScripts.ADOverhaul
             return true;
         }
 
-        // For edits that write the component directly instead of through a SerializedObject.
+        // The SDK inspector and Unity's property editors do not call CommitEdits.
+        // Observe only Undo-backed edits to mapped components, never simulated Transform motion.
+        private static UndoPropertyModification[] TrackPreviewEdits(UndoPropertyModification[] edits)
+        {
+            if (!isTesting || cloneHasUnappliedChanges == null) return edits;
+            bool repaint = false;
+            foreach (var edit in edits)
+            {
+                var property = edit.currentValue ?? edit.previousValue;
+                if (property == null || !property.target || string.IsNullOrEmpty(property.propertyPath) ||
+                    property.propertyPath.StartsWith("m_", StringComparison.Ordinal) ||
+                    !cloneHasUnappliedChanges.TryGetValue(property.target, out bool pending) || pending) continue;
+                MarkPreviewComponent(property.target);
+                repaint = true;
+            }
+            if (repaint) SceneView.RepaintAll();
+            return edits;
+        }
+
+        private static void MarkPreviewComponent(UnityEngine.Object target)
+        {
+            cloneHasUnappliedChanges[target] = true;
+            hasUnappliedTestChanges = true;
+            if (target is VRC.Dynamics.VRCPhysBoneColliderBase) colliderChangedDuringTest = true;
+        }
+
         private static void MarkUnapplied(IEnumerable<UnityEngine.Object> targets)
         {
             if (!isTesting || cloneHasUnappliedChanges == null) return;
             foreach (var target in targets)
             {
                 if (!target || !cloneHasUnappliedChanges.ContainsKey(target)) continue;
-                cloneHasUnappliedChanges[target] = true;
-                hasUnappliedTestChanges = true;
+                MarkPreviewComponent(target);
             }
         }
+
+        // Unity changes the component header outside CommitEdits. Compare against
+        // the same undoable snapshot as writeback, even before the inspector repaints.
+        private static bool HeaderChanged(UnityEngine.Object clone) =>
+            clone is Behaviour component && component && previewBaselines.TryGetValue(clone, out var baseline) &&
+            component.enabled != baseline.WasEnabled && cloneToOriginal.TryGetValue(clone, out var original) && original;
 
         internal static void ApplyPendingChanges(IEnumerable<UnityEngine.Object> selection)
         {
             if (!isTesting || cloneHasUnappliedChanges == null) return;
             foreach (var clone in (selection ?? cloneHasUnappliedChanges.Keys).ToArray())
             {
-                if (!clone || !cloneHasUnappliedChanges.TryGetValue(clone, out bool changed) || !changed ||
+                if (!clone || !cloneHasUnappliedChanges.TryGetValue(clone, out bool changed) || (!changed && !HeaderChanged(clone)) ||
                     !cloneToOriginal.TryGetValue(clone, out var original) || !original) continue;
                 bool complete = ApplyTestValues(clone, original);
-                if (complete && previewBaselines.TryGetValue(clone, out var baseline))
-                    baseline.Capture(clone);
                 cloneHasUnappliedChanges[clone] = !complete;
                 if (!complete)
                     Log($"Some references on {original.name} point to missing or preview-only objects and were not applied.",
@@ -290,11 +357,7 @@ namespace DreadScripts.ADOverhaul
                     .Where(o => o != null && cloneHasUnappliedChanges.ContainsKey(o) && cloneToOriginal[o] != null)
                     .ToArray();
 
-                // Unity's own enabled checkbox in the component header does not go through CommitEdits.
-                MarkUnapplied(clones.Where(clone => clone is Behaviour behaviour &&
-                    behaviour.enabled != ((Behaviour)cloneToOriginal[clone]).enabled));
-
-                bool anyUnapplied = clones.Any(clone => cloneHasUnappliedChanges[clone]);
+                bool anyUnapplied = clones.Any(clone => cloneHasUnappliedChanges[clone] || HeaderChanged(clone));
 
                 using (new GUIColorScope(GUIColorScope.ColoringType.BG, anyUnapplied, ADOEditorUtility.validColor))
                 {

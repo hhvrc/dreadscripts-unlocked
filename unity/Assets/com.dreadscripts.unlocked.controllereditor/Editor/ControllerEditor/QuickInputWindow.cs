@@ -15,12 +15,7 @@
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
-// Audit status: VERIFIED -- diffed in full against export/. The nested FieldType enum, all eight
-// fields, the Title accessor and every method match statement for statement. Create's
-// switch-in-a-`while (true)` is the decompiler's flattening of the plain default-value loop
-// written here (each case's `goto IL_001e` is the loop increment), and the boxed int on the Float
-// case is reproduced as shipped, as the body comment records. OnCustomGUI's inverted null guard,
-// the row-toggle handling and the ToggleGroup change-check block all match.
+// The exported Float default is a boxed integer. Store a float so the first draw can unbox it.
 
 using System;
 using System.Collections.Generic;
@@ -123,12 +118,7 @@ namespace DreadScripts.ControllerEditor
                         values[i] = "";
                         break;
                     case FieldType.Float:
-                        // Boxes an int, not a float, exactly as the shipped build did. Drawing such
-                        // a field unboxes it as a float and throws, so a Float field only works if
-                        // the caller overwrites its value with SetValue first. Ported as-is rather
-                        // than corrected to 0f: no shipped call site uses a Float field, so the
-                        // faithful reading cannot be checked against observed behaviour.
-                        values[i] = 0;
+                        values[i] = 0f;
                         break;
                     case FieldType.Object:
                         values[i] = null;
@@ -154,9 +144,7 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <summary>
-        /// Restricts an <see cref="FieldType.Object"/> field to a type. Required for any object field
-        /// that starts empty, since an unrestricted field infers its type from the current value and
-        /// there is none to infer from.
+        /// Restricts an <see cref="FieldType.Object"/> field to a type. An empty field accepts any Unity object by default.
         /// </summary>
         internal void SetObjectType(int index, Type type)
         {
@@ -256,7 +244,7 @@ namespace DreadScripts.ControllerEditor
 
                         case FieldType.Object:
                             values[i] = EditorGUILayout.ObjectField(labels[i], (UnityEngine.Object)values[i],
-                                objectTypes.ContainsKey(i) ? objectTypes[i] : values[i].GetType(), true);
+                                objectTypes.TryGetValue(i, out var type) ? type : values[i]?.GetType() ?? typeof(UnityEngine.Object), true);
                             break;
 
                         case FieldType.Integer:

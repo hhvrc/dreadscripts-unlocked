@@ -165,7 +165,7 @@ namespace DreadScripts.ADOverhaul
 
                 request.SendWebRequest().completed += delegate
                 {
-                    if (!request.isDone || request.isHttpError || request.isNetworkError)
+                    if (request.result != UnityWebRequest.Result.Success)
                     {
                         request.Dispose();
                         return;

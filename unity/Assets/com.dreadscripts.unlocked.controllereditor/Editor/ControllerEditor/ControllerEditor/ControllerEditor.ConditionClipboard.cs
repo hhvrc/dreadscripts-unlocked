@@ -25,54 +25,8 @@
 //
 // Neither member carries one; decompiled lines 13005-13049 contain no HMACSHA256 predicate.
 //
-// ==================================== DEOBF-BUG ===============================================
-//
-// DEOBF-BUG(resolved): CopyConditions. The decompiled body is
-//
-//     if (HasFocusedTransition()) { list = focusedTransition.transition.conditions.ToList(); }
-//     else
-//     {
-//         while (!showSharedConditions)
-//         {
-//         }
-//         list = sharedConditionEditors.Select(sc => sc.condition).ToList();
-//     }
-//
-// -- an empty non-terminating loop, which would hang the editor the moment the copy icon was
-// pressed with the header on "All Conditions". That loop is not in the shipped product; it is
-// de4dot's output. The deobfuscated IL shows it as `IL_001e: ldsfld showSharedConditions;
-// brfalse.s IL_001d` where IL_001d is a lone `nop` -- the branch target de4dot was left with after
-// it dropped a block.
-//
-// Re-running de4dot with its XOR-switch resolution disabled (DE4DOT_NO_XORSWITCH=1) recovers the
-// dropped block, and the state machine resolves by hand with no ambiguity. The dispatch is
-// `switch ((state ^ -1180238114) % 4)` over four cases:
-//
-//   * the focused arm falls out of the `brfalse` at IL_0005, assigns copiedConditions, then seeds
-//     state -1293592683; (-1293592683 ^ -1180238114) % 4 == 3, which is the `ret` case.
-//   * the non-focused arm seeds -1349569581 at IL_0092; that resolves to case 1, which tests
-//     showSharedConditions. True takes `sharedConditionEditors.Select(...)` and joins the same
-//     assignment-then-ret path.
-//   * false recomputes the state as `(current * -1464941001) ^ 788357063`, which resolves to case
-//     2 -- and case 2 is `allConditionEditors.Select(...).ToList()`, the arm the resolved output
-//     lost, joining the same assignment.
-//
-// The two `Select` calls use two different cached delegate fields (`m_ProcessInitializer` with
-// `CalculateProcessor`, and `producerInitializer` with `TestProcessor`), which is what a compiler
-// emits for two separate `sc => sc.condition` lambdas in the source and confirms the arms were
-// written out separately rather than as one ternary over the list. The three-armed `if` below is
-// therefore the shipped source, and it is also exactly the three-way choice that
-// CurrentConditionEditors (ControllerEditor.ConditionMatching.cs) makes for the same three cases.
-//
-// ==================================== 2019 vs 2022 =============================================
-//
-// ControllerEditor ships a single build, so there is no second decompilation to diff this against.
-//
-// Audit status: VERIFIED -- PasteConditions was diffed statement for statement against decompiled
-// lines 13022-13046, including the order of its three trailing refresh calls and the fact that the
-// non-focused arm iterates selectedTransitionEdits while the focused arm uses the focused
-// transition directly. CopyConditions was diffed against decompiled lines 13005-13020 and its
-// missing arm recovered from IL as recorded under DEOBF-BUG above.
+// The regenerated export confirms all three CopyConditions branches, including
+// the All Conditions path that was missing from the initial decompilation.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -108,7 +62,6 @@ namespace DreadScripts.ControllerEditor
             }
             else
             {
-                // Recovered from IL; see DEOBF-BUG in the file header.
                 conditions = allConditionEditors.Select(e => e.condition).ToList();
             }
 

@@ -94,6 +94,10 @@ namespace DreadScripts.ControllerEditor
                     (call.Name == "AddTransition" || call.Name == "AddExitTransition" || call.Name == "AddAnyStateTransition"))
                 {
                     yield return new CodeInstruction(OpCodes.Dup);
+                    // StateNode.Connect forces self transitions even for a destination
+                    // chosen in the nested machine menu. AnyStateNode uses the template.
+                    yield return new CodeInstruction(call.Name == "AddAnyStateTransition"
+                        ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
                     yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(
                         typeof(HarmonyPatchManager), nameof(ApplyTransitionDefaults)));
                 }
@@ -109,7 +113,7 @@ namespace DreadScripts.ControllerEditor
             __state = (controller, controller ? controller.layers.Length : 0);
         }
 
-        private static void AfterNewLayer((AnimatorController controller, int count) __state)
+        private static void AfterNewLayer(object __instance, (AnimatorController controller, int count) __state)
         {
             var controller = __state.controller;
             if (!controller || controller.layers.Length != __state.count + 1) return;
@@ -118,6 +122,13 @@ namespace DreadScripts.ControllerEditor
             bool categorize = settings.displayCategoryView && controller == categoryController &&
                 categoryMode == layerView && layerView != 0 && !string.IsNullOrEmpty(openCategory) &&
                 Array.IndexOf(ControllerEditor.CategoryPaths(layers, layerView == 2), openCategory) >= 0;
+            var view = AccessTools.Field(__instance.GetType(), "m_LayerEditor")?.GetValue(__instance);
+            if (view != null)
+            {
+                AccessTools.Field(view.GetType(), "m_LayerScroll")?.SetValue(view, new Vector2(0, layers.Length * 40));
+                if (view == layerViewInstance && categoryMode != 0)
+                    revealLayer = layers[layers.Length - 1].stateMachine;
+            }
             if (!settings.useLayerDefaults && !categorize) return;
             var layer = layers[layers.Length - 1];
             if (categorize) ControllerEditor.FileNewLayer(controller, layer, openCategory, layerView == 2);
@@ -125,9 +136,7 @@ namespace DreadScripts.ControllerEditor
             {
                 layer.defaultWeight = settings.defaultLayerWeight.Value;
                 layer.avatarMask = settings.defaultLayerMask.value as AvatarMask;
-                layer.stateMachine.entryPosition = settings.defaultEntryPosition.value;
-                layer.stateMachine.anyStatePosition = settings.defaultAnyPosition.value;
-                layer.stateMachine.exitPosition = settings.defaultExitPosition.value;
+                ControllerEditor.SetLayerNodePositions(layer.stateMachine);
             }
             controller.layers = layers;
         }
@@ -166,7 +175,7 @@ namespace DreadScripts.ControllerEditor
             state.timeParameterActive = source.timeParameterActive;
         }
 
-        internal static void ApplyTransitionDefaults(AnimatorStateTransition target)
+        internal static void ApplyTransitionDefaults(AnimatorStateTransition target, bool fromStateNode = false)
         {
             var settings = EditorSettings.Instance;
             var source = settings.defaultTransition;
@@ -178,7 +187,7 @@ namespace DreadScripts.ControllerEditor
             target.offset = source.offset;
             target.interruptionSource = source.interruptionSource;
             target.orderedInterruption = source.orderedInterruption;
-            target.canTransitionToSelf = source.canTransitionToSelf;
+            target.canTransitionToSelf = fromStateNode || source.canTransitionToSelf;
             target.mute = source.mute;
             target.solo = source.solo;
         }

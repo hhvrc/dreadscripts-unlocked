@@ -66,12 +66,15 @@ namespace DreadScripts.ControllerEditor
         internal static void StateMenu(AnimatorStateMachine machine, AnimatorState[] states)
         {
             var menu = new GenericMenu();
-            menu.AddItem(new GUIContent("Make Multiple Transitions"), makeMultipleTransitionsMode, () =>
+            var root = RootStateMachine;
+            bool finish = EditingGraph(machine) && makeMultipleTransitionsMode;
+            menu.AddItem(new GUIContent("Make Multiple Transitions"), finish, () =>
             {
-                if (makeMultipleTransitionsMode) FinishGraphEdit(RootStateMachine, machine);
+                if (finish) FinishGraphEdit(root, machine,
+                    states.Select(state => new AnimatorGraphReflection.GraphNodeRef(state)).ToArray());
                 else StartMultiple(machine, states);
             });
-            AddStateCommands(menu, RootStateMachine, machine, states);
+            AddStateCommands(menu, root, machine, states);
             menu.ShowAsContext();
         }
 
@@ -99,10 +102,13 @@ namespace DreadScripts.ControllerEditor
             var groups = machine.stateMachines.Where(c => Selection.Contains(c.stateMachine)).Select(c => c.stateMachine).ToArray();
             menu.AddItem(new GUIContent("Pack into StateMachine"), false, () => Pack(machine, states, groups));
             menu.AddSeparator("");
-            AddSelectEdges(menu, "Select Shared Transitions", nodes == null ?
-                Related(root, states, true, true) : NodeTransitions(root, machine, nodes, true, true));
-            AddSelectEdges(menu, "Select Out Transitions", Related(root, states, false, true));
-            AddSelectEdges(menu, "Select In Transitions", Related(root, states, true, false));
+            if (nodes != null) AddNodeSelectionCommands(menu, machine, nodes, NodeKind.state);
+            else
+            {
+                AddSelectEdges(menu, "Select Shared Transitions", Related(root, states, true, true));
+                AddSelectEdges(menu, "Select Out Transitions", Related(root, states, false, true));
+                AddSelectEdges(menu, "Select In Transitions", Related(root, states, true, false));
+            }
             menu.AddSeparator("");
             AddStyleAndBehaviourCommands(menu, states, groups);
             if (nodes != null) return;
@@ -138,8 +144,9 @@ namespace DreadScripts.ControllerEditor
             var first = Selection.objects.FirstOrDefault(targets.Contains) ?? targets[0];
             menu.AddItem(new GUIContent("Behaviours/Copy"), false, () =>
             {
-                var behaviours = first is AnimatorState state ? state.behaviours : ((AnimatorStateMachine)first).behaviours;
-                copiedBehaviours = behaviours.Where(b => b).ToArray();
+                var behaviours = first is AnimatorState state && state ? state.behaviours :
+                    first is AnimatorStateMachine group && group ? group.behaviours : null;
+                copiedBehaviours = behaviours?.Where(b => b).ToArray();
             });
             if (copiedBehaviours != null && copiedBehaviours.Any(b => b))
                 menu.AddItem(new GUIContent("Behaviours/Paste"), false, () => PasteBehaviours(states, copiedBehaviours, groups));
@@ -178,34 +185,47 @@ namespace DreadScripts.ControllerEditor
             else menu.AddItem(new GUIContent(label), false, () => AddToSelection(edges));
         }
 
-        // Entry, Exit and Any State have no asset, so selection is resolved from graph nodes.
-        private static AnimatorTransitionBase[] NodeTransitions(AnimatorStateMachine root, AnimatorStateMachine machine,
+        // The clicked node controls which commands appear. Their operands are the
+        // whole graph selection, including special nodes without a backing asset.
+        private static void AddNodeSelectionCommands(GenericMenu menu, AnimatorStateMachine machine,
+            AnimatorGraphReflection.GraphNodeRef[] nodes, NodeKind clicked)
+        {
+            void Add(string direction, bool incoming, bool outgoing)
+            {
+                var edges = NodeTransitions(machine, nodes, incoming, outgoing);
+                menu.AddItem(new GUIContent($"Select {direction} Transitions"), false, () => AddToSelection(edges));
+            }
+
+            Add("Shared", true, true);
+            if (clicked != NodeKind.exit) Add("Out", false, true);
+            if (clicked == NodeKind.exit || clicked == NodeKind.state) Add("In", true, false);
+        }
+
+        private static AnimatorTransitionBase[] NodeTransitions(AnimatorStateMachine machine,
             AnimatorGraphReflection.GraphNodeRef[] nodes, bool incoming, bool outgoing)
         {
-            var states = new HashSet<AnimatorState>(nodes.Where(n => n.state).Select(n => n.state));
-            var groups = new HashSet<AnimatorStateMachine>(nodes.Where(n => n.stateMachine).Select(n => n.stateMachine));
+            var selected = nodes.Where(n => n.state).Select(n => n.state).ToArray();
+            var states = new HashSet<AnimatorState>(selected);
             bool Has(NodeKind kind) => nodes.Any(n => n.nodeType == kind);
-            bool entry = Has(NodeKind.entry), exit = Has(NodeKind.exit), any = Has(NodeKind.any);
-            bool To(AnimatorTransitionBase edge) => edge.isExit ? exit :
-                edge.destinationState ? states.Contains(edge.destinationState) :
-                edge.destinationStateMachine && groups.Contains(edge.destinationStateMachine);
+            bool exit = Has(NodeKind.exit);
             var result = new List<AnimatorTransitionBase>();
-            machine.ForEachTransition(edge =>
-            {
-                bool from;
-                switch (edge.sourceType)
-                {
-                    case AnimatorStateTransitionSet.TransitionSourceType.EntryTransition: from = entry; break;
-                    case AnimatorStateTransitionSet.TransitionSourceType.AnyTransition: from = any; break;
-                    case AnimatorStateTransitionSet.TransitionSourceType.StateTransition:
-                        from = states.Contains(edge.sourceState); break;
-                    default: from = groups.Contains(edge.sourceStateMachine); break;
-                }
-                if ((!incoming || To(edge.transition)) && (!outgoing || from)) result.Add(edge.transition);
-            }, false);
-            // Any State belongs to the layer root even while a sub-machine is open.
-            if (root != machine)
-                result.AddRange(root.anyStateTransitions.Where(t => (!incoming || To(t)) && (!outgoing || any)));
+            // Select In scans ordinary sources in machine order. Out and Shared
+            // follow selection order, then append the selected special sources.
+            // Shared tests for a missing destination state, which also includes
+            // sub-machine destinations. In tests specifically for an Exit transition.
+            bool MatchesDestination(AnimatorStateTransition edge) =>
+                states.Contains(edge.destinationState) || (exit && (outgoing ? edge.destinationState == null : edge.isExit));
+            var sources = outgoing ? selected : machine.states.Select(child => child.state);
+            foreach (var state in sources)
+                foreach (var edge in state.transitions)
+                    if (!incoming || MatchesDestination(edge)) result.Add(edge);
+
+            // The original appends Entry before Any State for Out, and after it for Shared.
+            if (outgoing && !incoming && Has(NodeKind.entry)) result.AddRange(machine.entryTransitions);
+            if (outgoing && Has(NodeKind.any))
+                result.AddRange(machine.anyStateTransitions.Where(t => !incoming || states.Contains(t.destinationState)));
+            if (outgoing && incoming && Has(NodeKind.entry))
+                result.AddRange(machine.entryTransitions.Where(t => states.Contains(t.destinationState)));
             return result.Distinct().ToArray();
         }
 

@@ -15,7 +15,7 @@ namespace DreadScripts.ControllerEditor
         static AnimatorController controller;
         static GameObject root, target;
         static AnimationClip clip, alternate;
-        static double next;
+        static double next, drawDeadline;
         static int step;
         static string folder;
 
@@ -52,15 +52,19 @@ namespace DreadScripts.ControllerEditor
                 .GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, args);
         }
 
-        private static Rect Find(string label, bool visible = true)
+        private static Rect Find(string label, bool waitForLayout = false)
         {
             var type = typeof(EditorWindow).Assembly.GetType("UnityEditor.IMGUIDrawInstruction");
             var rows = (IList)Activator.CreateInstance(typeof(System.Collections.Generic.List<>).MakeGenericType(type));
             Debugger("GetDrawInstructions", rows);
             var row = rows.Cast<object>().FirstOrDefault(r => (type.GetField("usedGUIContent").GetValue(r) as GUIContent)?.text == label);
-            if (!visible && row == null) return default;
-            if (!visible) throw new Exception("Unexpected control " + label);
-            if (row == null) throw new Exception("Missing inspector control " + label);
+            if (waitForLayout && row == null && EditorApplication.timeSinceStartup < drawDeadline) return default;
+            if (row == null)
+            {
+                var labels = rows.Cast<object>().Select(r => (type.GetField("usedGUIContent").GetValue(r) as GUIContent)?.text)
+                    .Where(t => !string.IsNullOrEmpty(t)).Distinct().Take(12);
+                throw new Exception($"Missing inspector control {label} at step {step}, drew {rows.Count} instructions: {string.Join(", ", labels)}");
+            }
             return (Rect)type.GetField("rect").GetValue(row);
         }
 
@@ -138,10 +142,17 @@ namespace DreadScripts.ControllerEditor
                 {
                     case 0:
                         Debugger("DebugWindow", AccessTools.Field(typeof(EditorWindow), "m_Parent").GetValue(window));
+                        drawDeadline = EditorApplication.timeSinceStartup + 6;
                         window.Repaint();
                         return;
                     case 1:
-                        Find("[Override Root]");
+                        // The first repaint after attaching the debugger can precede toolbar layout.
+                        if (Find("[Override Root]", waitForLayout: true) == default)
+                        {
+                            step--;
+                            window.Repaint();
+                            return;
+                        }
                         Drop(Find("[Override Controller]"), controller);
                         return;
                     case 2:
@@ -168,6 +179,15 @@ namespace DreadScripts.ControllerEditor
                         return;
                     case 6:
                         VerifyController();
+                        var proxyField = AccessTools.Field(typeof(ControllerEditor), "previewAnimator");
+                        var proxy = (Animator)proxyField.GetValue(null);
+                        var second = AnimatorController.CreateAnimatorControllerAtPath(folder + "/Second.controller");
+                        second.layers[0].stateMachine.AddState("Alternate").motion = alternate;
+                        ControllerEditor.SetAnimationController(second);
+                        if (!proxy || proxy != (Animator)proxyField.GetValue(null) || proxy.runtimeAnimatorController != second)
+                            throw new Exception("Controller switch replaced or failed to update the preview Animator");
+                        ControllerEditor.SetAnimationController(controller);
+                        VerifyController();
                         window.Close();
                         return;
                     case 7:
@@ -184,6 +204,24 @@ namespace DreadScripts.ControllerEditor
                     case 8:
                         if (ControllerEditor.AnimationBindingRoot(target) != root) throw new Exception("Root only failed");
                         CheckAutoSwitch("root only");
+                        window.time = .5f;
+                        window.recording = true;
+                        return;
+                    case 9:
+                        if (!window.recording) throw new Exception("Root-only recording did not start");
+                        Undo.RecordObject(target.transform, "Record test position");
+                        target.transform.localPosition = new Vector3(3, 0, 0);
+                        Undo.FlushUndoRecordObjects();
+                        return;
+                    case 10:
+                        window.recording = false;
+                        var position = AnimationUtility.GetCurveBindings(clip)
+                            .Single(binding => binding.propertyName == "m_LocalPosition.x");
+                        var curve = AnimationUtility.GetEditorCurve(clip, position);
+                        if (position.path != "" || !curve.keys.Any(key =>
+                            Mathf.Approximately(key.time, .5f) && Mathf.Approximately(key.value, 3)))
+                            throw new Exception($"Unexpected recording path '{position.path}' or position key");
+                        Debug.Log("Root-only recording wrote position at 0.5s relative to the Animator");
                         window.Close();
                         return;
                     default:
@@ -203,6 +241,9 @@ namespace DreadScripts.ControllerEditor
                 EditorApplication.update -= Tick;
                 Debugger("StopDebugging");
                 ControllerEditor.ClearAnimationOverrides();
+                if (window) window.Close();
+                if (root) UnityEngine.Object.DestroyImmediate(root);
+                if (AssetDatabase.IsValidFolder(folder)) AssetDatabase.DeleteAsset(folder);
                 Debug.LogException(error);
                 complete(1);
             }

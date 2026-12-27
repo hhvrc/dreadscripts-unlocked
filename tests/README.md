@@ -11,13 +11,15 @@ individual tool windows. Keep them out of the avatar project and release archive
 - Put `SceneOverlayProbe.cs`, `PreviewButtonProbe.cs`, `PrefabPreviewProbe.cs`, `MixedOpacityProbe.cs` and `PhysBoneMotionProbe.cs` in the ADOverhaul editor assembly.
 - Put `TemplateImportProbe.cs`, `AnimatorOwnershipProbe.cs`, `ConditionRemovalProbe.cs`,
   `SyncedLayerProbe.cs`, `ControllerDefaultsSmoke.cs`, `HandleGestureProbe.cs`, `AnimationRowProbe.cs`,
-  `ClipFolderProbe.cs`, `NodeStyleProbe.cs`, `AnimatorGestureProbe.cs` and `AnimationOverrideProbe.cs` in the Controller Editor assembly.
-- On Windows also put `NativeMenuObserver.cs` and `QuickTogglePlacementProbe.cs` in that assembly. Its `quick`
+  `DriverInspectorProbe.cs`, `DriverCopyProbe.cs`, `ClipFolderProbe.cs`, `NodeStyleProbe.cs`, `AnimatorGestureProbe.cs` and `AnimationOverrideProbe.cs` in the Controller Editor assembly.
+- On Windows also put `NativeMenuObserver.cs`, `DisplayFitProbe.cs` and `QuickTogglePlacementProbe.cs` in that assembly. Its `quick`
   command uses a 100% display at negative X and a 150% primary display. It opens
   Quick Toggle at (-2400, 880) and (280, 320), then selects MeshRenderer five
   times across both displays. Use `--quick-placement ORIGINAL RESTORED` with the
   original ToggleCompare log and the isolated live command log. The primary
-  display check uses measured restored button offsets.
+  display check uses measured restored button offsets. The `display` command verifies
+  both directions of cross-display placement and leaves an already fitted window in place.
+  Pass the isolated log to the verifier with `--display-fit`.
 
 After Unity logs `Parity session ready`, send a single command from PowerShell.
 
@@ -27,21 +29,23 @@ Set-Content -LiteralPath "$project/Library/DreadLive.txt" -Value overlay
 
 Wait for `Live probe finished 0` before the next test. A result of 1 indicates failure.
 The commands are `gui` for the inspector and preview suite, `handle` for PhysBone drags,
-`apply` for preview button clicks, Undo and overlay collisions (`--preview-buttons`),
+`apply` for preview button clicks, Undo, an external inspector edit and overlay collisions (`--preview-buttons`),
+`drivers` and `drivercopy` for shared driver edits and narrow Copy controls,
+`conversion` for transition round trips, layer masks and menu actions,
 `motion` for six seconds of SDK simulation across Apply and Restart (`--physbone-motion`),
 `overlay` and `dock` for the floating and docked Scene panel, `compact` for the
 420 × 330 Scene view (`--compact-overlay`), `over` for animation
 overrides, `ownership` for two Animation windows and Timeline, `folder` for clip imports, `styles` for rendered Animator nodes and menus,
 `prefab` for saves and stage cleanup (`--prefab-preview LOG`),
 `autosave` for automatic variant saves (`--prefab-autosave LOG`),
-`previewstorage` for ignore cleanup, concurrent source edits and Undo (`--preview-storage LOG`),
+`previewstorage` for ignore cleanup, concurrent source edits, partial Apply retries, collider removal after disable and re-enable, snapped gravity keys, adjacent weighted tangents and Undo (`--preview-storage LOG`),
 `collision` and `capsule` for five-phase sphere and offset capsule tests (keep the Scene view in the foreground),
 `opacity` for mixed gizmo values (stage `MixedOpacityProbe.cs` in ADOverhaul and pass `--opacity LOG`),
-`twoanimators` for concurrent Animator windows (stage `AnimatorOwnershipProbe.cs` and
+`twoanimators` for simultaneous Entry drags and cancellation in separate Animator windows (stage `AnimatorOwnershipProbe.cs` and
 `NativeMenuObserver.cs` in Controller Editor and pass `--two-animators LOG`),
 `twoanimatorsfields` for layer selection, framing, nested paths, duplicate and coordinate Undo (`--animator-fields LOG`),
 `twoanimatorsnative` on the 100% left display and `twoanimatorsprimary` on the
-150% primary display for native popup placement (`--edge-popups LEFT_LOG PRIMARY_LOG`),
+150% primary display for the five-command transition menu and native popup placement (`--edge-popups LEFT_LOG PRIMARY_LOG`),
 `sync` for synced layer deletion, clipboard and copy (stage `SyncedLayerProbe.cs` in Controller Editor and pass `--synced-layers LOG`),
 `conditions` for mixed and duplicate removal (stage `ConditionRemovalProbe.cs` in Controller Editor and pass `--conditions LOG`),
 `special` for Entry, Any State and Exit, `gestures` for state and transition gestures,
@@ -81,6 +85,10 @@ to `verify_unity_run.py`. The projects write `Library/Simulation-original.csv`
 and `Library/Simulation-restored.csv` respectively. Preserve each CSV with
 its matching log. Use the live command's log segment. See `COVERAGE.md` for
 the numerical tolerances and startup and background-editor limitations.
+For fresh paired runs include `--simulation-startup` to check seconds 1 to 3
+as well. Archived captures with missing startup samples support only the
+steady-state and settling comparison. Each one-second window must meet the
+RMS tolerance independently, including the first second after the drive stops.
 
 ### Editor focus and pending PhysBone changes
 
@@ -125,7 +133,11 @@ It counts native BeginDrag calls on ordinary Exit clicks and double-clicks
 with both a regular state and Exit selected.
 It completes each temporary link, checks controller isolation, creates two
 real routes each from Entry and Any State, and exercises the shared and
-directional selection callbacks. It checks the Exit Undo owner while switching
+directional selection callbacks. It repeats them through the regular state
+menu with each special node selected alongside Target. Selecting Entry and
+Any State together checks that Out appends Entry first and Shared appends
+Any State first. A fresh log must cover all 14 selection cases in order
+within each callback. It checks the Exit Undo owner while switching
 controllers with Entry or a regular state selected, then closes the graph and reimports the
 controller to check the real routes and the one explicit Exit transition.
 Use the entire log so Unity errors from event dispatch are included.
@@ -143,8 +155,16 @@ and tests a cosmetic tag preceding a size tag against Square Big. It sends F2,
 text input, Escape and mouse events to its own Animator window. The success
 markers are `Visual connection, cancellation and controller isolation passed` and
 `Repeated transition drag, Escape and nested layer selection passed`. The probe checks
-the graph has the temporary arrow and that only real transitions enter the edit map.
+that double-clicking a destination transfers the pending source without adding an edge,
+that the graph has the temporary arrow and that only real transitions enter the edit map.
 Pass this log to the evidence verifier with `--gestures`.
+
+Close Animation in the disposable project and send `switchclips` to the live
+runner with Auto-Switch Clip enabled. The probe sends mouse events to both
+measured Animator nodes and checks the selected state, displayed clip and both
+overrides after each click. Pass its log with `--switch-clips`. The separate
+`over` command records a transform edit at 0.5 seconds with only Override Root
+active and checks the key time, value and Animator-relative binding.
 
 ## Scene panels and animation controls
 
@@ -152,6 +172,10 @@ In a disposable graphics project, stage `SceneOverlayProbe.cs` in the ADOverhaul
 assembly. Run `DreadScripts.ADOverhaul.SceneOverlayProbe.Run` and `RunDocked`. Supply the
 two logs to `--scene-overlays` in that order. Keep the Scene tab docked for the second run.
 The checks use the camera viewport and the controls Unity actually drew.
+Each run checks both settings gears, hides hints while editing a property,
+then checks the bottom-left Collision Selection gear against the selector's
+inner bounds. Use fresh logs for floating, docked and compact runs. The
+probe restores the previous hint, overlay and gizmo settings on cleanup.
 
 Stage `MaskAnimatorProbe.cs` and `AnimationOverrideProbe.cs` in the Controller Editor
 assembly. The entry points are `DreadScripts.ControllerEditor.MaskAnimatorProbe.Run` and
@@ -166,17 +190,21 @@ enabled and without `-quit`. The probe measures a real Animation window row, sen
 drop and context events, invokes both menu callbacks and tests Shift-preview.
 It then renames the target and searches for MeshRenderer to verify that an unresolved
 path can be edited while preserving the curve path and value.
+The probe also drops a clip and two GameObjects together. A row takes the
+first GameObject. The target below Add Property takes both GameObjects,
+checks both keys on each curve and undoes the additions together.
 Pass its log to the verifier with `--rows`.
 
 The Windows live commands `nativeleft`, `nativeprimary` and `nativedock` exercise
-the two property commands four times through native menus. The probe limits
-each menu to one command and sends Down and Enter to the editor GUI thread.
-Keep the pointer on the tested display for each floating run. Unity fits
-popups to the physical pointer screen even for synthetic row events.
+the two property commands four times through native menus. First the probe
+opens the full menu, records its labels and native bounds, and dismisses it
+with Escape. For each subsequent selection it limits the menu to one command
+and sends Down and Enter to the editor GUI thread while the popup is visible.
+Leave the pointer on the primary display to exercise cross-display fitting
+when the simulated click is on the left monitor.
 Use `--native-rows LEFT PRIMARY DOCKED` with one log per run. The verifier
-checks 100% at negative X and 150% at positive X, all twelve native menu
-origins and the eight floating picker positions. Docked runs check picker
-visibility and selection without requiring a particular pointer display.
+checks the three full menus, 100% at negative X and 150% at positive X, all twelve isolated menu
+origins and all twelve picker positions, including docked rows.
 
 ### Native Hierarchy drags
 
@@ -192,15 +220,39 @@ Pass the log segments with stack traces enabled to
 `--hierarchy-drops ADD RETARGET`. The verifier checks that each drop landed
 within two physical pixels of the measured target center.
 
+Repeat with `dragaddprimary` and `dragrowprimary` on the 150% primary
+display and `dragadddock` and `dragrowdock` for an Animation tab beside
+Scene. For the docked pair, drag from the Hierarchy on the opposite display.
+Supply the six logs in command order to
+`--hierarchy-layouts LEFT_ADD LEFT_ROW PRIMARY_ADD PRIMARY_ROW DOCK_ADD DOCK_ROW`.
+The verifier checks both display scales, window placement, docking, target
+coordinates and the resulting edits and Undo.
+
+## Preview panel input
+
+The Apply button probe clicks the Testing and Editing titles while both
+panels are visible. Each press must capture a different nonzero control ID
+and each release must clear it. The verifier requires a fresh log with
+`Preview and shape headers captured and released distinct controls`.
+
 ## Blend Tree interaction
 
 Copy `NativeMenuObserver.cs` and `BlendGestureProbe.cs` into the Controller Editor assembly of a disposable project.
 Run `-executeMethod DreadScripts.ControllerEditor.BlendGestureProbe.Run` with graphics
 enabled and without `-quit`. The probe targets a repeated clip after an empty slot,
-appends two clips, then right-clicks the root. On Windows the probe measures the native
+ignores a trailing cyclic motion on a leaf and appends two clips to the root.
+It checks zero thresholds, unit speed and the tree parameter with a different
+first controller parameter. A right-click must retain both native creation
+callbacks and their original tree argument before Add Root Tree. On Windows the probe measures the native
 menu and dismisses it. It intercepts the next invocation to run Add Root Tree. Pass its log to the verifier with `--blend`.
 
 ## Native clip dialog and Quick Toggle
+
+A fresh batch run must log `Embedded Quick Toggle validation, merge, Undo, Redo and extraction passed`.
+The motion ownership fixture drops a sibling prop before a duplicate avatar target,
+checks the binding root, rejects invalid rows and locked clips, then merges with a
+blank add row. It checks the embedded clip through Undo, Redo and extraction while
+leaving the shared source unchanged.
 
 On Windows, copy `NodeInteractionProbe.cs` into the Controller Editor assembly of a
 disposable project. Run `-executeMethod DreadScripts.ControllerEditor.NodeInteractionProbe.Run`
@@ -362,8 +414,11 @@ Unity with graphics enabled and `-executeMethod DreadScripts.ControllerEditor.Sh
 without `-quit`. The probe drives height and rotation on capsules and radius and
 position on spheres. It checks paired colliders, Shift-edited contacts, Alt during
 drags, scaled global pivots and rotated local pivots, including Undo and Redo.
-The last 24 of 54 cases exercise all four handles with mirrored non-uniform scale
-or a rotated peer transform on each of the three component types.
+Cases 30 through 53 exercise all four handles with mirrored non-uniform scale
+or a rotated peer transform on each of the three component types. Cases 54
+through 56 Shift-drag the radius of two capsules with different starting
+radii and verify both heights after drag, Undo and Redo. Both logs must
+include all 57 cases.
 For a comparison, put the same probe in Assets/Editor in the original project.
 Use the same Unity version, monitor and display scale for both runs. Pass the
 logs to the verifier with `--shapes` and `--original-shapes`.
@@ -466,3 +521,12 @@ Use the graphics run with `DREAD_TEST_DRAG=1` and a scene containing all four co
 types. The verifier requires all 17 gesture results, all 13 templates, controller copy and
 binding results, a successful Play Mode transfer, embedded FBX import and bundle reload.
 It rejects failed windows even if the Unity process itself exits successfully.
+
+
+The six required logs above cover the base suite. The verifier lists omitted
+checks on partial runs. Add `--full` to require every comparison, including
+startup motion, native Windows menu captures, the original shape gesture
+log, and all display layouts. `--hierarchy-layouts` includes both basic drop
+checks. `--native-rows` includes floating and docked row checks. Use isolated
+logs from the intended run. A failure anywhere in a combined log invalidates
+that evidence even if a later command succeeded.

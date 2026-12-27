@@ -61,14 +61,14 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor : EditorWindow
     {
-        internal static bool DrawStateRename(AnimatorState state, Rect field)
+        internal static bool DrawStateRename(AnimatorState state, Rect field, UnityEditor.Graphs.Node node)
         {
             var e = Event.current;
             if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F2 && !EditorGUIUtility.editingTextField &&
-                Selection.Contains(state) && GraphStatus == null)
+                Selection.Contains(state))
             {
-                var machine = AnimatorGraphReflection.GraphAccessors.ActiveStateMachine;
-                if (!machine) return false;
+                var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(node.graph);
+                if (!machine || EditingGraph(machine)) return false;
                 var states = machine.states.Select(c => c.state).Where(s => s && Selection.Contains(s)).ToArray();
                 stateRenameOverlay ??= new RenameOverlayWrapper();
                 var overlay = stateRenameOverlay;
@@ -77,11 +77,11 @@ namespace DreadScripts.ControllerEditor
                     if (!accepted || !machine || string.IsNullOrWhiteSpace(overlay.Name)) return;
                     RenameStates(machine, states.Where(s => s), overlay.Name.Replace("\\n", "\n"));
                 };
-                overlay.BeginRename(field, state.name, state.GetInstanceID(), 0);
+                overlay.BeginRename(field, state.name, node.GetInstanceID(), 0);
                 e.Use();
             }
             var edit = stateRenameOverlay;
-            if (edit == null || !edit.IsRenaming || edit.UserData != state.GetInstanceID()) return false;
+            if (edit == null || !edit.IsRenaming || edit.UserData != node.GetInstanceID()) return false;
             if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter ||
                 e.keyCode == KeyCode.Escape))
             {

@@ -12,7 +12,6 @@ namespace DreadScripts.ADOverhaul
         private static readonly int sceneClickControl = "ADOPhysBoneSceneClick".GetHashCode();
         private static int activeEndpointSlider;
         private static Vector3 endpointSliderDirection;
-        private static bool hidTools;
 
         private static PhysBoneEditor sceneEditor;
         private static readonly ResizeHandle selectorResize = new ResizeHandle();
@@ -45,13 +44,8 @@ namespace DreadScripts.ADOverhaul
             ConsumeSceneClick();
         }
 
-        private static void UpdateToolVisibility()
-        {
-            bool active = HasActiveTool;
-            if (active) Tools.hidden = true;
-            else if (hidTools) Tools.hidden = false;
-            hidTools = active;
-        }
+        private static void UpdateToolVisibility() =>
+            ADOverhaul.SetToolsHidden(ADOverhaul.ToolOwner.PhysBone, HasActiveTool);
 
         // Call after every handle has had a chance to claim the press.
         private static void ConsumeSceneClick()
@@ -183,12 +177,12 @@ namespace DreadScripts.ADOverhaul
                     GUILayout.FlexibleSpace();
                     ADOverhaul.DrawSettingsButton();
                 }
-                if (!warning && !hints) return;
                 ADOEditorUtility.Separator(2, 0);
+                if (!warning && !hints) return;
                 if (warning)
                 {
                     GUILayout.Label("Handles are hidden.", style);
-                    if (GUILayout.Button("Enable Gizmos")) view.drawGizmos = true;
+                    if (ADOEditorUtility.Button("Enable Gizmos")) view.drawGizmos = true;
                     return;
                 }
                 GUILayout.Label("Press Enter or Escape to exit", style);
@@ -282,29 +276,36 @@ namespace DreadScripts.ADOverhaul
         internal static float GetNodeDepth(ADOEditorUtility.BoneNode node) =>
             node.tree.maxDepth == 0 ? 0 : (float)node.depth / node.tree.maxDepth;
 
-        internal static float GetNodeWeight(ADOEditorUtility.BoneNode node, AnimationCurve curve) =>
-            curve == null || curve.length == 0 ? 1 : curve.Evaluate(GetNodeDepth(node));
+        // The radius handle samples even a single key. The graph slider treats a
+        // curve without a second key as an unweighted property.
+        internal static float GetNodeWeight(float depth, AnimationCurve curve, bool radius) =>
+            curve == null || curve.length < (radius ? 1 : 2) ? 1f : curve.Evaluate(depth);
 
-        /// <summary>
-        /// Returns a copy of <paramref name="curve"/> keyed so that scalar * curve(depth) equals
-        /// <paramref name="target"/>. Keys stay within 1, so the scalar grows or shrinks when needed
-        /// and the other keys are rescaled to keep their effective values.
-        /// </summary>
-        internal static AnimationCurve EditCurveAtDepth(AnimationCurve curve, float depth, float target,
+        internal static AnimationCurve EditCurveAtDepth(AnimationCurve curve, float depth, float delta,
             float min, float max, ref float scalar)
         {
-            var result = curve == null || curve.length == 0
-                ? AnimationCurve.Linear(0, 1, 1, 1) : new AnimationCurve(curve.keys);
-            // A zero scalar hides the whole curve, so no key can produce the requested value.
-            if (Mathf.Approximately(scalar, 0) || float.IsNaN(target) || float.IsInfinity(target)) return result;
-            float weight = target / scalar;
+            var result = curve == null || curve.length < 2
+                ? new AnimationCurve(new Keyframe(0, 1), new Keyframe(1, 1))
+                : new AnimationCurve(curve.keys) { preWrapMode = curve.preWrapMode, postWrapMode = curve.postWrapMode };
+
+            // FillSingleton uses the first key inside the snap distance, even if a
+            // later one is closer. Keep an exact hit to avoid moving onto another key.
             int index = -1;
             for (int i = 0; i < result.length; i++)
-                if (Mathf.Abs(result[i].time - depth) < .01f &&
-                    (index < 0 || Mathf.Abs(result[i].time - depth) < Mathf.Abs(result[index].time - depth))) index = i;
-            if (index < 0) index = result.AddKey(depth, result.Evaluate(depth));
+            {
+                if (result[i].time == depth) { index = i; break; }
+                if (index < 0 && Mathf.Abs(result[i].time - depth) < .01f) index = i;
+            }
+            float sampled = result.Evaluate(depth);
+            float current = index < 0 ? sampled : result[index].value;
+            if (scalar * sampled < 0) delta = -delta;
+            if (min >= 0 && Mathf.Approximately(scalar, 0)) return result;
+            float weight = min < 0 ? current + delta / max : current * ((scalar + delta) / scalar);
+            if (float.IsNaN(weight) || float.IsInfinity(weight)) return result;
+            if (index < 0) index = result.AddKey(depth, sampled);
             if (index < 0) return result;
 
+            if (weight > 1 && Mathf.Approximately(scalar, 0)) weight = 1;
             if (weight > 1)
             {
                 float grown = Mathf.Clamp(scalar * weight, min, max);
@@ -313,7 +314,7 @@ namespace DreadScripts.ADOverhaul
                 scalar = grown;
                 weight = 1;
             }
-            index = result.MoveKey(index, new Keyframe(depth, Mathf.Max(weight, min < 0 ? -1 : 0)));
+            result.MoveKey(index, new Keyframe(depth, Mathf.Max(weight, min < 0 ? -1 : 0)));
 
             float peak = result.keys.Max(key => Mathf.Abs(key.value));
             if (peak > .0001f && peak < .8f)
@@ -336,35 +337,41 @@ namespace DreadScripts.ADOverhaul
             curve.keys = keys;
         }
 
-        internal static void ApplyCurveAtDepth(VRCPhysBone bone, string valuePath, string curvePath,
-            float depth, float target, float min, float max)
+        private static void ApplyCurveDrag(VRCPhysBone bone, string valuePath, string curvePath,
+            float depth, float delta, float min, float max)
         {
             EditProperty(bone, valuePath, value =>
             {
                 var curve = value.serializedObject.FindProperty(curvePath);
                 float scalar = value.floatValue;
-                curve.animationCurveValue = EditCurveAtDepth(curve.animationCurveValue, depth, target, min, max, ref scalar);
+                curve.animationCurveValue = EditCurveAtDepth(curve.animationCurveValue, depth, delta, min, max, ref scalar);
                 value.floatValue = scalar;
             });
             bone.configHasUpdated = true;
         }
 
-        /// <summary>
-        /// Applies a joint drag. <paramref name="target"/> is the effective value at that joint.
-        /// Alt edits the curve for a single selection and isolates the dragged bone for several.
-        /// </summary>
-        internal static void ApplyNodeValue(VRCPhysBone[] bones, VRCPhysBone dragged, PropertyBinding binding,
-            float depth, float weight, float target, bool shift, bool alt)
+        // The graph slider moves the scalar by the drag distance, reversing direction
+        // for negative weights. Radius handles instead report an absolute radius.
+        internal static float NodeDragDelta(float scalar, float weight, float movement, bool radius)
         {
+            if (radius) return weight == 0 ? 0 : movement / weight - scalar;
+            return weight < 0 ? -movement : movement;
+        }
+
+        private static void ApplyNodeDrag(VRCPhysBone[] bones, VRCPhysBone dragged, PropertyBinding binding,
+            float depth, float scalar, float weight, float movement, bool shift, bool alt)
+        {
+            float delta = NodeDragDelta(scalar, weight, movement, binding.handleMode == 1);
+            if (float.IsNaN(delta) || float.IsInfinity(delta) || delta == 0) return;
             if (alt && bones.Length == 1 && binding.hasCurve)
             {
-                ApplyCurveAtDepth(dragged, binding.valuePropertyPath, binding.curvePropertyPath,
-                    depth, target, binding.minValue, binding.maxValue);
+                // Signed properties (gravity) edit the curve additively. Positive-only
+                // properties scale the sampled weight by the relative scalar change.
+                ApplyCurveDrag(dragged, binding.valuePropertyPath, binding.curvePropertyPath,
+                    depth, delta, binding.minValue, binding.maxValue);
                 return;
             }
-            // Where the curve is zero no scalar can move this joint.
-            if (Mathf.Abs(weight) < .0001f) return;
-            ApplyScalar(bones, dragged, binding.valuePropertyPath, target / weight,
+            ApplyScalar(bones, dragged, binding.valuePropertyPath, scalar + delta,
                 binding.minValue, binding.maxValue, shift, alt);
         }
 
@@ -378,9 +385,9 @@ namespace DreadScripts.ADOverhaul
             var tree = new ADOEditorUtility.BoneChainTree(bone);
             tree.BuildChains();
 
-            void Apply(ADOEditorUtility.BoneNode node, float weight, float target)
+            void Apply(ADOEditorUtility.BoneNode node, float weight, float movement)
             {
-                ApplyNodeValue(selectedPhysBones, bone, binding, GetNodeDepth(node), weight, target,
+                ApplyNodeDrag(selectedPhysBones, bone, binding, GetNodeDepth(node), value, weight, movement,
                     Event.current.shift, Event.current.alt);
                 serializedObject.Update();
             }
@@ -394,7 +401,8 @@ namespace DreadScripts.ADOverhaul
                         var lossy = node.matrix.lossyScale;
                         float scale = Mathf.Max(Mathf.Abs(lossy.x), Mathf.Abs(lossy.y), Mathf.Abs(lossy.z));
                         if (scale < .0001f) continue;
-                        float weight = GetNodeWeight(node, curve);
+                        float weight = GetNodeWeight(GetNodeDepth(node), curve, radius: true);
+                        if (weight == 0) continue;
                         float size = value * weight * scale;
                         EditorGUI.BeginChangeCheck();
                         float next = ADOEditorUtility.RadiusHandle(node.matrix.rotation, node.position, size,
@@ -414,7 +422,7 @@ namespace DreadScripts.ADOverhaul
                     for (int i = 0; i < chain.Count; i++)
                     {
                         var node = chain[i];
-                        float weight = GetNodeWeight(node, curve);
+                        float weight = GetNodeWeight(GetNodeDepth(node), curve, radius: false);
                         float effective = value * weight;
                         var point = points[i] = node.position + Vector3.up * (multiplier * effective / range);
                         Handles.DrawDottedLine(node.position, point, 5);
@@ -422,7 +430,7 @@ namespace DreadScripts.ADOverhaul
                         EditorGUI.BeginChangeCheck();
                         var moved = Handles.Slider(point, Vector3.up, dot, Handles.DotHandleCap, 0);
                         if (EditorGUI.EndChangeCheck())
-                            Apply(node, weight, effective + (moved.y - point.y) / multiplier * range);
+                            Apply(node, weight, (moved.y - point.y) / multiplier * range);
                     }
                     if (points.Length > 1) Handles.DrawAAPolyLine(3 * multiplier, points);
                 }
@@ -495,13 +503,12 @@ namespace DreadScripts.ADOverhaul
             {
                 foreach (var other in scenePhysBones)
                 {
-                    if (!other || selectedPhysBones.Contains(other)) continue;
-                    var position = other.GetRootTransform().position;
-                    if (!Pick(position, ADOSettings.instance.selectionColor.value, other.name)) continue;
-                    using var source = new SerializedObject(other);
-                    serializedObject.CopyFromSerializedProperty(source.FindProperty(path));
-                    ADOverhaul.CommitEdits(serializedObject);
+                    if (!other || (selectedPhysBones.Length == 1 && selectedPhysBones[0] == other)) continue;
+                    if (!Pick(other, ADOSettings.instance.selectionColor.value)) continue;
+                    CopyMembership(other, selectedPhysBones, path);
                     ExitTool();
+                    Repaint();
+                    SceneView.RepaintAll();
                     break;
                 }
                 return;
@@ -514,9 +521,7 @@ namespace DreadScripts.ADOverhaul
             {
                 var item = candidates[i];
                 if (!item) continue;
-                var position = item is VRCPhysBoneCollider collider
-                    ? collider.GetRootTransform().TransformPoint(collider.position) : item.transform.position;
-                if (!Pick(position, colors[membershipStates[i]], item.name)) continue;
+                if (!Pick(item, colors[membershipStates[i]])) continue;
                 foreach (var bone in selectedPhysBones)
                     EditProperty(bone, path, list => SetMembership(list, item, membershipStates[i] != 1));
             }
@@ -540,15 +545,31 @@ namespace DreadScripts.ADOverhaul
             list.GetArrayElementAtIndex(index).objectReferenceValue = item;
         }
 
-        private static bool Pick(Vector3 position, Color color, string label)
+        internal static void CopyMembership(VRCPhysBone source, VRCPhysBone[] selection, string path)
+        {
+            var destinations = selection.Where(bone => bone && bone != source).ToArray();
+            if (destinations.Length == 0) return;
+            using var from = new SerializedObject(source);
+            using var to = new SerializedObject(destinations);
+            to.CopyFromSerializedProperty(from.FindProperty(path));
+            ADOverhaul.CommitEdits(to);
+        }
+
+        private static bool Pick(Component item, Color color)
         {
             var settings = ADOSettings.instance;
-            float size = HandleUtility.GetHandleSize(position) * .065f * Mathf.Max(.01f, settings.handleSizeMultiplier);
-            if (settings.onSceneNameLabels)
-                using (new GUIColorScope(GUIColorScope.ColoringType.FG, true, settings.labelColor.value))
-                    SphereHandle.DrawSceneLabel(label, position, size);
+            var collider = item as VRCPhysBoneCollider;
+            // The original picker anchors to the component even when its simulation root differs.
+            var handle = new SphereHandle
+            {
+                controlId = GUIUtility.GetControlID(item.GetInstanceID(), FocusType.Passive),
+                position = collider ? item.transform.TransformPoint(collider.position) : item.transform.position,
+                size = (collider ? .05f : .25f) * settings.handleSizeMultiplier,
+                label = settings.onSceneNameLabels ? item.name : string.Empty
+            };
+            using (new GUIColorScope(GUIColorScope.ColoringType.FG, settings.onSceneNameLabels, settings.labelColor.value))
             using (new Handles.DrawingScope(color))
-                return Handles.Button(position, Quaternion.identity, size, size, Handles.SphereHandleCap);
+                return ADOEditorUtility.DrawSphereHandle(handle);
         }
     }
 }

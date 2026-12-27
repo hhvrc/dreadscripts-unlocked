@@ -10,6 +10,14 @@ namespace DreadScripts.ControllerEditor
     {
         internal static void Open(AnimatorState[] selection, GameObject[] dropped = null, Vector2? position = null)
         {
+            var window = CreateFor(selection, dropped);
+            if (position.HasValue)
+                window.ShowAt(position.Value, Vector2.Max(window.minSize, window.CalculateWindowSize()));
+            else window.ShowUtility();
+        }
+
+        internal static QuickToggleWindow CreateFor(AnimatorState[] selection, GameObject[] dropped)
+        {
             var window = Create();
             window.states = selection.ToList();
             var objects = dropped ?? Selection.gameObjects;
@@ -17,7 +25,7 @@ namespace DreadScripts.ControllerEditor
             {
                 var root = dropped[0].transform.root;
                 var owner = root.GetComponentInChildren<Animator>();
-                window.root = owner && dropped[0].transform.IsChildOf(owner.transform) ? owner.transform : root;
+                window.root = owner ? owner.transform : root;
                 objects = dropped.Where(go => go && go.transform.IsChildOf(window.root)).Distinct().ToArray();
             }
             window.targets = objects.Select(go => new ComponentQueue(go)).ToList();
@@ -26,8 +34,7 @@ namespace DreadScripts.ControllerEditor
             if (dropped == null && animator) window.root = animator.transform;
             var defaultState = EditorSettings.Instance.defaultState;
             var defaultMotion = defaultState ? defaultState.motion : null;
-            window.mergePerState = selection.Select(s => MergeByDefault && s.motion is AnimationClip &&
-                s.motion != defaultMotion).ToArray();
+            window.mergePerState = selection.Select(s => MergeByDefault && s.motion != defaultMotion).ToArray();
             bool AllNamed(string token) => selection.Length > 0 &&
                 selection.All(s => s.name.IndexOf(token, System.StringComparison.OrdinalIgnoreCase) >= 0);
             if (AllNamed("off")) window.targets.ForEach(t => t.value = 0);
@@ -38,9 +45,7 @@ namespace DreadScripts.ControllerEditor
             window.targetList = new ReorderableListHelper<ComponentQueue>(window.DrawTargetHeader,
                 window.targets, list => window.targets.Add(new ComponentQueue()), window.DrawTarget) { drawWhenEmpty = true };
             window.minSize = new Vector2(370, 100);
-            if (position.HasValue)
-                window.ShowAt(position.Value, Vector2.Max(window.minSize, window.CalculateWindowSize()));
-            else window.ShowUtility();
+            return window;
         }
 
         private void DrawTargetHeader()
@@ -80,7 +85,11 @@ namespace DreadScripts.ControllerEditor
                            EditorGUIUtility.ObjectContent(null, typeof(MonoBehaviour)).image;
                 return new object[] { new GUIContent(type.Name, icon, type.AssemblyQualifiedName) };
             });
-            popup.EnableSearch((index, query) => TypeAt(index).Name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
+            // Keep the original compact picker when the title and all rows fit.
+            float rowHeight = EditorGUIUtility.singleLineHeight + EditorStyles.helpBox.padding.vertical +
+                              EditorGUIUtility.standardVerticalSpacing;
+            if (popup.entries.Length * rowHeight + 2 * EditorGUIUtility.singleLineHeight > popup.GetWindowSize().y)
+                popup.EnableSearch((index, query) => TypeAt(index).Name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
             popup.Show(button);
         }
 
@@ -175,12 +184,25 @@ namespace DreadScripts.ControllerEditor
 
         private bool ValidTargets()
         {
-            return root && targets.Count > 0 && targets.All(t => t.target && t.IsValid &&
-                t.GameObject.transform.IsChildOf(root) &&
-                (AdvancedMode || t.PropertyName == "m_IsActive" || t.PropertyName == "m_Enabled")) &&
-                states.Select((s, i) => s && !(s.motion is BlendTree) &&
-                    (!mergePerState[i] || !(s.motion is AnimationClip clip) ||
-                     (!AssetDatabase.IsSubAsset(clip) && AssetDatabase.IsOpenForEdit(clip)))).All(valid => valid);
+            if (!root || states.Count == 0) return false;
+            bool populated = false;
+            foreach (var item in targets)
+            {
+                // The list can contain an unused add row. Validate every assigned
+                // target before creating any clips, and skip empty rows at write time.
+                if (!item.GameObject) continue;
+                if (!item.target || !item.IsValid || !item.GameObject.transform.IsChildOf(root)) return false;
+                if (!AdvancedMode && item.PropertyName != "m_IsActive" && item.PropertyName != "m_Enabled") return false;
+                populated = true;
+            }
+            if (!populated) return false;
+            for (int i = 0; i < states.Count; i++)
+            {
+                var state = states[i];
+                if (!state || state.motion is BlendTree) return false;
+                if (mergePerState[i] && state.motion is AnimationClip clip && !ClipBindingEditor.CanEdit(clip)) return false;
+            }
+            return true;
         }
 
         internal override void OnCustomConfirm()
@@ -203,11 +225,12 @@ namespace DreadScripts.ControllerEditor
                     Undo.RegisterCreatedObjectUndo(clip, "Create toggle clip");
                     Undo.RecordObject(state, "Assign toggle clip");
                     state.motion = clip;
+                    EditorUtility.SetDirty(state);
                 }
                 if (!written.Add(clip)) continue;
                 Undo.RegisterCompleteObjectUndo(clip, "Write toggle curves");
                 foreach (var item in targets)
-                    WriteCurve(clip, root, item);
+                    if (item.GameObject) WriteCurve(clip, root, item);
                 EditorUtility.SetDirty(clip);
             }
             Undo.CollapseUndoOperations(group);

@@ -18,9 +18,15 @@ namespace DreadScripts.ControllerEditor
         private int step;
         private Rect local, add;
 
-        public static void Run()
+        private static readonly FieldInfo Partial = typeof(ControllerEditor).GetField("includePartialDrivers",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        private bool previousPartial;
+        private Action<int> complete;
+        public static void Run() => Start(EditorApplication.Exit);
+        public static void Start(Action<int> done)
         {
             var panel = CreateInstance<DriverInspectorProbe>();
+            panel.complete = done;
             var c = panel.controller = AnimatorController.CreateAnimatorControllerAtPath(
                 AssetDatabase.GenerateUniqueAssetPath("Assets/DriverInspector.controller"));
             c.AddParameter("Hat", AnimatorControllerParameterType.Bool);
@@ -39,6 +45,8 @@ namespace DreadScripts.ControllerEditor
                 entry.FindPropertyRelative("chance").floatValue = i == 0 ? .25f : .75f;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
+            panel.previousPartial = (bool)Partial.GetValue(null);
+            Partial.SetValue(null, false);
             panel.ShowUtility();
             panel.position = new Rect(150, 200, 520, 600);
             panel.Focus();
@@ -132,16 +140,24 @@ namespace DreadScripts.ControllerEditor
                         return;
                     default:
                         Verify(false, false, 1);
-                        Debugger("StopDebugging");
-                        EditorApplication.update -= Tick;
-                        drivers = null;
-                        AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(controller));
                         Debug.Log("Driver inspector Local Only, add, remove and Undo passed");
-                        EditorApplication.Exit(0);
+                        Finish(0);
                         break;
                 }
             }
-            catch (Exception error) { Debug.LogException(error); EditorApplication.Exit(1); }
+            catch (Exception error) { Debug.LogException(error); Finish(1); }
+        }
+
+        private void Finish(int result)
+        {
+            EditorApplication.update -= Tick;
+            Debugger("StopDebugging");
+            Partial.SetValue(null, previousPartial);
+            drivers = null;
+            if (controller) AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(controller));
+            var done = complete;
+            Close();
+            done(result);
         }
     }
 }

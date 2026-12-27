@@ -17,6 +17,7 @@ namespace DreadScripts.ControllerEditor
         private EditorCurveBinding? destination;
 
         private bool inline;
+        private Rect? sourceAnchor;
 
         internal static void Edit(AnimationClip asset, EditorCurveBinding binding, GameObject avatar, GameObject target = null,
             Rect? anchor = null)
@@ -24,6 +25,7 @@ namespace DreadScripts.ControllerEditor
             if (!asset) return;
             var window = anchor.HasValue ? CreateInstance<ClipBindingEditor>() : GetWindow<ClipBindingEditor>("Animation Properties");
             window.inline = anchor.HasValue;
+            window.sourceAnchor = anchor;
             window.clip = asset;
             window.root = avatar ? avatar.transform : null;
             window.filter = "";
@@ -49,6 +51,7 @@ namespace DreadScripts.ControllerEditor
 
         private void OnGUI()
         {
+            EditorUtils.KeepOnSourceDisplay(this, ref sourceAnchor);
             using (new EditorGUI.DisabledScope(inline))
             {
                 EditorGUI.BeginChangeCheck();
@@ -59,9 +62,8 @@ namespace DreadScripts.ControllerEditor
             if (!clip) return;
             var s = EditorSettings.Instance;
             if (!inline) filter = EditorGUILayout.TextField(filter, EditorStyles.toolbarSearchField);
-            bool editable = s.aw_active && s.aw_enablePropertyEditing && AssetDatabase.IsOpenForEdit(clip)
-                && !AssetDatabase.IsSubAsset(clip);
-            if (!editable) EditorGUILayout.HelpBox("Editing requires an editable standalone clip and Animation property editing enabled.", MessageType.Info);
+            bool editable = s.aw_active && s.aw_enablePropertyEditing && CanEdit(clip);
+            if (!editable) EditorGUILayout.HelpBox("Enable Animation property editing and select a writable standalone or controller-embedded clip.", MessageType.Info);
             scroll = EditorGUILayout.BeginScrollView(scroll);
             foreach (var binding in Bindings(clip))
             {
@@ -177,17 +179,23 @@ namespace DreadScripts.ControllerEditor
             }
         }
 
-        internal static bool CanEdit(AnimationClip asset) =>
-            asset && !AssetDatabase.IsSubAsset(asset) && AssetDatabase.IsOpenForEdit(asset);
+        internal static bool CanEdit(AnimationClip asset)
+        {
+            if (!asset || (asset.hideFlags & HideFlags.NotEditable) != 0) return false;
+            if (!EditorUtility.IsPersistent(asset)) return true;
+            var path = AssetDatabase.GetAssetPath(asset);
+            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsOpenForEdit(asset)) return false;
+            // Hidden clips can report IsSubAsset == false. Check the owning asset instead.
+            return AssetDatabase.IsMainAsset(asset) ||
+                AssetDatabase.GetMainAssetTypeAtPath(path) == typeof(UnityEditor.Animations.AnimatorController);
+        }
 
         internal static void AddBindingCommands(GenericMenu menu,
-            (AnimationClip clip, EditorCurveBinding binding, GameObject root)[] rows)
+            (AnimationClip clip, EditorCurveBinding binding, GameObject root)[] rows, Rect pickerRect, Rect click)
         {
             var first = rows[0];
             var sources = rows.Select(row => row.binding).Distinct().ToArray();
             bool editable = rows.All(row => row.clip == first.clip) && CanEdit(first.clip);
-            var anchor = Event.current == null ? new Rect() :
-                GUIUtility.GUIToScreenRect(new Rect(Event.current.mousePosition, Vector2.one));
             var names = new GUIContent("Set Property Name");
             var types = new GUIContent("Set Type");
             if (menu.GetItemCount() > 0) menu.AddSeparator("");
@@ -271,8 +279,8 @@ namespace DreadScripts.ControllerEditor
                         if (!MoveSelection(first.clip, sources, destinations))
                             Debug.LogWarning("The animation selection changed or the destinations conflict. No curves were moved.");
                     });
-                popup.EnableSearch((label, query) => label.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
-                popup.Show(GUIUtility.ScreenToGUIRect(anchor));
+                popup.EnableSearch((label, query) => MatchesPickerEntry(label, query, changeType));
+                popup.ShowAtScreenRect(pickerRect, click);
             }
         }
 
@@ -288,6 +296,13 @@ namespace DreadScripts.ControllerEditor
                 .Where(b => b.propertyName.StartsWith("material.", StringComparison.Ordinal))
                 .Select(b => { b.path = source.path; b.type = source.type; return b; });
             return available.Concat(extra).Distinct().ToArray();
+        }
+
+        internal static bool MatchesPickerEntry(string label, string query, bool changeType)
+        {
+            // Match visible type names by default, while still allowing a qualified lookup.
+            int start = changeType && !query.Contains(".") ? Math.Max(label.LastIndexOf('.'), label.LastIndexOf('+')) + 1 : 0;
+            return label.IndexOf(query, start, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         internal static Type[] BindingTypes(EditorCurveBinding[][] choices)

@@ -183,7 +183,7 @@ namespace DreadScripts.ControllerEditor
                 if (parameter != null && !string.IsNullOrEmpty(parameter.name) && parameter.IsNetworkSynced()
                     && (noTarget || countExisting || target.FindParameter(parameter.name) == null))
                 {
-                    addedCost += VRCExpressionParameters.TypeCost(parameter.valueType);
+                    addedCost += ParameterBitCost(parameter);
                 }
             }
 
@@ -341,18 +341,15 @@ namespace DreadScripts.ControllerEditor
             return copy;
         }
 
-        /// <summary>
-        /// Copies every field of <paramref name="parameter"/> onto <paramref name="destination"/>,
-        /// including networkSynced where the SDK has it.
-        /// </summary>
+        // Include the installed SDK's width, interpolation and representation fields when available.
+        private static readonly FieldInfo[] ParameterFields = typeof(VRCExpressionParameters.Parameter)
+            .GetFields(BindingFlags.Instance | BindingFlags.Public)
+            .Where(field => !field.IsInitOnly && !field.IsDefined(typeof(NonSerializedAttribute), false)).ToArray();
+
         internal static void CopyTo(this VRCExpressionParameters.Parameter parameter,
             VRCExpressionParameters.Parameter destination)
         {
-            destination.name = parameter.name;
-            destination.valueType = parameter.valueType;
-            destination.saved = parameter.saved;
-            destination.defaultValue = parameter.defaultValue;
-            destination.SetNetworkSynced(parameter.IsNetworkSynced());
+            foreach (var field in ParameterFields) field.SetValue(destination, field.GetValue(parameter));
         }
 
         /// <summary>

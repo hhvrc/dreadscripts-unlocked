@@ -192,8 +192,19 @@ namespace DreadScripts.ControllerEditor
             PopupWindow.Show(activatorRect, this);
         }
 
+        private Rect? sourceAnchor;
+
+        internal void ShowAtScreenRect(Rect activator, Rect click)
+        {
+            // A wide activator can extend onto another display. Use the actual
+            // click for the display fallback after measuring the popup.
+            sourceAnchor = click;
+            Show(GUIUtility.ScreenToGUIRect(activator));
+        }
+
         public override void OnGUI(Rect rect)
         {
+            if (!isFirstFrame) EditorUtils.KeepOnSourceDisplay(editorWindow, ref sourceAnchor);
             using (new GUILayout.AreaScope(rect))
             {
                 Event current = Event.current;
@@ -274,7 +285,7 @@ namespace DreadScripts.ControllerEditor
 
                 // PopupWindow does not repaint on mouse movement, so the hover highlight would only
                 // update when something else forced a frame.
-                if (rect.Contains(current.mousePosition))
+                if (sourceAnchor.HasValue || rect.Contains(current.mousePosition))
                 {
                     editorWindow.Repaint();
                 }

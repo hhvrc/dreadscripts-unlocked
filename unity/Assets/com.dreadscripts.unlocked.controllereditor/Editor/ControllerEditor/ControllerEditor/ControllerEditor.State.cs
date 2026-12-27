@@ -216,21 +216,16 @@
 //   m_PredicateVisitor         -> unusedGraphRect,                     line 8312
 //
 //   -- Graph rendering reflection (decompiled 8314-8350) --
-//   m_SetterVisitor      -> graphBackgroundStyleField,     line 8320
-//   connectionVisitor    -> graphBackgroundTexture,        line 8322
-//   m_ContextVisitor     -> animatedEdgeArrowPoints,       line 8324
-//   m_RecordVisitor      -> arrowLerpEnabled,              line 8326
-//   m_HelperVisitor      -> animatingSelectedEdges,        line 8328
 //   _ExpressionVisitor   -> repaintGraphRequested,         line 8342
 //   _SystemVisitor       -> rebuildGraphRequested,         line 8344
 //   filterVisitor        -> insideGraphGui,                line 8348
 //   m_StubVisitor        -> layerControllerView,           line 8350
 //
 //   -- Layer view (decompiled 8352-8404) --
-//   _TagVisitor          -> templateDropdownArmed,             line 8372
+//   _TagVisitor          -> LayerTemplatePicker.hovered,             line 8372
 //   importerVisitor      -> categoryLayerScroll,               line 8374
-//   requestVisitor       -> layerTemplateControllers,          line 8376
-//   m_PrinterVisitor     -> layerTemplateNames,                line 8378
+//   requestVisitor       -> LayerTemplatePicker.templates,          line 8376
+//   m_PrinterVisitor     -> LayerTemplatePicker.names,                line 8378
 //   writerVisitor        -> layerViewType,                     line 8380
 //   m_ParamsVisitor      -> layerCategoryRoot,                 line 8382
 //   listenerVisitor      -> currentLayerCategory,              line 8384
@@ -1134,37 +1129,6 @@ namespace DreadScripts.ControllerEditor
         // 8314-8318, 8330-8340, 8346) are declared in ControllerEditor.ReflectionPriming.cs.
 
         /// <summary>
-        /// <c>Styles.graphBackground</c>, overwritten outright so the grid can be given a custom
-        /// colour. There is no hook for the background, only the static style itself.
-        /// </summary>
-        private static FieldInfo graphBackgroundStyleField;
-
-        /// <summary>
-        /// The 1x1 texture assigned into <see cref="graphBackgroundStyleField"/>. Allocated once and
-        /// recoloured in place rather than reallocated, since it is written on every settings change.
-        /// </summary>
-        private static Texture2D graphBackgroundTexture;
-
-        /// <summary>
-        /// Arrowhead positions of the edges attached to the current node selection, gathered once
-        /// per graph pass so the arrow-animation patch can recognise them by position.
-        /// </summary>
-        /// <remarks>
-        /// Position is the only identity available: the patch that draws an arrow is given points,
-        /// not the edge they came from.
-        /// </remarks>
-        private static readonly HashSet<Vector3> animatedEdgeArrowPoints = new HashSet<Vector3>();
-
-        /// <summary>Whether the arrow-position setting is non-zero, i.e. arrows are offset at all.</summary>
-        private static bool arrowLerpEnabled;
-
-        /// <summary>
-        /// Whether the selected edges' arrows should be animated this pass: the setting is on, and
-        /// the node selection is small enough to be worth walking.
-        /// </summary>
-        private static bool animatingSelectedEdges;
-
-        /// <summary>
         /// Request for a graph repaint at the end of the frame, raised from inside the arrow drawing
         /// so the animation keeps ticking. Repainting from the draw call itself would recurse.
         /// </summary>
@@ -1195,28 +1159,8 @@ namespace DreadScripts.ControllerEditor
         // The LayerControllerView / LayerSettingsWindow reflection handles that opened this part of
         // the bank (decompiled 8352-8370) are declared in ControllerEditor.ReflectionPriming.cs.
 
-        /// <summary>
-        /// Whether the layer-template dropdown is ready to be opened. Cleared while the pointer is
-        /// over the button so its contents are refreshed exactly once per hover, rather than on
-        /// every repaint.
-        /// </summary>
-        private static bool templateDropdownArmed = true;
-
         /// <summary>Scroll position of the layer list in category view.</summary>
         private static Vector2 categoryLayerScroll;
-
-        /// <summary>
-        /// Controllers in the project labelled as layer templates, offered by the "add layer"
-        /// dropdown.
-        /// </summary>
-        private static UnityEditor.Animations.AnimatorController[] layerTemplateControllers;
-
-        /// <summary>
-        /// Display names for <see cref="layerTemplateControllers"/>, positionally -- taken from the
-        /// asset label after "Template:", with escaped spaces restored. The two are always rebuilt
-        /// together.
-        /// </summary>
-        private static string[] layerTemplateNames;
 
         /// <summary>How the layer list is grouped: flat, by name prefix, or by layer tag.</summary>
         private static LayerViewViewType layerViewType = LayerViewViewType.DefaultView;

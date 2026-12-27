@@ -47,7 +47,7 @@
 //   -- Scene-view handle plumbing (decompiled 5620, 5650-5652) --
 //   _Iterator        -> handleControlIdBase,        line 5824
 //   customer         -> sceneViewPanelResizeHandle, line 5650
-//   m_Database       -> tooltipDragControlId,       line 5652
+//   m_Database       -> tooltipDragHint,       line 5652
 //
 //   -- Avatar selection and its derived tables (decompiled 5622-5632) --
 //   m_Predicate      -> selectedAvatar,             line 5826
@@ -138,11 +138,7 @@
 // immediately precede line 5578 are captured-variable artifacts belonging to methods in other
 // regions and are not part of this port.
 //
-// SHIPPED BUG PRESERVED: `tooltipDragControlId` calls GUIUtility.GetControlID from a static field
-// initializer, i.e. outside any IMGUI event. Unity has no active control list at that point, so the
-// value is whatever the idle GUI state returns rather than a control ID reserved within a layout.
-// It is used as a drag-ownership token and compared against hotControl, which works only because
-// the same arbitrary number is used on both sides. Ported as-is.
+// Reserve a separate tooltip drag ID per panel inside the active IMGUI event.
 //
 // 2019 vs 2022: the same 84 fields in the same order with the same types and the same three
 // initialiser values (2019 lines 5559-5725, under a completely different set of obfuscated names).
@@ -362,17 +358,8 @@ namespace DreadScripts.ADOverhaul
         /// <summary>The drag-to-resize grip on the scene-view overlay panel.</summary>
         private static readonly ResizeHandle sceneViewPanelResizeHandle = new ResizeHandle();
 
-        /// <summary>
-        /// Control ID owning a drag of the scene-view tooltip panel.
-        /// </summary>
-        /// <remarks>
-        /// Allocated from a static initialiser, which runs outside any IMGUI event, so Unity has no
-        /// control list to reserve within and the returned value is not a real layout-relative ID.
-        /// This is the shipped behaviour and is preserved: the number is only ever compared against
-        /// itself, so its arbitrariness never surfaces.
-        /// </remarks>
-        private static readonly int tooltipDragControlId =
-            GUIUtility.GetControlID("ADOTooltipDragControlID".GetHashCode(), FocusType.Passive);
+        private static readonly ResizeHandle shapePanelResizeHandle = new ResizeHandle();
+        private static readonly int tooltipDragHint = "ADOTooltipDragControlID".GetHashCode();
 
         #endregion
 

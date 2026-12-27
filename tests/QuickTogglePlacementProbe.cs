@@ -33,7 +33,7 @@ namespace DreadScripts.ControllerEditor
             QuickToggleWindow panel = null;
             PopupWindow popup = null;
             int step = 0, display = 0;
-            double next = 0;
+            double next = 0, deadline = 0;
             EditorApplication.update += Tick;
 
             void Tick()
@@ -56,13 +56,31 @@ namespace DreadScripts.ControllerEditor
                             break;
                         case 2:
                             Debug.Log($"Quick owner {display} {panel.position}");
+                            deadline = EditorApplication.timeSinceStartup + 3;
+                            next = 0;
+                            panel.Focus();
+                            panel.SendEvent(new Event { type = EventType.MouseMove, mousePosition = new Vector2(275, 60) });
                             Click(panel, 275, 60);
                             break;
                         case 3:
                             popup = EditorWindow.focusedWindow as PopupWindow;
-                            if (!popup) throw new Exception("Component menu did not open");
+                            var content = popup ? AccessTools.Field(typeof(PopupWindow), "m_WindowContent").GetValue(popup)
+                                as SearchablePickerPopup<int> : null;
+                            var rows = content == null ? null : (Rect[])AccessTools.Field(content.GetType(), "entryRects").GetValue(content);
+                            if (rows == null || rows.Any(row => row.height <= 0) ||
+                                Mathf.Abs(popup.position.width - content.GetWindowSize().x) > 1)
+                            {
+                                if (EditorApplication.timeSinceStartup > deadline)
+                                    throw new Exception("Component picker did not finish layout");
+                                step--;
+                                next = 0;
+                                return;
+                            }
                             Debug.Log($"Quick picker {display} {popup.position}");
-                            Click(popup, 70, 93);
+                            if (rows.Length != 2 || !rows[0].Contains(new Vector2(70, 45)) ||
+                                !rows[1].Contains(new Vector2(70, 72)))
+                                throw new Exception("Target Type rows differ from the original: " + string.Join(", ", rows));
+                            Click(popup, 70, 72);
                             break;
                         case 4:
                             var items = (List<ComponentQueue>)AccessTools.Field(typeof(QuickToggleWindow), "targets").GetValue(panel);

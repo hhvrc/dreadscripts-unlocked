@@ -74,6 +74,12 @@ public static class LiveParityRunner
                         throw;
                     }
                     break;
+                case "drivers": DriverInspectorProbe.Start(Finish); break;
+                case "drivercopy": DriverCopyProbe.Start(Finish); break;
+                case "conversion":
+                    ControllerDefaultsSmoke.CheckLayerAndParameterMenus();
+                    Finish(0);
+                    break;
                 case "previewstorage":
                     ControllerDefaultsSmoke.CheckPreviewStorage();
                     Finish(0);
@@ -88,6 +94,7 @@ public static class LiveParityRunner
                 case "nativeleft": AnimationRowProbe.Start(false, Finish, true, true); break;
                 case "nativeprimary": AnimationRowProbe.Start(false, Finish, false, true); break;
                 case "nativedock": AnimationRowProbe.Start(true, Finish, false, true); break;
+                case "display": DisplayFitProbe.Start(Finish); break;
                 case "quick": QuickTogglePlacementProbe.Start(Finish); break;
 #endif
                 case "twoanimatorsfields": AnimatorOwnershipProbe.Start(Finish, checkFields: true); break;
@@ -97,11 +104,16 @@ public static class LiveParityRunner
                 case "template": TemplateImportProbe.Start(Finish); break;
                 case "dragadd": HierarchyDropProbe.Start(true, Finish); break;
                 case "dragrow": HierarchyDropProbe.Start(false, Finish); break;
+                case "dragaddprimary": HierarchyDropProbe.Start(true, Finish, HierarchyDropProbe.Layout.Primary); break;
+                case "dragrowprimary": HierarchyDropProbe.Start(false, Finish, HierarchyDropProbe.Layout.Primary); break;
+                case "dragadddock": HierarchyDropProbe.Start(true, Finish, HierarchyDropProbe.Layout.Docked); break;
+                case "dragrowdock": HierarchyDropProbe.Start(false, Finish, HierarchyDropProbe.Layout.Docked); break;
                 case "rows":
                 case "leftrows": AnimationRowProbe.Start(false, Finish, true); break;
                 case "drows": AnimationRowProbe.Start(command == "drows", Finish); break;
                 case "special": SpecialNodeProbe.Start(Finish); break;
                 case "gestures": AnimatorGestureProbe.Start(Finish); break;
+                case "switchclips": AnimatorGestureProbe.Start(Finish, true); break;
                 case "styles": NodeStyleProbe.Start(Finish); break;
                 case "folder": ClipFolderProbe.Start(Finish); break;
                 case "ownership": AnimationOwnershipProbe.Start(Finish); break;

@@ -180,7 +180,7 @@ namespace DreadScripts.ADOverhaul
             if (sceneEditor != this) return;
             sceneEditor = null;
             ExitTool();
-            Tools.hidden = false;
+            UpdateToolVisibility();
         }
 
         public override void OnInspectorGUI()

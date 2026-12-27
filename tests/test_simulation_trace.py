@@ -20,6 +20,38 @@ def samples(hz=50, scale=1, offset=0, held=0, freeze=12):
 
 
 class SimulationTrace(unittest.TestCase):
+    def test_startup_coverage_and_one_second_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            old = Path(directory) / "original.csv"
+            new = Path(directory) / "restored.csv"
+            old.write_text("".join(samples()))
+            new.write_text("".join(samples(hz=125)))
+            self.assertEqual(compare_response(old, new, True), (551, 1376))
+            rows = list(samples())
+            new.write_text("".join(rows[:40] + rows[110:]))
+            compare_response(old, new)
+            with self.assertRaisesRegex(ValueError, "Incomplete sampling"):
+                compare_response(old, new, True)
+            for second in (1, 5, 9):
+                changed = rows.copy()
+                for i in range(second * 50, (second + 1) * 50):
+                    t, x, a, b = rows[i].split(",")
+                    changed[i] = f"{t},{x},{float(a) + .8},{b}"
+                new.write_text("".join(changed))
+                if second == 1:
+                    compare_response(old, new)
+                with self.assertRaisesRegex(ValueError, "Different simulation response"):
+                    compare_response(old, new, True)
+
+    def test_final_pose_must_stay_within_tolerance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            trace = Path(directory) / "trace.csv"
+            rows = list(samples(held=.08))
+            rows[-1] = "11,0,.12,0\n"
+            trace.write_text("".join(rows))
+            with self.assertRaisesRegex(ValueError, "Unstable final pose"):
+                compare_response(trace, trace)
+
     def test_accepts_different_update_rates_but_rejects_wrong_response(self):
         with tempfile.TemporaryDirectory() as directory:
             old = Path(directory) / "original.csv"

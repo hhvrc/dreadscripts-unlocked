@@ -15,16 +15,20 @@ public static class HierarchyDropProbe
     static AnimationClip clip;
     static string clipPath, controllerPath;
     static Vector2 source, target;
+    static float sourceScale, targetScale;
+    public enum Layout { Left, Primary, Docked }
+    static Layout layout;
     static bool add, ready, started, updated, performed, undo;
     static double start, next;
     static Action<int> complete;
     static UnityEngine.Object[] prior;
 
-    public static void Start(bool addCurve, Action<int> done)
+    public static void Start(bool addCurve, Action<int> done, Layout placement = Layout.Left)
     {
         complete = done;
         prior = Selection.objects;
         add = addCurve;
+        layout = placement;
         ready = started = updated = performed = undo = false;
         source = target = default;
         clipPath = AssetDatabase.GenerateUniqueAssetPath("Assets/HierarchyDrop.anim");
@@ -52,8 +56,16 @@ public static class HierarchyDropProbe
             hierarchy = (EditorWindow)ScriptableObject.CreateInstance(
                 typeof(AnimationWindow).Assembly.GetType("UnityEditor.SceneHierarchyWindow", true));
             hierarchy.ShowUtility();
-            animation = ScriptableObject.CreateInstance<AnimationWindow>();
-            animation.ShowUtility();
+            if (layout == Layout.Docked)
+            {
+                animation = EditorWindow.CreateWindow<AnimationWindow>("Animation", typeof(SceneView));
+                if (!animation.docked) throw new Exception("No Scene tab available for the docked drag");
+            }
+            else
+            {
+                animation = ScriptableObject.CreateInstance<AnimationWindow>();
+                animation.ShowUtility();
+            }
             Place();
             start = EditorApplication.timeSinceStartup;
             next = start + 1;
@@ -64,15 +76,23 @@ public static class HierarchyDropProbe
 
     static void Place()
     {
-        hierarchy.position = new Rect(-2420, 820, 350, 520);
-        animation.position = new Rect(-2020, 820, 900, 520);
+        // For a docked target, keep the source clear of the tab by using the other display.
+        bool left = layout == Layout.Docked ? animation.position.center.x >= 0 : layout == Layout.Left;
+        hierarchy.position = left ? new Rect(-2420, 820, 350, 520) : new Rect(80, 220, 350, 520);
+        if (layout != Layout.Docked)
+            animation.position = left ? new Rect(-2020, 820, 900, 520) : new Rect(480, 220, 900, 520);
+        source = target = default;
+        hierarchy.Repaint();
+        animation.Repaint();
     }
 
     static void ObserveSource(int id, Rect rect)
     {
         if (!hat || id != hat.GetInstanceID() || Event.current.type != EventType.Repaint) return;
         var center = GUIUtility.GUIToScreenPoint(rect.center);
-        if (hierarchy.position.Contains(center)) source = center * EditorGUIUtility.pixelsPerPoint;
+        if (!hierarchy.position.Contains(center)) return;
+        sourceScale = EditorGUIUtility.pixelsPerPoint;
+        source = center * sourceScale;
     }
 
     static void ObserveStart()
@@ -83,22 +103,28 @@ public static class HierarchyDropProbe
         Debug.Log("Hierarchy started native Hat drag");
     }
 
-    static void ObserveAdd(Rect __0) =>
-        ObserveTarget(new Rect(__0.x, __0.yMax - 6, __0.width, 14));
+    static void ObserveAdd(object __instance, Rect __0) =>
+        ObserveTarget(__instance, new Rect(0, __0.yMax - 6, __0.width, 14));
 
-    static void ObserveRow(Rect __0, object __1)
+    static void ObserveRow(object __instance, Rect __0, object __1)
     {
         var curves = AccessTools.Field(__1.GetType(), "curves")?.GetValue(__1) as Array;
-        if (curves?.Length == 1) ObserveTarget(__0);
+        if (curves?.Length == 1 && AccessTools.Field(__1.GetType(), "binding")?.GetValue(__1) is EditorCurveBinding)
+            ObserveTarget(__instance, __0);
     }
 
-    static void ObserveTarget(Rect rect)
+    static void ObserveTarget(object hierarchyGui, Rect rect)
     {
-        if (!animation) return;
+        if (!animation || !ReferenceEquals(AccessTools.Property(hierarchyGui.GetType(), "state").GetValue(hierarchyGui),
+            AccessTools.Property(typeof(AnimationWindow), "state").GetValue(animation))) return;
         var center = GUIUtility.GUIToScreenPoint(rect.center);
         if (!animation.position.Contains(center)) return;
         var e = Event.current;
-        if (e.type == EventType.Repaint) target = center * EditorGUIUtility.pixelsPerPoint;
+        if (e.type == EventType.Repaint)
+        {
+            targetScale = EditorGUIUtility.pixelsPerPoint;
+            target = center * targetScale;
+        }
         if (!started || performed || !rect.Contains(e.mousePosition) || DragAndDrop.objectReferences.Length != 1 || DragAndDrop.objectReferences[0] != hat) return;
         if (e.type == EventType.DragUpdated) updated = true;
         if (e.type == EventType.DragPerform && updated)
@@ -127,7 +153,10 @@ public static class HierarchyDropProbe
             if (now < next) return;
             if (!ready)
             {
-                if (animation.position.x != -2020 || hierarchy.position.x != -2420) Place();
+                if (animation.docked != (layout == Layout.Docked)) throw new Exception("Animation layout changed");
+                bool targetLeft = animation.position.center.x < 0, sourceLeft = hierarchy.position.center.x < 0;
+                if (layout == Layout.Docked ? targetLeft == sourceLeft :
+                    targetLeft != (layout == Layout.Left) || sourceLeft != targetLeft) Place();
                 if (source == default || target == default || animation.animationClip != clip)
                 {
                     Selection.activeGameObject = hat;
@@ -140,6 +169,7 @@ public static class HierarchyDropProbe
                     return;
                 }
                 ready = true;
+                Debug.Log(FormattableString.Invariant($"Native drag layout {layout} docked={animation.docked} sourceScale={sourceScale:F2} targetScale={targetScale:F2}"));
                 Debug.Log($"Native drag ready {source.x:F0} {source.y:F0} {target.x:F0} {target.y:F0} add={add}");
                 return;
             }

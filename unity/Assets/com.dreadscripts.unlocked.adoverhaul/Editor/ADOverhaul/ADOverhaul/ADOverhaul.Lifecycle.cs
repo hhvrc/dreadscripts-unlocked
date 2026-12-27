@@ -167,10 +167,8 @@ namespace DreadScripts.ADOverhaul
         /// times over.
         /// </para>
         /// <para>
-        /// The unregister path additionally clears <see cref="Tools.hidden"/>, because
-        /// <see cref="DrawShapeEditOverlay"/> sets it on every pass it draws and never restores it.
-        /// Without this line, closing an inspector while an edit toggle was still on would leave the
-        /// scene view with no transform gizmo and nothing left drawing to explain why.
+        /// Unregistering releases the shape editor's claim on the native tools.
+        /// A PhysBone tool or a running preview may still need them hidden.
         /// </para>
         /// <para>
         /// All three shape inspectors reach this now: each <c>OnDisable</c> calls it directly with
@@ -190,7 +188,7 @@ namespace DreadScripts.ADOverhaul
             }
             else
             {
-                Tools.hidden = false;
+                SetToolsHidden(ToolOwner.Shape, false);
             }
         }
 

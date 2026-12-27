@@ -23,8 +23,7 @@
 // Nothing in this type states a bit cost or a budget of its own. Every number is asked of the
 // VRChat SDK at the point of use, which is what keeps the tracker honest when VRChat changes the
 // budget:
-//   * per-parameter cost   -- VRCExpressionParameters.TypeCost(ValueType), the SDK's own static
-//                             (1 bit for Bool, 8 for Int and Float as of SDK 3.10.4).
+//   * per-parameter cost   -- EditorUtils.ParameterBitCost, including custom SDK widths.
 //   * per-asset total      -- VRCExpressionParameters.CalcTotalCost(), also the SDK's.
 //   * the budget           -- 256 bits (VRCExpressionParameters.MAX_PARAMETER_COST, SDK 3.10.4),
 //                             reached through EditorUtils.MaxParameterCost (decompiled RunError,
@@ -203,9 +202,7 @@ namespace DreadScripts.ControllerEditor
             /// Adds the cost of a loose set of parameters that are not yet part of any asset.
             /// </summary>
             /// <remarks>
-            /// Priced with the SDK's own <see cref="VRCExpressionParameters.TypeCost"/> rather than a
-            /// local bits-per-type table, so the figure shown here always agrees with the memory bar
-            /// on the parameters asset inspector.
+            /// Uses the same bit widths as expression parameter validation.
             /// </remarks>
             /// <inheritdoc cref="AddCost(string, IEnumerable{VRCExpressionParameters}, bool)"/>
             internal void AddCost(string label, IEnumerable<VRCExpressionParameters.Parameter> parameters,
@@ -213,7 +210,7 @@ namespace DreadScripts.ControllerEditor
             {
                 if (condition)
                 {
-                    AddCost(label, parameters.Sum(p => VRCExpressionParameters.TypeCost(p.valueType)));
+                    AddCost(label, parameters.Sum(ParameterBitCost));
                 }
             }
 

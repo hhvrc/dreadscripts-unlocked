@@ -96,7 +96,8 @@ separately in Controller Audit.
   project folder recursively, skips clips already in the current state machine and
   optionally creates Any State triggers on a root machine.
   Right-click a blend tree to choose **Add Root Tree**. Drop a motion on an existing
-  clip to replace just that slot, or drop several onto a tree to append them.
+  clip to replace just that slot with the first motion. Drop several onto a tree
+  to append them in order with speed 1, threshold 0 and the tree's blend parameter.
   Select states and press **Ctrl+Shift+G**, Shift-right-click a state or choose **State actions** to align or group
   states, select related transitions, apply styles and copy behaviours. The Styles menu lists seven styles.
   Choose the active style again to clear it. Tiny and Dot still render on existing
@@ -338,22 +339,19 @@ file says so at the top.
 notes, the open questions, and the binaries themselves, so none of the above has to be taken on
 trust.
 
-## What's next
+## Restoration status
 
-**The reverse engineering is finished, and the handoff is done.** Both products are fully ported —
-every file that was going to be restored has been, each one checked against the source it came from.
-What was a reverse-engineering project is now just a Unity tool, and everything from here is
-maintenance and improvement: bug reports, Unity and SDK compatibility, and features on top of what
-the originals did.
+Both editor packages are implemented for Unity 2022.3. The port includes
+intentional fixes and additions, so the presence of a source file does
+not establish identical behavior. [Restoration coverage](tests/COVERAGE.md)
+records which interactions were compared with the original DLLs, which
+were checked against exported code, and which still need live testing.
 
-That changes what a contribution looks like. There is no longer a queue of things to decompile; the
-useful work is the ordinary kind — fixing something that misbehaves, keeping it building against new
-Unity and VRChat SDK versions, and improving tools that are no longer maintained upstream.
-
-A few known remnants are recorded rather than hidden: a small number of members deliberately left
-unported with the reason stated, and shipped bugs reproduced on purpose so the restoration stays
-faithful. Both are marked in the files themselves, so anything you find is either documented or a
-genuine bug worth reporting.
+The current candidate needs fresh checks of Animator menus and graph
+interactions, Animation window drops and picker placement, PhysBone preview
+persistence and avatar integration. Earlier Unity runs used older candidates.
+[Testing instructions](tests/README.md) describe the probes and how to
+distinguish partial checks from a full evidence run.
 
 ## Layout
 

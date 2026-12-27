@@ -87,6 +87,17 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         internal readonly List<UnityEngine.Object> others;
 
+        internal IEnumerable<UnityEngine.Object> ForTab(int tab) => tab switch
+        {
+            0 => stateMachines,
+            1 => states,
+            2 => transitions,
+            3 => blendTrees,
+            4 => behaviours,
+            5 => others,
+            _ => System.Array.Empty<UnityEngine.Object>()
+        };
+
         /// <summary>
         /// Reads <paramref name="controller"/>'s asset file and sorts its contents into the buckets.
         /// </summary>

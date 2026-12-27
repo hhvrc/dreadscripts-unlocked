@@ -220,7 +220,7 @@ namespace DreadScripts.Common
 
             request.SendWebRequest().completed += delegate
             {
-                if (!request.isDone || request.isHttpError || request.isNetworkError)
+                if (request.result != UnityWebRequest.Result.Success)
                 {
                     // Failures are swallowed on purpose: decorative artwork must never interrupt
                     // the user with an error, and IsDownloading stays false so a later Clear()

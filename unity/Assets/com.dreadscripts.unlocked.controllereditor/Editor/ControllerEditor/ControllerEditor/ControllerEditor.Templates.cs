@@ -20,16 +20,84 @@ namespace DreadScripts.ControllerEditor
         {
             foreach (var guid in AssetDatabase.FindAssets("t:AnimatorController"))
             {
-                var path = AssetDatabase.GUIDToAssetPath(guid);
-                var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
-                if (!controller) continue;
-                foreach (var label in AssetDatabase.GetLabels(controller))
-                    if (label.StartsWith("Template:", StringComparison.Ordinal) && label.Length > 9)
-                    {
+                // Reading labels by GUID avoids loading every controller when the toolbar is hovered.
+                foreach (var label in AssetDatabase.GetLabels(new GUID(guid)))
+                {
+                    if (!label.StartsWith("Template:", StringComparison.Ordinal) || label.Length <= 9) continue;
+                    var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (controller)
                         yield return (Regex.Replace(label.Substring(9), "(?<!%)%(?!%)", " ").Replace("%%", "%"), controller);
-                        break;
-                    }
+                    break;
+                }
             }
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<EditorWindow, LayerTemplatePicker>
+            LayerTemplatePickers = new System.Runtime.CompilerServices.ConditionalWeakTable<EditorWindow, LayerTemplatePicker>();
+
+        internal static void DrawLayerTemplatePicker(EditorWindow host, Rect rect, AnimatorController destination)
+        {
+            if (host) LayerTemplatePickers.GetOrCreateValue(host).Draw(rect, destination);
+        }
+
+        private sealed class LayerTemplatePicker
+        {
+            private bool hovered, unique;
+            private AnimatorController owner, openedFor;
+            private AnimatorController[] templates = Array.Empty<AnimatorController>(), openedTemplates;
+            private string[] names = { "Blank Layer" };
+
+            internal void Draw(Rect rect, AnimatorController destination)
+            {
+                var e = Event.current;
+                // Layout supplies a dummy rect. Refresh only on real pointer entry.
+                if (e.type == EventType.Repaint || e.type == EventType.MouseDown || e.type == EventType.MouseMove)
+                {
+                    bool inside = destination && rect.Contains(e.mousePosition);
+                    if (inside && (!hovered || owner != destination))
+                    {
+                        owner = destination;
+                        var entries = Templates().Where(item => item.controller != destination).ToArray();
+                        templates = entries.Select(item => item.controller).ToArray();
+                        names = entries.Select(item => item.name).Prepend("Blank Layer").ToArray();
+                    }
+                    hovered = inside;
+                    if (inside && e.type == EventType.MouseDown)
+                    {
+                        openedFor = destination;
+                        openedTemplates = templates;
+                        unique = !e.control && !e.shift;
+                    }
+                }
+
+                int index = EditorGUI.Popup(rect, -1, names);
+                if (index < 0 || !destination || destination != openedFor || openedTemplates == null) return;
+                // Unity returns the picked index in a later command event.
+                openedFor = null;
+                if (index == 0) AddBlankLayer(destination);
+                else if (index <= openedTemplates.Length) OpenLayerTemplate(openedTemplates[index - 1], destination, unique);
+            }
+        }
+
+        private static void OpenLayerTemplate(AnimatorController template, AnimatorController destination, bool unique)
+        {
+            if (!destination || !template || template == destination) return;
+            var avatar = ControllerEditorWindow.targetAnimator
+                ? ControllerEditorWindow.targetAnimator.GetComponent<VRCAvatarDescriptor>() : null;
+            if (!avatar)
+            {
+                var avatars = UnityEngine.Object.FindObjectsOfType<VRCAvatarDescriptor>(true);
+                if (avatars.Length == 1) avatar = avatars[0];
+            }
+            ParameterRenameWindow.Open(template, destination, avatar, unique);
+        }
+
+        internal static void SetLayerNodePositions(AnimatorStateMachine machine)
+        {
+            var settings = EditorSettings.Instance;
+            machine.entryPosition = settings.defaultEntryPosition.value;
+            machine.anyStatePosition = settings.defaultAnyPosition.value;
+            machine.exitPosition = settings.defaultExitPosition.value;
         }
 
         internal static void AddBlankLayer(AnimatorController destination)
@@ -40,6 +108,7 @@ namespace DreadScripts.ControllerEditor
             Undo.RegisterCompleteObjectUndo(destination, "Add blank layer");
             var layer = destination.AddLayer(destination.MakeUniqueLayerName("New Layer"),
                 settings.defaultLayerWeight.Value, settings.defaultLayerMask.value as AvatarMask);
+            SetLayerNodePositions(layer.stateMachine);
             Undo.RegisterCreatedObjectUndo(layer.stateMachine, "Add blank layer");
             EditorUtility.SetDirty(destination);
             Undo.CollapseUndoOperations(group);
@@ -54,18 +123,7 @@ namespace DreadScripts.ControllerEditor
             {
                 if (entry.controller == destination) continue;
                 if (menu.GetItemCount() == 1) menu.AddSeparator("");
-                menu.AddItem(new GUIContent(entry.name), false, () =>
-                {
-                    if (!destination || !entry.controller) return;
-                    var avatar = ControllerEditorWindow.targetAnimator
-                        ? ControllerEditorWindow.targetAnimator.GetComponent<VRCAvatarDescriptor>() : null;
-                    if (!avatar)
-                    {
-                        var avatars = UnityEngine.Object.FindObjectsOfType<VRCAvatarDescriptor>(true);
-                        if (avatars.Length == 1) avatar = avatars[0];
-                    }
-                    ParameterRenameWindow.Open(entry.controller, destination, avatar, unique);
-                });
+                menu.AddItem(new GUIContent(entry.name), false, () => OpenLayerTemplate(entry.controller, destination, unique));
             }
             menu.ShowAsContext();
         }
