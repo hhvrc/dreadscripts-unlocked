@@ -31,6 +31,7 @@
 //
 // The root snapshots the current delimiter and base name. Children inherit both.
 // The Animator rebuilds the tree when either setting changes.
+// Audit status: UNAUDITED
 
 using System;
 using System.Collections.Generic;

@@ -30,6 +30,7 @@
 //
 // Keep shared and imported sources intact. Extract to a unique path and
 // never detach a motion before Unity has accepted its destination.
+// Audit status: UNAUDITED
 
 using System.IO;
 using System.Linq;

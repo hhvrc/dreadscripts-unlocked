@@ -75,7 +75,7 @@ The two earlier batch passes apply to the earlier revision only.
 ### What the percentages mean
 
 - `python reverse-engineering/tooling/port_status.py -v` recognized 35 of 65 portable files (53.8%). ADOverhaul matched 7/11 and Controller Editor matched 28/54. Shared code, renamed implementations and deleted utilities affect this inventory.
-- `python reverse-engineering/tools/port-coverage.py` matched 3,838 of 36,767 export code lines to port annotations (10.4%). It reported 327 stale claims. Line numbers move on re-export and consolidated implementations may lack claims.
+- `python reverse-engineering/tools/port-coverage.py` matched 3,877 of 36,767 export code lines to port annotations (10.5%). It reported 325 stale claims. Line numbers move on re-export and consolidated implementations may lack claims.
 - Neither measure establishes functional completeness. Track feature entry points, replacement implementations and tests separately. A missing name or zero local references alone is insufficient evidence for retirement.
 
 ### Original call paths reviewed
@@ -139,4 +139,5 @@ These checks use ADOverhaul2022 and ControllerEditor under reverse-engineering/e
 - [x] Ran the controller smoke, synced-layer and MovingCube FBX probes in one Unity 2022.3.22f1 headless session. The four editor switches restored the SDK and custom inspectors. The extracted FBX clip remained editable after reimport and the source retained its flags.
 - [x] After that session, restored direct Ignore Copy entry cleanup and ran 96 offline mode cases against the production transition method with a cleanup counter. Recompiled all assemblies.
 - [ ] Check shape foldouts, mixed shape selection, picker icons, graph edge selection order, and live preview writeback in an interactive session.
-- [ ] Resolve the separate export header audit findings. The header checker reports 49 errors and 17 warnings.
+- [x] Corrected missing provenance, obsolete declarations and source mapping blocks. All 230 files pass check-headers.py with zero errors and warnings. Source attribution is tested separately from runtime parity.
+- [ ] Reconcile stale export line references separately. An unaudited header does not establish behavior parity.

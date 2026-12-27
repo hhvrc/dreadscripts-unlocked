@@ -1,3 +1,6 @@
+// Shared by both tools: Colors used by the editor controls.
+// Audit status: UNAUDITED
+
 using UnityEngine;
 
 namespace DreadScripts.Common

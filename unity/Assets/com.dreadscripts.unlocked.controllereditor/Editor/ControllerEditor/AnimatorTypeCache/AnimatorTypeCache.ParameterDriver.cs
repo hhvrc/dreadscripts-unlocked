@@ -4,7 +4,7 @@
 //     GetParameter                     -> GetParameter,             line 209
 //     RemoveParameter                  -> RemoveParameter,          line 214
 //     AddParameter                     -> AddParameter,             line 226
-//     Apply                            -> Apply,                    line 234
+// Parameter edits call SerializedObject.ApplyModifiedProperties directly unless deferred.
 //   ParameterDriverBinding.ParameterEntry            -> ParameterEntry,   line 14
 //     ChangeType                                     -> ChangeType,       line 16
 //     GetDeferApply / SetDeferApply                  -> DeferApply,       line 29

@@ -1,3 +1,6 @@
+// Shared by both tools: VRChat parameter names and collision tags used in both editors.
+// Audit status: UNAUDITED
+
 using System;
 using System.Collections.Generic;
 using System.Linq;

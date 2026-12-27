@@ -27,6 +27,8 @@
 //
 // The restored window uses the shared state inspector and the parameter and graph
 // actions in ControllerEditor.GraphActions.cs. Diagnostics cover failed hooks.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;

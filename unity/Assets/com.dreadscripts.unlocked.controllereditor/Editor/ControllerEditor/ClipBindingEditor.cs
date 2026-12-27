@@ -1,3 +1,9 @@
+// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/ClipBindingEditor.cs
+//
+// NOTES
+// Clip binding inspection and repair. Local implementation without a one-to-one export mapping.
+// Audit status: UNAUDITED
+
 using System;
 using System.Linq;
 using UnityEditor;

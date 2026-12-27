@@ -1,3 +1,6 @@
+// Shared by both tools: Drag targets and object picker component conversion.
+// Audit status: UNAUDITED
+
 using System;
 using System.Linq;
 using UnityEditor;

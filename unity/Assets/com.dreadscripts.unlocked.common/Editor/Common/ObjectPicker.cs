@@ -1,3 +1,8 @@
+// Shared by both tools: Unity 2022.3 ObjectSelector callbacks for live updates and final selection.
+//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+// Audit status: UNAUDITED
+
 using System;
 using System.Collections.Generic;
 using System.Reflection;

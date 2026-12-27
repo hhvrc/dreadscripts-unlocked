@@ -14,6 +14,7 @@
 // unconditionally, so a tool built on this helper simply is not usable without it.
 //
 // Unlike the original guard, check that both slots exist before reading the FX layer.
+// Audit status: UNAUDITED
 
 using System;
 using System.Linq;

@@ -1,3 +1,6 @@
+// Shared by both tools: Avatar choices and playable layer lookup. Each inspector controls its default-layer policy.
+// Audit status: UNAUDITED
+
 using System;
 using System.Collections.Generic;
 using System.Linq;

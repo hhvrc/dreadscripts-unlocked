@@ -1,9 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static FindProcess        -> TryAddParameter
-// and: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CustomizePredicate -> AddNewParameter
-//   static IncludePredicate   -> TryAddParameter (its type-mismatch warning stays in EditorUtils.GetOrAddParameter)
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   AddParameterIfMissing -> TryAddParameter, line 1930
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   AddNewParameter -> AddNewParameter, line 3401
+//   GetOrAddParameter -> TryAddParameter, line 3457
+//
+// NOTES
+// Controller Editor reports type mismatches at its call site.
+// Audit status: PARTIAL -- checked named entry points and default conversions.
 
 using UnityEditor.Animations;
 using UnityEngine;

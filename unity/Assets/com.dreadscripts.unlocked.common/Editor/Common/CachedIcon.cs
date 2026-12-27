@@ -1,3 +1,6 @@
+// Shared by both tools: Session-backed copies of trimmed editor icons.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEngine;
 

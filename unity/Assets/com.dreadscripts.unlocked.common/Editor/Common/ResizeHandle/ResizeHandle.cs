@@ -5,7 +5,7 @@
 //     ResizeHandle          -> ResizeHandle,          line 532
 //     activeZoneIndex       -> activeZoneIndex,       line 543
 //     lastMousePosition     -> lastMousePosition,     line 545
-//     controlId             -> controlID,             line 547
+// The control ID is local to the drag handler in ResizeHandle.Drag.cs.
 //     onResize              -> onResized,             line 549
 //     left                  -> leftOffset,            line 551
 //     right                 -> rightOffset,           line 553
@@ -24,7 +24,7 @@
 //     ResizeHandle          -> ResizeHandle,          line 39
 //     activeZoneIndex       -> activeZoneIndex,       line 50
 //     lastMousePosition     -> lastMousePosition,     line 52
-//     controlID             -> controlID,             line 54
+// The second export uses the same per-event control ID.
 //     onResized             -> onResized,             line 56
 //     leftOffset            -> leftOffset,            line 58
 //     rightOffset           -> rightOffset,           line 60

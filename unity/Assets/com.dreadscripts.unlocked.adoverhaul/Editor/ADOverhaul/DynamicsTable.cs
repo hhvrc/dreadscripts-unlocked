@@ -1,3 +1,9 @@
+// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.adoverhaul/Editor/ADOverhaul/DynamicsTable.cs
+//
+// NOTES
+// Bulk editing of avatar dynamics. Local implementation without a one-to-one export mapping.
+// Audit status: UNAUDITED
+
 using System;
 using System.Collections.Generic;
 using System.Linq;

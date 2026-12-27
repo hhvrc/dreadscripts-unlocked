@@ -11,6 +11,8 @@
 // is a leaf helper and putting it beside the six call sites in ControllerEditorWindow.Cosmetics.cs
 // would have been the only reason to.
 //
+// Audit status: UNAUDITED
+
 using DreadScripts.Common;
 using UnityEditor;
 using UnityEditor.Animations;

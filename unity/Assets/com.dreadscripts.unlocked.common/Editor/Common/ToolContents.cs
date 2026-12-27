@@ -1,3 +1,6 @@
+// Shared by both tools: Shared icon definitions with separate mutable contents per tool.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEngine;
 

@@ -1,3 +1,6 @@
+// Shared by both tools: Rollback on failure and a single undo step on success.
+// Audit status: UNAUDITED
+
 using System;
 using UnityEditor;
 

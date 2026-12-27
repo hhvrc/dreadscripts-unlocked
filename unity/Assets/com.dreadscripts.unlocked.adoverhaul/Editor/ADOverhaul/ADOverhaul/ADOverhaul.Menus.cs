@@ -1,5 +1,9 @@
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//
+// NOTES
 // ADOverhaul 2022, original menu at lines 8143–8210. The restoration omits
 // discontinued update and account actions and links to this project's issue tracker.
+// Audit status: UNAUDITED
 
 using System;
 using System.Globalization;

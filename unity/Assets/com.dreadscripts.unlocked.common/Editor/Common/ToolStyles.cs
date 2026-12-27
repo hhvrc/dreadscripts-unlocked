@@ -1,3 +1,6 @@
+// Shared by both tools: Common editor styles with tool-specific overrides.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEngine;
 

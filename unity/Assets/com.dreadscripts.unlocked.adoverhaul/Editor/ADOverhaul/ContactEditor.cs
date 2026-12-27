@@ -1,3 +1,6 @@
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+// Audit status: UNAUDITED
+
 using DreadScripts.Common;
 using UnityEditor;
 using UnityEditor.AnimatedValues;

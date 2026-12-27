@@ -1,5 +1,10 @@
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//
+// NOTES
 // Reference: ADOverhaul2022, PhysBoneEditor.RefreshIgnoreTransformStates.
 // Keep cleanup separate from membership refresh, which also runs on repaint.
+// Audit status: UNAUDITED
+
 using System;
 using System.Collections.Generic;
 using UnityEngine;

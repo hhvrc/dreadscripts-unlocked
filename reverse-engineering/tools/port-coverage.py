@@ -35,8 +35,8 @@ CAVEATS, so the number is read correctly:
   - Brace matching is textual. It skips string, char and comment content, but it is not a parser.
   - `, in <file>.cs` entries are pointers, not claims, and are ignored -- the owning file's own
     entry is what counts.
-  - A ported file naming several `Reconstructed from:` sources attributes its claims to the first.
-    Those files are listed under `ambiguous` so the attribution can be checked by hand.
+  - Each explicit `Reconstructed from:` starts a new mapping block. Multiple sources
+    listed together before any claims are attributed to the first and flagged as ambiguous.
 """
 import argparse
 import collections
@@ -86,13 +86,16 @@ def read_header(path):
 
 
 def parse_claims(path):
-    """-> (sources, [(line, kind)]) where kind is 'ported' or 'excluded'."""
+    """Yield each source block with its own ported and excluded claims."""
     head = read_header(path)
     sources, claims, in_src_block = [], [], False
 
     for line in head:
         m = SRC.match(line)
         if m:
+            if claims:
+                yield sources, claims
+                sources, claims = [], []
             sources.append(m.group(1))
             in_src_block = True
             continue
@@ -118,7 +121,8 @@ def parse_claims(path):
         if m:
             claims.append((int(m.group('n')), 'ported'))
 
-    return sources, claims
+    if claims:
+        yield sources, claims
 
 
 def strip_noncode(text):
@@ -221,12 +225,12 @@ def main():
             if not name.endswith('.cs'):
                 continue
             path = Path(dirpath) / name
-            sources, claims = parse_claims(path)
-            if not sources or not claims:
-                continue
-            if len(sources) > 1:
-                ambiguous.append((str(path.relative_to(PKG)), len(sources)))
-            by_source[sources[0]].extend(claims)
+            for sources, claims in parse_claims(path):
+                if not sources:
+                    continue
+                if len(sources) > 1:
+                    ambiguous.append((str(path.relative_to(PKG)), len(sources)))
+                by_source[sources[0]].extend(claims)
 
     report = {}
     for source, claims in sorted(by_source.items()):

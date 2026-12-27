@@ -1,3 +1,9 @@
+// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.adoverhaul/Editor/ADOverhaul/DynamicsSettingsCopy.cs
+//
+// NOTES
+// Dynamics component settings transfer. Local implementation without a one-to-one export mapping.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEngine;
 

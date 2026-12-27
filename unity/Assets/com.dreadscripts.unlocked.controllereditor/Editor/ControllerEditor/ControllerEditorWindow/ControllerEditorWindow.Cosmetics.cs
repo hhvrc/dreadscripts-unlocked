@@ -16,6 +16,7 @@
 // The decompiled method ends in a chain of early `return`s inside nested `using` blocks (lines
 // 3390, 3486, 3599). Every one of them sits in the tail position of its enclosing scope, so they
 // are exits, not skips; they are written here as the ordinary nested conditionals they came from.
+// Audit status: UNAUDITED
 
 using DreadScripts.Common;
 using UnityEditor;

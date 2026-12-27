@@ -1,3 +1,9 @@
+// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/ControllerBatch.cs
+//
+// NOTES
+// Batch path repair and graph layout. Local implementation without a one-to-one export mapping.
+// Audit status: UNAUDITED
+
 using System;
 using System.Collections.Generic;
 using System.Linq;

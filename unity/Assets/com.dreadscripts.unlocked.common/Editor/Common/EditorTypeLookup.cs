@@ -1,3 +1,6 @@
+// Shared by both tools: Editor and SDK type resolution.
+// Audit status: UNAUDITED
+
 using System;
 using System.Linq;
 using System.Reflection;

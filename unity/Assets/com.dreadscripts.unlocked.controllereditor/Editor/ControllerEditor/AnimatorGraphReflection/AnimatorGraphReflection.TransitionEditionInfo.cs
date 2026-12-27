@@ -18,6 +18,8 @@
 // The [SpecialName] methods in the decompiled source are property accessors the deobfuscation pass
 // left as methods; they are restored to properties here.
 //
+// Audit status: UNAUDITED
+
 using System.Reflection;
 using UnityEditor.Animations;
 

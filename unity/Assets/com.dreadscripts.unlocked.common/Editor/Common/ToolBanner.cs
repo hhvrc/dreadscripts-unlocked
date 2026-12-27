@@ -1,3 +1,6 @@
+// Shared by both tools: Optional artwork cached across editor windows.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Networking;

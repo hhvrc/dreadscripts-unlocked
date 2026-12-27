@@ -11,6 +11,7 @@
 //
 // Both Apply actions share the same reference-preserving writeback. The collider restart
 // prompt lives in ADOverhaul.SceneView.cs.
+// Audit status: UNAUDITED
 
 using System;
 using System.Collections.Generic;

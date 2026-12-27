@@ -21,7 +21,7 @@
 //     static SelectedEdges()               -> SelectedEdges,            line 316
 //     static GraphDirtyCallback() / (Action) -> GraphDirtyCallback { get; set; }, lines 340, 346
 //     static IsInBlendTree()               -> IsInBlendTree,            line 352
-//     static GetBreadCrumbs()              -> GetBreadCrumbs,           line 362
+// GetBreadCrumbTargets reads the breadcrumb list directly from the supplied host.
 //     static GetBreadCrumbTargets()        -> GetBreadCrumbTargets,     line 367
 //     static GetTransitionToEdgeMap()      -> GetTransitionToEdgeMap,   line 382
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and

@@ -1,3 +1,9 @@
+// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/AvatarTools.cs
+//
+// NOTES
+// Avatar controller maintenance. Local implementation without a one-to-one export mapping.
+// Audit status: UNAUDITED
+
 using DreadScripts.Common;
 using System;
 using System.Collections.Generic;

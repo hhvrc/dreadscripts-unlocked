@@ -1,3 +1,6 @@
+// Shared by both tools: Local attribution, version and menu controls.
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEngine;
 

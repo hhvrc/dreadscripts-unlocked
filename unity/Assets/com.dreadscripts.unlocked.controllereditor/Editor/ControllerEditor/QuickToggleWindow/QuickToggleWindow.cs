@@ -24,6 +24,7 @@
 //   OnCustomConfirm (line 4768) -> QuickToggleWindow.ClipWriting.cs
 //
 // Open, DrawTarget and OnCustomConfirm are implemented in QuickToggleWindow.ClipWriting.cs.
+// Audit status: UNAUDITED
 
 using System.Collections.Generic;
 using System.Linq;

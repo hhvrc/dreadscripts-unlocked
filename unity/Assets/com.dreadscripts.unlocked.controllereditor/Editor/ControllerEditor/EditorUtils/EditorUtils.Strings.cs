@@ -4,8 +4,7 @@
 //   static SortRules     -> MakeNameUnique,       line 5480
 //   static RegisterRules  -> StripNumberSuffix,    line 5497
 //   static LogoutRules    -> TryGetTrailingNumber, line 5502
-//   static ResetResolver  -> IsNullOrEmpty,        line 2673
-//   static FlushResolver  -> IsNullOrWhiteSpace,   line 2678
+// Callers use string.IsNullOrEmpty and string.IsNullOrWhiteSpace directly.
 //   static ConnectResolver -> OrEmpty,             line 2683
 //   static CalculateResolver -> Or,                line 2688
 //   static NewResolver    -> Humanize,             line 2823

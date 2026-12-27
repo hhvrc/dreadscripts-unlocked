@@ -1,3 +1,6 @@
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+// Audit status: UNAUDITED
+
 using System;
 using System.Linq;
 using HarmonyLib;

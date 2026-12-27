@@ -85,6 +85,7 @@
 //   dismissed the banner for this session"). hasRetried below is the third and is kept because
 //   RetryPatching writes it.
 //
+// Audit status: UNAUDITED
 
 using System;
 using System.Collections.Generic;

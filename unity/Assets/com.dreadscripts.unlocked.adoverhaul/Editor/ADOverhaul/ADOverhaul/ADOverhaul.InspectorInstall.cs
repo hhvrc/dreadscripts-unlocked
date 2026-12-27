@@ -7,6 +7,8 @@
 //   WriteConfiguration              -> InstallInspectorOverrides,   line 6756
 //
 // Unity builds its editor cache lazily. Request a lookup before replacing entries.
+// Audit status: UNAUDITED
+
 using System;
 using System.Reflection;
 using UnityEditor;

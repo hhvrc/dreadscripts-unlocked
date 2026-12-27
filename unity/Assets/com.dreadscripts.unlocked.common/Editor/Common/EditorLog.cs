@@ -1,3 +1,6 @@
+// Shared by both tools: Tool-specific logging with shared message formatting.
+// Audit status: UNAUDITED
+
 using UnityEngine;
 
 namespace DreadScripts.Common

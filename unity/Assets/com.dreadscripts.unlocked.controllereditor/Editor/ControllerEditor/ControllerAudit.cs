@@ -1,3 +1,9 @@
+// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/ControllerAudit.cs
+//
+// NOTES
+// Controller dependency and sub-asset checks. Local implementation without a one-to-one export mapping.
+// Audit status: UNAUDITED
+
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;

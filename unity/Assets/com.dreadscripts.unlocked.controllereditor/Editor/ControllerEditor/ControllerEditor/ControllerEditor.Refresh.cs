@@ -1,3 +1,6 @@
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+// Audit status: UNAUDITED
+
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
