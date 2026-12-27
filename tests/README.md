@@ -204,7 +204,10 @@ Leave the pointer on the primary display to exercise cross-display fitting
 when the simulated click is on the left monitor.
 Use `--native-rows LEFT PRIMARY DOCKED` with one log per run. The verifier
 checks the three full menus, 100% at negative X and 150% at positive X, all twelve isolated menu
-origins and all twelve picker positions, including docked rows.
+origins and all twelve picker positions, including docked rows. Each native
+picker must open at the measured row bottom plus 60 GUI points in the
+fixtures with room below. The display probe also checks a wide row that
+crosses the monitor boundary.
 
 ### Native Hierarchy drags
 

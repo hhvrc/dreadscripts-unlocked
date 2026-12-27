@@ -73,12 +73,12 @@ namespace DreadScripts.ControllerEditor
     {
         // Unity fits dropdowns to the pointer display, which can change while
         // a native context menu is open. Wait for the measured content size.
-        internal static void KeepOnSourceDisplay(EditorWindow window, ref Rect? sourceAnchor)
+        internal static void KeepOnSourceDisplay(EditorWindow window, ref Rect? sourceAnchor, Vector2? sourcePoint = null)
         {
             if (!sourceAnchor.HasValue || Event.current.type != EventType.Repaint) return;
             var anchor = sourceAnchor.Value;
             sourceAnchor = null;
-            var bounds = UnityEditorInternal.InternalEditorUtility.GetBoundsOfDesktopAtPoint(anchor.center);
+            var bounds = UnityEditorInternal.InternalEditorUtility.GetBoundsOfDesktopAtPoint(sourcePoint ?? anchor.center);
             var current = window.position;
             var fitted = FitPopup(current, anchor, bounds);
             if (fitted != current) window.position = fitted;

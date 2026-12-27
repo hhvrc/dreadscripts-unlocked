@@ -66,6 +66,8 @@ def check_animation_rows(path, docked):
     log = check(path, "^Active drop below Add Property and Undo passed",
                 "^Property picker matched the clicked Animation row$",
                 "^Type picker matched the clicked Animation row$",
+                "^Detached type picker matched the clicked Animation row$",
+                "^Detached property picker matched the clicked Animation row$",
                 "^Mixed row drag selected the first GameObject$",
                 "^Mixed Add Property drop added two active curves and one Undo restored the edited binding$",
                 "^Animation row type change and Undo passed",
@@ -98,7 +100,8 @@ def check_row_menus(log, expected_scale=None):
     if commands != ["Set Property Name", "Set Type", "Set Type", "Set Property Name"]:
         raise ValueError(f"Unexpected native row commands: {commands}")
     popups = re.findall(r"^Animation active (-?\d+) (-?\d+) (-?\d+) (-?\d+) +\(UnityEditor.PopupWindow\)$", log, re.M)
-    if len(points) != 4 or len(bounds) != 4 or len(popups) != 4:
+    rows = re.findall(r"^Animation clicked row (-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)$", log, re.M)
+    if len(points) != 4 or len(bounds) != 4 or len(popups) != 4 or len(rows) != 4:
         raise ValueError("Expected four native row menu measurements")
     x, y, scale = map(float, full_points[0])
     left, top, right, bottom = map(int, full_bounds[0])
@@ -106,7 +109,7 @@ def check_row_menus(log, expected_scale=None):
             max(abs(x * scale - left), abs(y * scale - top)) > 2 or right <= left or
             bottom - top <= max(int(b) - int(t) for _, t, _, b in bounds)):
         raise ValueError(f"Full native menu misplaced or truncated: {full_bounds[0]}")
-    for point, rect, popup in zip(points, bounds, popups):
+    for point, rect, popup, row in zip(points, bounds, popups, rows):
         x, y, scale = map(float, point)
         left, top, right, bottom = map(int, rect)
         if expected_scale is not None and (scale != expected_scale or (x < 0) != (scale == 1.0)):
@@ -116,9 +119,13 @@ def check_row_menus(log, expected_scale=None):
         px, py, right, bottom = map(int, popup)
         if right <= px or bottom <= py:
             raise ValueError(f"Invalid picker bounds: {popup}")
-        # Both floating and docked fixtures have room for the picker below the row.
-        if max(abs(px - left), abs(py - top - scale)) > 2:
-            raise ValueError(f"Picker missed native row menu {rect}: {popup}")
+        # The hierarchy rows start at local X zero. Their top can change
+        # with scrolling. The picker opens below the row shifted by 60 points.
+        rx, ry, width, height = map(float, row)
+        if not (rx <= x < rx + width and ry <= y < ry + height):
+            raise ValueError(f"Menu click outside the measured row: {point}, {row}")
+        if max(abs(px - x * scale), abs(py - (ry + height + 60) * scale)) > 2:
+            raise ValueError(f"Picker missed the shifted row {row}: {popup}")
 
 
 def check_mapped_templates(inventory):
@@ -496,7 +503,8 @@ def parse_args(argv=None):
 def main():
     args = parse_args()
     if args.display_fit:
-        check(args.display_fit, "^Both cross-display moves and same-display preservation passed$",
+        check(args.display_fit, "^Wide Animation row preserved the click display and shifted placement$",
+              "^Both cross-display moves and same-display preservation passed$",
               "^Live probe finished 0$")
     if args.quick_placement:
         check_quick_placement(*args.quick_placement)

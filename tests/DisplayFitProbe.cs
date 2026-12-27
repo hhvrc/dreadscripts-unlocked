@@ -10,6 +10,7 @@ namespace DreadScripts.ControllerEditor
     public sealed class DisplayFitProbe : EditorWindow
     {
         private Rect? anchor;
+        private Vector2? click;
         private double next;
         private int step;
         private Action<int> complete;
@@ -27,7 +28,7 @@ namespace DreadScripts.ControllerEditor
 
         private void OnGUI()
         {
-            EditorUtils.KeepOnSourceDisplay(this, ref anchor);
+            EditorUtils.KeepOnSourceDisplay(this, ref anchor, click);
             GUILayout.Label("Animation picker placement test");
         }
 
@@ -61,8 +62,14 @@ namespace DreadScripts.ControllerEditor
                         ExpectPosition(460, 312);
                         anchor = new Rect(810, 420, 1, 1);
                         break;
-                    default:
+                    case 3:
                         ExpectPosition(460, 312);
+                        click = new Vector2(-400, 310);
+                        anchor = new Rect(-400, 360, 900, 20);
+                        break;
+                    default:
+                        ExpectPosition(-400, 380);
+                        Debug.Log("Wide Animation row preserved the click display and shifted placement");
                         Debug.Log("Both cross-display moves and same-display preservation passed");
                         Finish(0);
                         return;

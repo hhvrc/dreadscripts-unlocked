@@ -193,18 +193,20 @@ namespace DreadScripts.ControllerEditor
         }
 
         private Rect? sourceAnchor;
+        private Vector2 sourcePoint;
 
         internal void ShowAtScreenRect(Rect activator, Rect click)
         {
-            // A wide activator can extend onto another display. Use the actual
-            // click for the display fallback after measuring the popup.
-            sourceAnchor = click;
+            // The click selects the display. The shifted row positions the
+            // picker, even if Unity first opened it on another monitor.
+            sourceAnchor = activator;
+            sourcePoint = click.position;
             Show(GUIUtility.ScreenToGUIRect(activator));
         }
 
         public override void OnGUI(Rect rect)
         {
-            if (!isFirstFrame) EditorUtils.KeepOnSourceDisplay(editorWindow, ref sourceAnchor);
+            if (!isFirstFrame) EditorUtils.KeepOnSourceDisplay(editorWindow, ref sourceAnchor, sourcePoint);
             using (new GUILayout.AreaScope(rect))
             {
                 Event current = Event.current;

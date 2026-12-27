@@ -95,6 +95,9 @@ namespace DreadScripts.ControllerEditor
             var e = Event.current;
             if (!capturing || e.type != EventType.ContextClick || !__0.Contains(e.mousePosition) ||
                 !OwnsHierarchy(__instance)) return;
+            var row = GUIUtility.GUIToScreenRect(__0);
+            if (native && !measureFullMenu)
+                Debug.Log(FormattableString.Invariant($"Animation clicked row {row.xMin:F3} {row.yMin:F3} {row.width:F3} {row.height:F3}"));
             var origin = GUIUtility.GUIToScreenPoint(new Vector2(__0.x + e.mousePosition.x, __0.y + 60f));
             expectedActivator = new Rect(origin, __0.size);
         }
@@ -352,6 +355,7 @@ namespace DreadScripts.ControllerEditor
                         ReadMenu();
                         var detached = EditorWindow.focusedWindow as PopupWindow;
                         if (!detached) throw new Exception("Missing detached type picker");
+                        CheckActivator(detached, "Detached type");
                         foreach (char c in "UnityEngine.MeshRenderer")
                             detached.SendEvent(new Event { type = EventType.KeyDown, character = c });
                         detached.Repaint();
@@ -385,6 +389,8 @@ namespace DreadScripts.ControllerEditor
                     case 14:
                         ReadMenu();
                         var props = EditorWindow.focusedWindow as PopupWindow;
+                        if (!props) throw new Exception("Missing detached property picker");
+                        CheckActivator(props, "Detached property");
                         var options = (SearchablePickerPopup<string>)AccessTools.Field(typeof(PopupWindow), "m_WindowContent").GetValue(props);
                         Debug.Log("Removed component choices: " + string.Join(",", options.entries.Select(entry => entry.value)));
                         int shadowIndex = Array.FindIndex(options.entries, entry => entry.value == "m_ReceiveShadows");
