@@ -1,3 +1,10 @@
+## [v0.3.3] - 2026-12-27
+
+### Fixed
+- Keep Animation pickers on the display where the row was clicked
+
+**Full Changelog: [v0.3.2 -> v0.3.3](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.2...v0.3.3)**
+
 ## [v0.3.2] - 2026-12-27
 
 ### Fixed
