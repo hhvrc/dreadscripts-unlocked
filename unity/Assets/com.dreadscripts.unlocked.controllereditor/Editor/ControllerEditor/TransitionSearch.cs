@@ -14,7 +14,7 @@
 // other seven settings straight after it in the same event, so the same Undo record covers them.
 // The Apply button is disabled when the controller is not open for edit. Apply itself does not check.
 //
-// Audit status: PARTIAL -- local code with no exported method to diff. On 2026-12-28 the export was
+// Audit status: LOCAL -- on 2026-12-28 the export was
 // searched again and Find, Apply, OnGUI and the ForEachTransition traversal were read in full.
 // ControllerDefaultsSmoke covers a parameter search and a mute edit.
 // No test was found for the seven settings written in OnGUI, the filters or the checked rows.

@@ -24,8 +24,7 @@
 // SetStateMachineTransitions and AddStateMachineBehaviour go straight to native code with no
 // managed Undo call, so callers must record those themselves.
 //
-// Audit status: PARTIAL -- local code with no original body, so VERIFIED does not apply. The missing
-// counterpart was confirmed in all three exports and their IL. tests/Editor/SideBySideProbe.cs covers the
+// Audit status: LOCAL -- the missing counterpart was confirmed in all three exports and their IL. tests/Editor/SideBySideProbe.cs covers the
 // contact and "Move To Empty" commands with Undo, and tests/COVERAGE.md records that run for RC10.
 // ControllerDefaultsSmoke.cs covers Undo of driver edits, and rollback when an in-place merge finds a
 // type conflict. Group collapse and revert are native. Nothing was run for this audit.

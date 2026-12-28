@@ -98,15 +98,16 @@
 //    is free, and records Undo. Both end by selecting the pasted states.
 // 6. Parameter rename. Shipped runs only when the VRChat SDK is present, compares names by position,
 //    logs "Renamed X to Y" and catches failures (17198-17226). AfterParameterRename requires equal
-//    counts and that the old name is gone, records Undo and logs nothing.
+//    counts and that the old name is gone, and records Undo. The log line and the caught failure match.
 // 7. Parameter scroll. ScrollToParameter writes y only; shipped assigns Vector2(0, 2.1474836E+09f).
 // 8. Parameter context menu. Shipped records the row on right mouse-up and appends Animate and
 //    Convert items to the captured menu in the postfix (17137-17186). ParameterContext opens
 //    ControllerEditor.ParameterMenu from the prefix and consumes the event.
 // 9. Layer toolbar. Shipped positions its controls from GetLastRect().MoveRight(-10), styles the
 //    toggles as paddedBox and opens the view menu with ShowAsContext (15386-15473). LayerToolbar
-//    anchors the dropdown at x = 0, uses toolbarButton toggles, ticks the current view and resets
-//    the open category on a view change. The template dropdown of OnToolbarGUIPost (15430) is
+//    anchors the dropdown at x = 0 and shrinks it so that everything fits a narrow panel, uses Unity's
+//    toolbarButton toggles, ticks the current view and resets the open category on a view change, because
+//    name paths and tag paths belong to different trees. The template dropdown of OnToolbarGUIPost (15430) is
 //    delegated to ControllerEditor.DrawLayerTemplatePicker.
 // 10. Layer index label. Shipped draws it only in the default view (15518). LayerNumber draws it in
 //    every view; tests/PORT-AUDIT.md records this as intentional.
@@ -144,17 +145,28 @@
 // 18. Selection and Undo. InstallGraphTools subscribes SwitchClip and the two state rename handlers.
 //    Shipped subscribes SyncSelection (7556-7557), which does the clip switch and ends the rename.
 //
-// PARTIAL PORT
-// Not recorded as intentional: the parameter rename log and failure message (item 6) are gone.
+// 19. Blend tree nodes. Add Root Tree clones the tree, so the inner tree keeps its type, parameters and
+//    thresholds; shipped moves the children into a new BlendTree with default settings (16684-16736). As
+//    shipped, the root keeps its own type, so a Direct root still needs a weight parameter for its one
+//    child. A separate asset ends in .asset instead of .blendtree. An unsaved or locked tree disables the
+//    item. HandleMotionDrop also refuses a drop that would put a tree inside itself, which Unity cannot
+//    play or draw, and a drop on a locked tree (16631-16676).
+// 20. Visual connection. As shipped, Ctrl+Shift+double-click draws an arrow that exists only in the graph
+//    until Unity rebuilds it (16432-16519). Here the arrow is skipped when one between the two nodes exists,
+//    and GraphEdgeRef and GraphContext keep its placeholder transition out of the tool's commands.
+// 21. Added without a shipped counterpart: MaterialLabel puts the shader's description in front of a
+//    material property while the row is drawn, and the "Edit Property" items open ClipBindingEditor.
+//    PendingDrag replaces the single pending source, so two Animator windows cannot take each other's drag.
 //
-// Audit status: PARTIAL -- on 2026-12-28 every hook target, prefix and postfix argument name and
+// Audit status: VERIFIED -- on 2026-12-28 every hook target, prefix and postfix argument name and
 // injected field was found in the decompiled 2022.3.22f1 UnityEditor and UnityEditor.Graphs. The
 // handlers mapped above were compared with export, as were ConnectMapper and CalculateMapper
 // (16432-16625), GraphGUINodeGUIPrefix and smethod_7 (16828-17052), RebuildNodeStyles (7612-7745),
 // OrderMapper (15648-15784), RestartMapper (16059-16118) and ApplyGraphBackground (15049-15085).
-// Open: the note under PARTIAL PORT. MaterialLabel, the "Edit Property" items, the DropMotions
-// cycle check and the PendingDrag bookkeeping have no shipped counterpart and were not reviewed in
-// depth. The state paste itself is native code. Not run in Unity for this audit.
+// TreeNodeGUIPost, TreeNodeInputPost, the slot-drag hooks and the parameter rename hooks were compared
+// again, and the additions in item 21 and the cycle check were read against Unity's blend tree graph,
+// EdgeGUI and Animation hierarchy source. The state paste itself is native code. Not run in Unity for this
+// audit.
 
 using System;
 using System.Linq;
@@ -649,11 +661,20 @@ namespace DreadScripts.ControllerEditor
             if (!controller) return;
             var updated = controller.parameters;
             if (updated.Length != __state.names.Length) return;
-            for (int i = 0; i < updated.Length; i++)
+            try
             {
-                string before = __state.names[i], after = updated[i].name;
-                if (before != after && !updated.Any(p => p.name == before))
+                for (int i = 0; i < updated.Length; i++)
+                {
+                    string before = __state.names[i], after = updated[i].name;
+                    if (before == after || updated.Any(p => p.name == before)) continue;
                     RenameDriverReferences(controller, before, after);
+                    EditorLog.ControllerEditor.Write($"Renamed {before} to {after}.");
+                }
+            }
+            catch (Exception error)
+            {
+                // Unity has already renamed the parameter. Let its rename handler finish.
+                EditorLog.ControllerEditor.Write($"WARNING! Automatic driver renaming failed\n{error}", UnityEngine.LogType.Error);
             }
         }
 
@@ -989,7 +1010,10 @@ namespace DreadScripts.ControllerEditor
             ClipBindingEditor.AddBindingCommands(__result, rows, picker, anchor.GetValueOrDefault());
             foreach (var row in rows)
             {
-                string label = rows.Length == 1 ? "Edit Property" : $"Edit Property/{row.binding.path}/{row.binding.propertyName}";
+                // The root has an empty path, and two components on one object can share a property name.
+                string path = !string.IsNullOrEmpty(row.binding.path) ? row.binding.path : row.root ? row.root.name : "Root";
+                string label = rows.Length == 1 ? "Edit Property" :
+                    $"Edit Property/{path}/{row.binding.type?.Name}.{row.binding.propertyName}";
                 __result.AddItem(new GUIContent(label), false, () => ClipBindingEditor.Edit(row.clip, row.binding, row.root, anchor: anchor));
             }
         }

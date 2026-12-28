@@ -21,7 +21,7 @@ DEFAULT_ROOT = str(Path(__file__).resolve().parent.parent.parent
 
 FIRST = re.compile(r'^// (?:Reconstructed from|Shared by both tools)\b')
 SRC = re.compile(r'^//\s*Reconstructed from:\s*(\S+)')
-AUDIT = re.compile(r'^// Audit status:\s*(VERIFIED|PARTIAL|UNAUDITED)\b')
+AUDIT = re.compile(r'^// Audit status:\s*(VERIFIED|PARTIAL|LOCAL|UNAUDITED)\b')
 
 # The five legal MAP forms.
 MAP_HERE = re.compile(r'^//\s{3}(?P<d>.+?)\s*->\s*(?P<p>.+?),\s*line (?P<n>\d+)\s*$')
@@ -111,6 +111,8 @@ def check(root):
             source = None
             in_section = False
             saw_audit = False
+            status = None
+            mapped = False
             sub_ok = False          # is a sub-entry run currently legal here?
 
             for i, line in enumerate(head):
@@ -121,7 +123,8 @@ def check(root):
                     source = m.group(1)
                 if AUDIT.match(line):
                     saw_audit = True
-                    stats['audit:' + AUDIT.match(line).group(1)] += 1
+                    status = AUDIT.match(line).group(1)
+                    stats['audit:' + status] += 1
                 if SECTION.match(line):
                     in_section = True
 
@@ -139,6 +142,7 @@ def check(root):
                     g = rx.match(line)
                     if g:
                         stats['map:' + kind] += 1
+                        mapped = mapped or not in_section
                         # The join key is (decompiled file, decompiled line): `line <N>` is a line
                         # in the SNAPSHOT, as the boilerplate in 189 of these headers says outright,
                         # not a line in the ported file. Two files claiming one snapshot line are
@@ -169,6 +173,8 @@ def check(root):
                     else:
                         errors[path].append(f'line {i + 1}: arrow line matches no MAP form -> {line.strip()[:70]}')
 
+            if status == 'LOCAL' and mapped:
+                errors[path].append('status is LOCAL, but the header maps decompiled members')
             if not saw_audit:
                 warns[path].append('no "Audit status:" line')
 

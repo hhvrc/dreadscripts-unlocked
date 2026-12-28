@@ -38,7 +38,7 @@
 // follow is in a locked file. Merge into a new copy refuses a destination with unsaved edits, because
 // CopyAsset copies the saved file.
 //
-// Audit status: PARTIAL -- local code, so there is no export text to diff. On 2026-12-28 the export
+// Audit status: LOCAL -- on 2026-12-28 the export
 // was searched again and the file was read against the Unity and VRChat SDK source. Not settled:
 // whether Unity drops a synced follower whose index becomes its own, because
 // SetLayers is native. Nothing was run.

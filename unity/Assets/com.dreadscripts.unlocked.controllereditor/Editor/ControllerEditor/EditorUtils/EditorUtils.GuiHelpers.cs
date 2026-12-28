@@ -28,8 +28,7 @@
 // its first repaint.
 // Historical port notes and mappings are archived at Git revision 306bc36.
 //
-// Audit status: PARTIAL -- local code with no decompiled member to diff against, so VERIFIED does not
-// apply. Static review: the anchor is consumed once, on the first Repaint that reaches the helper. A
+// Audit status: LOCAL -- static review: the anchor is consumed once, on the first Repaint that reaches the helper. A
 // window centred on the source display keeps its position apart from edge clamping. Otherwise it moves
 // below the anchor, or above when it does not fit. A window larger than the display is pinned to the top
 // left, and empty bounds leave it alone. The three FitPopup cases in ControllerDefaultsSmoke.cs match

@@ -28,7 +28,7 @@
 // * Scan reports a collision when the new path is already taken, even if another move in the same
 //   preview would free it. ApplyMoves throws on the first refused move and UndoGroup reverts all.
 //
-// Audit status: PARTIAL -- local code with no export text to diff against. On 2026-12-28 the export was
+// Audit status: LOCAL -- on 2026-12-28 the export was
 // searched again and the file was read against Unity's asset and state machine source.
 // ControllerDefaultsSmoke.cs covers one layout and automatic path repair, not the prefix mode, a missing
 // transition, a stale plan, Undo of a layout or a locked controller. Nothing was run.

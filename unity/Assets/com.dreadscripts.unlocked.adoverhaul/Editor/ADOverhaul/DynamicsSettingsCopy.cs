@@ -13,7 +13,7 @@
 // ADOverhaul.CommitEdits passes the change on to a running simulation. Its header lists the collider and
 // contact settings that still need a restart.
 //
-// Audit status: PARTIAL -- local feature with no body to diff. Neither ADOverhaul build contains its
+// Audit status: LOCAL -- neither ADOverhaul build contains its
 // menu text or any call to CopyFromSerializedProperty. The fields were checked in
 // the decompiled VRC.Dynamics source.
 // tests/ControllerDefaultsSmoke.cs checks that a collider copy moves the radius and keeps

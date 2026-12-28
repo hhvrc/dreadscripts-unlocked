@@ -22,7 +22,7 @@ headers that answered that question in six different spellings.
 //
 // <named sections, any order, all optional>
 //
-// Audit status: <VERIFIED|PARTIAL|UNAUDITED> -- <note>
+// Audit status: <VERIFIED|PARTIAL|LOCAL|UNAUDITED> -- <note>
 ```
 
 `Reconstructed from:` must be the first line, and `Audit status:` the last.
@@ -117,11 +117,18 @@ broke earlier tooling got introduced.
 ```
 // Audit status: VERIFIED -- every statement below was transcribed from the region above
 // Audit status: PARTIAL -- <what was checked and what was not>
+// Audit status: LOCAL -- <what was reviewed and which tests cover it>
 // Audit status: UNAUDITED
 ```
 
 `VERIFIED` asserts the file was diffed against `export/`. Do not write it
 otherwise.
+
+`LOCAL` is for a file that is entirely our own code, with nothing in `export/` to
+compare it with. Search the exports before using it. Such a file has no MAP entries,
+and `check-headers.py` reports an error if it has any. A file that mixes ported and
+local code is `VERIFIED` or `PARTIAL`, judged by its ported part. `LOCAL` does not say
+that the code is correct, so the note must say what was checked.
 
 ## Line numbers after a re-snapshot
 

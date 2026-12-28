@@ -12,7 +12,7 @@
 // Cell, restore and bulk edits go through ADOverhaul.CommitEdits, which sets configHasUpdated so that the
 // running motion follows the stored value in Play Mode.
 //
-// Audit status: PARTIAL -- local feature with no body to diff. Neither ADOverhaul build contains its
+// Audit status: LOCAL -- neither ADOverhaul build contains its
 // strings, previewClone, MinMaxSlider or SampleAnimation, or an EditorWindow besides ADOverhaulWindow
 // and FloatingActionWindow. All eleven Columns are float fields on VRCPhysBoneBase. The filter
 // structs were checked in the decompiled VRC.Dynamics source.

@@ -24,11 +24,11 @@
 //   are the same 20 and 40 pixels, but compact rows also need displayLayerCompactView.
 // * Resetting the category view also clears the open category, scroll position and layer rename.
 //
-// Audit status: PARTIAL -- all five hooks, their targets and every use in EditorSettings.Fields.cs were
+// Audit status: VERIFIED -- all five hooks, their targets and every use in EditorSettings.Fields.cs were
 // compared with the export callbacks (2026-12-28). Unity 2022.3.22f1 source settles the replacement
 // drawing. Both graph views call DrawGrid with the visible viewport after the stock background and
 // before any node, and LayerControllerView.OnGUI lays out the list after the prefix has set its row
-// height. This file is port-only wiring with no original to diff, so it stays PARTIAL.
+// height. Not run in Unity.
 
 using System;
 

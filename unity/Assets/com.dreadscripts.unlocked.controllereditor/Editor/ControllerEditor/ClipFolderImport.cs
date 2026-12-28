@@ -24,7 +24,7 @@
 // * The window disables Create when the controller or machine is not open for edit. Import itself
 //   does not check.
 //
-// Audit status: PARTIAL -- local code with no export text to diff against. On 2026-12-28 the export
+// Audit status: LOCAL -- on 2026-12-28 the export
 // was searched again and the import was read against Unity's AddState, AddParameter and
 // AddAnyStateTransition source. No test covers rollback after an exception, or a clip already used in
 // a nested machine or blend tree. Nothing was run.

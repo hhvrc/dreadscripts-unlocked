@@ -14,3 +14,5 @@ Several small differences from the original tools are gone.
 - Cleanup unused Sub-Assets closes the open panel afterwards.
 - A Bool parameter driver with a value above 1 shows as True.
 - The settings reset icon, the (Up) node colour, the manual link and the window menu match the original.
+- Renaming an Animator parameter logs the change, and a failed driver update no longer interrupts the rename.
+- Edit Property lists each component separately when several rows are selected, including rows on the root.
