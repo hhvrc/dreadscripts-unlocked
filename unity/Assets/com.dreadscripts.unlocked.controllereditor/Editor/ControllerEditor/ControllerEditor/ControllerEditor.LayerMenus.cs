@@ -1,5 +1,55 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   OrderMapper(Rect, int)                  -> LayerMenu, line 15648
+//   DeleteContextLayer()                    -> dissolved into LayerCommand, line 15840
+//   DuplicateContextLayer()                 -> dissolved into LayerCommand and InsertLayer, line 15845
+//   CopyContextLayer()                      -> dissolved into LayerCommand, line 15857
+//   PasteContextLayer()                     -> dissolved into LayerCommand and InsertLayer, line 15862
+//   ShowAnimatorQuickInput(Action<object[]>) -> PickMaskAnimator, line 8440
+//   BuildLayerMaskGeneric()                 -> dissolved into LayerMenu, line 15877
+//   BuildLayerMaskFromAnimator()            -> dissolved into LayerMenu and PickMaskAnimator, line 15882
+//   OnLayerMaskAnimatorChosen(object[])     -> dissolved into PickMaskAnimator, line 15894
+//   BuildCumulativeMaskGeneric()            -> dissolved into LayerMenu, line 15904
+//   BuildCumulativeMaskFromMasks()          -> dissolved into LayerMenu and AssignMask, line 15909
+//   BuildCumulativeMaskFromAnimator()       -> dissolved into LayerMenu and PickMaskAnimator, line 15924
+//   OnCumulativeMaskAnimatorChosen(object[]) -> dissolved into PickMaskAnimator, line 15936
+//   CreateLayerMask(Transform)              -> dissolved into LayerMenu and AssignMask, line 15946
+//   CreateCumulativeMask(Transform)         -> dissolved into LayerMenu and AssignMask, line 15958
+//   RefreshCategoryNames()                  -> dissolved into LayerMenu, line 16048
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// The menu labels and order, the insertion point after the clicked layer, the animator picker fields
+// and the "Generated Masks/<controller>" destination match the export. Differences:
+// * The keyboard half of OrderMapper is HarmonyPatchManager.Graph.LayerShortcut.
+// * Category tags apply to the clicked layer. The export tags GetSelectedLayer, which can be another
+//   row, while its other commands use the clicked index.
+// * Delete asks for confirmation and refuses the base layer and layers referenced by synced layers or
+//   loaded avatars. The export invokes Unity's OnRemoveLayer directly.
+// * Copy, Duplicate, tagging and per-layer masks are disabled without a state machine.
+// * Paste reads the copied layer again from its controller. It rejects a removed layer and a synced
+//   layer from another controller. Insertion renumbers synced layers and adds missing parameters.
+//   The export copies the stored layer and does neither.
+// * A delayed mask assignment follows the state machine instead of the saved index. Paths are
+//   sanitized, so a layer name with "/" stays one file name. Assignment is undoable.
+// * Category names use ordinal order. The export uses the current culture.
+// * New Category trims the typed name. The export stores it as typed (line 15766).
+// * An empty animator result is ignored. The export logs "No Animator was given!".
+//
+// * Paste, Duplicate and Delete stop with a message when a layer control that has to follow the moved layers
+//   is in a locked file. The export does not repair layer controls.
+//
+// NOTES
+// Existing category entries toggle the stored name exactly, as in the export (lines 15747-15760).
+// Controllers edited with the export can hold names with outer spaces, or only spaces.
+//
+// Audit status: PARTIAL -- every menu entry, command and mask branch was compared with lines
+// 15725-15784, 15840-15968, 8440-8463 and 16048-16057 (2026-12-28). In Unity 2022.3 OnRemoveLayer
+// accepts the base layer and also deletes synced followers after a prompt, so refusing both is a real
+// restriction. The delete and menu order choices are listed above without a separately recorded reason.
+// The body of AvatarTools.RepairLoaded was not compared.
 
 using System;
 using System.Linq;
@@ -24,6 +74,12 @@ namespace DreadScripts.ControllerEditor
 
 
         internal static void LayerCommand(AnimatorController controller, int index, string command)
+        {
+            try { RunLayerCommand(controller, index, command); }
+            catch (InvalidOperationException error) { EditorUtility.DisplayDialog(command + " layer", error.Message, "OK"); }
+        }
+
+        private static void RunLayerCommand(AnimatorController controller, int index, string command)
         {
             if (!controller || index < 0 || index >= controller.layers.Length) return;
             var layer = controller.layers[index];
@@ -72,8 +128,9 @@ namespace DreadScripts.ControllerEditor
             menu.AddSeparator("");
             void Tag(string name, bool create = false)
             {
-                if (!controller || !layer.stateMachine || string.IsNullOrWhiteSpace(name)) return;
-                var tag = "_category:" + name.Trim();
+                if (!controller || !layer.stateMachine || (create && string.IsNullOrWhiteSpace(name))) return;
+                // Existing tags can carry outer spaces and must match exactly to be removed.
+                var tag = "_category:" + (create ? name.Trim() : name);
                 if (create && layer.HasTag(tag)) return;
                 Undo.RegisterCompleteObjectUndo(layer.stateMachine, "Edit layer category");
                 if (layer.HasTag(tag)) layer.RemoveTag(tag);
@@ -184,6 +241,7 @@ namespace DreadScripts.ControllerEditor
 
         internal static void InsertLayer(AnimatorController source, AnimatorControllerLayer layer, AnimatorController target, int after)
         {
+            AvatarTools.RequireEditableControls(target, after + 1);
             Common.UndoGroup.Run(() =>
             {
                 Undo.RegisterCompleteObjectUndo(target, "Insert layer");

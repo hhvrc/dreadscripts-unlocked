@@ -1,5 +1,53 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   OnDrawLayerPrefix(ref Rect, ref int) -> DrawCompactLayer, line 15510
+//   IsLiveLinkEnabled()                  -> dissolved into LayerWeight, line 8257
+//   GetToolPreviewAnimator()             -> dissolved into LayerWeight, line 8267
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// OnDrawLayerPrefix is split. HarmonyPatchManager.Graph.LayerNumber keeps the rename overlay, context
+// menu and full-height index label, and calls DrawCompactLayer or DrawLayerWarning. Matching parts
+// are the 16 pixel gear, the S/S+T, IK, A and M badges in that order, their 14/28 pixel widths, the
+// partial weight in F2 format and the 0.5 to 1 label tint. Differences:
+// * Badges and weight reserve space before the name is drawn and disappear on narrow rows. The
+//   export draws the full-width name first and overlays every badge.
+// * The compact index also shows in category views, on a skin-aware gutter. The export shows it only
+//   in the default view, on a fixed dark gutter. tests/PORT-AUDIT.md records the category indices.
+// * Live link falls back to defaultWeight if the preview animator is missing, uninitialized or has
+//   too few layers. The export calls GetLayerWeight without a check.
+// * The gear exits the GUI when ShowAtPosition returns true. The export ignores the result. Unity's
+//   own row does the same as the port (LayerControllerView.OnDrawLayer).
+// * The name uses the skin label style, as Unity's row does. The export uses EditorStyles.label.
+// * The gear has no link cursor. The export adds one through EditorUtils.Button (line 15573).
+// * The missing state machine tooltip is reworded, and names and badges gain tooltips.
+// * Delete handling moved from the row drawer (export line 15604) to LayerShortcut.
+//
+// NOTES
+// DrawLayerBrowser and its foldout, name filter, weight sliders and row buttons have no counterpart
+// in the export. LayerCategories, CategoryPaths, InCategory and PickCategory are flat helpers for
+// that browser. InCategory also replaces the segment comparison in RestartMapper (lines 16078-16095)
+// for LayerPanel. FileNewLayer carries the category naming and tagging from AddNewLayerPrefix
+// (lines 15803-15806 and 15815-15818); its caller is HarmonyPatchManager.AfterNewLayer.
+//
+// FileNewLayer gives the layer and its state machine the same name, as the export does through AddLayer
+// (line 15808). The Animator breadcrumb shows the state machine name. The rename is recorded after
+// Unity's creation Undo and in the same group, so one Undo removes the layer and Redo restores both names.
+//
+// CategoryPaths omits nested base categories such as "A/Base", so AfterNewLayer looks the open path up in
+// BuildLayerTree instead.
+//
+// LayerCategories uses the last delimiter and differs from LayerPathNode for names with a trailing
+// delimiter. It files "A/B/" under "A/B", while the tree files it in the base of A. This affects only
+// the browser, which has no original.
+//
+// Audit status: PARTIAL -- DrawCompactLayer, DrawLayerWarning and LayerWeight were compared with
+// lines 15510-15610 and 8257-8275, and FileNewLayer and its caller with lines 15799-15821
+// (2026-12-28). The ShowAtPosition result and the label style were settled from Unity 2022.3 source.
+// The browser panel has no export body to diff, and the pixel layout of the
+// badges depends on native text measurement.
 
 using System;
 using System.Linq;
@@ -140,7 +188,12 @@ namespace DreadScripts.ControllerEditor
             if (tags)
                 layer.AddTag("_category:" + category);
             else if (!string.IsNullOrEmpty(EditorSettings.Instance.categoryDelimiter.Value))
+            {
                 layer.name = controller.MakeUniqueLayerName(category + EditorSettings.Instance.categoryDelimiter.Value + "New Layer");
+                // Unity registered only the creation, so record the rename for Redo as well.
+                Undo.RegisterCompleteObjectUndo(layer.stateMachine, "Layer added");
+                layer.stateMachine.name = layer.name;
+            }
         }
 
         private void DrawLayerBrowser()

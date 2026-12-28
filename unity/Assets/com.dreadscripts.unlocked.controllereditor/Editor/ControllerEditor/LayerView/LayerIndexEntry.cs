@@ -2,29 +2,26 @@
 //
 // Ported region: the `private struct LayerIndexEntry` nested in the static ControllerEditor class.
 //
-//   LayerIndexEntry             -> LayerIndexEntry, lines 3165-3188
-//   layer                       -> layer, line 3167
-//   layerIndex                  -> layerIndex, line 3169
-//   .ctor(value, next_cfg)      -> LayerIndexEntry(layer, layerIndex), line 3173
-//   implicit operator           -> implicit operator AnimatorControllerLayer, line 3179
-//   NewProduct                  -> NOT PORTED, line 3171 -- obfuscator scaffolding: a private
+//   LayerIndexEntry             -> LayerIndexEntry, lines 3164-3187
+//   layer                       -> layer, line 3166
+//   layerIndex                  -> layerIndex, line 3168
+//   .ctor(value, next_cfg)      -> LayerIndexEntry(layer, layerIndex), line 3172
+//   implicit operator           -> implicit operator AnimatorControllerLayer, line 3178
+//   NewProduct                  -> NOT PORTED, line 3170 -- obfuscator scaffolding: a private
 //                                  static object that is never assigned.
-//   LoginProduct()              -> NOT PORTED, line 3184 -- an internal static bool returning
-//                                  `NewProduct == null`, i.e. always true. This always-null-static
-//                                  plus null-check pair is the licensing-gate remnant that appears
-//                                  on dozens of types throughout the assembly (compare
-//                                  PrintState/ResolveState at line 2143); it carries no behaviour.
+//   LoginProduct()              -> NOT PORTED, line 3183 -- obfuscator scaffolding: returns
+//                                  `NewProduct == null`, always true, and has no caller.
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
 // NOTES
 // Lifted out of ControllerEditor into its own file, following the convention already used for
-// PhysBoneEditor.
+// PhysBoneEditor. Its accessibility changes from private to internal as a result.
 //
-// Audit status: PARTIAL -- every entry above was re-checked against reverse-engineering/export/ (the struct still
-// sits at lines 3165-3188 of the post-561e9ec snapshot); the bodies were not re-diffed, which is why
-// this is PARTIAL rather than VERIFIED.
+// Audit status: VERIFIED -- both readonly fields, the constructor and the conversion operator were
+// diffed statement by statement against export/ on 2026-12-27 and match. The two omitted members
+// are referenced only by each other.
 
 using UnityEditor.Animations;
 

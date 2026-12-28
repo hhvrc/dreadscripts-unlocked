@@ -4,7 +4,7 @@
 //     GetParameter                     -> GetParameter,             line 209
 //     RemoveParameter                  -> RemoveParameter,          line 214
 //     AddParameter                     -> AddParameter,             line 226
-// Parameter edits call SerializedObject.ApplyModifiedProperties directly unless deferred.
+//     Apply -> NOT PORTED, line 234 -- its one ApplyModifiedProperties call is inlined at each caller
 //   ParameterDriverBinding.ParameterEntry            -> ParameterEntry,   line 14
 //     ChangeType                                     -> ChangeType,       line 16
 //     GetDeferApply / SetDeferApply                  -> DeferApply,       line 29
@@ -27,14 +27,16 @@
 // setter. reverse-engineering/export/ will keep showing the loop until de4dot's control-flow recovery is fixed, so
 // do not "restore" it to match.
 //
-// Audit status: VERIFIED against reverse-engineering/export/ -- every member this file declares was compared
-// statement by statement with AnimatorTypeCache.cs lines 12-238: both types' fields, both
-// constructors (decompiled lines 167 and 197, not previously mapped above), the nine ParameterEntry
-// properties and the five ParameterDriverBinding members. Every line number cited above lands on
-// the member named. The only divergences are the Source setter recorded immediately above and two
-// decompiler-shape artefacts with identical behaviour: RemoveParameter's `if (arraySize != 0)
-// return false; return true;` written here as a single comparison, and the Get*/Set* pairs restored
-// as properties (they are [SpecialName] accessors in the shipped assembly, as noted above).
+// Audit status: VERIFIED -- rechecked 2026-12-27 against the current export, lines 12-238. Compared both
+// types' fields and constructors, the enum, all eight ParameterEntry properties, LocalOnly,
+// GetParameter, RemoveParameter and AddParameter. Since a81abe4 only Apply was removed. Its body was
+// serializedObject.ApplyModifiedProperties(), and every former call now makes that call on the same
+// object under the same DeferApply condition. Type still applies unconditionally, as exported.
+// Source's setter is the sole behavioral difference. The export still shows the while loop described
+// above. The if relies on the original-IL trace recorded in the RE notes, which was not repeated here.
+// Nothing in the export's loop can clear deferApply, and the other deferred setters use an if.
+// No package code currently constructs ParameterDriverBinding. StateSection's replacement editor
+// was not reviewed as part of this file.
 
 using System.Collections.Generic;
 using UnityEditor;

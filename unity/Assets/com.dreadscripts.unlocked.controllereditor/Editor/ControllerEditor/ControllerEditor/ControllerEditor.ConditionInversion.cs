@@ -1,8 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ResolveAlgo     -> InvertCondition(AnimatorCondition),       line 15115
-//   ListAlgo        -> InvertCondition(AnimatorCondition, bool), line 15120
-//   CollectAlgo     -> InvertMode,                               line 15102
-//   ResetAnnotation -> FindParameter,                            line 9717
+//   ResolveAlgo     -> InvertCondition(AnimatorCondition),       line 14316
+//   ListAlgo        -> InvertCondition(AnimatorCondition, bool), line 14321
+//   CollectAlgo     -> InvertMode,                               line 14303
+//   ResetAnnotation -> FindParameter,                            line 8372
+//   AwakeAnnotation -> NOT PORTED, line 8366 -- FindParameter minus its index; nothing calls it
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
@@ -20,23 +21,29 @@
 // ================================ DELIBERATE DEVIATION ========================================
 //
 // InvertCondition(AnimatorCondition) is `internal` where the shipped member is `private static`.
-// Its caller ConditionMultiEditor.Invert could reach a private static of this class while
-// ConditionMultiEditor was nested inside it, and cannot now that the port lifts that type to top
-// level. This is the same one-word widening already applied to ControllerEditor.selectedStates for
-// the same reason and recorded in MultiEditors/BehaviourPropertyMultiEditor.cs. The other three
-// members keep the shipped `private static`: every one of their call sites is inside this class.
+// Its caller ConditionMultiEditor.Invert (export 211-215) could reach a private static of this class
+// while ConditionMultiEditor was nested inside it, and cannot now that the port lifts that type to
+// top level (MultiEditors/ConditionMultiEditor.cs). The other three members keep the shipped
+// `private static`: every one of their call sites is inside this class.
 //
 // ======================================== NOTES ================================================
+//
+// CURRENT EXPORT NAMES. The left-hand MAP column keeps the names these members had when the file
+// was ported. The snapshot has since been renamed and renumbered; the same four members are now
+// InvertConditionUsingSettings (14316-14319), InvertCondition (14321-14359), InvertMode
+// (14303-14314) and FindParameter (8372-8385). The MAP lines this header carried before
+// (15115, 15120, 15102, 9717) were the pre-re-snapshot numbers and no longer pointed at these
+// members; two of them landed on unrelated statements.
 //
 // WHY THE THRESHOLD MOVES, AND BY HOW MUCH. Unity's AnimatorConditionMode has Greater and Less but
 // no >= or <=, so the exact complement of `x > t` is not expressible. InvertCondition compensates by
 // moving the boundary just past t: by 1 for an Int parameter, where the next representable value is
 // one away, and by 0.008 for every other parameter type, which is the vendor's chosen epsilon and is
-// hardcoded -- the shipped test is `type != Int`, not `type == Float`, so a Bool or Trigger compared
-// with Greater/Less (which the editor permits and controllers do contain) takes the 0.008 step. The
-// direction follows the *original* mode -- Greater inverts to Less with the threshold raised,
-// Less to Greater with it lowered -- which is why both branches test `condition.mode` rather than
-// the already-inverted `result.mode`.
+// hardcoded -- the shipped test is on Int alone (export 14335), not `type == Float`, so a Bool or
+// Trigger compared with Greater/Less (which the editor permits and controllers do contain) takes the
+// 0.008 step. The direction follows the *original* mode -- Greater inverts to Less with the
+// threshold raised, Less to Greater with it lowered -- which is why both branches test
+// `condition.mode` rather than the already-inverted `result.mode`.
 //
 // This only happens for Greater and Less. Equals/NotEqual and If/IfNot are exact complements
 // already, and their thresholds are untouched (If/IfNot do not have one).
@@ -44,47 +51,51 @@
 // WHEN IT HAPPENS. The one-argument entry point computes the flag as the persisted setting
 // EditorSettings.Instance.reverseModifiesValues XOR the control key -- the tooltip on that setting
 // in ControllerEditorWindow.Cosmetics.cs says so outright ("Hold CTRL to temporarily flip this
-// setting while reversing"). The bulk transition-reversal path (decompiled 14928) does not call it;
-// it passes the ControllerEditor.reverseModifiesValues field, which ControllerEditor.State.cs
-// documents as the same expression snapshotted once when the menu was raised. Both spellings of
-// that flag therefore mean the same thing, evaluated at different moments.
+// setting while reversing"). Its two export callers are ConditionMultiEditor.Invert (213-214) and
+// the condition list header (10279). The bulk transition-reversal path (export 14089) does not call
+// it; it passes the ControllerEditor.reverseModifiesValues field, which export 15223 assigns the
+// same expression once when the graph context menu is raised. The port's bulk path
+// (ControllerEditor.GraphActions.cs) passes a flag its menu handler computes the same way, or the
+// bare setting when its caller supplies none; that call site belongs to that file's audit.
 //
-// FindParameter IS NOT PART OF THIS REGION and is ported here only because it is the single
-// unported dependency of the threshold arithmetic above, in the way EditorUtils.AnimatorParameters
-// .cs ports DestroyPredicate and IncludePredicate for RatePredicate's sake. It is a class-wide
-// helper with about fifteen call sites across the god class (decompiled 9194, 9314, 11525, 12871,
-// 12872, 13235-13321, 15131), none of them yet ported. When a partial covering the class's
-// parameter caches lands, move it there and take its MAP entry with it rather than porting it a
-// second time. Its out-parameter-less wrapper (decompiled 9711, `AwakeAnnotation`) is not ported;
-// it is this method with the index discarded, and nothing this file needs calls it.
+// FindParameter IS NOT PART OF THIS REGION and was ported here because it was the single unported
+// dependency of the threshold arithmetic above. It is a class-wide helper: the export calls it from
+// 7856, 7981, 10353, 11703-11704, 12063-12149 and 14332. In the port it is now also called from
+// ControllerEditor.ConditionRow.cs and ControllerEditor.ConditionMatching.cs. If a partial covering
+// the class's parameter caches lands, move it there and take its MAP entry with it rather than
+// porting it a second time. Its out-parameter-less wrapper (FindParameterByName, export 8366-8370,
+// `AwakeAnnotation` at port time) is not ported; it is this method with the index discarded, and no
+// call to it exists in the current export or in the port.
 //
-// CONSEQUENCE OF AN UPSTREAM PARTIAL PORT, stated so it is not mistaken for a defect here.
-// FindParameter reads ControllerEditor.ActiveController, which ControllerEditor.ControllerContext.cs
-// deliberately ports without its lazy initialisation and which therefore reads null until the
-// setters land. So FindParameter returns null today, and the threshold adjustment silently does
-// nothing while the mode inversion works. That is upstream, not a shortcut taken here: the bodies
-// below are complete transcriptions, and they start behaving the moment the controller context does.
+// THE CONTROLLER LOOKUP IS LIVE. An earlier revision of this header warned that FindParameter
+// returned null because ControllerEditor.ControllerContext.cs ported ActiveController without its
+// lazy pull. That is no longer so: the getter there calls PullControllerFromGraph when the cached
+// controller is unset, as export 7174-7181 calls SyncCurrentController.
 //
 // NO LICENCE CODE. None of the four members touches the HWID/HMAC validation the class carries
 // elsewhere, so nothing was stripped from them.
 //
 // NO DECOMPILER DAMAGE. All four bodies decompile as straight-line code -- no `while (true)` switch
 // dispatch, no unreachable arm, nothing to attribute to the known de4dot control-flow fault. The
-// only rewrites below are cosmetic, and this is all of them: the two `bool flag`/`bool flag2`
-// temporaries are given names; the unused `out` index at the FindParameter call site is written
-// `out _` where the decompilation declares a discarded local; the Int branch is written
-// `else if (wasGreater) ... else ...` where the decompilation writes `else if (!flag) ... else ...`,
-// the same two arms in the other order; and FindParameter's "no controller" arm is hoisted to an
-// early return where the decompilation nests the rest of the body inside an `if`.
+// rewrites below are these: the two `bool flag`/`bool flag2` temporaries are given names; the unused
+// `out` index at the FindParameter call site is written `out _` where the export declares a
+// discarded local; the type test is written `!= Int` with the 0.008 arms first, where export
+// 14335-14353 tests `== Int` with the 1f arms first and then `else if (!flag)` -- the same four arms
+// under the same conditions; InvertMode lists the same six switch-expression arms in a different
+// order, which cannot matter because the five patterns are distinct constants; and FindParameter
+// tests `!TryGetIndex(...)` and returns null first where export 8380-8384 tests the hit first.
+// TryGetIndex is the port's name for EditorUtils.TryFindIndex (EditorUtils.cs 2387), and the
+// IndexOf it calls has the same body as FindIndex (2370), including the null-element skip.
 //
 // ==================================== 2019 vs 2022 =============================================
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- all four bodies transcribed statement by statement from decompiled lines
-// 9717-9730, 15102-15113, 15115-15118 and 15120-15157, re-read after the member-rename pass that
-// renumbered the file. Every constant (0.008f, 1f, -1), every branch direction and the six-arm
-// switch's fall-through to Greater are as shipped.
+// Audit status: VERIFIED -- all four bodies re-diffed 2026-12-27 statement by statement against the
+// current export at 8372-8385, 14303-14314, 14316-14319 and 14321-14359. Every constant (0.008f,
+// 1f, -1), every branch direction and the six-arm switch's fall-through to Greater are as shipped.
+// The differences are the accessibility of the one-argument overload and the spellings listed under
+// NO DECOMPILER DAMAGE. Static comparison only; nothing was run in Unity.
 
 using UnityEditor;
 using UnityEditor.Animations;

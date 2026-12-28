@@ -1,32 +1,31 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static Flip           -> Flip(this ref bool),                   line 2668
-//   static IsBetween      -> IsBetween(this float, float, float),   line 2697
-//   static IsBetween      -> IsBetween(this int, int, int),         line 2706
-//   static IsValidIndex   -> IsValidIndex(this int, IList),         line 2715
-//   static IsValidIndex   -> IsValidIndex(this int, Array),         line 2724
-//   static IsOutside      -> IsOutside(this float, float, float),   line 2733
-//   static IsOutside      -> IsOutside(this int, int, int),         line 2742
-//   static RoundToNearest -> RoundToNearest(this float, int),       line 2751
-//   static RoundToNearest -> RoundToNearest(this int, int),         line 2756
+//   static Flip           -> Flip(this ref bool),                   line 2475
+//   static IsBetween      -> IsBetween(this float, float, float),   line 2504
+//   static IsBetween      -> IsBetween(this int, int, int),         line 2513
+//   static IsValidIndex   -> IsValidIndex(this int, IList),         line 2522
+//   static IsValidIndex   -> IsValidIndex(this int, Array),         line 2531
+//   static IsOutside      -> IsOutside(this float, float, float),   line 2540
+//   static IsOutside      -> IsOutside(this int, int, int),         line 2549
+//   static RoundToNearest -> RoundToNearest(this float, int),       line 2558
+//   static RoundToNearest -> RoundToNearest(this int, int),         line 2563
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // NOTES
-// Numeric range/rounding helpers plus the ref-bool flip. IsBetween is inclusive at both ends;
-// IsOutside is its complement (value < min || value > max), kept as a separate method because the
-// original did. RoundToNearest(float, int) rounds to the nearest int first and then hands off to
+// Numeric range and rounding helpers plus the ref-bool flip. IsBetween is inclusive at both ends.
+// IsOutside is its complement except for NaN, where both can return false. It is kept as a separate method because the original
+// did. RoundToNearest(float, int) rounds to the nearest int first, then hands off to
 // RoundToNearest(int, int) for the multiple-of-step step, matching the chain the original had.
 //
-// The 561e9ec re-snapshot deobfuscated these nine members, so the decompiled column above now reads
-// the same as the ported column. Their pre-561e9ec obfuscated spellings, in the order listed, were
-// AwakeResolver, MapResolver, ValidateResolver, CustomizeResolver, RateResolver, DestroyResolver,
-// GetResolver, CalcResolver, IncludeResolver.
+// The members' earlier obfuscated spellings, in the order listed, were AwakeResolver, MapResolver,
+// ValidateResolver, CustomizeResolver, RateResolver, DestroyResolver, GetResolver, CalcResolver and
+// IncludeResolver.
 //
-// Audit status: PARTIAL -- all nine line numbers were checked against reverse-engineering/export/ControllerEditor/
-// DreadScripts/ControllerEditor/EditorUtils.cs and each lands on the signature named; the bodies
-// were not re-diffed, which is why this is PARTIAL rather than VERIFIED.
+// Audit status: VERIFIED -- all nine bodies compared with the export and its IL on 2026-12-28, including
+// how the float range checks treat NaN. Nothing calls either float overload: the only call sites, in the
+// IL and in this package, pass ints (the condition mode and the humanoid bone index).
 
 using System;
 using System.Collections;
@@ -39,7 +38,8 @@ namespace DreadScripts.ControllerEditor
         /// <summary>True if <paramref name="value"/> lies within [<paramref name="min"/>, <paramref name="max"/>] inclusive.</summary>
         internal static bool IsBetween(this float value, float min, float max)
         {
-            if (value < min)
+            // Not value < min: a NaN is not between anything.
+            if (!(value >= min))
             {
                 return false;
             }
@@ -83,7 +83,7 @@ namespace DreadScripts.ControllerEditor
         /// <summary>Complement of <see cref="IsBetween(float, float, float)"/>: value below min or above max.</summary>
         internal static bool IsOutside(this float value, float min, float max)
         {
-            if (!(value >= min))
+            if (value < min)
             {
                 return true;
             }

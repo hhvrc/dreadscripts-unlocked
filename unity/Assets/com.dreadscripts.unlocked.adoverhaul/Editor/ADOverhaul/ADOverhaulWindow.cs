@@ -1,7 +1,59 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//
+//   EasyDynamicsFunctions -> same, lines 37-42
+//   m_Param -> NOT PORTED, line 44 -- no reader in either build
+//   prototype -> NOT PORTED, line 46 -- no reader in either build
+//   banner -> same, line 48
+//   selectedFunction -> same, line 50
+//   m_Issuer -> NOT PORTED, line 52 -- no reader in either build
+//   facade -> NOT PORTED, line 54 -- no reader in either build
+//   m_Composer -> NOT PORTED, line 56 -- no reader in either build
+//   m_Annotation -> NOT PORTED, line 58 -- no reader in either build
+//   editorFoldout -> same, line 60
+//   handlesFoldout -> same, line 62
+//   overlayFoldout -> same, line 64
+//   ShowWindow -> same, line 67
+//   OnGUI -> same, line 72
+//   DrawEasyDynamicsGUI -> same, line 85
+//   DrawSettingsGUI -> same, line 98
+//   OnEnable -> same, line 162
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// The window is a top-level type. In the export it is nested in ADOverhaul (lines 35-166).
+// OnGUI is not gated. The export draws only when FlushConfiguration(this) reports a licence (line
+// 74) and draws the licence strip with GetConfiguration between the separator and the tool header
+// (line 78). footer.Draw() stands in that position.
+// banner is a Common.ToolBanner instance field. The export holds a static
+// ADOEditorUtility.BannerDownloader built with the DreadBanner.png address, a flag and a cache
+// file name (line 48).
+//
+// 2019 vs 2022
+// The whole class is token-identical in the 2019 build apart from obfuscated names (2019 lines
+// 35-166).
+//
+// NOTES
+// DrawEasyDynamicsGUI has no caller in either build or in the port.
+// The setting calls map as DrawContent to Draw and DrawFieldContent to DrawField, with the
+// explicit true and null arguments equal to the defaults of the Common overloads. The five toggles
+// go through DrawToggle instead, which is the branch of DrawContent for a null style (line 850).
+// BoolSetting.Draw always passes a style, which makes the whole row clickable. The eleven
+// labels were matched by their literal text against ADOEditorUtility.cs lines 594-616:
+// functionLabel is function, editingOverlayLabel is propertyAndTipOverlay, and the rest drop the
+// Label suffix.
 // Both editors use Common.ToolBanner and LicenseFooter for the settings footer.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- the enum, the five ported fields, ShowWindow, OnGUI,
+// DrawEasyDynamicsGUI, DrawSettingsGUI and OnEnable were diffed statement by statement against
+// export lines 35-166 in the 2022 build and matched structurally against the 2019 build. DrawToggle
+// was compared with export lines 846-856 and Unity's EditorGUI.Toggle on 2026-12-28. The menu
+// path, priority and window title, the three foldouts, every setting row and both
+// DrawEnumPopup<PositionFlag> sites agree. The three OnGUI differences are listed above. This
+// stamp covers the statements in this file. ToolBanner, LicenseFooter and the settings classes
+// they call were not diffed here, and nothing was run in Unity.
 
 using DreadScripts.Common;
 using UnityEditor;
@@ -126,7 +178,7 @@ namespace DreadScripts.ADOverhaul
                 if (editorFoldout)
                 {
                     EditorGUI.indentLevel++;
-                    ADOSettings.instance.editorAnimatedFoldouts.Draw(ADOEditorUtility.contents.animatedFoldouts);
+                    DrawToggle(ADOSettings.instance.editorAnimatedFoldouts, ADOEditorUtility.contents.animatedFoldouts);
                     EditorGUI.indentLevel--;
                 }
             }
@@ -140,7 +192,7 @@ namespace DreadScripts.ADOverhaul
 
                     using (new GUILayout.HorizontalScope())
                     {
-                        ADOSettings.instance.onSceneNameLabels.Draw(ADOEditorUtility.contents.showNameLabels);
+                        DrawToggle(ADOSettings.instance.onSceneNameLabels, ADOEditorUtility.contents.showNameLabels);
                         if (ADOSettings.instance.onSceneNameLabels)
                         {
                             ADOSettings.instance.labelColor.Draw(GUIContent.none);
@@ -172,7 +224,7 @@ namespace DreadScripts.ADOverhaul
                 {
                     // The one label in this pane built inline rather than taken from the shared
                     // content table, as shipped.
-                    ADOSettings.instance.onSceneToolSelection.Draw(
+                    DrawToggle(ADOSettings.instance.onSceneToolSelection,
                         new GUIContent("Tool Overlay", "Displays the tool selection overlay on the scene view."));
 
                     using (new EditorGUI.DisabledScope(!ADOSettings.instance.onSceneToolSelection))
@@ -183,7 +235,7 @@ namespace DreadScripts.ADOverhaul
 
                 using (new GUILayout.HorizontalScope())
                 {
-                    ADOSettings.instance.onSceneEditingOverlay.Draw(ADOEditorUtility.contents.propertyAndTipOverlay);
+                    DrawToggle(ADOSettings.instance.onSceneEditingOverlay, ADOEditorUtility.contents.propertyAndTipOverlay);
 
                     using (new EditorGUI.DisabledScope(!ADOSettings.instance.onSceneEditingOverlay))
                     {
@@ -191,10 +243,16 @@ namespace DreadScripts.ADOverhaul
                     }
                 }
 
-                ADOSettings.instance.onSceneTooltip.Draw(ADOEditorUtility.contents.tooltips);
+                DrawToggle(ADOSettings.instance.onSceneTooltip, ADOEditorUtility.contents.tooltips);
 
                 EditorGUI.indentLevel--;
             }
+        }
+
+        /// <summary>Draws a toggle that reacts to clicks on its checkbox only, not on the rest of the row.</summary>
+        private static void DrawToggle(BoolSetting setting, GUIContent label)
+        {
+            setting.value = EditorGUILayout.Toggle(label, setting.value);
         }
 
         /// <summary>

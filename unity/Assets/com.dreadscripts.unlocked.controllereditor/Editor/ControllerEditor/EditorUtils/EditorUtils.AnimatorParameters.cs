@@ -1,15 +1,30 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static IncludePredicate -> GetOrAddParameter(AnimatorController, string, type, float, out bool), line 3547
-//   static DestroyPredicate -> GetOrAddParameter(AnimatorController, AnimatorControllerParameter, out bool), line 3511
-//   static GetPredicate     -> Clone(AnimatorControllerParameter),                                           line 3529
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//   static IncludePredicate -> TryAddParameter, line 3353, in AnimatorParameters.cs
+//   static DestroyPredicate -> GetOrAddParameter(AnimatorController, AnimatorControllerParameter, out bool), line 3317
+//   static GetPredicate -> Clone(AnimatorControllerParameter), line 3335
+//   GetOrAddParameter(AnimatorController, AnimatorControllerParameter) -> NOT PORTED, line 3311 -- only discarded the out flag
+//   GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float) -> NOT PORTED, line 3347 -- only discarded the out flag and has no caller in the export
 //
-// Finding or adding by name is shared with ADOverhaul in Common/AnimatorParameters.cs; this file adds
-// the type-mismatch warning. RatePredicate and CalcPredicate, which only discarded the out flag, are
-// not ported: callers pass `out _`.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+// NOTES
+// IncludePredicate is the five-argument GetOrAddParameter. Its name lookup and creation are shared
+// with ADOverhaul as Common TryAddParameter, which holds the claim on line 3353. The overload of the
+// same name in this file keeps the original signature and the type-mismatch warning.
+// The two overloads that are not ported were obfuscated as RatePredicate and CalcPredicate.
+// The template overload calls GetDefaultValue where the export repeats that switch inline.
+// Callers in the export: CopyLayers (line 3198) and CopyParameters (line 3216) use the template
+// overload, and ImportTemplateLayers (ControllerEditor.cs lines 12300-12310) uses the overload without
+// the flag together with CloneParameter. Here only CopyParameters calls GetOrAddParameter. The template
+// import goes through ControllerEditor.AddParameterStrict, which throws on a type conflict where the
+// original only warned. That change belongs to ControllerEditor.Actions.cs. Clone is called from
+// ControllerEditor.Actions.cs lines 82 and 188.
+//
+// Audit status: VERIFIED -- all three bodies diffed statement by statement against lines 3317-3379,
+// together with Common TryAddParameter and AddNewParameter, which they rely on. First match by name,
+// the warning text and its condition, the out flag, the three typed defaults and the five copied
+// fields match.
 
 using DreadScripts.Common;
 using UnityEditor.Animations;

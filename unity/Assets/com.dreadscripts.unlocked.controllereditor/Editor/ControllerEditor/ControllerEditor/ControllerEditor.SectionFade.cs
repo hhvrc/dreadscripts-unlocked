@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   IncludeAnnotation -> SeparatorIf, line 9874
+//   IncludeAnnotation -> SeparatorIf, line 8526
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -54,11 +54,23 @@
 // not to this member, and are not reproduced here.
 //
 // The shipped signature takes no thickness/spacing arguments and so always draws the default rule:
-// Common.SharedEditorUtils.Separator()'s defaults of 2px thick and 10px of surrounding space.
+// EditorUtils.Separator()'s defaults of 2px thick and 10px of surrounding space.
 //
-// Audit status: VERIFIED -- the whole member is the four lines quoted above and was transcribed
-// from decompiled lines 9874-9880 on this pass; both call sites at 8667 and 8669 were read in
-// place. There is nothing else in the region this file claims.
+// ================================ DELIBERATE DEVIATION =========================================
+//
+// The rule is drawn by Common.SharedEditorUtils.Separator(int thickness = 2, int spacing = 10)
+// rather than the tool's own EditorUtils.Separator(int = 2, int = 10, int state_start = 0)
+// (EditorUtils.cs line 5725). The Common helper has no third parameter. That parameter only adds a
+// GUILayout.MaxWidth when it is positive, and this call passes nothing, so the shipped call always
+// took the unconstrained arm -- which is the Common body statement for statement: the same
+// GetControlRect height, the same y/x/width nudges and the same two skin greys.
+//
+// Audit status: VERIFIED -- re-audited 2026-12-27 after the only code change since the a81abe4
+// stamp, the retarget of the Separator call to Common.SharedEditorUtils. The whole member was
+// compared with the current export, ControllerEditor.cs lines 8526-8532, and both call sites were
+// read in place at 7325 and 7327. The two Separator bodies were compared as set out under
+// DELIBERATE DEVIATION. There is nothing else in the region this file claims. Line numbers in the
+// NOTES prose above are from the port-time snapshot.
 
 using UnityEditor;
 

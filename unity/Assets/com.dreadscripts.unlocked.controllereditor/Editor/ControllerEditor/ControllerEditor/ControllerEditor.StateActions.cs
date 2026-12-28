@@ -1,5 +1,54 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   PackIntoStateMachine      -> Pack, line 13324
+//   UnpackStateMachine        -> UnpackContents, line 13381
+//   PasteBehaviours           -> PasteBehaviours, line 13613
+//   CopyBehaviours            -> dissolved into AddStyleAndBehaviourCommands, line 13607
+//   HasCopiedBehaviours       -> dissolved into AddStyleAndBehaviourCommands, line 13638
+//   RemoveBehaviours          -> dissolved into AddStyleAndBehaviourCommands, line 13647
+//   SelectSharedTransitions   -> dissolved into NodeTransitions, line 13942
+//   CalculateMapper           -> dissolved into AddStateCommands and AddNodeSelectionCommands, line 16521
+//   AddBlendTreeBreadcrumb    -> dissolved into AddStateCommands, line 16791
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// * Pack rebuilds the child arrays, keeps the default state, selects the new machine and collapses
+//   Undo. The export uses MoveState and redirects routes to the packed group (lines 13354-13359).
+//   Routes on nested machines stay inside the new machine here.
+// * Unpack first tries a route-preserving path, which UnpackBlocker can refuse. A refused group needs
+//   confirmation and then goes through UnpackContents, the closest match to the export.
+// * UnpackSelection takes every selected group, as the export does (line 13388), in one Undo group.
+//   Groups that keep their routes go first. A selected group inside another selected group is unpacked
+//   once it has moved to the open machine. The export throws at 13391 when that group comes first.
+// * A style command keeps the state's other comma-separated tags. The export replaces the whole tag
+//   (lines 16610-16617).
+// * Removing behaviours asks first and records complete Undo. Copy drops null behaviours.
+// * Transition selection removes duplicates and is computed when the menu opens, not on click. Select
+//   Out Transitions leaves out layer tags, which the export selects. The graph does not draw them, and
+//   a bulk edit such as clearing Mute would stop them from being recognised as tags.
+//
+// NOTES
+// Edit BlendTree needs exactly one state here. The export follows Selection.activeObject (line 16536),
+// so it also appears with several states selected.
+//
+// Route check for Unpack, by reading: links into the group go to its unconditional entry or default
+// state, Exit edges take the group's one unconditional route, and nested and Any State transitions
+// keep their objects. Two cases depend on Unity's native fallback and are not blocked: an Exit edge
+// when the group has no outgoing route, and a nested group without a route inside the group. The
+// export leaves both to the same fallback. For Pack, the export moves nested routes to the new group,
+// while here they stay on the nested machine with the same destinations.
+//
+// The state menu shortcut, AlignSelected, GroupMenu, Quick Toggle, Add Root Tree and the Any State
+// transition commands have no counterpart in the export regions above. SelectOutTransitions and
+// SelectInTransitions (lines 13913 and 13931) share NodeTransitions with StateSection. The available
+// styles come from RebuildNodeStyles (line 7612), which also hides Tiny and Dot.
+//
+// Audit status: PARTIAL -- the mapped export bodies and the menu callers were compared on 2026-12-28.
+// MoveState, MoveStateMachine and RemoveStateMachineInternal are extern in Unity 2022.3.22f1, so
+// equivalence with the export's moves cannot be settled from source. ControllerDefaultsSmoke covers
+// incoming, exit, nested and Any State routes, Undo, Redo and reimport. It was read, not run.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -231,28 +280,55 @@ namespace DreadScripts.ControllerEditor
             // The original appends Entry before Any State for Out, and after it for Shared.
             if (outgoing && !incoming && Has(NodeKind.entry)) result.AddRange(machine.entryTransitions);
             if (outgoing && Has(NodeKind.any))
-                result.AddRange(machine.anyStateTransitions.Where(t => !incoming || states.Contains(t.destinationState)));
+                result.AddRange(machine.anyStateTransitions.Where(t => incoming ? states.Contains(t.destinationState) : !IsLayerTag(t)));
             if (outgoing && incoming && Has(NodeKind.entry))
                 result.AddRange(machine.entryTransitions.Where(t => states.Contains(t.destinationState)));
             return result.Distinct().ToArray();
         }
 
-        private static void AddUnpackCommand(GenericMenu menu, AnimatorStateMachine root,
-            AnimatorStateMachine parent, AnimatorStateMachine child)
+        private static void AddUnpackCommand(GenericMenu menu, string label, AnimatorStateMachine root,
+            AnimatorStateMachine parent, AnimatorStateMachine[] groups)
         {
-            var blocker = UnpackBlocker(root, parent, child);
-            if (blocker == null)
-                menu.AddItem(new GUIContent("Unpack StateMachine"), false, () => Unpack(root, parent, child));
+            var blocked = groups.Select(g => (group: g, reason: UnpackBlocker(root, parent, g)))
+                .Where(b => b.reason != null).ToArray();
+            if (blocked.Length == 0)
+                menu.AddItem(new GUIContent(label), false, () => UnpackSelection(root, parent, groups));
             else
-                menu.AddItem(new GUIContent("Unpack StateMachine (contents only)"), false, () =>
-                    ConfirmUnpackContents(parent, child, blocker));
+                menu.AddItem(new GUIContent(label + " (contents only)"), false, () =>
+                {
+                    if (ConfirmUnpackContents(blocked))
+                        UnpackSelection(root, parent, groups, blocked.Select(b => b.group).ToArray());
+                });
         }
 
-        private static void ConfirmUnpackContents(AnimatorStateMachine parent, AnimatorStateMachine child, string blocker)
+        private static bool ConfirmUnpackContents(params (AnimatorStateMachine group, string reason)[] blocked) =>
+            EditorUtility.DisplayDialog("Unpack contents only", string.Join("\n", blocked.Select(b =>
+                $"{b.reason}. Moving the contents of {b.group.name} removes the group, its behaviours and its routing rules.")) +
+                " Playback may change.", "Move contents and remove group", "Cancel");
+
+        /// <summary>
+        /// Unpacks every group in one Undo step. A group that cannot keep its routes stays packed unless
+        /// it is in <paramref name="contentsOnly"/>.
+        /// </summary>
+        internal static void UnpackSelection(AnimatorStateMachine root, AnimatorStateMachine parent,
+            AnimatorStateMachine[] groups, AnimatorStateMachine[] contentsOnly = null)
         {
-            if (EditorUtility.DisplayDialog("Unpack contents only",
-                $"{blocker}. Moving the contents of {child.name} removes the group, its behaviours and its routing rules. Playback may change.",
-                "Move contents and remove group", "Cancel")) UnpackContents(parent, child);
+            var remaining = groups.Distinct().ToList();
+            Common.UndoGroup.Run(() =>
+            {
+                while (true)
+                {
+                    // Look again each time. Unpacking a group moves its nested groups into the parent.
+                    var available = remaining.Where(g => g && parent.stateMachines.Any(c => c.stateMachine == g)).ToArray();
+                    var next = available.FirstOrDefault(g => CanUnpack(root, parent, g));
+                    bool contents = !next;
+                    if (contents) next = available.FirstOrDefault(g => contentsOnly != null && contentsOnly.Contains(g));
+                    if (!next) return;
+                    remaining.Remove(next);
+                    if (contents) UnpackContents(parent, next);
+                    else Unpack(root, parent, next);
+                }
+            });
         }
 
         internal static void AlignSelected(AnimatorStateMachine machine, AnimatorState[] states, bool vertical)
@@ -330,14 +406,7 @@ namespace DreadScripts.ControllerEditor
             {
                 var states = SelectedStatesIn(parent);
                 menu.AddItem(new GUIContent("Pack selection"), false, () => Pack(parent, states, selected));
-                if (selected.Length > 1 && selected.All(g => CanUnpack(root, parent, g)))
-                    menu.AddItem(new GUIContent("Unpack selection"), false, () =>
-                    {
-                        Undo.IncrementCurrentGroup();
-                        int undo = Undo.GetCurrentGroup();
-                        foreach (var group in selected) Unpack(root, parent, group);
-                        Undo.CollapseUndoOperations(undo);
-                    });
+                if (selected.Length > 1) AddUnpackCommand(menu, "Unpack selection", root, parent, selected);
                 menu.AddSeparator("");
             }
             foreach (var child in groups)
@@ -349,7 +418,9 @@ namespace DreadScripts.ControllerEditor
                 {
                     menu.AddDisabledItem(new GUIContent($"{child.name} ({blocker})"));
                     menu.AddItem(new GUIContent($"Unpack contents only/{child.name}"), false, () =>
-                        ConfirmUnpackContents(parent, child, blocker));
+                    {
+                        if (ConfirmUnpackContents((child, blocker))) UnpackContents(parent, child);
+                    });
                 }
             }
             menu.ShowAsContext();

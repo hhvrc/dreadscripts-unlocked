@@ -1,28 +1,36 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
-//   nested class GraphEdgeRef -> GraphEdgeRef, line 586
-//     edge                      -> edge,                     line 588
-//     edgeInfoCached / edgeInfo -> edgeInfoCached / edgeInfo, lines 590-592
-//     GetFromNode()             -> FromNode,                 line 595
-//     GetToNode()               -> ToNode,                   line 601
-//     GetFromSlot()             -> FromSlot,                 line 607
-//     GetToSlot()               -> ToSlot,                   line 613
-//     GetEdgeInfo()             -> EdgeInfo,                 line 619
-//     HasTransition()           -> HasTransition,            line 630
-//     HasMultipleTransitions()  -> HasMultipleTransitions,   line 635
-//     GetTransitions()          -> Transitions,              line 641
-//     GraphEdgeRef(Edge)        -> GraphEdgeRef(Edge),       line 647
-//     implicit operator Edge    -> unchanged,                line 652
+//   nested class GraphEdgeRef -> GraphEdgeRef, line 587
+//     edge                      -> edge,                     line 589
+//     edgeInfoCached / edgeInfo -> edgeInfoCached / edgeInfo, lines 591-593
+//     GetFromNode()             -> FromNode,                 line 596
+//     GetToNode()               -> ToNode,                   line 602
+//     GetFromSlot()             -> FromSlot,                 line 608
+//     GetToSlot()               -> ToSlot,                   line 614
+//     GetEdgeInfo()             -> EdgeInfo,                 line 620
+//     HasTransition()           -> HasTransition,            line 631
+//     HasMultipleTransitions()  -> HasMultipleTransitions,   line 636
+//     GetTransitions()          -> Transitions,              line 642
+//     GraphEdgeRef(Edge)        -> GraphEdgeRef(Edge),       line 648
+//     implicit operator Edge    -> unchanged,                line 653
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
+// NOTES
 // The [SpecialName] methods in the decompiled source are property accessors the deobfuscation pass
-// left as methods; they are restored to properties here. MoveSerializer (line 658) is the
+// left as methods; they are restored to properties here. MoveSerializer (line 659) is the
 // compiler-generated body of the Transitions projection and has no separate port.
 //
-// Audit status: PARTIAL -- every entry above was re-checked against reverse-engineering/export/ member by member
-// and line by line (2026-08-04), including that the [CompilerGenerated] MoveSerializer closure is
-// dissolved into the Transitions projection rather than given a file of its own. The bodies were
-// not re-diffed statement by statement in that pass.
+// DELIBERATE DEVIATION
+// EdgeInfo asks the graph that owns the edge, from either slot's node. The export always asks
+// GraphAccessors.StateMachineGraph(), which can belong to another open Animator window.
+// Transitions returns an empty sequence when there is no EdgeInfo, where the export passes null to
+// the reflected getter. It also omits the temporary transition behind this package's visual
+// connections, which must not be edited as a controller transition.
+//
+// Audit status: VERIFIED -- 2026-12-28: every member was compared with export lines 587-663. GetEdgeInfo,
+// HasTransition(AnimatorTransitionBase), hasMultipleTransitions and transitions match the decompiled
+// UnityEditor.Graphs source. Its edge keys are node instance IDs, so only the owning graph can find an
+// edge. Not run in Unity.
 
 using System.Collections;
 using System.Collections.Generic;

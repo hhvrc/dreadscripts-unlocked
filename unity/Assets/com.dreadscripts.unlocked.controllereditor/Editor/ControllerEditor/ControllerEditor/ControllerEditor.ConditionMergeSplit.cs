@@ -1,6 +1,63 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+//   ConnectAlgo -> MergeTransitions, line 13725
+//   ViewAlgo -> SplitTransitions, line 14192
+//   FlushAlgo -> GroupStateTransitionsBySource, line 13694
+//   AwakeAlgo -> SelectedAnyStateTransitions, line 13667
+//   ResetAlgo -> SelectedEntryTransitions, line 13685
+//   CalculateAlgo -> DuplicateAsStateTransition, line 13827
+//
+// Local functions inside the ConnectAlgo and ViewAlgo ranges above:
+//   PopThread -> MergeRoute
+//   ComputeThread -> MergeRoute
+//   MoveThread -> MergeRoute
+//   StartThread -> SplitStateTransition
+//   DefineThread -> SplitAnyStateTransition
+//   VisitThread -> SplitEntryTransition
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Merge keeps the first transition of each group and assigns it the combined conditions, so its
+// identity and place in the transition order survive. The shipped code copies it with CopySerialized,
+// appends the other conditions and puts the copy at the end of the list (13782, 13795, 13814). The
+// settings are the first transition's in both, and the conditions have the same order.
+// A lone Entry or Any State transition is left alone. The shipped code recreates it.
+// Groups are keyed on destinationState, destinationStateMachine and isExit. The shipped key is
+// destinationState only (13742, 13751, 13758), which puts exit and sub-machine routes in one group.
+// Any State edits go to RootStateMachine. The shipped code uses ActiveStateMachine (13795, 13797,
+// 14265, 14270). In a child machine that writes edges Unity never draws, since Graph.CreateEdges reads
+// rootStateMachine.anyStateTransitions only, and leaves the original in place, since
+// RemoveAnyStateTransition returns false for an edge the machine does not hold. tests/CLEANUP.md
+// records the grouping and the ownership change.
+// SplitEntryTransition copies with CopySerialized. The shipped CopySerializedManagedFieldsOnly (14294)
+// has no managed serialized field to copy on AnimatorTransition.
+// SplitTransitions with a focused transition uses the owner grouping of the selection path
+// (tests/CLEANUP.md). The shipped First (14229-14255) throws when no state of the open machine owns
+// the transition.
+// FinishMergeOrSplit rebuilds the graph and drops destroyed and duplicate selection entries.
+//
+// MergeTransitions and SplitTransitions do nothing when the open layer has no state machine.
+//
+// SelectedAnyStateTransitions does not require the destination to be in the open machine, as 13681
+// does, so that deeper routes can be edited. It still requires a destination state or machine. That
+// keeps out layer tags, which are Any State exits without a destination, as the shipped test does.
+//
+// NOTES
+// DuplicateAsStateTransition matches 13827-13835 statement for statement.
+// Passing destinationState only, as the shipped Add calls do, gives the same result as AddMatching*
+// here, because CopySerialized then overwrites both destinations.
+// Undo needs no separate handling. Unity's Add and Remove methods register the owner, the new
+// transition and the destroyed one. MergeRoute records the kept transition itself.
+// GroupByDestination, CopyRoute, MergeRoute, FinishMergeOrSplit, SplitTransition and
+// VisibleAnyStateTransitions have no single export counterpart. The last one is used by
+// ControllerEditor.ConditionRow.cs only.
+// Export callers are the header buttons at 10329 and 10335.
+//
+// Audit status: VERIFIED -- every method was compared with export 13667-13835 and 14192-14301 on
+// 2026-12-28, including the merge closures at 6545-6574, and the transition calls were read in Unity
+// 2022.3.22f1 source. The remaining differences are the ones listed above. Not run in Unity.
 
 using System;
 using System.Collections.Generic;
@@ -16,11 +73,13 @@ namespace DreadScripts.ControllerEditor
         #region Transition merge and split
 
         // Explicit selections can include a route into a deeper child machine.
-        /// <summary>Filters the root machine's Any State transitions by the supplied list.</summary>
+        // A layer tag is an Any State exit without a destination and must not be merged or split.
+        /// <summary>The supplied transitions that are Any State transitions of the root machine and have a destination.</summary>
         private static List<AnimatorStateTransition> SelectedAnyStateTransitions(
             List<AnimatorStateTransition> transitions)
         {
-            return RootStateMachine.anyStateTransitions.Where(transitions.Contains).ToList();
+            return RootStateMachine.anyStateTransitions.Where(t => t && transitions.Contains(t) &&
+                (t.destinationState || t.destinationStateMachine)).ToList();
         }
 
         private static IEnumerable<AnimatorStateTransition> VisibleAnyStateTransitions()
@@ -31,8 +90,8 @@ namespace DreadScripts.ControllerEditor
             var states = machine.states;
             var children = machine.stateMachines;
             foreach (var edge in root.anyStateTransitions)
-                if ((edge.destinationState && states.Any(s => s.state == edge.destinationState)) ||
-                    (edge.destinationStateMachine && children.Any(c => c.stateMachine == edge.destinationStateMachine)))
+                if (edge && ((edge.destinationState && states.Any(s => s.state == edge.destinationState)) ||
+                    (edge.destinationStateMachine && children.Any(c => c.stateMachine == edge.destinationStateMachine))))
                     yield return edge;
         }
 
@@ -122,6 +181,7 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         private static void MergeTransitions()
         {
+            if (!RootStateMachine || !ActiveStateMachine) return;
             List<AnimatorTransitionBase> merged = new List<AnimatorTransitionBase>();
 
             (AnimatorState, List<AnimatorStateTransition>)[] bySource =
@@ -211,6 +271,7 @@ namespace DreadScripts.ControllerEditor
         /// </remarks>
         private static void SplitTransitions()
         {
+            if (!RootStateMachine || !ActiveStateMachine) return;
             List<AnimatorTransitionBase> created = new List<AnimatorTransitionBase>();
 
             var transitions = selectedTransitions;

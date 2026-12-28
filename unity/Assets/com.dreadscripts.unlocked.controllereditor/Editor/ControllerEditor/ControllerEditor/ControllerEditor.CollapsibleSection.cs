@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteAnnotation -> DrawCollapsibleSection, line 9920
+//   DeleteAnnotation -> DrawCollapsibleSection, line 8572
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -44,27 +44,39 @@
 //
 // The thin collapse handle is drawn by the shipped code as
 //
-//     Common.EditorGuiUtils.Button(string.Empty, GUILayout.Height(...), GUILayout.Width(7f))
+//     EditorUtils.Button(string.Empty, GUILayout.Height(...), GUILayout.Width(7f))
 //
 // which binds to the decompiled `Button(string, params GUILayoutOption[])` overload at
-// EditorUtils.cs line 5722. The port of EditorUtils collapsed that overload and its styled twin
-// (line 5717) into the single `Button(string, GUIStyle = null, params GUILayoutOption[])` in
-// EditorUtils.Buttons.cs, so the call here must pass the style slot explicitly as `null`. That is
-// the same value the shipped call ended up with: decompiled 5722 forwards a literal `null` style
-// to 5732, and the shared ToggleButton at 5763 is what substitutes `GUI.skin.button` for it. The
-// drawn result is identical; only the source text differs.
+// EditorUtils.cs line 5513. The port has no such overload: that one and its styled twin (line 5508)
+// are both served by `Common.EditorGuiUtils.Button(string, GUIStyle = null, params
+// GUILayoutOption[])`, so the call here must pass the style slot explicitly as `null`. That is the
+// same value the shipped call ended up with: decompiled 5513 forwards a literal `null` style to
+// 5523, and ToggleButton at 5554 is what substitutes `GUI.skin.button` for it. The drawn result is
+// identical; only the source text differs.
+//
+// Both Button calls now go to Common.EditorGuiUtils rather than to the tool's own EditorUtils. The
+// shipped chain is Button(string, ..) -> Button(GUIContent, GUIStyle, ..) -> ToggleButton(false, ..)
+// -> GUILayout.Toggle + AddLinkCursor() (EditorUtils.cs 5508/5513, 5523, 5554, 5596); the Common
+// chain is Button(string, GUIStyle, ..) -> ToggleButton(false, ..) -> GUILayout.Toggle +
+// SharedEditorUtils.AddLinkCursor(), with the same null-style substitution and the same
+// Repaint-only link cursor over GUILayoutUtility.GetLastRect().
 //
 // ==================================== 2019 vs 2022 =============================================
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- every statement of DrawCollapsibleSection below was compared token for
-// token with decompiled ControllerEditor.cs lines 9920-9943. The three EditorUtils members it
-// calls were each followed to their ported declarations and their signatures checked against the
-// decompiled originals: CompareQueue (EditorUtils.cs 5603) -> SetGuiStateOnEvent(string, object,
-// EventType), OrderQueue (5593) -> GetGuiState<T>(string, T), and Button (5722) -> the collapsed
-// Button overload recorded under DELIBERATE DEVIATION. BoolSetting's implicit bool conversion and
-// Toggle() were checked in Editor/Common/Settings/ValueSettings.cs.
+// Audit status: VERIFIED -- re-audited 2026-12-27 after the only code change since the a81abe4
+// stamp, the retarget of both Button calls from EditorUtils to Common.EditorGuiUtils. Every
+// statement of DrawCollapsibleSection was compared with the current export, ControllerEditor.cs
+// lines 8572-8595, which now renders the expanded arm first with a `return` inside its using block
+// and the collapsed toolbar button as the tail; the port keeps the collapsed arm as the early
+// return, and the two arms, the `CollapsePart{index}` key, the Repaint-only height write, the 0f
+// fallback and the 7px handle are unchanged. Callees followed in the export and in the port:
+// Button as set out under DELIBERATE DEVIATION, SetGuiStateOnEvent (EditorUtils.cs 5394/5399) and
+// GetGuiState<T> (5384) against EditorUtils.GuiStateCache.cs. Not re-compared on this pass:
+// BoolSetting's bool conversion and Toggle(), which this change did not touch. Line numbers in the
+// NOTES prose above are from the port-time snapshot; the MAP entry, DELIBERATE DEVIATION and this
+// line use the current one.
 
 using System;
 using UnityEditor;

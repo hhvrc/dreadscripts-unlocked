@@ -1,12 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   AddParameterIfMissing -> TryAddParameter, line 1930
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   AddNewParameter -> AddNewParameter, line 3401
-//   GetOrAddParameter -> TryAddParameter, line 3457
+//   AddNewParameter -> AddNewParameter, line 3297
+//   GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float, out bool) -> TryAddParameter, line 3353
 //
-// NOTES
-// Controller Editor reports type mismatches at its call site.
-// Audit status: PARTIAL -- checked named entry points and default conversions.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// ADOverhaul only returned whether it added a parameter. The shared method also returns the parameter.
+// ControllerEditor warned about a type mismatch inside GetOrAddParameter. Its wrapper in
+// EditorUtils.AnimatorParameters.cs now logs the same warning, so ADOverhaul stays silent as shipped.
+//
+// Audit status: VERIFIED -- all three bodies diffed statement by statement. The name lookup, first-match
+// rule, three typed defaults and AddParameter call match. The relocated warning text and condition match too.
 
 using UnityEditor.Animations;
 using UnityEngine;

@@ -1,24 +1,74 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
-//   nested readonly struct TransitionEditionInfo -> TransitionEditionInfo, line 664
-//     m_DisplayNameRef ... isDefaultTransitionRef -> unchanged,   lines 666-680
-//     context, edge, transition, stateTransition, animatorTransition, sourceState,
-//     sourceStateMachine, ownerStateMachine, destinationState, destinationStateMachine,
-//     destinationType, sourceType, isAnyStateTransition, isDefaultTransition,
-//     isExplicitEntryTransition, isExitTransition -> unchanged,   lines 682-712
-//     DisplayName()  -> DisplayName,   line 717
-//     FullName()     -> FullName,      line 723
-//     constructor    -> TransitionEditionInfo(object, GraphEdgeRef), line 728
-//     Remove()       -> Remove,        line 749
-//     LogoutStruct   -> NOT PORTED, line 714 -- obfuscator scaffolding: a never-assigned static
-//     FindStruct()   -> NOT PORTED, line 774 -- the null-check on it; nothing calls it, no behaviour
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//
+//    TransitionEditionInfo -> unchanged, line 665
+//    m_DisplayNameRef -> unchanged, line 667
+//    m_FullNameRef -> unchanged, line 669
+//    sourceStateRef -> unchanged, line 671
+//    sourceStateMachineRef -> unchanged, line 673
+//    ownerStateMachineRef -> unchanged, line 675
+//    transitionRef -> unchanged, line 677
+//    isAnyStateTransitionRef -> unchanged, line 679
+//    isDefaultTransitionRef -> unchanged, line 681
+//    context -> unchanged, line 683
+//    edge -> unchanged, line 685
+//    transition -> unchanged, line 687
+//    stateTransition -> unchanged, line 689
+//    animatorTransition -> unchanged, line 691
+//    sourceState -> unchanged, line 693
+//    sourceStateMachine -> unchanged, line 695
+//    ownerStateMachine -> unchanged, line 697
+//    destinationState -> unchanged, line 699
+//    destinationStateMachine -> unchanged, line 701
+//    destinationType -> unchanged, line 703
+//    sourceType -> unchanged, line 705
+//    isAnyStateTransition -> unchanged, line 707
+//    isDefaultTransition -> unchanged, line 709
+//    isExplicitEntryTransition -> unchanged, line 711
+//    isExitTransition -> unchanged, line 713
+//    LogoutStruct -> NOT PORTED, line 715 -- obfuscator scaffolding: a static that is never assigned
+//    DisplayName() -> DisplayName, line 718
+//    FullName() -> FullName, line 724
+//    constructor -> TransitionEditionInfo(object, GraphEdgeRef), line 729
+//    Remove() -> Remove, line 750
+//    FindStruct() -> NOT PORTED, line 775 -- the null test on LogoutStruct; nothing calls it
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// The constructor is not a transcription. Three of its statements differ from export lines 734-742.
+// 1. isDefaultTransition. Export line 734 reads isAnyStateTransitionRef a second time, so the shipped
+//    flag always equals isAnyStateTransition and isDefaultTransitionRef is never read (recorded in
+//    reverse-engineering/notes/RE_NOTES.md). This file reads isDefaultTransitionRef, since dbfdbf6.
+// 2. sourceStateMachine. Export line 741 takes ownerStateMachine when either flag is set and the
+//    context's own sourceStateMachine otherwise. This file takes the context's sourceStateMachine
+//    when it is non-null and ownerStateMachine otherwise, whatever the flags say.
+// 3. sourceType. Export line 742 tests in the order state, unknown (source machine null), any,
+//    entry (default flag set or owner non-null), machine. This file tests state, any, machine
+//    (context source machine non-null), entry (owner non-null), unknown, since e0f3a44. A context
+//    with both a source machine and an owner is entry in the export and machine here. A context
+//    that is not Any State and has an owner but neither source is unknown in the export, entry here.
+// Export lines 743-747 are unchanged but consume the three values above.
+// The reason is how Unity's AnimationStateMachine.Graph fills the context (transition, source state,
+// source machine, owner):
+//   state arrow    transition, state, null, null        same result in both
+//   Any State      transition, null, null, root         same source; the export also sets the default flag
+//   Entry          transition, null, null, active       export: unknown
+//   default Entry  null, null, null, active             export: unknown, default flag false
+//   child machine  transition, null, child, parent      export: entry
+// In the export, Remove therefore does nothing for the Entry arrows, and calls RemoveEntryTransition on
+// the child for a child machine arrow. Here it makes the same calls as TransitionEditionContext.Remove.
 //
 // NOTES
 // The [SpecialName] methods in the decompiled source are property accessors the deobfuscation pass
-// left as methods; they are restored to properties here.
+// left as methods; they are restored to properties here. GetMember() is the Member property of
+// ReflectionMemberRef.
+// ControllerDefaultsSmoke.cs 250-261 builds contexts by hand with the same arguments Unity uses.
 //
-// Audit status: UNAUDITED
+// Audit status: VERIFIED -- 2026-12-28: every member was compared with export lines 665-779, and all
+// eight reflected members and every place Unity constructs a context were read in the decompiled
+// UnityEditor.Graphs source. The rewritten constructor is right for all five arrow kinds in the table.
+// Not run in Unity.
 
 using System.Reflection;
 using UnityEditor.Animations;
@@ -61,8 +111,7 @@ namespace DreadScripts.ControllerEditor
             private static readonly ReflectionMemberRef<PropertyInfo> isAnyStateTransitionRef =
                 new ReflectionMemberRef<PropertyInfo>(TypeResolvers.transitionEditionContext, "isAnyStateTransition");
 
-            // Declared but never read: the constructor below reads isAnyStateTransitionRef where it
-            // means to read this one. Kept so the reference matches the original.
+            // The export reads the Any State flag twice. This lookup distinguishes default Entry.
             private static readonly ReflectionMemberRef<PropertyInfo> isDefaultTransitionRef =
                 new ReflectionMemberRef<PropertyInfo>(TypeResolvers.transitionEditionContext, "isDefaultTransition");
 

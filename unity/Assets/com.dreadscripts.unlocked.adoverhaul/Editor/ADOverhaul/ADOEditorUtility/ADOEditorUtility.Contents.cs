@@ -1,6 +1,32 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   Contents -> same, lines 546-627
+//   factorySerializer -> contentsInstance, line 1713
+//   CustomizeRef -> the contents accessor, line 2944
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Fourteen entries shared with Controller Editor are inherited from Common.ToolContents. The six
+// tooltips assigned by the shipped constructor are passed to IconContent instead. The backing field
+// is private. Nothing outside the accessor reads it in either build.
+//
+// 2019 vs 2022
+// The class bodies are textually identical (2019 lines 532-613).
+//
+// NOTES
+// Seven entries are CachedIcon instances. All of them pass refresh: true, directly or through the base
+// constructor, which keeps the TrimmedIcon order (2022 line 3526): skin image first, then the session.
+// Once the skin image has loaded, both versions reload a destroyed texture from the session and stop
+// after a failed reload. They differ when the skin image is missing or is not a Texture2D, when the
+// session data cannot be decoded, and in texture cleanup on assembly reload. That code and its open
+// editor checks belong to Common/CachedIcon.cs and Common/EditorGuiUtils.cs and are audited there.
+//
+// Audit status: VERIFIED -- all 35 entries, 21 here and 14 inherited, match both builds by icon name,
+// session key, label and tooltip, and the lazy accessor matches. This covers the definitions only, not
+// the icon recovery paths noted above.
 
 using DreadScripts.Common;
 using UnityEditor;

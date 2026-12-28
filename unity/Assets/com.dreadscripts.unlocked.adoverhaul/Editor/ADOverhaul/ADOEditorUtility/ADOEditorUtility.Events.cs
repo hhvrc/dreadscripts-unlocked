@@ -1,6 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   KeyPressed -> same, line 2974
+//   SubmitPressed -> same, line 2989
+//   CancelPressed -> same, line 2998
+//   CommandIssued -> NOT PORTED, line 2955 -- only DeletePressed calls it
+//   DeletePressed -> NOT PORTED, line 3003 -- no caller in either build
+//   SubmitOrCancel -> NOT PORTED, line 3012 -- only SubmitOrCancelAndDefocus calls it
+//   SubmitOrCancelAndDefocus -> NOT PORTED, line 3027 -- no caller in either build
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// 2019 vs 2022
+// The three ported methods have the same behavior (2019 lines 3050, 3065 and 3074). The decompiler
+// only inverted the focus guard and the submit branch. The unported four are also uncalled in 2019.
+//
+// Audit status: VERIFIED -- all three methods diffed in full against both builds, including defaults,
+// event consumption and the Return before KeypadEnter order.
 
 using System;
 using DreadScripts.Common;
@@ -29,7 +46,8 @@ namespace DreadScripts.ADOverhaul
         }
 
         /// <summary>Whether either Enter key went down -- the main one or the numpad's.</summary>
-        /// <inheritdoc cref="CommandIssued(EventCommands, string, bool)"/>
+        /// <param name="controlName">When supplied, only match while this control has focus.</param>
+        /// <param name="consumeEvent">Consume the key event when it matches.</param>
         internal static bool SubmitPressed(string controlName = "", bool consumeEvent = true)
         {
             return KeyPressed(KeyCode.Return, controlName, consumeEvent)
@@ -37,7 +55,8 @@ namespace DreadScripts.ADOverhaul
         }
 
         /// <summary>Whether Escape went down.</summary>
-        /// <inheritdoc cref="CommandIssued(EventCommands, string, bool)"/>
+        /// <param name="controlName">When supplied, only match while this control has focus.</param>
+        /// <param name="consumeEvent">Consume the key event when it matches.</param>
         internal static bool CancelPressed(string controlName = "", bool consumeEvent = true)
         {
             return KeyPressed(KeyCode.Escape, controlName, consumeEvent);

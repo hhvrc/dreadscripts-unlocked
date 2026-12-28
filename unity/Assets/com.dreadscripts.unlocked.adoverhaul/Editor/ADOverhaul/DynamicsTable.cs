@@ -2,7 +2,27 @@
 //
 // NOTES
 // Bulk editing of avatar dynamics. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// previewClone and PreviewAvatar are declared here as a partial of ADOverhaul. The field is
+// assigned in ADOverhaul.SceneView.cs. Neither name exists in either export.
+// PreviewAvatar is set only when the simulation has one source root. With several roots the motion
+// controls stay disabled and Tick stops playback.
+// Row.Read stores float, integer, enum, bool, Vector3 and curve fields. It leaves out the parameter
+// string, rootTransform, ignoreTransforms, colliders and the three PermissionFilter structs.
+// Gap: allowCollision, allowGrabbing and allowPosing are captured without their filters, so filter
+// edits made in Play Mode are lost. A captured Other then applies the edit-time filter. The README
+// lists the captured kinds of value and does not include nested settings.
+// Cell, restore and bulk edits go through ADOverhaul.CommitEdits, which sets configHasUpdated so that the
+// running motion follows the stored value in Play Mode.
+//
+// Audit status: PARTIAL -- local feature with no body to diff. Neither ADOverhaul build contains its
+// strings, previewClone, MinMaxSlider or SampleAnimation, or an EditorWindow besides ADOverhaulWindow
+// and FloatingActionWindow. All eleven Columns are float fields on VRCPhysBoneBase. The gap was
+// confirmed in the decompiled VRC.Dynamics source and needs an owner decision.
+// Restore resolves every row before writing and rejects missing or duplicate targets, and UndoGroup
+// reverts a write that throws. tests/Dynamics/DynamicsPlayProbe.cs and tests/ControllerDefaultsSmoke.cs
+// cover capture, Restore, Undo, scene reload, playback isolation and ghosts. tests/COVERAGE.md records
+// earlier passes. Neither was run in this pass. The table cells, bulk edit, sorting, negative speed
+// and saved loop ranges have no test.
 
 using System;
 using System.Collections.Generic;

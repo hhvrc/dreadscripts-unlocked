@@ -1,38 +1,48 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Ported region: the persistence half of the nested `EditorSettings` class, lines 1393-1577.
+// Ported region: the persistence half of the nested `EditorSettings` class, lines 1408-1592.
 //
-//   SaveSettings()             -> WriteToPrefs(), line 1486
-//   LoadSettings()             -> Load(), line 1518
-//   PromptClearSettings()      -> PromptClear(), line 1559
-//   ClearSettings()            -> Clear(), line 1567
-//   nonSerializedSettingFields -> nonSerializedSettingFields, line 1397
-//   instance                   -> instance, line 1399
-//   onSettingsCleared          -> onCleared, line 1401
-//   private EditorSettings() body -> CacheNonSerializedSettingFields(), line 1481
-//   "yOk0XCnENLMO6DIF8cYpSg==SettingsJSON" (inline at 1514, 1521 and 1523) -> prefsKey, line 1514
+// SettingsPersistence.cs maps SaveSettings at line 1501 for deferral. WriteToPrefs handles serialization here.
+//   LoadSettings()             -> Load(), line 1533
+//   PromptClearSettings()      -> PromptClear(), line 1574
+//   ClearSettings()            -> Clear(), line 1582
+//   nonSerializedSettingFields -> nonSerializedSettingFields, line 1412
+//   instance                   -> instance, line 1414
+//   onSettingsCleared          -> onCleared, line 1416
+//   private EditorSettings() body -> CacheNonSerializedSettingFields(), line 1496
+//   "yOk0XCnENLMO6DIF8cYpSg==SettingsJSON" (inline at 1525, 1536 and 1538) -> prefsKey, line 1525
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
 // NOTES
 // The caching of the NonSerializedSetting fields is the whole body of the decompiled parameterless
-// constructor (1479-1484); the constructor itself is claimed by EditorSettings.cs, and only its
-// body, lifted into CacheNonSerializedSettingFields, is claimed here.
+// constructor (1494-1499). EditorSettings.cs claims the constructor itself.
 //
-// The deferral/pending-save half of the shipped SaveSettings -- the `pendingSave`, `deferred` and
-// `_InterpreterAlgo` statics and the branches that read them -- is NOT here: it was already ported
-// to DreadScripts.Common.SettingsPersistence, shared with ADOverhaul. WriteToPrefs is what is left
-// once those are removed, and it is subscribed to SettingsPersistence.onSave by the static
-// constructor in EditorSettings.cs. Callers that used to call SaveSettings() call
-// SettingsPersistence.Save().
+// The deferral half of SaveSettings (pendingSave, deferred and _InterpreterAlgo) and the envelope
+// format and parser are in DreadScripts.Common.SettingsPersistence, shared with ADOverhaul.
+// WriteToPrefs is subscribed to its onSave event by the static constructor in EditorSettings.cs.
+// Callers that used to call SaveSettings() call SettingsPersistence.Save().
 //
-// ADOverhaul's ADOSettings.Save/Load/Clear/PromptClear (reverse-engineering/export/ADOverhaul2022/.../ADOverhaul.cs,
-// lines 1585-1676) are the same code with a different key, "No1lKII9IzcBAbihub6nCg==SettingsJSON".
+// ADOverhaul's Save, Load, PromptClear and Clear (ADOverhaul2022 ADOverhaul.cs, from lines 1596,
+// 1628, 1669 and 1677) are the counterparts and use the key "No1lKII9IzcBAbihub6nCg==SettingsJSON".
 // They stay separate types because the two products persist independent blocks.
 //
-// Audit status: PARTIAL -- every mapping above, and every line number in it, was re-derived against
-// reverse-engineering/export/ControllerEditor on 2026-08-05; the ControllerEditor numbers were already correct, only
-// the three inline-key line numbers and the ADOverhaul cross-reference above needed correcting. The
-// doc-comment prose on the members below was not re-checked.
+// DELIBERATE DEVIATION
+// The default state and transition templates are created with HideAndDontSave, so a scene change
+// cannot unload them before the next save. ReleaseTemplates destroys the old ones in Clear and
+// before an assembly reload. A destroyed template is replaced before its JSON is applied.
+// Load applies the MAIN entry with FromJsonOverwrite on a new instance, where the export assigns
+// the result of FromJson. For valid JSON the result is the same. The export depends on FromJson
+// running the constructor, since nothing else fills nonSerializedSettingFields on that path.
+// WriteToPrefs writes only if the settings or templates differ from the block last loaded or written,
+// so a save by ADOverhaul leaves this block alone. The export writes on every save. Clear always writes.
+// Load copies a damaged block to a separate EditorPrefs key and continues with the settings and
+// templates it could read. The export throws on every access if the MAIN JSON is malformed or an entry
+// name is repeated, and silently uses defaults if no entry can be found. If a template is malformed, it
+// throws once and then continues with the templates it had not reached unset.
+//
+// Audit status: VERIFIED -- every method was diffed statement by statement against export/ on
+// 2026-12-28. The key, envelope, entry pattern, per-field error handling on save and the order of the
+// clear callback and save all match. Every difference is listed above. Source comparison only.
 
 using System;
 using System.Linq;
@@ -66,6 +76,9 @@ namespace DreadScripts.ControllerEditor
 
         private static EditorSettings instance;
 
+        /// <summary>The settings as last loaded or written, or null if the next save must write.</summary>
+        private static string lastBlock;
+
         /// <summary>
         /// Collects the fields marked <see cref="NonSerializedSettingAttribute"/>, which are
         /// persisted one envelope entry each instead of riding in the main JSON block.
@@ -83,9 +96,16 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <summary>
-        /// Serializes the whole block into <see cref="EditorPrefs"/>. Subscribed to
+        /// Stores the whole block in <see cref="EditorPrefs"/> if it changed. Subscribed to
         /// <see cref="SettingsPersistence.onSave"/>, which is what decides when it may run.
         /// </summary>
+        private static void WriteToPrefs()
+        {
+            if (instance == null) return;
+            SettingsPersistence.Write(prefsKey, BuildBlock(), ref lastBlock);
+        }
+
+        /// <summary>Serializes the settings and templates into the stored form.</summary>
         /// <remarks>
         /// <para>
         /// The stored form is an envelope of <c>name[payload]</c> entries separated by
@@ -101,15 +121,15 @@ namespace DreadScripts.ControllerEditor
         /// the user the rest of their settings.
         /// </para>
         /// </remarks>
-        private static void WriteToPrefs()
+        private static string BuildBlock()
         {
-            StringBuilder envelope = new StringBuilder(SettingsPersistence.FormatEntry(SettingsPersistence.MainEntry, JsonUtility.ToJson(Instance)));
+            StringBuilder envelope = new StringBuilder(SettingsPersistence.FormatEntry(SettingsPersistence.MainEntry, JsonUtility.ToJson(instance)));
 
             foreach (FieldInfo field in nonSerializedSettingFields)
             {
                 try
                 {
-                    string json = EditorJsonUtility.ToJson(field.GetValue(Instance));
+                    string json = EditorJsonUtility.ToJson(field.GetValue(instance));
                     envelope.Append(SettingsPersistence.FormatEntry(field.Name, json));
                 }
                 catch (Exception e)
@@ -118,7 +138,7 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
-            EditorPrefs.SetString(prefsKey, envelope.ToString());
+            return envelope.ToString();
         }
 
         /// <summary>
@@ -131,33 +151,42 @@ namespace DreadScripts.ControllerEditor
         /// older version simply leaves the newer settings at their defaults.
         /// </para>
         /// <para>
-        /// SHIPPED BEHAVIOUR, preserved: two ways this can throw. A malformed envelope with a
-        /// repeated entry name makes <see cref="Dictionary{TKey,TValue}.Add"/> throw rather than
-        /// discarding the block. And the loop over <see cref="nonSerializedSettingFields"/> assumes
-        /// the cache is already filled, which holds only because every path to here runs the
-        /// instance constructor first, before overwriting stored fields.
+        /// A damaged block is copied to its own EditorPrefs key first. Whatever can still be read is
+        /// used, and the rest gets its defaults.
+        /// </para>
+        /// <para>
+        /// The loop over <see cref="nonSerializedSettingFields"/> assumes the cache is already
+        /// filled, which holds because the instance constructor runs first.
         /// </para>
         /// </remarks>
         private static void Load()
         {
-            var entries = SettingsPersistence.ReadEntries(prefsKey).ToDictionary(entry => entry.name, entry => entry.json);
+            var entries = SettingsPersistence.ReadEntries(prefsKey, out bool damaged);
+            var loaded = new EditorSettings();
 
             if (entries.TryGetValue(SettingsPersistence.MainEntry, out string main))
             {
-                instance = new EditorSettings();
-                JsonUtility.FromJsonOverwrite(main, instance);
-            }
-
-            if (instance == null)
-            {
-                instance = new EditorSettings();
+                try
+                {
+                    JsonUtility.FromJsonOverwrite(main, loaded);
+                }
+                catch (Exception)
+                {
+                    loaded = new EditorSettings();
+                    damaged = true;
+                }
             }
 
             foreach (FieldInfo field in nonSerializedSettingFields)
             {
                 entries.TryGetValue(field.Name, out string json);
-                InitializeTemplate(field, json);
+                if (!InitializeTemplate(loaded, field, json)) damaged = true;
             }
+
+            // Assigned after the backup, so that no save can replace a damaged block without a copy.
+            if (damaged) SettingsPersistence.BackUpDamaged(prefsKey);
+            instance = loaded;
+            lastBlock = BuildBlock();
         }
 
         private static void ReleaseTemplates()
@@ -175,14 +204,25 @@ namespace DreadScripts.ControllerEditor
 
         // Defaults are editor-only objects. A scene change must not unload them
         // before the next preferences save.
-        private static void InitializeTemplate(FieldInfo field, string json = null)
+        // Returns false if the JSON could not be read and the template has its default values.
+        private static bool InitializeTemplate(EditorSettings target, FieldInfo field, string json = null)
         {
-            var value = field.GetValue(instance) as UnityEngine.Object;
+            bool valid = true;
+            var value = field.GetValue(target) as UnityEngine.Object;
             if (!value) value = (UnityEngine.Object)Activator.CreateInstance(field.FieldType);
-            if (json != null) EditorJsonUtility.FromJsonOverwrite(json, value);
+            try
+            {
+                if (json != null) EditorJsonUtility.FromJsonOverwrite(json, value);
+            }
+            catch (Exception)
+            {
+                valid = false;
+                UnityEngine.Object.DestroyImmediate(value);
+            }
             if (!value) value = (UnityEngine.Object)Activator.CreateInstance(field.FieldType);
             value.hideFlags = HideFlags.HideAndDontSave;
-            field.SetValue(instance, value);
+            field.SetValue(target, value);
+            return valid;
         }
 
         /// <summary>Asks first, then <see cref="Clear"/>.</summary>
@@ -202,9 +242,10 @@ namespace DreadScripts.ControllerEditor
         {
             ReleaseTemplates();
             instance = new EditorSettings();
+            lastBlock = null;
             foreach (FieldInfo field in nonSerializedSettingFields)
             {
-                InitializeTemplate(field);
+                InitializeTemplate(instance, field);
             }
 
             onCleared?.Invoke();

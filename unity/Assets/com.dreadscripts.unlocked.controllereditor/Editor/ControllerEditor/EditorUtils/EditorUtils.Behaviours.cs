@@ -1,20 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static InvokeResolver   -> ForEach,                 line 2555
-//   static FindResolver     -> IndexOf,                 line 2563
-//   static ExcludeResolver  -> TryGetIndex,             line 2580
-//   static LoginPredicate   -> IndexOfBehaviour,        line 3615
-//   static ReflectPredicate -> RemoveBehaviourOfType,   line 3620
-//   static DeletePredicate  -> RemoveBehaviourAt,       line 3628
+//   static ForEach   -> ForEach,                 line 2362
+//   static FindIndex     -> IndexOf,                 line 2370
+//   static TryFindIndex  -> TryGetIndex,             line 2387
+//   static IndexOfBehaviour   -> IndexOfBehaviour,        line 3414
+//   static RemoveBehaviourOfType -> RemoveBehaviourOfType,   line 3419
+//   static RemoveBehaviourAt  -> RemoveBehaviourAt,       line 3427
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // Two regions, collected here because the second is written entirely in terms of the first. The
-// three sequence helpers (2555-2584) open a run of small LINQ-ish extensions in the decompiled
-// class; their neighbours belong to other partials -- InitResolver (line 2586) is a hideFlags
+// three sequence helpers (2362-2391) open a run of small LINQ-ish extensions in the decompiled
+// class; their neighbours belong to other partials -- SetDontSave (line 2393) is a hideFlags
 // toggle, ported in EditorUtils.UnityObjects.cs as SetDontSave, and the members immediately before
-// InvokeResolver are the IConstraint activation helpers. The three AnimatorState helpers are
-// contiguous and complete; their neighbours ClonePredicate (line 3605, a transition dead-end test)
-// and CreatePredicate (line 3660, a condition-list multiset compare) belong to the
+// ForEach are the IConstraint activation helpers. The three AnimatorState helpers are
+// contiguous and complete; their neighbours IsExitOrDangling (line 3401, a transition dead-end test)
+// and ConditionSetsMatch (line 3456, a condition-list multiset compare) belong to the
 // transition/condition region and are ported in EditorUtils.AnimatorGraph.cs as IsExitOrDangling
 // and ConditionSetsMatch.
 //
@@ -26,7 +26,7 @@
 // for each of these English names before the file was added.
 //
 // NOTES
-// The rename maps have since settled on FindIndex / TryFindIndex for FindResolver / ExcludeResolver,
+// The rename maps have since settled on FindIndex / TryFindIndex for FindIndex / TryFindIndex,
 // so the current export/ snapshot shows those two under names this file does not use. The ported
 // names IndexOf / TryGetIndex are left as they are -- the left MAP column is the durable key -- but
 // the divergence is recorded here so the next reader does not read it as a missing member.

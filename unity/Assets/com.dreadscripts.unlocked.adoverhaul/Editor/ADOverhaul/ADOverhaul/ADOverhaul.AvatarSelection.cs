@@ -1,6 +1,88 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//
+//   MoveConfiguration -> NOT PORTED, line 6209 -- licence gate, it only reports whether a licence is active
+//   BuildLayerParameterOptions -> dissolved into DrawAvatarParameterField, line 6215
+//   SplitDigits -> dissolved into DrawAvatarParameterField, line 6231
+//   RefreshSceneAvatars -> same, line 6244
+//   DrawAvatarSelector -> same, line 6265
+//   DrawAvatarPopup -> DrawPopup, line 6274, in AvatarSelection.cs
+//   DrawAvatarWarnings -> same, line 6301
+//   DrawPrefabWarning -> same, line 6314
+//   GetMaxLossyScale -> same, line 6360
+//   DrawPropertyWithEditToggle -> same, line 6365
+//   DrawIconToggle -> same, line 6374
+//   DrawColoredToggleButton(string, ref bool, GUILayoutOption[]) -> DrawToggleButton(string, ref bool, GUILayoutOption[]), line 6383
+//   DrawColoredToggleButton(GUIContent, ref bool, GUILayoutOption[]) -> DrawToggleButton(GUIContent, ref bool, GUILayoutOption[]), line 6388
+//   DrawPropertyToggleButton(SerializedProperty, string, Action, GUILayoutOption[]) -> same, line 6396
+//   DrawPropertyToggleButton(SerializedProperty, GUIContent, Action, GUILayoutOption[]) -> same, line 6401
+//   DrawOptionalProperty -> same, line 6417
+//   DrawSelfOthersToggles -> same, line 6425
+//   DrawTargetAvatarSelector -> same, line 6454
+//   DrawAvatarParameterField -> same, line 6459
+//   PostIdentifier -> the local function ReportParameterAdd, line 8252
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// DrawAvatarParameterField is rewritten around one flat popup. The export builds "layer/kind"
+// labels with integer values of the form layer type followed by kind index
+// (BuildLayerParameterOptions) and splits the picked value back into two digits (SplitDigits).
+// SplitDigits loops over the length of the number's text, so a value with a leading zero decodes
+// as 0 and 0. In both builds that makes Base/Int and Base/Float add a Bool. The port indexes the
+// layer and kind directly and adds the kind that was picked. The shipped bug is not reproduced.
+// The controller comes from GetPlayableLayerController with includeDefault false, which skips
+// layers flagged isDefault. The export's TryGetAnimatorController (ADOEditorUtility.cs line 3638)
+// takes the first layer of the type whatever that flag says.
+// The add goes through Common TryAddParameter in place of AddParameterIfMissing
+// (ADOEditorUtility.cs line 1930). EditorGUI.IntPopup inside a change check is now
+// EditorGUI.Popup with a test for a non-negative result.
+// DrawAvatarSelector calls Common AvatarSelection.DrawPopup. It drops destroyed descriptors
+// before building the names and bounds-checks the result, where DrawAvatarPopup indexes the
+// unfiltered array with an index taken from the filtered names.
+// DrawPlayableLayerWarning guards a null layer array and hands the Action layer test to
+// AvatarSelection.DrawActionLayerWarning. That helper needs five layers with both slots 3 and 4
+// typed FX, records Undo and draws the Fix button through EditorGuiUtils. The export compares
+// slot 3 with slot 4 for equality behind a Length > 3 guard, so exactly four layers throw, and it
+// writes the fix without Undo.
+// Messages go through EditorLog.ADOverhaul in place of ADOverhaul.Log. Colours come from Common
+// EditorPalette, and ShowMixedValueScope is Common MixedValueScope.
+// DrawTargetAvatarSelector, DrawAvatarParameterField, DrawPropertyWithEditToggle, DrawIconToggle,
+// both DrawPropertyToggleButton overloads and DrawSelfOthersToggles are internal instead of
+// private, for the inspectors lifted out to top-level types.
+//
+// SHIPPED BUG
+// DrawSelfOthersToggles sets EditorGUIUtility.labelWidth to 160 after drawing instead of
+// restoring the previous width (line 6444). Kept.
+// RefreshSceneAvatars invokes its callback whenever no avatar was set on entry, including when
+// the scene has no descriptor to pick (line 6263). Kept.
+//
+// 2019 vs 2022
+// No behavioural difference. Sixteen of the twenty members are token-identical under different
+// obfuscated names (2019 lines 6236-6515 and 8255). BuildLayerParameterOptions,
+// RefreshSceneAvatars, DrawAvatarSelector, DrawAvatarPopup, DrawPrefabWarning and
+// DrawPlayableLayerWarning differ only in which branch the decompiler printed first.
+//
+// NOTES
+// DrawPlayableLayerWarning (line 6332) is claimed by AvatarSelection.cs for its Action layer half. The
+// humanoid half and the entry point are here:
+//   DrawPlayableLayerWarning -> same
+// ParameterKinds is new. It replaces the inline Bool, Int, Float label array at line 6480.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- every member was diffed statement by statement against export lines
+// 6209-6510 and 8252 in the 2022 build and matched structurally against the 2019 build.
+// RefreshSceneAvatars, DrawAvatarWarnings, DrawPrefabWarning, GetMaxLossyScale,
+// DrawPropertyWithEditToggle, DrawIconToggle, both DrawToggleButton and both
+// DrawPropertyToggleButton overloads, DrawOptionalProperty, DrawSelfOthersToggles and
+// DrawTargetAvatarSelector agree with the export apart from the renamed helpers.
+// AvatarSelection.cs covers the popup, Action warning and default-layer rule. TryAddParameter
+// and AddNewParameter together match ADOEditorUtility.cs 1930, including name-only duplicate
+// detection and all three typed defaults. The flat menu decodes the layer by quotient and the
+// kind by remainder, preserving Base/Int and Base/Float. ToggleButton follows 2782 through
+// GUILayout.Toggle and cursor registration. Both tint arrays use error, valid, warning in
+// that order. See EditorPalette.cs, GUIColorScope.cs and MixedValueScope.cs for the colour
+// and scope comparisons. These checks cover source only.
 
 using System;
 using System.Collections.Generic;

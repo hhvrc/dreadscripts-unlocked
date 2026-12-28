@@ -1,36 +1,41 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static ManageQueue  -> TryGetBones(animator, out map, bones),        line 6544
-//   static PrintQueue   -> TryGetBones(animator, useFallbacks, ...),     line 6550
-//   static SearchQueue  -> TryGetBones(animator, ..., out cancelled, ...), line 6556
-//   static RevertQueue  -> GetBoneTransformOrFallback,                   line 6593
-//   static OrderList    -> HasBone,                                      line 6620
-//   static CompareList  -> IsFinger,                                     line 6625
-//   static SetList      -> IsToes,                                       line 6634
-//   static PostList     -> IsLeft,                                       line 6643
-//   static SetupList    -> IsRight,                                      line 6648
-//   static EnableList   -> IsSided,                                      line 6653
-//   static PublishList  -> TryGetMirroredBoneIndex,                      line 6663
-//   static PopList      -> GetMirroredBoneIndex,                         line 6669
-//   static MoveList     -> TryGetMirroredBone,                           line 6679
+//
+//   static ManageQueue  -> TryGetBones(animator, out map, bones),          line 6340
+//   static PrintQueue   -> TryGetBones(animator, useFallbacks, ...),       line 6346
+//   static SearchQueue  -> TryGetBones(animator, ..., out cancelled, ...), line 6352
+//   static RevertQueue  -> GetBoneTransformOrFallback,                     line 6389
+//   static OrderList    -> HasBone,                                        line 6413
+//   static CompareList  -> IsFinger,                                       line 6418
+//   static SetList      -> IsToes,                                         line 6427
+//   static PostList     -> IsLeft,                                         line 6436
+//   static SetupList    -> IsRight,                                        line 6441
+//   static EnableList   -> IsSided,                                        line 6446
+//   static PublishList  -> TryGetMirroredBoneIndex,                        line 6456
+//   static PopList      -> GetMirroredBoneIndex,                           line 6462
+//   static MoveList     -> TryGetMirroredBone,                             line 6472
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
+// NOTES
 // Humanoid rigs are optional in almost every part: Animator.GetBoneTransform returns null for a
 // bone the avatar's Human description does not map, which is the normal case for fingers, toes,
 // eyes, jaw and the upper chest. So every read here has a fallback or a report.
 //
-// THE MIRROR MATH is index arithmetic over HumanBodyBones, whose layout makes it possible:
-// paired body bones alternate left/right from index 1 (LeftUpperLeg) to 22 (RightEye), so a swap is
-// +1 on odd and -1 on even; the fifteen left finger bones run 24..38 and the fifteen right ones
-// 39..53, so a swap is +/-15. Everything else -- Hips, Spine, Chest, Neck, Head, Jaw, UpperChest --
-// is on the midline and mirrors to itself, which is what an offset of 0 means. The literals are
-// transcribed rather than derived from the enum, as shipped.
+// The mirror math is index arithmetic over HumanBodyBones, whose layout makes it possible.
+// Paired body bones alternate left and right over 1 to 6 and 11 to 22, so a swap is +1 on odd and
+// -1 on even. The fifteen left finger bones run 24..38 and the fifteen right ones 39..53, so a swap
+// is +/-15. Everything else (Hips, Spine, Chest, Neck, Head, Jaw, UpperChest) is on the midline and
+// mirrors to itself, which is what an offset of 0 means. The literals are transcribed rather than
+// derived from the enum, as shipped.
 //
-// GetBoneTransformOrFallback walks *up* the rig when a bone is missing, on the reasoning that an
+// GetBoneTransformOrFallback walks up the rig when a bone is missing, on the reasoning that an
 // unmapped bone's parent is the thing that actually moves it: a missing finger tip falls back to
 // the phalanx above it (an unmapped proximal has no phalanx above and gives up), and missing toes
 // fall back to the foot, 14 indices below.
+//
+// Audit status: VERIFIED -- all thirteen bodies were compared with the current export, including the
+// dialog text, the unmapped-bone list and every range in the mirror math.
 
 using System.Collections.Generic;
 using System.Text;

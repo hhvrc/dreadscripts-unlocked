@@ -1,20 +1,58 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AvatarDescriptorHelper.cs
-//   Avatar() / Avatar(VRCAvatarDescriptor) -> Avatar, line 23
-// The get/set pair above carries [SpecialName] in the decompiled source, i.e. it is the accessor
-// pair of a property ILSpy could not recombine; it is restored as a property here. Line numbers are
-// relative to the decompiled snapshot at the time of the port; the member names are the durable
-// reference.
 //
-// VRChat SDK dependency: this file is written against com.vrchat.avatars (a hard vpmDependency of
-// the package) and uses VRCAvatarDescriptor, its baseAnimationLayers array of
-// VRCAvatarDescriptor.CustomAnimLayer, and VRCAvatarDescriptor.AnimLayerType.Action. There is no
-// graceful degradation and none in the original: without the SDK present the file does not compile,
-// exactly as for the other SDK-touching types in this folder (PhysBoneChainData,
-// PhysBoneColliderSnapshot, MenuControlTreeItem). The shipped assembly likewise referenced the SDK
-// unconditionally, so a tool built on this helper simply is not usable without it.
+//    selectedAvatars -> unchanged, line 12
+//    isHumanoid -> unchanged, line 14
+//    hasActionLayerBug -> unchanged, line 16
+//    sceneAvatars -> unchanged, line 18
+//    onAvatarChanged -> unchanged, line 20
+//    Avatar() -> Avatar, line 23
+//    Avatar(VRCAvatarDescriptor) -> Avatar, line 29
+//    RefreshAvatars -> unchanged, line 34
+//    RefreshIssues -> unchanged, line 74
+//    DrawAvatarSelector -> unchanged, line 93
+//    DrawAvatarPopup -> unchanged, line 103
+//    DrawWarnings -> unchanged, line 130
+//    DrawActionLayerWarning -> DrawActionLayerWarning, line 143, in AvatarSelection.cs
+//    DrawHumanoidWarning -> unchanged, line 168
+//    IsHumanoid -> unchanged, line 182
 //
-// Unlike the original guard, check that both slots exist before reading the FX layer.
-// Audit status: UNAUDITED
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Three bodies moved into Common/AvatarSelection.cs, which ADOverhaul also uses, and changed there.
+// 1. Action-layer test (export lines 79 and 155). The export flags the avatar when it has more than
+//    three base layers and slots 3 and 4 have the same type, whatever that type is, and reads slot 4
+//    of a four-slot array. HasMislabelledAction needs a non-null array of at least five slots and
+//    both types equal to FX. Two equal non-FX types are flagged by the export and not here. The
+//    ADOverhaul2022 export (ADOverhaul.cs line 6341) also tests plain equality, so the FX
+//    requirement comes from neither shipped build. tests/ControllerDefaultsSmoke.cs expects it.
+// 2. Popup (export lines 105-126). The export builds its labels from the live descriptors only but
+//    looks the selection up, and applies the picked index, in the unfiltered sceneAvatars array, so
+//    a destroyed descriptor shifts every later choice by one. DrawPopup filters the array once and
+//    uses it for both, ignores an out-of-range pick, and shows "No Avatar Descriptors Found" when
+//    every descriptor is destroyed, where the export draws an empty popup. Ping and both callbacks
+//    keep their order.
+// 3. Fix button (export lines 158-162). DrawActionLayerWarning adds Undo.RecordObject before the
+//    write. Message, button label, assigned value and SetDirty are the same.
+// IsHumanoid also returns false for a null baseAnimationLayers array, where export line 184 throws.
+//
+// NOTES
+// The get/set pair at lines 23 and 29 carries [SpecialName] in the decompiled source, i.e. it is the
+// accessor pair of a property ILSpy could not recombine; it is restored as a property here.
+// VRChat SDK dependency: written against com.vrchat.avatars, a hard vpmDependency of the package.
+// Without the SDK the file does not compile, and the shipped assembly referenced it unconditionally.
+// Nothing outside this class refers to it, in the export or in the port. The export has no caller
+// of any member here, IsHumanoid included, and the port has none either.
+//
+// Audit status: VERIFIED -- the whole 186-line export file was diffed against this file and against
+// the three Common.AvatarSelection members it calls on 2026-12-27; the header previously mapped
+// only the Avatar accessor pair. The five fields, Avatar, RefreshAvatars, DrawAvatarSelector and
+// DrawHumanoidWarning match the export statement for statement; RefreshIssues and DrawWarnings
+// match except where they call the shared action-layer test and warning. AvatarSelection.cs
+// accounts for the three moved bodies. The FX requirement is a port correction covered by
+// ControllerDefaultsSmoke.cs 1027-1032. No external caller was found in either tree.
+// This verifies the source comparison only. The smoke assertions were read, not run.
 
 using System;
 using System.Linq;

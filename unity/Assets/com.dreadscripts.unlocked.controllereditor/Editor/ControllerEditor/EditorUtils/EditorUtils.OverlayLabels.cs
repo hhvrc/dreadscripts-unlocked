@@ -1,29 +1,27 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static ResetQueue   -> HandleScrollWheel, line 5886
-//   static ConnectQueue -> OverlayLabel,      line 5907
-//   static FlushQueue   -> OverlayLabel,      line 5902
+//
+//   static ResetQueue   -> HandleScrollWheel, line 5678
+//   static ConnectQueue -> OverlayLabel,      line 5699
+//   static FlushQueue   -> OverlayLabel,      line 5694
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// FlushQueue and ConnectQueue are collapsed into one method, as EditorUtils.Buttons.cs does for the
-// same pattern: FlushQueue's entire body is a call to ConnectQueue passing true for the draw flag,
-// which is already the parameter's default. Every other parameter matches one-for-one in the same
-// order. Call sites written against FlushQueue therefore need the `draw` argument skipped by name,
-// or their trailing arguments moved along one place.
+// NOTES
+// FlushQueue and ConnectQueue are collapsed into one method. FlushQueue's entire body is a call to
+// ConnectQueue passing true for the draw flag, which is already the parameter's default. Every other
+// parameter matches in the same order. A call written against FlushQueue has to skip draw by name, or
+// move its trailing arguments along one place.
 //
-// Not ported here: CalculateQueue (line 5923) and TestQueue (line 5928), the two layout-flow
-// overloads that pass GUILayoutUtility.GetLastRect() to ConnectQueue. They add nothing but that one
-// call and were left out of this pass; they have since landed in
-// EditorUtils.LayoutOverlayLabels.cs, collapsed into a single OverlayLabel(string, ...).
+// The layout overloads CalculateQueue and TestQueue are in EditorUtils.LayoutOverlayLabels.cs.
 //
-// The ADOverhaul twin of the label method is decompiled EnableStatus in export/ADOverhaul2022
-// ADOEditorUtility.cs -- character-for-character the same logic, down to the +/- 2.5f nudge and the
-// noteLeft/noteRight style pick. It is not ported on the ADOverhaul side yet, so there is no package
-// file to point at; the two products carry independent copies and are left independent.
-// Audit status: VERIFIED -- both bodies diffed statement by statement against export/, including
-// which branch of the alignLeft test adds and which subtracts (alignLeft adds), and the inverted
-// style pick that goes with it. One shape-only difference: the decompiled guard is a positive
-// `if (draw && !(width <= reserved + inset))` wrapping the body, written here as an early return.
+// ADOverhaul has the same label logic in EnableStatus, now DrawOverlayLabel in the 2022 export of
+// ADOEditorUtility.cs. It is not ported there.
+//
+// Audit status: VERIFIED -- both bodies were compared statement by statement with the current export,
+// including which branch of the alignLeft test adds and which subtracts (alignLeft adds) and the style
+// pick that goes with it. One shape-only difference: the export wraps the body in
+// draw && width > reserved + inset, written here as an early return.
 
 using System;
 using UnityEngine;

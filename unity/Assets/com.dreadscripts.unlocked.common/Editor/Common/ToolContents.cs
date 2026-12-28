@@ -1,5 +1,37 @@
 // Shared by both tools: Shared icon definitions with separate mutable contents per tool.
-// Audit status: UNAUDITED
+//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs, class Contents
+//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs, class Contents
+//
+// Original members, ADOverhaul2022 line / ControllerEditor line. Field names are unchanged:
+//   Contents 546 / 29              -> ToolContents
+//   updateAvailable 548 / 163      -> same
+//   announcement 552 / 167         -> same
+//   warning 554 / 169              -> same
+//   error 556 / 173                -> same
+//   hamburgerMenu 558 / 175        -> same
+//   help 560 / 179                 -> same
+//   upToDate 562 / 187             -> same
+//   inspectorWindow 564 / 189      -> same
+//   selectFolder 568 / 191         -> same
+//   removeSelection 578 / 201      -> same
+//   create 580 / 203               -> same
+//   lockOff 582 / 207              -> same
+//   lockOn 584 / 209               -> same
+//   customTool 590 / 215           -> same
+//   IconContent 2935 / 6026        -> same
+//
+// Line numbers are relative to the decompiled snapshot at the time of the audit; the member
+// names are the durable reference.
+//
+// NOTES
+// Only definitions identical in both tools live here. Each tool's Contents class holds the rest.
+// The refreshIcons argument selects the original icon order: ADOverhaul's TrimmedIcon (3526) reads
+// the editor skin first, while ControllerEditor's CachedIcon (7175) tries the session copy first.
+// The loading itself belongs to CachedIcon.cs and is audited there.
+//
+// Audit status: VERIFIED -- all fourteen definitions were compared with both originals for icon
+// name, session key and tooltip, and IconContent was compared statement by statement. Both derived
+// constructors pass the refreshIcons value that matches their original load order.
 
 using UnityEditor;
 using UnityEngine;

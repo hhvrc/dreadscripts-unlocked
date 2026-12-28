@@ -1,37 +1,68 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-// Ported region: the `private class LayerPathNode` nested in the static ControllerEditor class,
-// lines 3026-3163 of the current snapshot. Line numbers move with the snapshot; the member names
-// below are the durable reference.
-//
-//   LayerPathNode             -> LayerPathNode, lines 3026-3163
+//   LayerPathNode             -> LayerPathNode, lines 3025-3162
 //     name       -> unchanged
 //     depth      -> unchanged
 //     fullPath   -> unchanged
 //     children   -> unchanged
 //     layers     -> unchanged
 //     baseCategoryNode -> unchanged
-//   CategoryPath()            -> CategoryPath (restored to a property; see NOTES), line 3041
-//   .ctor(v, result, dirPtr)  -> LayerPathNode(name, fullPath, categoryDelimiter, baseCategoryName, depth), line 3046
-//   AddLayer(key, selection, positionc) -> AddLayer(path, layer, layerIndex), line 3053
-//   AddEntry(res)             -> AddEntry(entry),                      line 3078
-//   FindClosest(info)         -> FindClosest(path),                    line 3086
-//   FindNode(def)             -> FindNode(path),                       line 3103
-//   GetOrCreateBaseCategory() -> GetOrCreateBaseCategory,              line 3120
-//   WalkPath(param, selection, isres) -> WalkPath(path, action, includeSelf), line 3134
-//   StripRootPrefix(item)     -> StripRootPrefix(path) (now an instance method), line 3159
+//   CategoryPath()            -> CategoryPath (restored to a property; see NOTES), line 3040
+//   .ctor(v, result, dirPtr)  -> LayerPathNode(name, fullPath, categoryDelimiter, baseCategoryName, depth), line 3045
+//   AddLayer(key, selection, positionc) -> AddLayer(path, layer, layerIndex), line 3052
+//   AddEntry(res)             -> AddEntry(entry),                      line 3077
+//   FindClosest(info)         -> FindClosest(path),                    line 3085
+//   FindNode(def)             -> FindNode(path),                       line 3102
+//   GetOrCreateBaseCategory() -> GetOrCreateBaseCategory,              line 3119
+//   WalkPath(param, selection, isres) -> WalkPath(path, action, includeSelf), line 3133
+//   StripRootPrefix(item)     -> StripRootPrefix(path) (now an instance method), line 3158
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
+// The ported region is the `private class LayerPathNode` nested in the static ControllerEditor
+// class. It is lifted out of ControllerEditor to a top-level internal type, following the
+// convention already used for PhysBoneEditor.
+//
 // CategoryPath carried [SpecialName] in the decompiled output with no arguments and no return-value
 // side effects, which is how ILSpy renders a property getter whose `get_` prefix the deobfuscator
 // has already stripped. It is restored here as a property; the outer class's call sites read it as
 // `node.CategoryPath()`, so a property is what the original source had.
 //
-// LIFTED OUT OF ControllerEditor, following the convention already used for PhysBoneEditor.
+// SplitPath is new. It stands in for the outer class's static SplitCategoryPath (decompiled line
+// 16120, `task.Split(EditorUtils.Args<string>(GetCategoryDelimiter()), StringSplitOptions.None)`).
+// Its empty-delimiter guard returns the whole path as one segment, which is also what string.Split
+// does with an empty separator, so the guard changes nothing.
 //
-// The root snapshots the current delimiter and base name. Children inherit both.
-// The Animator rebuilds the tree when either setting changes.
-// Audit status: UNAUDITED
+// DELIBERATE DEVIATION
+// 1. The delimiter and base-category name are constructor arguments stored per node. The shipped
+//    class reads EditorSettings live on every call through the outer class's GetCategoryDelimiter
+//    (15353) and GetCategoryBaseName (15307). The root snapshots both and children inherit them.
+//    Both port-side constructors of a root were checked: ControllerEditor.BuildLayerTree builds a
+//    fresh root from current settings on each call, and HarmonyPatchManager.LayerTreeChanged
+//    rebuilds the cached tree when either setting changes, so a stale snapshot is not reachable.
+// 2. AddLayer recurses when the remainder is not null-or-whitespace. The shipped test for the
+//    terminal branch is `text2.IsNullOrEmpty()` (3065) while the node is only created when the
+//    remainder is not whitespace (3060), so a whitespace-only remainder with no existing node
+//    dereferences null at 3074. Here that path files the layer in the base category instead.
+// 3. WalkPath splits on the configured delimiter. The shipped body splits on a literal '/' (3143)
+//    although every caller passes a CategoryPath joined with the configured delimiter (16062), so
+//    with any other delimiter it visited only the deepest node. Identical for the default "/".
+// 4. StripRootPrefix is a plain prefix test. The shipped regex is
+//    "^Root" + Regex.Escape(delimiter) + "?" (3160), whose `?` binds to the last character only,
+//    so a multi-character delimiter left the root's own path as "Root" instead of "". Identical
+//    for any single-character delimiter.
+//
+// Audit status: VERIFIED -- all six fields and all nine members diffed statement by statement
+// against decompiled lines 3025-3162 of the current snapshot, with the three outer-class helpers
+// they call (15307, 15353, 16120) and the IsNullOrEmpty/IsNullOrWhiteSpace string extensions
+// (EditorUtils.cs 2480, 2485). AddEntry, FindClosest, FindNode and GetOrCreateBaseCategory are
+// statement-equivalent. The four differences are the ones listed under DELIBERATE DEVIATION and
+// none changes behaviour at the default "/" delimiter with a non-blank path. Callers compared on
+// both sides: decompiled 15633-15634, 15803-15817, 15984-16031 and 16062-16108 against
+// ControllerEditor.LayerCategory.cs and HarmonyPatchManager.Graph.cs lines 298-338. All cited
+// line numbers land on the named member. Not run in Unity.
 
 using System;
 using System.Collections.Generic;

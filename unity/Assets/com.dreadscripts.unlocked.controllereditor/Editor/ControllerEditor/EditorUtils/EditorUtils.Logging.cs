@@ -1,21 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static RunResolver     -> Colorize(string, Color),   line 2761
-//   static CloneResolver   -> Colorize(string, LogType), line 2766
-//   static LoginResolver   -> Log,                       line 2781
-//   static ReflectResolver -> LogColored,                line 2802
+//
+//   static RunResolver     -> Colorize(string, Color),   line 2568
+//   static CloneResolver   -> Colorize(string, LogType), line 2573
+//   static LoginResolver   -> Log,                       line 2588
+//   static ReflectResolver -> LogColored,                line 2609
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// This is the whole rich-text logging family: the two colourisers, the severity-dispatching
-// console call and the convenience method that composes them. Nothing from the region is left
-// unported. The neighbouring members in the decompiled file are unrelated despite the shared
-// "Resolver" suffix the obfuscator gave everything -- GetResolver/CalcResolver/IncludeResolver
-// (lines 2742-2759) are numeric snapping helpers and DeleteResolver/CreateResolver (lines
-// 2807-2821) build GUIContent; they belong to other partials.
-// Audit status: VERIFIED against reverse-engineering/export/
+// NOTES
+// This is the whole rich-text logging family. The severity parameter is Unity's LogType, not the
+// tools' own CustomLogType: the switches distinguish Assert and Exception, which that type lacks.
+// The three tints come from Common.EditorPalette. The shipped errorColor, warningColor and validColor
+// (lines 2031-2035) hold the same RGB values and nothing in the export assigns them after
+// initialization, so the read-only palette gives the same tags.
 //
-// The severity parameter is Unity's LogType, not the tools' own CustomLogType: the switch below
-// distinguishes Assert and Exception, which CustomLogType does not model.
+// Audit status: VERIFIED -- all four methods diffed in full against the current export, including both
+// default arguments, the shared Error, Assert and Exception tint and the silent Assert case in Log. The
+// only code change since a81abe4 is the move to EditorPalette, whose three colors match the export.
 
 using System;
 using UnityEngine;

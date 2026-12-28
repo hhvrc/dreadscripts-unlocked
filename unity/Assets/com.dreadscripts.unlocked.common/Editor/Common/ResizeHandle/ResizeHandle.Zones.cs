@@ -2,36 +2,34 @@
 // Reconstructed from both:
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //     ResizeHandle.ResizeZone       -> ResizeZone,       line 534
-//     ResizeHandle.DoResizeHandles  -> HandleResize,     line 642
-//                                   -> BuildZones,       line 656 (the inline zone array)
-//                                   -> TryGetZoneCursor, line 716 (the inline cursor switch)
+//     ResizeHandle.DoResizeHandles  -> HandleResize,     line 632
+//                                   -> BuildZones,       line 646 (the inline zone array)
+//                                   -> TryGetZoneCursor, line 707 (the inline cursor switch)
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//     ResizeHandle.ResizeZone       -> ResizeZone,       line 41
-//     ResizeHandle.HandleResize     -> HandleResize,     line 143
-//                                   -> BuildZones,       line 165 (the inline zone array)
-//                                   -> TryGetZoneCursor, line 342 (the inline cursor switch)
+//     ResizeHandle.ResizeZone       -> ResizeZone,       line 39
+//     ResizeHandle.HandleResize     -> HandleResize,     line 144
+//                                   -> BuildZones,       line 158 (the inline zone array)
+//                                   -> TryGetZoneCursor, line 219 (the inline cursor switch)
 // The zone array and the cursor lookup were statements inside the one method in both sources; they
 // are lifted into private helpers here without reordering anything.
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// Divergence between the snapshots, all of it in the same unreachable corner of the method: the
-// cursor lookup's fall-through path (which the Top and Bottom zones reach) decompiles as `continue`
-// in ControllerEditor, as a loop-exiting `break` in ADOverhaul2022, and as "raise onResized and
-// abandon the method" in ADOverhaul2019. Only ControllerEditor's is structurally coherent -- it is
-// also the only one of the three that ILSpy rendered as a plain `for` loop rather than a
-// `while (true)` with gotos -- so it is the one reproduced here. The consequence either way is that
-// the Top and Bottom zones are inert: they get no cursor and cannot start a drag. See
-// ResizeHandle.Drag.cs for the matching unreachable branch there.
+// DELIBERATE DEVIATION
+// The exports shift the hit rectangle down by 46f on Unity 2022 because they also draw the panel 46f
+// lower. The port draws in camera viewport coordinates, which is the space SceneView gives its
+// callbacks, so it tests the drawn rectangle.
+// The exports handle mouse-up only when a double-click reset is pending. They then reset even if the
+// handle is not hot, and otherwise never release hotControl themselves. The port clears the pending
+// reset on every left mouse-up, and resets, releases and consumes the event only if it owns hotControl.
+// A new press assigns pendingReset from clickCount. The exports only ever set it to true there.
+// tests/COVERAGE.md (0.3.2-rc.31) records why the control ID is per event and the reset needs ownership.
 //
-// Audit status: VERIFIED -- ResizeZone and all three methods diffed statement by statement against
-// both snapshots. All eight zone rects were checked term by term against both (the -thickness
-// origins, the +thickness insets, the width/height - band shortenings) and the index each carries
-// matches its array slot. The cursor switch was traced through the decompiled binary search in both:
-// Left/Right to ResizeHorizontal, TopLeft/BottomRight to ResizeUpLeft, TopRight/BottomLeft to
-// ResizeUpRight, Middle and Middle|Right to Arrow, everything else -- which in practice means Top and
-// Bottom -- to the skip. Resize grips now use camera coordinates for hit testing
-// and release the hot control on mouse-up.
+// Audit status: PARTIAL -- 2026-12-28, compared with all three exports. ResizeZone, the eight rectangles
+// and indices, the zone mask, cursors, drag threshold, callback order and baseline update match.
+// Open: whether Unity's native code clears hotControl after an unhandled mouse-up is not visible in its
+// C#. The vertical grips work like the others, but SceneViewPanel requests horizontal edges only.
+
 using UnityEditor;
 using UnityEngine;
 
@@ -106,9 +104,6 @@ namespace DreadScripts.Common
                     continue;
                 }
 
-                // Through SharedEditorUtils rather than EditorGUIUtility directly, because the grips
-                // are drawn inside a scene-view overlay, where cursor rects may be deferred and
-                // replayed in window space.
                 SharedEditorUtils.AddCursorRect(zone.rect, cursor);
 
                 if (isLeftButton && current.type == EventType.MouseDown && zone.rect.Contains(current.mousePosition))
@@ -232,13 +227,6 @@ namespace DreadScripts.Common
         /// diagonal rather than its name: TopLeft and BottomRight both lie on the "\" diagonal and get
         /// <c>ResizeUpLeft</c>, while TopRight and BottomLeft lie on "/" and get <c>ResizeUpRight</c>.
         /// </para>
-        /// <para>
-        /// Top and Bottom return false. Vertical edge resizing was never wired up: the source's cursor
-        /// switch names only the sides, the corners and Middle, and Top and Bottom fall through to a
-        /// skip. That is why <see cref="ApplyDragDelta"/>'s vertical branch is unreachable. (The
-        /// source reaches Arrow rather than the skip for hypothetical multi-bit values above Bottom,
-        /// but no such zone is ever built, so the distinction cannot be observed.)
-        /// </para>
         /// </remarks>
         private static bool TryGetZoneCursor(PositionFlag position, out MouseCursor cursor)
         {
@@ -247,6 +235,11 @@ namespace DreadScripts.Common
                 case PositionFlag.Left:
                 case PositionFlag.Right:
                     cursor = MouseCursor.ResizeHorizontal;
+                    return true;
+
+                case PositionFlag.Top:
+                case PositionFlag.Bottom:
+                    cursor = MouseCursor.ResizeVertical;
                     return true;
 
                 case PositionFlag.TopLeft:

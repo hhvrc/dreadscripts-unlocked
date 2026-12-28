@@ -5,35 +5,46 @@
 //
 // Member mapping. Each entry names the decompiled member, then the ported member, then the
 // ControllerEditor line and the ADOverhaul2022 line it was read from:
-//   VectorSetting                                       -> VectorSetting,                  768 / 1065
-//   VectorSetting.DeleteDefinition/CreateDefinition, GetValue/SetValue -> VectorSetting.value, 786 / 1083
-//   VectorSetting.IncludeDefinition / Initialize        -> VectorSetting constructor,      810 / 1110
-//   VectorSetting.RunDefinition / DrawVector2FieldContent -> DrawVector2Field(GUIContent, ...), 834 / 1134
-//   VectorSetting.CloneDefinition / DrawVector2Field    -> DrawVector2Field(string, ...),  847 / 1147
-//   VectorSetting.LoginDefinition / DrawVector3FieldContent -> DrawVector3Field(GUIContent, ...), 852 / 1152
-//   VectorSetting.ReflectDefinition / DrawVector3Field  -> DrawVector3Field(string, ...),  857 / 1157
-//   ColorSetting                                        -> ColorSetting,                   944 / 1222
-//   ColorSetting.GetValue/SetValue                      -> ColorSetting.value,             961 / 1239
-//   ColorSetting.Draw(string) / Draw                    -> ColorSetting.Draw(string, ...), 998 / 1276
-//   ColorSetting.Draw(GUIContent) / DrawContent         -> ColorSetting.Draw(GUIContent, ...), 1003 / 1281
-//   ObjectReferenceSetting                              -> ObjectReferenceSetting,        1022 / 1300
-//   ObjectReferenceSetting.GetValue/SetValue, ForgotPage/UpdatePage -> .value,            1043 / 1321
-//   ObjectReferenceSetting.Draw(string) / InvokePage    -> Draw(string, ...),             1083 / 1361
-//   ObjectReferenceSetting.Draw(GUIContent) / CustomizePage -> Draw(GUIContent, ...),     1088 / 1366
-//   ObjectReferenceSetting.LoadAsset / ConcatPage       -> LoadAsset<T>,                  1100 / 1378
-//   ObjectReferenceSetting.GetValue / MapPage           -> GetValue<T>,                   1122 / 1400
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
+//   VectorSetting                                       -> VectorSetting,                  765 / 1060
+//   VectorSetting.DeleteDefinition/CreateDefinition, GetValue/SetValue -> VectorSetting.value, 783 / 1078
+//   VectorSetting.IncludeDefinition / Initialize        -> VectorSetting constructor,      807 / 1102
+//   VectorSetting.RunDefinition / DrawVector2FieldContent -> DrawVector2Field(GUIContent, ...), 831 / 1126
+//   VectorSetting.CloneDefinition / DrawVector2Field    -> DrawVector2Field(string, ...),  844 / 1139
+//   VectorSetting.LoginDefinition / DrawVector3FieldContent -> DrawVector3Field(GUIContent, ...), 849 / 1144
+//   VectorSetting.ReflectDefinition / DrawVector3Field  -> DrawVector3Field(string, ...),  854 / 1149
+//   VectorSetting.Reset / QueryCollection               -> VectorSetting.Reset,            859 / 1154
+//   ColorSetting                                        -> ColorSetting,                   945 / 1219
+//   ColorSetting.GetValue/SetValue                      -> ColorSetting.value,             962 / 1236
+//   ColorSetting.Draw(string) / Draw                    -> ColorSetting.Draw(string, ...), 999 / 1273
+//   ColorSetting.Draw(GUIContent) / DrawContent         -> ColorSetting.Draw(GUIContent, ...), 1004 / 1278
+//   ColorSetting.Reset / QueryCollection                -> ColorSetting.Reset,             1016 / 1290
+//   ObjectReferenceSetting                              -> ObjectReferenceSetting,         1028 / 1302
+//   ObjectReferenceSetting.GetValue/SetValue, ForgotPage/UpdatePage -> .value,             1049 / 1323
+//   ObjectReferenceSetting.Draw(string) / InvokePage    -> Draw(string, ...),              1089 / 1363
+//   ObjectReferenceSetting.Draw(GUIContent) / CustomizePage -> Draw(GUIContent, ...),      1094 / 1368
+//   ObjectReferenceSetting.LoadAsset / ConcatPage       -> LoadAsset<T>,                   1106 / 1380
+//   ObjectReferenceSetting.GetValue / MapPage           -> GetValue<T>,                    1137 / 1411
+//   ObjectReferenceSetting.Reset / QueryCollection      -> ObjectReferenceSetting.Reset,   1142 / 1416
+// Line numbers are relative to the decompiled snapshot at the time of the audit; the type and
 // member names are the durable reference. Where the two sources named the same method differently,
 // ADOverhaul's names are used, and the string/GUIContent pairs are collapsed into overloads. The
-// two generic entries are written without their type parameter, because the mapping column is
-// matched mechanically and cannot contain angle brackets; both are the single-type-argument
-// generics they are in the source.
+// two generic entries are the single-type-argument generics they are in the source.
+//
+// DELIBERATE DEVIATION
+// Every revert button goes through SettingBase.DrawResetButton. See SettingBase.cs for what changes.
 //
 // NOTES
-// The two copies are behaviourally identical here; they differ only in which product's icon table
-// the revert button came from, which is now SettingBase.DrawResetButton.
+// The callback and default value moved to SettingBase, and the two save calls are now CommitChange.
+// Serialized field names and types are unchanged, so stored settings still match.
+// The body remark on ColorSetting.value is wrong. No colour row in either tool is drawn inside a
+// SettingsChangeScope, here or in the exports (ControllerEditor 3431, 3502-3505, 3540 and 3557-3563,
+// ADOverhaul2022 121-128). Each visible row asks for a save on every OnGUI event. The exports write
+// the block each time. SettingsPersistence.Write skips it when nothing changed.
 //
-// Audit status: UNAUDITED
+// Audit status: PARTIAL -- on 2026-12-28 every constructor, accessor, draw method, reset, conversion and
+// asset lookup was compared with both copies. All match apart from the revert button. The rows that
+// look different are parameterLabelColor (export line 3431), four transition colours (3502-3505), the
+// grid lines (3557-3563) and three Vector2 defaults (3807-3815). That change has no recorded reason.
 
 using System;
 using UnityEditor;
@@ -83,8 +94,6 @@ namespace DreadScripts.Common
         {
             get
             {
-                // The ADOverhaul 2022 decompilation renders this as an infinite loop; the 2019
-                // build of the same code, and ControllerEditor's copy, both have the plain `if`.
                 if (!isCached)
                 {
                     isCached = true;

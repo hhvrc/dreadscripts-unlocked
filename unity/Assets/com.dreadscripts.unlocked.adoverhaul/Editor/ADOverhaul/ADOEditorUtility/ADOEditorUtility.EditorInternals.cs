@@ -1,6 +1,31 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   _StubSerializer -> customEditorAttributesType, line 1731
+//   rulesSerializer -> monoEditorTypeType, line 1733
+//   testsSerializer -> customMultiEditorsField, line 1735
+//   _DefinitionSerializer -> inspectorTypeField, line 1737
+//   _InitializerSerializer -> inspectorWindowType, line 1739
+//   _TokenSerializer -> refreshInspectorsMethod, line 1741
+//   OverrideCustomEditor -> same, line 3348
+//   RefreshInspectors -> same, line 3362
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// The six cache fields are private instead of internal. Neither build reads them outside these two
+// methods.
+//
+// 2019 vs 2022
+// Both methods agree, including every type name, member name and binding flag (2019 lines 3424 and
+// 3438). Only kSCustomMultiEditors is written in either build.
+//
+// NOTES
+// The text field dropdown and object selector helpers no longer live in this file and are not covered.
+//
+// Audit status: VERIFIED -- all six fields and both methods diffed statement by statement against
+// both builds. This is a source comparison. The Unity internals were not exercised in this pass.
 
 using System;
 using System.Collections;

@@ -5,10 +5,10 @@
 // window's graph when the cached one has gone stale, and the two change notifications the setters
 // fire. The native layer view maintains its own category tree.
 //
-//   InstantiateAnnotation -> PullControllerFromGraph,         line 9703
-//   DefineAnnotation      -> PullRootStateMachineFromGraph,   line 9655
-//   FlushAnnotation       -> RefreshExitTransitionNames,      line 9732
-//   RestartVisitor        -> RepaintContextViewers,           line 10837
+//   InstantiateAnnotation -> PullControllerFromGraph,         line 8358
+//   DefineAnnotation      -> PullRootStateMachineFromGraph,   line 8310
+//   FlushAnnotation       -> RefreshExitTransitionNames,      line 8387
+//   RestartVisitor        -> RepaintContextViewers,           line 9660
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -22,7 +22,7 @@
 //
 // PullControllerFromGraph TESTS THE WINDOW BY REFERENCE, NOT BY UnityEngine.Object's OPERATOR. The
 // decompiled body is `if ((object)GraphAccessors.Tool() != null)`, and the `(object)` is not ILSpy
-// hedging: the IL does a plain reference comparison here, where the neighbouring members (line 9676,
+// hedging: the IL does a plain reference comparison here, where the neighbouring members (8331,
 // for one) call UnityEngine.Object's op_Inequality. The distinction is visible in exactly one case,
 // a window that has been destroyed but whose managed wrapper is still alive: Unity's operator calls
 // that null and a reference test does not. Transcribed as the IL has it, because the alternative
@@ -35,9 +35,34 @@
 // whenever the shown state machine changes, since both windows put that machine's name in their own
 // chrome and neither is otherwise watching for it.
 //
-// Audit status: VERIFIED -- every statement was transcribed from decompiled lines 9655-9661,
-// 9698-9709, 9732-9737 and 10837-10858, and each line number above was confirmed to land on the
-// named member in the current snapshot.
+// ================================ DELIBERATE DEVIATION =========================================
+//
+// RefreshExitTransitionNames READS THE FIELD AND TOLERATES NULL. The shipped body (8387-8392) is
+//
+//     exitTransitionNames = (from t in RootStateMachine().anyStateTransitions
+//                            where t.isExit select t.name).ToArray();
+//
+// -- it goes back through the property. The port reads the `rootStateMachine` field and yields an
+// empty array when it is null. ApplyControllerAction calls it after an edit. The other caller is the RootStateMachine setter, immediately after it
+// assigns that field, so for a non-null assignment the two read the same object and build the same
+// array, except that the port skips missing transitions. They differ otherwise only when null is assigned over a non-null root: shipped, the property
+// re-pulls from the graph, and either re-enters the setter with the graph's root or throws on
+// `.anyStateTransitions` when the graph has none; here the names become empty and nothing is
+// re-pulled until the next read of the property. The one reader, ControllerEditor.Window.cs's
+// exit-transition strip, tests `RootStateMachine &&` first, which is that next read.
+//
+// THE ActiveStateMachine PULL HAS MOVED. SyncActiveStateMachine (8353-8356, RemoveAnnotation at
+// port time) was ported here as PullActiveStateMachineFromGraph and is now inlined into the getter
+// in ControllerEditor.ControllerContext.cs, which carries its MAP entry.
+//
+// Audit status: VERIFIED -- re-audited 2026-12-27 against the current export after the two code
+// changes since the a81abe4 stamp (the removed pull and the null-tolerant notifier). Each member
+// was compared statement for statement: PullControllerFromGraph with 8358-8364, including the
+// `(object)` reference test on GraphAccessors.Tool; PullRootStateMachineFromGraph with 8310-8316;
+// RepaintContextViewers with 9660-9678, EditorWindow tested before Editor, over the two-entry
+// repaintTargetTypes at 6801; and RefreshExitTransitionNames with 8387-8392, where the only
+// difference is the one under DELIBERATE DEVIATION. Each MAP line was confirmed to land on its
+// member in the current snapshot.
 
 using System.Linq;
 using UnityEditor;
@@ -97,7 +122,7 @@ namespace DreadScripts.ControllerEditor
         private static void RefreshExitTransitionNames()
         {
             exitTransitionNames = !rootStateMachine ? System.Array.Empty<string>() : rootStateMachine.anyStateTransitions
-                .Where(t => t.isExit)
+                .Where(t => t && t.isExit)
                 .Select(t => t.name)
                 .ToArray();
         }

@@ -1,6 +1,41 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+//   AddLinkCursor -> same, line 2885
+//   CallManager -> AddCursorRect, line 2897
+//   RemoveManager -> Separator, line 2938
+//   centeredBoldRichLabel -> CreateCenteredTitle, line 659, in ToolStyles.cs
+//   m_MappingTemplate -> NOT PORTED, line 1780 -- cursor deferral was removed
+//   deferringCursorRects -> NOT PORTED, line 1782 -- cursor deferral was removed
+//   BeginDeferredCursorRects -> NOT PORTED, line 2716 -- cursor deferral was removed
+//   ClearDeferredCursorRects -> NOT PORTED, line 2725 -- cursor deferral was removed
+//   EndDeferredCursorRects -> NOT PORTED, line 2730 -- cursor deferral was removed
+//
+// Line numbers are relative to the decompiled snapshot at the time of the audit; the member
+// names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// AddCursorRect always registers immediately. ADOverhaul 2022 opens a deferral at ADOverhaul.cs
+// 3235 and closes it at 3340, so cursors requested by its scene panels were stored in screen space,
+// shifted 46 pixels on Unity 2022 and replayed after the panels closed. SceneViewPanel now does an
+// equivalent late registration for the title's pan cursor only. ControllerEditor never opens a
+// deferral, so this changes nothing there.
+// ControllerEditor's Separator (5725) has a third, maximum-width argument. No call in the export
+// passes it, so it is omitted.
+// PanelTitle caches one style for the shared scene panels instead of reading a tool's style table.
+//
+// NOTES
+// The ADOverhaul2022 copies are at 2808, 2820 and 2862. The ControllerEditor copies are at 5596,
+// 5657 and 5725. Apart from the points above, all three builds agree.
+// The InternalsVisibleTo attributes belong to this package's assembly split.
+//
+// Audit status: PARTIAL -- all three methods match the 2019, 2022 and ControllerEditor copies apart
+// from the deferral. ADOverhaul replays deferred requests last one first, and the port registers in
+// call order. Within one panel this cannot matter: the grips end where the content area starts, and
+// the title and buttons are separate layout items. Only the full-view pan area drawn while dragging
+// a panel overlaps other cursors, so the cursor over a button or grip may differ during that drag.
+// Open: which overlapping request wins, and whether cursors registered inside the scene panels land
+// on their controls without the shipped 46-pixel shift. Both are decided in native code
+// (Internal_AddCursorRect and GUIClip.Unclip), and no overlay test checks cursors.
 
 using System.Runtime.CompilerServices;
 using UnityEditor;

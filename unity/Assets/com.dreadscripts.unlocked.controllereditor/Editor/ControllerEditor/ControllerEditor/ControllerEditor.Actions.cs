@@ -1,5 +1,72 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   ExecuteSelectedControllerAction -> ApplyControllerAction, line 11876
+//   GetLayersForScope -> dissolved into ApplyControllerAction, line 12001
+//   GetStateMachinesForActionScope -> dissolved into ApplyControllerAction, line 12020
+//   CollectUsedParametersInLayer -> dissolved into CopySelectedLayers, line 12050
+//   CollectUsedParametersInStateMachine -> dissolved into CopySelectedLayers, line 12055
+//   ReplaceParameterInStateMachine -> RewriteParameters, line 12453
+//   ReplaceParameterInParameterDrivers -> RewriteBehaviours, line 12568
+//   RemoveParameterUsagesFromStateMachine -> dissolved into RewriteParameters, line 12626
+//   AppendSuffixToLayerParameters -> dissolved into CopySelectedLayers, line 12730
+//   AssetMapper -> dissolved into ApplyControllerAction, line 17629
+//   UpdateMapper -> dissolved into ApplyControllerAction, line 17643
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// This file is a rewrite of the shipped controller actions, not a transcription. One map function
+// drives replace, remove and suffix copies through RewriteParameters and RewriteBehaviours. The
+// shipped code has a separate walker for each (12453, 12626, 12730).
+// ApplyControllerAction adds a no-match dialog, a base layer guard, a confirmation dialog, one Undo
+// group with rollback on exception, SetDirty and a repaint. The shipped method has none of these.
+// Current Statemachine stays in the open machine. Shipped remove edits the states of nested machines
+// too, because ForEachState recurses by default (12650, EditorUtils 3695). tests/PORT-AUDIT.md
+// records the limit. The port also covers transitions between machines on remove (12668-12685).
+// Shipped replace renames blend parameters in external trees in place and never renames a direct
+// blend parameter (12545-12557). The port refuses external trees and renames direct parameters.
+// Shipped replace touches a state parameter only while its Active flag is set (12461). The port
+// maps all four always and clears the flag when the name becomes empty.
+// Shipped remove leaves blend trees alone. The port maps blend parameters to an empty name in
+// owned trees and throws for an external tree that uses the parameter.
+// Shipped remove deletes a driver entry by name (12642). The port also maps the entry source.
+// Animation clips, synced layer overrides and VRCAnimatorPlayAudio are handled only in the port.
+// Replace merges onto a parameter of the same type and throws on a type mismatch. In Current Controller
+// scope only a parameter that keeps its name, or one already renamed, can be merged onto. Shipped
+// renames in place without checking (11897), which can leave two parameters with one name. Renamed
+// parameters move to the end of the list here and keep their position there.
+// In the narrower scopes the old parameters stay and the new names used by the scope are added. Shipped
+// adds none (11888), which leaves the rewritten references without a parameter.
+// Every slot is renamed, but only slots that Unity or the SDK reads count as used: state parameters
+// with their Active flag set, blend axes and direct weights that the tree's blend type reads, the
+// source of a driver entry set to Copy, and the Play Audio parameter in Parameter order. Used names
+// decide what Replace and Add Required Parameters add, and what makes an external tree block an edit.
+// Shipped counts states and trees the same way (12055-12163), except that it skips Direct trees.
+// Remove Layers With Tag: shipped removes every layer that has an Any State transition with that
+// name, exit or not (11978-11980). The port uses HasTag, refuses the base layer and orders removal
+// through AvatarTools.LayerRemovalOrder, as tests/PORT-AUDIT.md records.
+// Remove Parameter keeps a layer tag that had conditions. A tag is an Any State exit without a
+// destination, so losing its conditions does not make it an empty route.
+// Copy: names are collected while rewriting, a type mismatch throws and synced layers are relinked.
+// Shipped also appends the suffix to every state machine name (12776). The port does not. The field's
+// tooltip mentions parameters only. The shipped copy leaves blend tree parameters, driver sources
+// and transitions between machines without the suffix (12055, 12730). The port handles them.
+// Parameter window renames go through RenameDriverReferences in HarmonyPatchManager.Graph.cs instead
+// of ReplaceParameterInParameterDrivers (17198).
+//
+// NOTES
+// The tag strip is refreshed after every action. Shipped does it after the two tag actions (11971,
+// 11995). Remove Tag has the shipped test and removes every match (11990).
+// CopySelectedLayers, AddParameterStrict, RewriteBehaviours, SyncLeader, RewriteLayerParameters and
+// RewriteParameters have no single export counterpart. AvatarTools.cs, ControllerEditor.LayerMenus.cs
+// and ControllerEditor.Templates.cs also call into them. The second shipped caller of
+// ReplaceParameterInStateMachine, the template import (12317), is ported in the last of these.
+// The shipped caller of ExecuteSelectedControllerAction is the Apply button at 10775.
+//
+// Audit status: PARTIAL -- export 11876-12163, 12453-12818, 17198-17226 and 17629-17654 were compared
+// with this file on 2026-12-28. No finding is open, but the clip, external tree and synced layer paths
+// have no shipped code to diff. No test calls ApplyControllerAction and nothing was run in Unity.
 
 using System;
 using System.Collections.Generic;
@@ -58,7 +125,8 @@ namespace DreadScripts.ControllerEditor
                         break;
                     case ControllerAction.RemoveTag:
                         foreach (var layer in chosen)
-                            if (layer.HasTag(actionSourceName)) layer.RemoveTag(actionSourceName);
+                            foreach (var tag in layer.stateMachine.anyStateTransitions.Where(t => t && t.isExit && t.name == actionSourceName))
+                                layer.stateMachine.RemoveAnyStateTransition(tag);
                         break;
                     default:
                         bool remove = selectedAction == ControllerAction.RemoveParameter;
@@ -67,31 +135,36 @@ namespace DreadScripts.ControllerEditor
                             if (string.IsNullOrEmpty(name) || (matchWholeWord ? name != actionSourceName : !name.Contains(actionSourceName))) return name;
                             return remove ? "" : name.Replace(actionSourceName, actionReplacementName);
                         }
-                        var parameters = source.parameters.ToList();
-                        foreach (var parameter in source.parameters)
+                        var originals = source.parameters;
+                        var animated = originals.Select(p => p.name).ToHashSet();
+                        var used = new HashSet<string>();
+                        if (scope == ActionMode.CurrentStatemachine)
+                            RewriteParameters(ActiveStateMachine, Rename, animated: animated, recurse: false, removeEmptyRoutes: remove, used: used);
+                        else
                         {
-                            string name = Rename(parameter.name);
-                            if (name == parameter.name) continue;
-                            var existing = parameters.Find(p => p.name == name);
-                            if (existing != null && existing.type != parameter.type)
-                                throw new InvalidOperationException($"Parameter type conflict for {name}");
-                            if (scope == ActionMode.CurrentController)
-                                parameters.RemoveAll(p => p.name == parameter.name);
-                            if (!remove && existing == null)
+                            RewriteLayerParameters(layers, chosen, Rename, animated, removeEmptyRoutes: remove, used: used);
+                            source.layers = layers;
+                        }
+                        // A narrower scope keeps the old names for the rest of the controller. Otherwise a
+                        // name that is itself renamed is not taken: A and AA can become AA and AAAA.
+                        bool whole = scope == ActionMode.CurrentController;
+                        var parameters = originals.Where(p => !whole || Rename(p.name) == p.name).ToList();
+                        if (!remove)
+                            foreach (var parameter in originals)
                             {
+                                string name = Rename(parameter.name);
+                                if (name == parameter.name || (!whole && !used.Contains(parameter.name))) continue;
+                                var existing = parameters.Find(p => p.name == name);
+                                if (existing != null)
+                                {
+                                    if (existing.type != parameter.type)
+                                        throw new InvalidOperationException($"Parameter type conflict for {name}");
+                                    continue;
+                                }
                                 var replacement = parameter.Clone();
                                 replacement.name = name;
                                 parameters.Add(replacement);
                             }
-                        }
-                        var animated = source.parameters.Select(p => p.name).ToHashSet();
-                        if (scope == ActionMode.CurrentStatemachine)
-                            RewriteParameters(ActiveStateMachine, Rename, animated: animated, recurse: false, removeEmptyRoutes: remove);
-                        else
-                        {
-                            RewriteLayerParameters(layers, chosen, Rename, animated, removeEmptyRoutes: remove);
-                            source.layers = layers;
-                        }
                         source.parameters = parameters.ToArray();
                         break;
                 }
@@ -104,6 +177,7 @@ namespace DreadScripts.ControllerEditor
                 Debug.LogException(error);
             }
             RefreshParameterNames();
+            RefreshExitTransitionNames();
             Repaint();
         }
 
@@ -115,7 +189,6 @@ namespace DreadScripts.ControllerEditor
             string Map(string name)
             {
                 if (string.IsNullOrEmpty(name)) return name;
-                required.Add(name);
                 if (mapping != null && mapping.TryGetValue(name, out var mapped)) return mapped;
                 return Common.AvatarVocabulary.ControllerParameters.Contains(name) ? name : name + suffix;
             }
@@ -141,7 +214,7 @@ namespace DreadScripts.ControllerEditor
                         copiedStates: states, syncRoot: leader);
                     copies.Add(clone);
                     RewriteParameters(clone.stateMachine, Map, mapping == null && string.IsNullOrEmpty(suffix),
-                        animated, template, clone, leader);
+                        animated, template, clone, leader, used: required);
                 }
                 finally
                 {
@@ -190,14 +263,23 @@ namespace DreadScripts.ControllerEditor
             destination.AddParameter(copy);
         }
 
-        internal static void RewriteBehaviours(IEnumerable<StateMachineBehaviour> behaviours, Func<string, string> map)
+        // Maps one parameter slot. A slot that is not read at runtime is renamed but does not count as used.
+        private static string MapSlot(string name, bool active, Func<string, string> map, HashSet<string> used)
+        {
+            if (active && !string.IsNullOrEmpty(name)) used?.Add(name);
+            return map(name);
+        }
+
+        internal static void RewriteBehaviours(IEnumerable<StateMachineBehaviour> behaviours, Func<string, string> map,
+            HashSet<string> used = null)
         {
             foreach (var b in behaviours)
             {
                 if (!b) continue;
                 if (b is VRC.SDK3.Avatars.Components.VRCAnimatorPlayAudio audio)
                 {
-                    string mapped = map(audio.ParameterName);
+                    string mapped = MapSlot(audio.ParameterName,
+                        audio.PlaybackOrder == VRC.SDKBase.VRC_AnimatorPlayAudio.Order.Parameter, map, used);
                     if (mapped != audio.ParameterName)
                     {
                         Undo.RecordObject(audio, "Rename Play Audio parameter");
@@ -216,8 +298,9 @@ namespace DreadScripts.ControllerEditor
                     var source = row.FindPropertyRelative("source");
                     if (name == null) continue;
                     string previous = name.stringValue;
-                    name.stringValue = map(previous);
-                    if (source != null) source.stringValue = map(source.stringValue);
+                    name.stringValue = MapSlot(previous, true, map, used);
+                    if (source != null) source.stringValue = MapSlot(source.stringValue,
+                        row.FindPropertyRelative("type")?.enumValueIndex == (int)VRC.SDKBase.VRC_AvatarParameterDriver.ChangeType.Copy, map, used);
                     if (!string.IsNullOrEmpty(previous) && name.stringValue == "") list.DeleteArrayElementAtIndex(i);
                 }
                 if (so.hasModifiedProperties) so.ApplyModifiedProperties();
@@ -232,7 +315,7 @@ namespace DreadScripts.ControllerEditor
 
         internal static void RewriteLayerParameters(AnimatorControllerLayer[] layers,
             IEnumerable<AnimatorControllerLayer> selected, Func<string, string> map, HashSet<string> animated,
-            bool removeEmptyRoutes = false)
+            bool removeEmptyRoutes = false, HashSet<string> used = null)
         {
             var visitedTrees = new HashSet<BlendTree>();
             var clips = new Dictionary<AnimationClip, AnimationClip>();
@@ -240,14 +323,16 @@ namespace DreadScripts.ControllerEditor
             {
                 var leader = SyncLeader(layers, layer);
                 RewriteParameters(layer.stateMachine, map, animated: animated, follower: layer,
-                    leader: leader, visitedTrees: visitedTrees, rewrittenClips: clips, removeEmptyRoutes: removeEmptyRoutes);
+                    leader: leader, visitedTrees: visitedTrees, rewrittenClips: clips, removeEmptyRoutes: removeEmptyRoutes,
+                    used: used);
             }
         }
 
         internal static void RewriteParameters(AnimatorStateMachine root, Func<string, string> map, bool collectOnly = false,
             HashSet<string> animated = null, TemplateMotions template = null,
             AnimatorControllerLayer follower = null, AnimatorStateMachine leader = null, HashSet<BlendTree> visitedTrees = null,
-            Dictionary<AnimationClip, AnimationClip> rewrittenClips = null, bool recurse = true, bool removeEmptyRoutes = false)
+            Dictionary<AnimationClip, AnimationClip> rewrittenClips = null, bool recurse = true, bool removeEmptyRoutes = false,
+            HashSet<string> used = null)
         {
             if (!root && !leader) return;
             var owner = root ? root : leader;
@@ -260,7 +345,7 @@ namespace DreadScripts.ControllerEditor
                     if (copies.TryGetValue(clip, out var existing) && !external) return existing;
                     var bindings = AnimationUtility.GetCurveBindings(clip);
                     var changes = bindings.Where(b => b.type == typeof(Animator) && b.path == "" && animated.Contains(b.propertyName))
-                        .Select(b => (binding: b, target: map(b.propertyName))).Where(c => c.binding.propertyName != c.target).ToArray();
+                        .Select(b => (binding: b, target: MapSlot(b.propertyName, true, map, used))).Where(c => c.binding.propertyName != c.target).ToArray();
                     if (changes.Length == 0 && (template == null ||
                         !clip.name.StartsWith("T_", StringComparison.Ordinal))) return clip;
                     if (external || collectOnly)
@@ -290,23 +375,26 @@ namespace DreadScripts.ControllerEditor
                 if (template != null && AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(owner))
                     return template.ResolveTree(tree, map, child => Visit(child));
                 if (!seen.Add(tree)) return motion;
+                // A tree keeps values for the axes and weights that its current blend type ignores.
+                bool direct = tree.blendType == BlendTreeType.Direct;
+                bool planar = !direct && tree.blendType != BlendTreeType.Simple1D;
                 if (collectOnly || external || AssetDatabase.GetAssetPath(tree) != AssetDatabase.GetAssetPath(owner))
                 {
-                    var names = tree.children.Select(c => c.directBlendParameter)
-                        .Concat(new[] { tree.blendParameter, tree.blendParameterY });
+                    var names = direct ? tree.children.Select(c => c.directBlendParameter) :
+                        planar ? new[] { tree.blendParameter, tree.blendParameterY } : new[] { tree.blendParameter };
                     foreach (var name in names)
-                        if (map(name) != name)
+                        if (MapSlot(name, true, map, used) != name)
                             throw new InvalidOperationException("This operation would edit an external blend tree. Make a local copy first.");
                     foreach (var child in tree.children) Visit(child.motion, true);
                     return tree;
                 }
                 Undo.RegisterCompleteObjectUndo(tree, "Edit blend parameters");
-                tree.blendParameter = map(tree.blendParameter);
-                tree.blendParameterY = map(tree.blendParameterY);
+                tree.blendParameter = MapSlot(tree.blendParameter, !direct, map, used);
+                tree.blendParameterY = MapSlot(tree.blendParameterY, planar, map, used);
                 var children = tree.children;
                 for (int i = 0; i < children.Length; i++)
                 {
-                    children[i].directBlendParameter = map(children[i].directBlendParameter);
+                    children[i].directBlendParameter = MapSlot(children[i].directBlendParameter, direct, map, used);
                     children[i].motion = Visit(children[i].motion);
                 }
                 tree.children = children;
@@ -318,25 +406,25 @@ namespace DreadScripts.ControllerEditor
                     var motion = follower.GetOverrideMotion(state);
                     if (motion) follower.SetOverrideMotion(state, Visit(motion));
                     var behaviours = follower.GetOverrideBehaviours(state);
-                    if (behaviours != null) RewriteBehaviours(behaviours, map);
+                    if (behaviours != null) RewriteBehaviours(behaviours, map, used);
                 });
             if (!root) return;
             root.ForEachStateMachine(machine =>
             {
-                RewriteBehaviours(machine.behaviours, map);
+                RewriteBehaviours(machine.behaviours, map, used);
                 foreach (var child in machine.states)
                 {
                     var state = child.state;
                     Undo.RegisterCompleteObjectUndo(state, "Edit state parameters");
-                    state.speedParameter = map(state.speedParameter);
-                    state.timeParameter = map(state.timeParameter);
-                    state.mirrorParameter = map(state.mirrorParameter);
-                    state.cycleOffsetParameter = map(state.cycleOffsetParameter);
+                    state.speedParameter = MapSlot(state.speedParameter, state.speedParameterActive, map, used);
+                    state.timeParameter = MapSlot(state.timeParameter, state.timeParameterActive, map, used);
+                    state.mirrorParameter = MapSlot(state.mirrorParameter, state.mirrorParameterActive, map, used);
+                    state.cycleOffsetParameter = MapSlot(state.cycleOffsetParameter, state.cycleOffsetParameterActive, map, used);
                     if (string.IsNullOrEmpty(state.speedParameter)) state.speedParameterActive = false;
                     if (string.IsNullOrEmpty(state.timeParameter)) state.timeParameterActive = false;
                     if (string.IsNullOrEmpty(state.mirrorParameter)) state.mirrorParameterActive = false;
                     if (string.IsNullOrEmpty(state.cycleOffsetParameter)) state.cycleOffsetParameterActive = false;
-                    RewriteBehaviours(state.behaviours, map);
+                    RewriteBehaviours(state.behaviours, map, used);
                     var replacement = Visit(state.motion);
                     if (replacement != state.motion) state.motion = replacement;
                 }
@@ -349,11 +437,12 @@ namespace DreadScripts.ControllerEditor
                 for (int i = 0; i < conditions.Length; i++)
                 {
                     string previous = conditions[i].parameter;
-                    conditions[i].parameter = map(previous);
+                    conditions[i].parameter = MapSlot(previous, true, map, used);
                     removed |= !string.IsNullOrEmpty(previous) && string.IsNullOrEmpty(conditions[i].parameter);
                 }
                 var remaining = conditions.Where(c => !string.IsNullOrEmpty(c.parameter)).ToArray();
-                if (removeEmptyRoutes && removed && remaining.Length == 0)
+                bool tag = item.sourceType == AnimatorStateTransitionSet.TransitionSourceType.AnyTransition && IsLayerTag(transition);
+                if (removeEmptyRoutes && removed && remaining.Length == 0 && !tag)
                 {
                     UnityEngine.Object owner = item.sourceState ? (UnityEngine.Object)item.sourceState :
                         item.parentStateMachine ? item.parentStateMachine : item.sourceStateMachine;

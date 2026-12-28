@@ -1,8 +1,47 @@
-// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/AvatarTools.cs
+// Reconstructed from: 6254291:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/AvatarTools.cs
 //
 // NOTES
 // Avatar controller maintenance. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// The export has no counterpart for this window or for most of what it does. Searched in
+// reverse-engineering/export/ControllerEditor on 2026-12-27: no "Avatar tools" menu item (the only
+// DreadTools items are Settings, ControllerEditor.cs line 3306, and Window, line 7239), no reference
+// to VRCAnimatorLayerControl or VRC_AnimatorLayerControl, no eye-bone or viseme blend shape lookup,
+// no generated PhysBone parameter suffixes, and no merge command (the nearest is the layer Copy
+// action).
+// Two export paths are replaced by members here and are claimed by no header.
+// 1. Removing tagged layers (ControllerAction.RemoveLayersWithTag, export lines 11974-11984) walks
+//    every layer from the last to index 0 and calls RemoveLayer directly. The port calls
+//    LayerRemovalOrder and RemoveLayer from ControllerEditor.Actions.cs, which refuse the base
+//    layer, remove synced followers before their leaders, renumber syncedLayerIndex and then repair
+//    layer controls on loaded avatars. tests/PORT-AUDIT.md lists this as intended.
+// 2. The layer context menu Delete (DeleteContextLayer, export line 15840) invokes Unity's own
+//    remove handler by reflection. ControllerEditor.LayerMenus.cs disables the item through
+//    CanDeleteLayer, asks for confirmation and calls RemoveLayer.
+// PreserveSelectedLayer reads and writes selectedLayerIndex and calls AddBreadCrumb, the same Unity
+// internals the export reaches at lines 8248, 8254 and 15096. Unity 2022.3.22 source confirms its
+// comment: LayerControllerView.selectedLayerIndex always calls ResetUI, which rebuilds the
+// breadcrumbs. It also shows that the public AnimatorController.RemoveLayer does not renumber
+// syncedLayerIndex, so RemoveLayer here has to. RemoveLayer registers no Undo before its first layer
+// write. Both callers register the controller first.
+// Viewpoint stores the eye midpoint relative to the root, in the root's axes and without its scale. The SDK
+// draws transform.position + ViewPosition and ignores rotation, so on a root that is rotated in the scene
+// the SDK's gizmo is off while the stored value stays right for the avatar. The client's own handling is not
+// in the SDK source.
+// Rename follows the names a PhysBone, VRCRaycast or contact receiver generates from its base name and refuses
+// to rename a generated name alone. VRCRaycast is matched by type name because older supported SDKs lack it,
+// and the advanced parameters of a receiver are read by field name for the same reason. The receiver's
+// names and conditions follow AvatarDynamicsSetup.cs in SDK 3.10.7. A receiver that writes to materials
+// without a separate shader name also gets new shader property names. Rename does not edit shaders.
+// Merge adds no expression entries for the built-in names in AvatarVocabulary.ControllerParameters.
+// Rename, layer control edits, expression sync, viewpoint and visemes refuse locked files and name them.
+// Inserting or deleting a layer does too, before it changes anything, when a layer control that has to
+// follow is in a locked file. Merge into a new copy refuses a destination with unsaved edits, because
+// CopyAsset copies the saved file.
+//
+// Audit status: PARTIAL -- local code, so there is no export text to diff. On 2026-12-28 the export
+// was searched again and the file was read against the Unity and VRChat SDK source. Not settled:
+// whether Unity drops a synced follower whose index becomes its own, because
+// SetLayers is native. Nothing was run.
 
 using DreadScripts.Common;
 using System;
@@ -146,6 +185,7 @@ namespace DreadScripts.ControllerEditor
                         var changes = controllers.SelectMany(target => NamedTargets(current, target))
                             .ToDictionary(p => p.Key, p => p.Value);
                         if (changes.Count == 0) continue;
+                        RequireOpenForEdit(new[] { current });
                         var copies = new Dictionary<AnimatorController, AnimatorController>();
                         foreach (var source in controllers)
                         {
@@ -211,8 +251,16 @@ namespace DreadScripts.ControllerEditor
                 (a.transform.root.gameObject.hideFlags & HideFlags.DontSaveInEditor) == 0 &&
                 !UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(a.gameObject.scene)).ToArray();
 
+        static void RequireOpenForEdit(IEnumerable<Object> assets)
+        {
+            // Objects that are not saved yet count as open.
+            var locked = assets.Where(asset => !AssetDatabase.IsOpenForEdit(asset)).Select(AssetDatabase.GetAssetOrScenePath).Distinct().ToArray();
+            if (locked.Length > 0) throw new InvalidOperationException("Not open for edit: " + string.Join(", ", locked));
+        }
+
         static void SetTarget(VRCAnimatorLayerControl control, int index)
         {
+            RequireOpenForEdit(new[] { control });
             Undo.RecordObject(control, "Change layer target");
             control.layer = index;
             EditorUtility.SetDirty(control);
@@ -225,16 +273,21 @@ namespace DreadScripts.ControllerEditor
 
         static void RemapControls(IEnumerable<VRCAnimatorLayerControl> controls, AnimatorControllerLayer[] after, AnimatorControllerLayer[] before)
         {
+            var changes = new Dictionary<VRCAnimatorLayerControl, int>();
             foreach (var c in controls)
             {
                 if (c.layer < 0 || c.layer >= before.Length) continue;
                 var machine = before[c.layer].stateMachine;
                 if (!machine || after.Count(l => l.stateMachine == machine) != 1) continue;
                 var index = Array.FindIndex(after, l => l.stateMachine == machine);
-                if (index == c.layer) continue;
-                Undo.RecordObject(c, "Repair layer index");
-                c.layer = index;
-                EditorUtility.SetDirty(c);
+                if (index != c.layer) changes[c] = index;
+            }
+            RequireOpenForEdit(changes.Keys);
+            foreach (var pair in changes)
+            {
+                Undo.RecordObject(pair.Key, "Repair layer index");
+                pair.Key.layer = pair.Value;
+                EditorUtility.SetDirty(pair.Key);
             }
         }
 
@@ -271,6 +324,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (!CanDeleteLayer(target, index))
                 throw new InvalidOperationException("Retarget layer controls and synced layers before deleting this layer.");
+            RequireEditableControls(target, index);
             var before = target.layers;
             PreserveSelectedLayer(target, () =>
             {
@@ -341,6 +395,23 @@ namespace DreadScripts.ControllerEditor
 
         internal static void RepairLoaded(AnimatorController target, AnimatorControllerLayer[] before)
         {
+            var controls = LoadedControls(target, out bool conflict);
+            if (conflict)
+                Debug.LogWarning("Skipped shared controls with conflicting playable targets. Review Avatar tools > Layers.", target);
+            RemapControls(controls, target.layers, before);
+        }
+
+        // Call before inserting or deleting a layer. RepairLoaded will edit the controls of every layer that moves.
+        internal static void RequireEditableControls(AnimatorController target, int firstMoved)
+        {
+            var layers = target.layers;
+            RequireOpenForEdit(LoadedControls(target, out _).Where(c =>
+                c.layer >= firstMoved && c.layer < layers.Length && layers[c.layer].stateMachine));
+        }
+
+        // Layer controls on loaded avatars that point into this controller for every avatar that uses them.
+        static VRCAnimatorLayerControl[] LoadedControls(AnimatorController target, out bool conflict)
+        {
             var avatars = LoadedAvatars().ToArray();
             var candidates = new HashSet<VRCAnimatorLayerControl>();
             var ambiguous = new HashSet<VRCAnimatorLayerControl>();
@@ -351,9 +422,8 @@ namespace DreadScripts.ControllerEditor
                 candidates.UnionWith(affected);
                 ambiguous.UnionWith(controls.Except(affected));
             }
-            if (candidates.Overlaps(ambiguous))
-                Debug.LogWarning("Skipped shared controls with conflicting playable targets. Review Avatar tools > Layers.", target);
-            RemapControls(candidates.Except(ambiguous), target.layers, before);
+            conflict = candidates.Overlaps(ambiguous);
+            return candidates.Except(ambiguous).ToArray();
         }
 
         static IEnumerable<VRCExpressionsMenu> Menus(VRCExpressionsMenu root)
@@ -376,6 +446,36 @@ namespace DreadScripts.ControllerEditor
             foreach (var menu in Menus(a.expressionsMenu)) yield return menu;
             foreach (var c in a.GetComponentsInChildren<VRCContactReceiver>(true)) yield return c;
             foreach (var b in a.GetComponentsInChildren<VRCPhysBone>(true)) yield return b;
+            foreach (var r in a.GetComponentsInChildren<MonoBehaviour>(true)) if (IsRaycast(r)) yield return r;
+        }
+
+        // Older supported SDK versions have no VRCRaycast type to compile against.
+        static bool IsRaycast(Object asset) =>
+            asset && asset.GetType().FullName == "VRC.SDK3.Avatars.Components.VRCRaycast";
+
+        // These components write the base name plus each suffix. Only a contact receiver writes the base name too.
+        static string[] GeneratedSuffixes(Object asset) =>
+            asset is VRCPhysBone ? new[] { "_Angle", "_Stretch", "_Squish", "_IsGrabbed", "_IsPosed" } :
+            IsRaycast(asset) ? new[] { "_Hit", "_Ratio", "_Distance" } :
+            asset is VRCContactReceiver receiver ? ReceiverSuffixes(receiver) : Array.Empty<string>();
+
+        // Newer SDKs add ContactReceiver.advancedParameters, a flags field. Older ones have nothing to follow.
+        static string[] ReceiverSuffixes(VRCContactReceiver receiver)
+        {
+            using var so = new SerializedObject(receiver);
+            int flags = so.FindProperty("advancedParameters")?.intValue ?? 0;
+            var suffixes = new List<string>();
+            void Add(int flag, params string[] names) { if ((flags & flag) != 0) suffixes.AddRange(names); }
+            Add(1, "_SenderType");
+            Add(2, "_SenderLocalPositionX", "_SenderLocalPositionY", "_SenderLocalPositionZ");
+            Add(4, "_SenderLossyScaleX", "_SenderLossyScaleY", "_SenderLossyScaleZ");
+            Add(8, "_SenderVelocityX", "_SenderVelocityY", "_SenderVelocityZ", "_SenderVelocityMagnitude");
+            Add(16, "_PointSeparation");
+            if (receiver.receiverType == VRC.Dynamics.ContactReceiver.ReceiverType.Proximity) Add(32, "_ProximitySpeed");
+            if (receiver.collisionTags != null)
+                Add(int.MinValue, receiver.collisionTags.Where(tag => !string.IsNullOrWhiteSpace(tag))
+                    .Select(tag => "_CollisionTag_" + tag).Distinct().ToArray());
+            return suffixes.ToArray();
         }
 
         static int EditReferences(Object asset, string from, string to)
@@ -406,20 +506,36 @@ namespace DreadScripts.ControllerEditor
             var controllers = Controllers(a).ToArray();
             var assets = References(a).ToArray();
             var names = new Dictionary<string,string> { [from] = to };
-            if (assets.OfType<VRCPhysBone>().Any(b => b.parameter == from))
-                foreach (var suffix in new[] { "_Angle", "_Stretch", "_Squish", "_IsGrabbed", "_IsPosed" })
-                    names.Add(from + suffix, to + suffix);
+            var suffixes = assets.ToDictionary(asset => asset, GeneratedSuffixes);
+            foreach (var asset in assets)
+                foreach (var suffix in suffixes[asset])
+                    if (from.Length > suffix.Length && from.EndsWith(suffix, StringComparison.Ordinal) &&
+                        EditReferences(asset, from.Substring(0, from.Length - suffix.Length), null) > 0)
+                        throw new InvalidOperationException($"{asset.name} generates {from}. Rename " +
+                            from.Substring(0, from.Length - suffix.Length) + " instead.");
+            // A receiver can take a name that another component generates, and generate more from it.
+            var pending = new Queue<string>(names.Keys);
+            while (pending.Count > 0)
+            {
+                string name = pending.Dequeue();
+                foreach (var asset in assets)
+                    if (suffixes[asset].Length > 0 && Renames(asset, name) && EditReferences(asset, name, null) > 0)
+                        foreach (var suffix in suffixes[asset])
+                            if (names.TryAdd(name + suffix, names[name] + suffix)) pending.Enqueue(name + suffix);
+            }
+            bool Renames(Object asset, string name) =>
+                name == from || suffixes[asset].Length == 0 || asset is VRCContactReceiver;
             foreach (var target in names.Values)
-                if (controllers.Any(c => c.parameters.Any(p => p.name == target)) ||
+                if (names.ContainsKey(target) || controllers.Any(c => c.parameters.Any(p => p.name == target)) ||
                     assets.Any(r => EditReferences(r, target, null) > 0))
                     throw new InvalidOperationException("The destination name is already in use: " + target);
+            RequireOpenForEdit(controllers.Concat<Object>(assets.Where(r => names.Keys.Any(n => EditReferences(r, n, null) > 0))));
             string Map(string name) => name != null && names.TryGetValue(name, out var replacement) ? replacement : name;
             Common.UndoGroup.Run(() =>
             {
                 foreach (var asset in assets)
                     foreach (var pair in names)
-                        if (!(asset is VRCPhysBone) || pair.Key == from)
-                            EditReferences(asset, pair.Key, pair.Value);
+                        if (Renames(asset, pair.Key)) EditReferences(asset, pair.Key, pair.Value);
                 foreach (var ctrl in controllers)
                 {
                     Undo.RegisterCompleteObjectUndo(ctrl, "Rename avatar parameter");
@@ -442,6 +558,7 @@ namespace DreadScripts.ControllerEditor
             if (inPlace && (src == dst || !AssetDatabase.GetAssetPath(dst).StartsWith("Assets/", StringComparison.Ordinal)
                 || !AssetDatabase.IsOpenForEdit(dst)))
                 throw new InvalidOperationException("Choose a separate editable controller in Assets.");
+            if (expressions) RequireOpenForEdit(new[] { expressions });
             var ps = src.parameters;
             if (ps.Any(p => !mapping.ContainsKey(p.name) || string.IsNullOrWhiteSpace(mapping[p.name])) ||
                 ps.Select(p => mapping[p.name]).Distinct().Count() != ps.Length)
@@ -449,6 +566,8 @@ namespace DreadScripts.ControllerEditor
             foreach (var p in ps)
                 if (dst.parameters.Any(v => v.name == mapping[p.name] && v.type != p.type))
                     throw new InvalidOperationException("Type conflict for " + p.name);
+            if (!inPlace && AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(dst)).Any(o => o && EditorUtility.IsDirty(o)))
+                throw new InvalidOperationException($"Save {dst.name} before merging into a copy.");
             if (!inPlace && (string.IsNullOrEmpty(path) || System.IO.File.Exists(path) || !AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(dst), path)))
                 throw new InvalidOperationException("Choose a new controller path.");
             var copy = inPlace ? dst : AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
@@ -472,7 +591,9 @@ namespace DreadScripts.ControllerEditor
                     {
                         string name = mapping[p.name];
                         ControllerEditor.AddParameterStrict(copy, p, name);
-                        if (!expressions || p.type == AnimatorControllerParameterType.Trigger) continue;
+                        // VRChat drives its built-in parameters without an expression entry.
+                        if (!expressions || p.type == AnimatorControllerParameterType.Trigger ||
+                            AvatarVocabulary.ControllerParameters.Contains(name)) continue;
                         var type = (Params.ValueType)Enum.Parse(typeof(Params.ValueType), p.type.ToString());
                         if (entries.Any(e => e.name == name && e.valueType != type)) throw new InvalidOperationException("Expression type conflict for " + name);
                         if (!entries.Any(e => e.name == name))
@@ -496,8 +617,11 @@ namespace DreadScripts.ControllerEditor
         internal static bool Viewpoint(Avatar a, Transform left, Transform right)
         {
             if (!left || !right) return false;
+            RequireOpenForEdit(new[] { a });
             Undo.RecordObject(a, "Set viewpoint");
-            a.ViewPosition = a.transform.InverseTransformPoint((left.position + right.position) * .5f);
+            // ViewPosition is in metres, so the root's scale stays in. Its rotation in the scene does not.
+            a.ViewPosition = Quaternion.Inverse(a.transform.rotation) *
+                ((left.position + right.position) * .5f - a.transform.position);
             EditorUtility.SetDirty(a);
             return true;
         }
@@ -518,6 +642,7 @@ namespace DreadScripts.ControllerEditor
             }
             if (apply && best == tokens.Length)
             {
+                RequireOpenForEdit(new[] { a });
                 Undo.RecordObject(a, "Assign visemes");
                 a.VisemeSkinnedMesh = renderer;
                 a.VisemeBlendShapes = matches;
@@ -545,9 +670,10 @@ namespace DreadScripts.ControllerEditor
                     if (!string.IsNullOrWhiteSpace(oldName))
                     {
                         foreach (var ctrl in Controllers(avatar)) GUILayout.Label(ctrl.name + " • playable controller");
-                        if (avatar.GetComponentsInChildren<VRCPhysBone>(true).Any(b => b.parameter == oldName))
-                            EditorGUILayout.HelpBox("This also updates the five generated PhysBone parameter names.", MessageType.Info);
-                        foreach (var r in References(avatar))
+                        var references = References(avatar).ToArray();
+                        if (references.Any(r => GeneratedSuffixes(r).Length > 0 && EditReferences(r, oldName, null) > 0))
+                            EditorGUILayout.HelpBox("This also updates the generated PhysBone and raycast parameter names.", MessageType.Info);
+                        foreach (var r in references)
                         {
                             int count = EditReferences(r, oldName, null);
                             if (count > 0) GUILayout.Label($"{r.name} • {r.GetType().Name} ({count})");
@@ -654,13 +780,18 @@ namespace DreadScripts.ControllerEditor
                         }
                     }
                     if (GUILayout.Button("Repair remembered indices"))
+                    {
+                        var repairs = new Dictionary<VRCAnimatorLayerControl, int>();
                         foreach (var ctrl in Controllers(avatar))
                             foreach (var c in Controls(avatar, ctrl))
                                 if (links.TryGetValue(c, out var m) && m)
                                 {
                                     int i = Array.FindIndex(ctrl.layers, l => l.stateMachine == m);
-                                    if (i >= 0 && i != c.layer && ctrl.layers.Count(l => l.stateMachine == m) == 1) SetTarget(c, i);
+                                    if (i >= 0 && i != c.layer && ctrl.layers.Count(l => l.stateMachine == m) == 1) repairs[c] = i;
                                 }
+                        // A locked control stops the repair and the shared Undo group reverts the others.
+                        RepairBatch(repairs);
+                    }
                 }
                 else
                 {

@@ -2,7 +2,36 @@
 //
 // NOTES
 // Batch path repair and graph layout. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// No export counterpart was found. Searched reverse-engineering/export/ControllerEditor on
+// 2026-12-27: no "Batch paths and layout" menu item, no folder scan for controllers, and no code
+// that rewrites binding paths across clips. The export's only path edit is the single-row drag in
+// the Animation window (ControllerEditor.cs line 14595), and its only node positioning is moving
+// the Entry, Any State and Exit nodes (lines 11176-11214 and 13454-13495) and the
+// default positions for new layers (lines 15812-15814); nothing arranges a whole state machine.
+// Callers: its own menu item, and tests/ControllerDefaultsSmoke.cs and AvatarProjectProbe.cs. No
+// other port file calls it. Scan and ApplyMoves depend on ClipBindingEditor.Bindings, BindingKey,
+// CanEdit and MoveBinding.
+// The file was added in dbfdbf6.
+// What the code does, from reading it:
+// * Arrange places nodes breadth first from the default state on a 300 by 110 grid, one node per
+//   cell, so its own overlap test (210 by 60) always reports zero afterwards. Crossings are counted
+//   and not minimised. Node size tags are ignored. Nodes the default state does not reach start new
+//   rows in the first column.
+// * Plan.Apply refuses a changed node set or a moved node. It does not notice changed transitions. It
+//   also overwrites the Entry, Any State, Exit and parent positions, which the preview does not
+//   show. The recorded Undo state covers them.
+// * A folder layout skips controllers that are not open for edit. A single locked controller and
+//   Plan.Apply on a locked machine refuse with a message. Path mode checks each clip instead.
+// * Arrange ignores missing transitions.
+// * Replacing an empty prefix leaves Animator curves on the root (muscles and animated parameters)
+//   where they are, because they only apply there. The automatic mode skips all root paths.
+// * Scan reports a collision when the new path is already taken, even if another move in the same
+//   preview would free it. ApplyMoves throws on the first refused move and UndoGroup reverts all.
+//
+// Audit status: PARTIAL -- local code with no export text to diff against. On 2026-12-28 the export was
+// searched again and the file was read against Unity's asset and state machine source.
+// ControllerDefaultsSmoke.cs covers one layout and automatic path repair, not the prefix mode, a missing
+// transition, a stale plan, Undo of a layout or a locked controller. Nothing was run.
 
 using System;
 using System.Collections.Generic;
@@ -77,6 +106,8 @@ namespace DreadScripts.ControllerEditor
                     }
                     else
                     {
+                        // Muscles and animated parameters only work on the root Animator.
+                        if (path.Length == 0 && binding.type == typeof(Animator)) continue;
                         if (path != from && !path.StartsWith(from + "/", StringComparison.Ordinal) && from.Length > 0) continue;
                         next.path = (to + "/" + path.Substring(from.Length).TrimStart('/')).Trim('/');
                         if (path == next.path) continue;
@@ -129,6 +160,8 @@ namespace DreadScripts.ControllerEditor
             }
             internal void Apply()
             {
+                if (!AssetDatabase.IsOpenForEdit(machine))
+                    throw new InvalidOperationException(machine.name + " is not open for edit.");
                 var states = machine.states;
                 var children = machine.stateMachines;
                 if (states.Length + children.Length != positions.Count ||
@@ -156,6 +189,7 @@ namespace DreadScripts.ControllerEditor
             foreach (var s in machine.stateMachines) plan.old[s.stateMachine] = s.position;
             machine.ForEachTransition(t =>
             {
+                if (!t.transition) return;
                 Object a = t.sourceState ? (Object)t.sourceState : t.sourceStateMachine;
                 Object b = t.transition.destinationState ? (Object)t.transition.destinationState : t.transition.destinationStateMachine;
                 if (a && b && a != b && plan.old.ContainsKey(a) && plan.old.ContainsKey(b)) plan.edges.Add((a,b));
@@ -234,6 +268,8 @@ namespace DreadScripts.ControllerEditor
                     var controllers = folder ? FolderControllers(folder, layout) : new[] { controller };
                     if (layout)
                     {
+                        if (!folder && !AssetDatabase.IsOpenForEdit(controller))
+                            throw new InvalidOperationException(controller.name + " is not open for edit.");
                         var seen = new HashSet<AnimatorStateMachine>();
                         foreach (var ctrl in controllers)
                             foreach (var layer in ctrl.layers)

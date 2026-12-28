@@ -1,22 +1,41 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/QuickInputWindow.cs
-//   static CreateHelper -> Create,        line 39
-//   NewHelper           -> SetValue,      line 87
-//   PushHelper          -> SetObjectType, line 92
-//   ViewHelper          -> GetSize,       line 104
-//   CollectHelper       -> ShowAt,        line 109
-//   m_ParamPolicy       -> inRow
-//   _ModelPolicy        -> values
-//   m_TokenizerPolicy   -> labels
-//   m_DecoratorPolicy   -> fieldTypes
-//   comparatorPolicy    -> rowToggles
-//   exceptionPolicy     -> onConfirm
-//   m_ObjectPolicy      -> validate
-//   m_UtilsPolicy       -> objectTypes
+//
+//   FieldType           -> same, lines 11-19
+//   m_ParamPolicy       -> inRow, line 21
+//   _ModelPolicy        -> values, line 23
+//   m_TokenizerPolicy   -> labels, line 25
+//   m_DecoratorPolicy   -> fieldTypes, line 27
+//   comparatorPolicy    -> rowToggles, line 29
+//   exceptionPolicy     -> onConfirm, line 31
+//   m_ObjectPolicy      -> validate, line 33
+//   m_UtilsPolicy       -> objectTypes, line 35
+//   UtilityWindowBase<>.title -> Title, line 37
+//   static CreateHelper -> Create, line 39
+//   NewHelper           -> SetValue, line 77
+//   PushHelper          -> SetObjectType, line 82
+//   ViewHelper          -> GetSize, line 94
+//   CollectHelper       -> ShowAt, line 99
+//   UtilityWindowBase<>.OnCustomGUI -> OnCustomGUI, line 104
+//   OnCustomConfirm     -> same, line 183
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
-// The exported Float default is a boxed integer. Store a float so the first draw can unbox it.
-// Audit status: UNAUDITED
+// SHIPPED BUG
+// Corrected here, not reproduced. Create (line 54) boxes the Float default as an int, and
+// OnCustomGUI (line 139) unboxes it as a float, which throws InvalidCastException on the first draw
+// unless SetValue has replaced it. The port stores 0f. Neither exported caller uses a Float field.
+//
+// DELIBERATE DEVIATION
+// An Object field with no SetObjectType entry takes its type from the current value. The export
+// (line 133) calls GetType on that value unguarded, so an empty field throws. The port falls back to
+// UnityEngine.Object. The only exported caller with an Object field registers Animator first.
+//
+// Audit status: VERIFIED -- all eight fields, the enum order and every method were diffed statement
+// by statement against export QuickInputWindow.cs lines 9-187. Apart from the two null/default fixes
+// above, the differences are inverted branches, reordered switch arms and one TryGetValue lookup.
+// The callers at export ControllerEditor.cs lines 8442 and 15764 were compared with
+// ControllerEditor.LayerMenus.cs for the use of this API only. Static comparison, not run in Unity.
 
 using System;
 using System.Collections.Generic;

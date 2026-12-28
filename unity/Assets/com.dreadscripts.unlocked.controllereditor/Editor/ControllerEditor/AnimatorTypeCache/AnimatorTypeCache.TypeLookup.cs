@@ -12,15 +12,20 @@
 //
 // The decompiled source is a single 547-line class. It is split here into partial files by aspect,
 // following the EditorUtils precedent: this file holds the type lookup itself, and one file per
-// nested binding type holds the rest. Nothing is left unported.
+// nested binding type holds the rest.
 //
-// Dependency not yet in the package: EditorUtils.ForgotRules(string) - the decompiled name for the
-// "resolve a type by name, searching every loaded assembly, null if absent" helper in
-// EditorUtils.cs (line 5285). It is called here as EditorUtils.FindType; if the EditorUtils
-// reflection region is ported under a different name, this call site follows it.
-// Audit status: VERIFIED against reverse-engineering/export/ member-by-member (2026-08-04). AnimatorTypeCache is
-// COMPLETE: all six nested types plus the outer type-lookup body are ported across the five files
-// in this folder; there are no compiler-generated closures in this class.
+// DELIBERATE DEVIATION
+// EditorUtils.FindType (export EditorUtils.cs line 5076) is replaced by Common.EditorTypeLookup.Find.
+// Both try Type.GetType first and end with a per-assembly full-name then short-name search. The shared
+// helper first checks TypeCache for VRC component names by short name and tolerates
+// ReflectionTypeLoadException. The export lets that exception escape. Duplicate short names can
+// therefore resolve to a different type.
+//
+// Audit status: VERIFIED -- rechecked 2026-12-27 against the current export, lines 487-546. Compared the
+// three fields, three type accessors, IsVRCSDKAvailable and ResolveVRCType. The SDK name literals,
+// first-call probe, hasChecked assignment, cached misses and SDK-absent return match. The only code
+// change since a81abe4 is the lookup call at its two sites. Both helper bodies were compared and the
+// differences are listed above. The nested types in the sibling files are not covered by this stamp.
 
 using System;
 using System.Collections.Generic;

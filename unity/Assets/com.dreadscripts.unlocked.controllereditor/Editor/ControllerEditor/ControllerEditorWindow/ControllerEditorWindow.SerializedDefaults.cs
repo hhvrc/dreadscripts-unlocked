@@ -1,10 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ControllerEditorWindow.DeleteTests -> RebuildTransitionSerializedObject, line 3853
-//   ControllerEditorWindow.CreateTests -> RebuildStateSerializedObject,      line 3875
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
-// are the durable reference. See ControllerEditorWindow.cs for the full member map.
 //
-// Audit status: UNAUDITED
+//   DeleteTests -> RebuildTransitionSerializedObject, line 3846
+//   CreateTests -> RebuildStateSerializedObject, line 3865
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// Both methods mark the template HideAndDontSave and dispose the previous SerializedObject. The export
+// does neither. ReleaseTemplate in EditorSettings.Persistence.cs relies on that flag to destroy only
+// temporary templates.
+//
+// Audit status: VERIFIED -- both methods were diffed statement by statement against lines 3846-3897
+// (2026-12-27): the null checks, all 26 property paths and their target fields, and the one-time state
+// rename. The callers in OnEnable and the two restore buttons were read. Not run in Unity.
 
 using UnityEditor;
 using UnityEditor.Animations;

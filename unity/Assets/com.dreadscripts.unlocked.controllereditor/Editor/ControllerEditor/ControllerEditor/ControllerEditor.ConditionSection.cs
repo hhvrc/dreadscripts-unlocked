@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   NewVisitor -> DrawTransitionConditions, line 12672
+//   NewVisitor -> DrawTransitionConditions, line 11509
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -38,30 +38,34 @@
 //
 // =========================== LICENCE GATE, NOT PORTED =========================================
 //
-// None. Decompiled lines 12672-12712 contain no HMACSHA256 predicate; the section's licence gate is
+// None. Export lines 11509-11549 contain no HMACSHA256 predicate; the section's licence gate is
 // on its caller, DrawTransitionSection, and is documented in ControllerEditor.TransitionSection.cs.
 //
 // ============================== DELIBERATE DEVIATION ==========================================
 //
-// The list choice is written as nested conditionals where the decompiled body has
-// `HasFocusedTransition() ? focusedConditionList : ((!showSharedConditions) ? allConditionList :
-// sharedConditionList)`; the inner ternary is turned the right way up, which is ILSpy's usual
-// branch-if-true rendering and not something the source can have said. Likewise the decompiled
-// `bool flag2; bool flag = !(flag2 = current.keyCode == KeyCode.DownArrow) && current.keyCode ==
-// KeyCode.UpArrow;` is written as the two plain assignments it is.
+// The decompiled `bool flag2; bool flag = !(flag2 = current.keyCode == KeyCode.DownArrow) &&
+// current.keyCode == KeyCode.UpArrow;` (export 11532-11533) is written as the two plain assignments
+// it is. The three-way list choice is no longer a deviation: an earlier snapshot rendered its inner
+// ternary upside down and this header recorded turning it over, but the current export (11529) has
+// it the same way round as the port. `HasFocusedTransition()` and `EditorSettings.GetInstance()`
+// are read as the properties the port made of them, and `RefreshSharedConditions` is the port's
+// name for the export's `RefreshSharedConditionEditors` (11820), owned by
+// ControllerEditor.ConditionMatching.cs.
 //
 // ==================================== 2019 vs 2022 =============================================
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- diffed statement for statement against decompiled lines 12672-12712:
+// Audit status: VERIFIED -- re-diffed 2026-12-27 statement for statement against the current
+// export, where the member is still NewVisitor at ControllerEditor.cs 11509-11549 (the MAP line
+// said 12672, a pre-re-snapshot number that no longer landed on a declaration):
 // the box scope, the showMatchingOptions guard, all three DrawButton calls with their on/off labels
 // and their green/red colours, the change check and its RefreshSharedConditions call, the
 // disabled scope's predicate, the three-way list choice, the KeyDown filter and the down/up pair,
 // the "Threshold(\\d+)" pattern, the pre-increment/pre-decrement asymmetry inside Mathf.Repeat, the
 // FocusTextInControl target string, and the DoLayoutList call. That range contains no `goto`, no
 // residual `switch` dispatch, no `while (true)` and no unresolved `smethod_N`, so no deobfuscator
-// fault applies to it.
+// fault applies to it. Static comparison only; the callees belong to other files' audits.
 
 using System.Text.RegularExpressions;
 using UnityEditor;

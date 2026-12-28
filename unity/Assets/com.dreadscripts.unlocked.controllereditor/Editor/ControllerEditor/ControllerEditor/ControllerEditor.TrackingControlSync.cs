@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   MoveAnnotation -> RefreshTrackingControlEditor, line 9222
+//   MoveAnnotation -> RefreshTrackingControlEditor, line 7889
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -10,8 +10,11 @@
 // One member, in a file of its own, for the reason ControllerEditor.CollapsibleSection.cs and
 // ControllerEditor.ParameterNames.cs are: it is the only writer of `trackingControlEditor` and
 // `allStatesHaveTrackingControl`, and its only caller in this package is the selection-sync routine,
-// which belongs to another file and another decompiled region. Claiming decompiled line 9222 from
+// which belongs to another file and another decompiled region. Claiming this member from
 // ControllerEditor.SelectionSync.cs would have had that file claim a member outside its own range.
+// The export now calls it RefreshTrackingControlState and declares it at 7889; the MAP line said
+// 9222 before the re-snapshot. Its export callers are the selection sync (7466) and
+// AddTrackingControlToSelectedStates (7927).
 //
 // `MoveAnnotation` moves nothing. What the body does is scan the selected states for VRChat's
 // Animator Tracking Control behaviour and, only if *every* selected state has at least one, wrap the
@@ -23,8 +26,16 @@
 // behaviour, editing a flag through that editor would silently apply to some of the selection and
 // not the rest. Rather than draw a partial editor, the shipped code sets the flag that suppresses
 // the whole "VRC Tracking Control" sub-section (ControllerEditor.State.cs's
-// `allStatesHaveTrackingControl`, which the still-unported CloneVisitor row reads) and leaves
+// `allStatesHaveTrackingControl`, which export DrawTrackingControlSection reads at 11327) and leaves
 // `trackingControlEditor` holding whatever it last held.
+//
+// NOTHING IN THE PORT READS WHAT THIS WRITES. The export reader, DrawTrackingControlSection
+// (11325-11331), draws the cached `trackingControlEditor` when the flag is set. The port's state
+// section does not go through either field: ControllerEditor.StateSection.cs builds a
+// TrackingControlEditor of its own from the matching behaviours each time it draws them. A search
+// of the package finds the flag written here and in MultiEditors/TrackingControlEditor.cs and read
+// nowhere, and `trackingControlEditor` assigned here and read nowhere. The member is kept as the
+// transcription it is; whether it should stay is a question for the state section's audit.
 //
 // A state with several tracking-control behaviours contributes all of them. The inner loop does not
 // break on the first hit, so the resulting SerializedObject can be longer than the selection. That
@@ -56,16 +67,18 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- the body below was diffed statement for statement against decompiled
-// lines 9222-9249: the optimistic initial assignment, the accumulator list, the two nested loops,
-// the exact-type comparison (`GetType() ==`, not `is`, so a subclass of the SDK behaviour would not
-// count), the early `break` on the first state without one, the second assignment folding in
-// `list.Count > 0`, and the guarded construction of TrackingControlEditor from `list.ToArray()`.
-// Both fields it writes were followed to their declarations in ControllerEditor.State.cs, and
-// TrackingControlEditor's constructor signature was checked in
-// Editor/ControllerEditor/MultiEditors/TrackingControlEditor.cs. The range contains no `goto`, no
-// residual `switch` dispatch, no `while (true)` and no unresolved `smethod_N`, so no deobfuscator
-// fault applies to it, and it carries no licence gate.
+// Audit status: VERIFIED -- re-diffed 2026-12-27 statement for statement against the current
+// export, where the member is RefreshTrackingControlState at ControllerEditor.cs 7889-7916 (the MAP
+// line now says so): the optimistic initial assignment, the accumulator list, the
+// two nested loops, the exact-type comparison (`GetType() ==`, not `is`), the early `break` on the
+// first state without one, the second assignment folding in `list.Count > 0`, and the guarded
+// construction of TrackingControlEditor from `list.ToArray()`, whose constructor takes
+// StateMachineBehaviour[] in the export (314) and in the port's
+// MultiEditors/TrackingControlEditor.cs. One difference, added in dbfdbf6: the
+// inner test is `behaviour && behaviour.GetType() == ...`. Export has no null test (7899), so a
+// missing-script behaviour slot throws there and is skipped here; such a state counts as having no
+// tracking control unless another slot matches. The range contains no `goto`, no residual `switch`
+// dispatch, no `while (true)` and no unresolved `smethod_N`, and it carries no licence gate.
 
 using System.Collections.Generic;
 using UnityEditor;

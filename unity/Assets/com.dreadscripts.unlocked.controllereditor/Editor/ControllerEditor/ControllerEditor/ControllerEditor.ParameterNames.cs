@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ConnectAnnotation -> RefreshParameterNames, line 9739
+//   ConnectAnnotation -> RefreshParameterNames, line 8394
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -11,26 +11,28 @@
 // does: `ConnectAnnotation` is the only writer of the three parameter-name caches, and it is called
 // from a region -- the selection-sync routine -- that belongs to another file. Porting it into
 // ControllerEditor.SelectionSync.cs would have meant that file claiming a decompiled member outside
-// its own region, so it is claimed here instead and exactly one file claims decompiled line 9739.
+// its own region, so it is claimed here instead and exactly one file claims the member. It is now
+// RefreshParameterNames in the export too, at 8394; the MAP line said 9739 before the re-snapshot.
 //
 // ControllerEditor.SelectionSync.cs deferred this call for as long as the ActiveController accessor
 // was unported. That accessor landed as the ActiveController property in
 // ControllerEditor.ControllerContext.cs, and nothing else in the body is blocked: the three fields
-// it writes are declared in ControllerEditor.State.cs (parameterNames 7994, boolParameterNames
-// 7996, floatParameterNames 7998), and it calls nothing at all.
+// it writes are declared in ControllerEditor.State.cs (export parameterNames 6659,
+// boolParameterNames 6661, floatParameterNames 6663), and it calls nothing at all.
 //
 // The obfuscated name is noise -- the method connects nothing. `RefreshParameterNames` is what the
 // body does: it re-derives the dropdown contents that the condition rows and the controller
 // section's batch-action fields pick parameter names from.
 //
-// WHAT THE THREE CACHES ARE FOR, since only one of them is currently read anywhere in the package.
-// `parameterNames` is every parameter of the active controller, in declaration order, and is what
-// ControllerEditor.ConditionRow.cs and ControllerEditor.ControllerSection.cs offer in their
-// parameter pickers. `boolParameterNames` and `floatParameterNames` are the Bool-only and
-// Float-only subsets, built for the pickers of the still-unported VRChat parameter-driver rows;
-// they are written here regardless, because the shipped method writes them and dropping a written
-// field on the grounds that nothing currently reads it would be a behaviour change the moment the
-// reader lands.
+// WHAT THE THREE CACHES ARE FOR. `parameterNames` is every parameter of the active controller, in
+// declaration order, and is what ControllerEditor.ConditionRow.cs and
+// ControllerEditor.ControllerSection.cs offer in their parameter pickers. `boolParameterNames` and
+// `floatParameterNames` are the Bool-only and Float-only subsets. Their export readers are the four
+// state-parameter rows at 11257-11260 (Multiplier, Motion Time and Cycle Offset take the float
+// list, Mirror the bool list), and the port reads them in the same four rows of
+// ControllerEditor.StateSection.cs. An earlier revision of this note said they were for the VRChat
+// parameter-driver rows and had no reader yet; both halves of that were wrong by the time of this
+// audit. The export calls this method from the selection sync (7462) and from 17560.
 //
 // THE EARLY RETURN IS LOAD-BEARING AND IS NOT A NULL GUARD ONLY. With no controller loaded the
 // method returns leaving all three caches at whatever the previous controller left in them, rather
@@ -44,27 +46,27 @@
 //
 // ================================ DELIBERATE DEVIATION =========================================
 //
-// The decompiled body reads the ActiveController accessor three times -- once for the guard, once
-// for `parameters`, and the shipped source presumably once. It is read twice here, in the guard and
-// in the assignment of the local, exactly as decompiled; the local `parameters` is the decompiled
-// local and is not an addition.
+// The export reads the ActiveController accessor twice -- once for the guard (8396) and once for
+// `parameters` (8400). It is read twice here, in the same two places; the local `parameters` is the
+// decompiled local and is not an addition.
 //
-// The per-parameter type test is written as a two-armed `if / else if` where the decompiled body
-// nests it inside out -- `if (type != Bool) { if (type == Float) floats.Add(...); } else
-// bools.Add(...)`. That is ILSpy's rendering of a branch-if-not-equal, and the two forms are the
-// same decision: a parameter type cannot be both Bool and Float, and neither list is touched for
-// the Int and Trigger cases under either spelling.
+// The per-parameter type test is no longer a deviation. An earlier snapshot nested it inside out
+// (`if (type != Bool) { if (type == Float) ... } else ...`) and this header recorded straightening
+// it; the current export (8407-8414) has the same two-armed `if (Bool) / else if (Float)` as the
+// port. Neither list is touched for the Int and Trigger cases.
 //
 // ==================================== 2019 vs 2022 =============================================
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- the body below was diffed statement for statement against decompiled
-// lines 9739-9765: the guard, the `parameters` local, the exact-length allocation of
+// Audit status: VERIFIED -- the body below was re-diffed 2026-12-27 statement for statement against
+// the current export at 8394-8418: the guard, the `parameters` local, the exact-length allocation of
 // `parameterNames`, the two List<string> accumulators, the loop bound, the unconditional write of
 // `parameterNames[i]` before the type test, the type test itself and the order of the two trailing
 // ToArray assignments (floats first, then bools). The three fields it writes were followed to their
-// declarations in ControllerEditor.State.cs and their types confirmed as string[]. The range
+// declarations in ControllerEditor.State.cs and their types confirmed as string[]. The only
+// spellings that differ are `ActiveController` read as a property and the two list locals' names.
+// Static comparison only. The range
 // contains no `goto`, no residual `switch` dispatch, no `while (true)` and no unresolved
 // `smethod_N`, so no deobfuscator fault applies to it, and it carries no licence gate.
 

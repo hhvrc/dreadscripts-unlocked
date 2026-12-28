@@ -1,7 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static m_VisitorSerializer -> physBoneParameters,      line 2124
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   m_VisitorSerializer -> physBoneParameters, line 1761
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// 2019 vs 2022
+// The five entries are identical and in the same order (2019 line 1848).
+//
+// NOTES
+// The reserved parameter and collision tag tables moved to Common.AvatarVocabulary and are not covered.
+// The element type is now the top-level PhysBoneParameter. Its constructor matches both nested copies.
+//
+// Audit status: VERIFIED -- every suffix, parameter type, backing field name and the entry order diffed
+// against both builds. All five backing fields exist in the reference VRC.Dynamics.dll.
 
 using UnityEngine;
 

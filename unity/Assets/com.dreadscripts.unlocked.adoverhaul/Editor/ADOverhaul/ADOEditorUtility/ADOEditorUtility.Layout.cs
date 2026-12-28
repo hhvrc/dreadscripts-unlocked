@@ -1,6 +1,22 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   FadeGroup -> same, line 2355
+//   IconSpacer -> same, line 2888
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// 2019 vs 2022
+// IconSpacer is identical (2019 line 2964). FadeGroup (2019 line 2438) writes the upper bound as
+// faded < 1 where 2022 has !(faded >= 1). They differ only for NaN. The port uses the 2019 form.
+//
+// NOTES
+// Separator, HasMouseCapture and the overlay label helpers no longer live in this file and are not
+// covered.
+//
+// Audit status: VERIFIED -- both methods diffed in full against both builds, including the collapsed
+// early exit, the partial fade callback and the order of the group calls.
 
 using System;
 using UnityEditor;

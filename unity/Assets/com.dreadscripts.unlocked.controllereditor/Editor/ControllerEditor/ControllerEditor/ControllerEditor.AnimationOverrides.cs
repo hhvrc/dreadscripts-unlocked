@@ -1,5 +1,92 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   GetAnimationWindow -> ActiveAnimationWindow, line 14361
+//   GetAnimationWindowState -> WindowState, line 14376
+//   SelectInitializer -> dissolved into AnimationBindingRoot, line 14405
+//   GetAnimationRootGameObject -> AnimationBindingRoot, line 14410
+//   GetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14424
+//   SetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14438
+//   GetPreviewAnimator -> dissolved into SetAnimationControllerFor, line 14444
+//   SetOverrideAnimationController -> SetAnimationControllerFor, line 14454
+//   PrimeAnimationWindowReflection -> dissolved into InstallAnimationOverrides, line 14477
+//   ApplyAnimationWindowFieldsPatch -> EnableAnimationFields, line 14494
+//   PatchAnimationWindow -> InstallAnimationOverrides, line 14502
+//   PlayControlsOnGUIPrefix -> DrawAnimationOverrides, line 14518
+//   InterruptIfOverridingControllerPrefix -> AllowAnimationPlayback, line 14837
+//   ShouldUpdateAnimationSelectionPrefix -> AllowAnimationSelection, line 14842
+//   GetEditorCurveValueTypePost -> EndAnimationBinding, line 14847
+//   CurvesPopupFetchDataPost -> EndAnimationBinding, line 14852
+//   GetEditorCurveValueTypePrefix -> BeginAnimationBinding, line 14857
+//   CurvesPopupFetchDataPrefix -> BeginPopupBinding, line 14862
+//   ShouldUpdateGameObjectSelectionPrefix -> AllowAnimationSelection, line 14867
+//   AnimationWindowSelectionItemGetRootGameObjectPrefix -> UseAnimationRoot, line 14877
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// The shipped override is global: one controller, one root, applied to the first AnimationWindow
+// that Resources.FindObjectsOfTypeAll returns (14462). The port binds the override to one owning
+// window and every hook tests that owner. tests/COVERAGE.md (RC21) records why: the global getters
+// also disabled Preview and Record in a second Animation window. OwnsSelection, SequencerLinked,
+// WatchAnimationOwner, CheckAnimationOwner, OnAnimationPlayModeChanged,
+// ReleaseForSequencer and ClearAnimationOverrides have no export counterpart.
+// InstallAnimationOverrides patches the same targets as 14504-14512 and adds
+// AnimationWindow.EditSequencerClip. Each patch is installed through TryInstallPatch so one missing
+// target does not stop the rest. It also subscribes reload and play mode cleanup.
+// The three hooks at 14513-14515 (DoNodeGUI, GenerateMenu, DoAddCurveButton) are installed and claimed
+// in HarmonyPatchManager.Graph.cs.
+// PrimeAnimationWindowReflection caches its lookups in fields. The port resolves each member where it
+// is used, here and in HarmonyPatchManager.Graph.cs.
+// ActiveAnimationWindow prefers the focused Animation window. The fallback is the shipped lookup.
+// An active controller override also needs a live preview object here. The shipped tests read only
+// overrideAnimationController.
+// AllowAnimationSelection serves both selection hooks. For ShouldUpdateSelection the shipped prefix
+// ignores forceGameObjectSelectionUpdate (14844). Here that flag forces true on both.
+// EndAnimationBinding is a finalizer that restores the previous flag. The shipped postfixes set the
+// flag to false (14849, 14854).
+// BeginAnimationBinding and BeginPopupBinding only enable the alternate root for the owning
+// window's selection or popup state. The shipped prefixes enable it whenever a root is set.
+// SetAnimationControllerFor: clearing also calls OnSelectionChange on the window and stops the
+// owner watch. A failed apply clears the override and rethrows. The shipped setter has no error
+// path and assigns overrideAnimationController last in both branches (14473).
+// DrawAnimationOverrides: the picker passes both the selection changed and the closed callback.
+// The shipped call passes the selection changed callback only (14539, 14568), the last delegate of
+// ShowObjectPicker (EditorUtils 6483). The closed callback restores the first selection on Escape. A
+// click on a label is consumed here and not in the shipped ClickArea (EditorUtils 5581). A drag
+// without a usable object is left alone here and consumed in the shipped handler. Drag and drop
+// is handled inline in place of EditorUtils.HandleMultiDragAndDrop (14544, 14573).
+// It returns early for a sequencer linked window and for a window that does not own the active override.
+// AnimationBindingRoot takes the fallback root from its caller. The shipped method reads
+// activeRootGameObject from the window state itself (14416).
+//
+// NOTES
+// Matching the export: the preview object name and its four hide flags (14428-14431), the
+// EditGameObjectInternal call with the preview root and null (14462-14466), the Layout event test
+// in EnableAnimationFields (14496), both labels, the noteLeft style, MinWidth 1 and the overlay
+// label widths of 80 and 50 plus 6.5 per character (14529-14564).
+// The owning window is stored in the animationWindow field in ControllerEditor.State.cs.
+// Every patched method, and every private field, property and method named here, exists exactly once
+// in the UnityEditor.CoreModule.dll reference assembly used for the export, so lookup by name is not
+// ambiguous.
+// TryInstallPatch replaces MapReg and TestReg (2617, 2630). The shipped First throws out of
+// PatchAnimationWindow on a missing method. Here the failure is recorded and the next hook installs.
+// DeferPatch and ApplyDeferredPatch match IncludeReg (2687) and its counterpart apart from error
+// reporting, as HarmonyPatchManager.DeferredPatches.cs describes.
+// EditorUtils.OverlayLabel has the shipped width test, 2.5 offset and styles (EditorUtils 5699).
+// The two AnimationBindingRoot calls in HarmonyPatchManager.Graph.cs (RowCurves and AnimationDrop)
+// give the shipped result for each case: override root, null with only a controller, or the
+// window's own root.
+// HasAnimationControllerOverride, HasAnimationOverride, SetAnimationRoot and SetAnimationController
+// are port conveniences. Callers outside this file are HarmonyPatchManager.Graph.cs and
+// ControllerEditorWindow.Cosmetics.cs.
+//
+// Audit status: VERIFIED -- export 14361-14586 and 14837-14885, the two override fields' callers and
+// the helpers under NOTES were read in full on 2026-12-27, and every mapped member was compared with
+// its counterpart. Every difference found is listed above. This was a source comparison without a
+// Unity run. AnimationOverrideProbe.cs and tests/Editor/AnimationOwnershipProbe.cs exercise drops, the
+// selection lock, playback guards, window ownership and cleanup, and tests/COVERAGE.md records passing
+// runs for earlier builds. Sequencer packages other than Timeline remain untested there.
 
 using System;
 using System.Linq;

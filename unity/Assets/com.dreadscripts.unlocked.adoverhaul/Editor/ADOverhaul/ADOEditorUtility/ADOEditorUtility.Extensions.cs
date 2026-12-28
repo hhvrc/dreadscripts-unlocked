@@ -1,11 +1,25 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static SetStatus       -> Toggle,   line 2732
-//   static MapStatus       -> ForEach,  line 2790
-//   static FillStatus      -> And,      line 2798
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   Toggle -> same, line 2335
+//   ForEach -> same, line 2393
+//   And -> same, line 2401
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// 2019 vs 2022
+// All three bodies agree (2019 lines 2418, 2476 and 2484). 2019 names And as ReadManager.
+//
+// NOTES
+// CastOrGetComponent and GetFlags (2022 lines 2369 and 2383) used to be ported here as As and
+// GetFlags. They were removed from this file. Callers now use Common.DropArea.AsComponentOrAsset and
+// Common.EnumExtensions.GetFlags, which carry their own audit status.
+//
+// Audit status: VERIFIED -- the three remaining methods diffed in full against both builds. Their
+// code is unchanged since the earlier sign-off. The only code change was the removal of the two
+// methods named above.
+
 using System;
 using System.Collections.Generic;
 

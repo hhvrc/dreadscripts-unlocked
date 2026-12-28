@@ -1,24 +1,34 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   nested class BoneChainTree -> BoneChainTree, lines 1353-1497
-//   GetNodeMatrices()          -> nodeMatrices (property), line 1366
-//   .ctor(VRCPhysBone)         -> .ctor,                   line 1371
-//   BuildNodes                 -> BuildNodes,              line 1380
-//   BuildChains                -> BuildChains,             line 1479
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every field and every statement below was transcribed
-// from the region above.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// DEOBF-BUG(resolved): GetNodeMatrices carried [SpecialName] with no matching setter -- ILSpy's
-// rendering of a property getter it could not re-form. Restored as a read-only property.
+//   BoneChainTree -> same, lines 1310-1451
+//   GetNodeMatrices -> nodeMatrices, line 1323
+//   BoneChainTree(VRCPhysBone) -> same, line 1328
+//   BuildNodes -> same, line 1337
+//   BuildChains -> same, line 1433
 //
-// Nothing in this type was renamed by the protector: physBone, rootTransform, nodes, maxDepth,
-// chains, BuildNodes and BuildChains all read as English, and none of them rhymes with the
-// Serializer family the protector used across the rest of this class. Only the two BuildNodes
-// parameters are generated names (`v`, `next_cust`), renamed to transform/depth below.
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
 //
-// ControllerEditor ships no equivalent; this is ADOverhaul's PhysBone chain analysis. The nodes it
-// builds are in ADOEditorUtility.BoneNode.cs.
+// DEOBF-BUG
+// GetNodeMatrices carries [SpecialName] with no setter. It is a property getter the decompiler did
+// not re-form, restored here as a read-only property.
+//
+// 2019 vs 2022
+// The class bodies agree (2019 lines 1296-1440). 2019 inverts the endpoint test in BuildNodes and
+// names the BoneNode fields rootTransform and isLeaf where 2022 has root and isEndBone.
+//
+// NOTES
+// Both shipped virtual end nodes use the same initializer and differ only in position. They are
+// built by the local function CreateVirtualEnd. It is called after rotation has been reassigned in
+// both branches, so it captures the same value the shipped initializers read. The shipped child
+// local always equals the virtual end node, so one local carries both.
+// The nodes are declared in ADOEditorUtility.BoneNode.cs.
+//
+// Audit status: VERIFIED -- all five fields, the getter, the constructor, BuildNodes and BuildChains
+// diffed statement by statement against both builds after the CreateVirtualEnd refactor. Child
+// filtering, the three branch outcomes, the seven initializer members, parent linking and the order
+// nodes are added in all match.
 
 using System.Collections.Generic;
 using System.Linq;

@@ -1,26 +1,34 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class MotionRenamerWindow -> lifted to a top-level type, lines 3923-3996
+//   nested class MotionRenamerWindow -> lifted to a top-level type, lines 3913-3989
 //     _ManagerMapper       -> motions
 //     _ItemMapper          -> newName
 //     _SpecificationMapper -> focusPending
-//   OnGUI                -> OnGUI,        line 3931
-//   OnLostFocus          -> OnLostFocus,  line 3992
+//   OnGUI                -> OnGUI,        line 3921
+//   OnLostFocus          -> OnLostFocus,  line 3985
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference. Nothing from the type is left unported. Lifting the
-// nested class to a top-level type is the same treatment PhysBoneEditor received in the ADOverhaul
-// assembly.
+// member names are the durable reference.
 //
-// The only caller is MotionEmbedMenu.RenameMotion (ControllerEditor.cs lines 2303/2314/2324).
-// Those three menu members are now ported in MotionEmbedMenu.cs, so this window has its entry
-// point; the decompiler's spurious `while (true)` noted in that file belongs to the caller, not
-// to here.
+// NOTES
+// The three sub-entries give the fields' earlier obfuscated names. The export now shows the ported
+// ones. The only caller is MotionEmbedMenu.RenameMotion (line 2332), ported in MotionEmbedMenu.cs.
+// See the remarks on OnGUI for what can be undone and which name collisions are possible.
 //
-// ASSET MUTATION — read before calling. See the remarks on OnGUI for the full account of what is
-// and is not undoable, and of the name collisions this window can create.
+// DELIBERATE DEVIATION
+// Undo covers embedded and unsaved motions only. The export records every motion, but undoing a
+// recorded name cannot undo a file rename and would leave the two out of step.
+// A blank name does nothing and leaves the window open. The export would blank an embedded name,
+// or pass the blank to GenerateUniqueName for a file.
+// Read-only motions, including clips inside imported models, are skipped and reported, as are
+// errors from RenameAsset. The export ignores RenameAsset's result and can list a rename that
+// failed.
+// An unsaved motion is renamed directly. The export treats it as a standalone file with no path.
+// Motions that already have the name are skipped. Scenes are no longer marked dirty, since a
+// motion rename changes no scene data.
 //
-// Audit status: PARTIAL -- the mapping above was re-checked against reverse-engineering/export/ (the class at 3923,
-// its three fields at 3925/3927/3929, OnGUI at 3931 and OnLostFocus at 3992); the OnGUI body was
-// not re-diffed statement by statement.
+// Audit status: VERIFIED -- the three fields, OnGUI and OnLostFocus were diffed statement by
+// statement against export/ on 2026-12-27. The input handling, first focus, Cancel and Ok flow,
+// null and duplicate filtering, unique naming and final dialog match. The rename loop differs only
+// as listed above.
 
 using System.Collections.Generic;
 using System.Linq;

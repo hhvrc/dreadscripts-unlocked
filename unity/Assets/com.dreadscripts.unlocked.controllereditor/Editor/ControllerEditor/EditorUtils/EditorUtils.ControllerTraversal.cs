@@ -1,10 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static ViewPredicate    -> ForEachRootStateMachine,                line 3712
-//   static CollectPredicate -> ForEachStateMachine,                    line 3721
-//   static PushPredicate    -> ForEachGraphElement,                    line 3696
-//   static PreparePredicate -> ForEachState(AnimatorController, ...),  line 3910
-//   static UpdatePredicate  -> AnyState(AnimatorController, ...),      line 3941
-//   static ChangePredicate  -> AnyState(AnimatorStateMachine, ...),    line 3960
+//   static ViewPredicate    -> ForEachRootStateMachine,                line 3507
+//   static CollectPredicate -> ForEachStateMachine,                    line 3516
+//   static PushPredicate    -> ForEachGraphElement,                    line 3491
+//   static PreparePredicate -> ForEachState(AnimatorController, ...),  line 3686
+//   static UpdatePredicate  -> AnyState(AnimatorController, ...),      line 3717
+//   static ChangePredicate  -> AnyState(AnimatorStateMachine, ...),    line 3730
+//   static NewPredicate     -> NOT PORTED, line 3482 -- Traverse; no caller found in the export or package
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -17,19 +18,15 @@
 // nothing but a loop that calls it, and it was not ported anywhere else. It is the short-circuiting
 // counterpart of ForEachState, so the two are named as a pair: ForEachState / AnyState.
 //
-// Not ported here: NewPredicate (line 3687), the controller-level ForEachGraphElement. It was
-// deferred when this file was written -- a two-line loop over ForEachGraphElement whose only
-// decompiled caller was in the unported god class -- and has since landed in
-// EditorUtils.AnimatorGraph.cs as Traverse(AnimatorController, ...).
+// NewPredicate, now Traverse in the export, loops over the layers and calls ForEachGraphElement. An
+// earlier port lived in EditorUtils.AnimatorGraph.cs, which has since been removed. Recover it from Git
+// revision 306bc36 if a controller-level walk is needed.
 //
-// UpdatePredicate's decompiled body is a `while (true)` with break/continue, produced by control-
-// flow flattening rather than written that way; it is restored below as the loop it started as. The
-// ADOverhaul builds carry no counterpart to cross-check against, but the flattened form has exactly
-// one exit per branch and the translation is unambiguous.
-// Audit status: VERIFIED -- all six bodies diffed statement by statement against export/, including
-// AnyState(AnimatorStateMachine)'s Where/Any self-reference guard and the order of its three exits.
-// UpdatePredicate's flattened while(true) was traced branch by branch: index past end returns false,
-// a layer whose machine matches breaks to `return true`, otherwise advance.
+// UpdatePredicate was a flattened `while (true)` in the snapshot this file was ported from. The current
+// export shows a plain loop over the layers that matches the version below.
+// Audit status: VERIFIED -- all six bodies compared again statement by statement with current export
+// EditorUtils.cs lines 3491-3527, 3686-3693 and 3717-3741, including AnyState(AnimatorStateMachine)'s
+// Where/Any self-reference guard and the order of its three exits. Compared from source only.
 
 using System;
 using System.Linq;

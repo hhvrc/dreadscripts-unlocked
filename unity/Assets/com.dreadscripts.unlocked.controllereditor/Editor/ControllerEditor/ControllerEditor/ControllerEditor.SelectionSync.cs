@@ -1,6 +1,43 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+//   SyncSelection -> SyncSelection, line 7338
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// * The export's opening licence check (lines 7340-7347) is not ported.
+// * Animation clip switching (lines 7348-7351) is a separate selectionChanged handler, SwitchClip in
+//   HarmonyPatchManager.Graph.cs. It skips locked, sequencer-linked, recording and playing windows.
+// * selectedTransitions also takes transition assets from Selection, drops nulls and removes
+//   duplicates. The export reads only the selected graph edges (line 7408).
+// * The Entry and Any State flags follow the live selection. The export keeps them latched while
+//   making multiple transitions (lines 7362-7365 and 7388-7398). StartMultiple in GraphActions
+//   captures the source states, machines, Any State and Entry when the mode starts.
+// * Condition editors are rebuilt on each call and follow selection order. The export keeps the
+//   editors of transitions that stay selected, lists them first and appends new ones (lines
+//   7424-7448).
+// * The state property bank and parameter driver bindings (lines 7452 and 7465) are not refreshed.
+//   StateSection reads both while drawing.
+// * SyncOpenGraph first moves the graph to the window's breadcrumbs. Right after a layer change the
+//   export still reads the nodes and edges of the previous layer here.
+//
+// NOTES
+// Rebuilding replaces row instances. ConditionMultiEditor.SetParameter, SetMode and SetThreshold
+// write through ApplyToAll to transition.conditions. The constructor reads those values back.
+// Matched flags are reset during intersection and mixed flags are derived from the selected rows.
+//
+// Text still being typed is not tied to a row instance. Unity's delayed text fields keep it by
+// control ID, so it carries over when the layout is unchanged, as with the export's kept rows.
+//
+// Audit status: PARTIAL -- 2026-12-28: the whole method was compared with lines 7338-7471. Open:
+// * Unity copies Selection to the graph's edge selection mostly while drawing the graph. Its Animator
+//   selection callback does so only for states and state transitions. After the selection is changed
+//   from this window to or from Entry or machine transitions, selectedTransitionEdits may describe
+//   the previous arrows until the next focus or selection event. The export reads the same data at
+//   the same point. The order of native selection callbacks and repaints needs a check in Unity.
+// The export stops partway here when a blend tree is open with an edge selected. SelectedEdges is
+// empty there, so this method completes.
 
 using System;
 using System.Collections.Generic;
@@ -35,20 +72,17 @@ namespace DreadScripts.ControllerEditor
         /// which is why the method is long.
         /// </para>
         /// <para>
-        /// The one place a rebuild is avoided is the condition editors: those are diffed rather than
-        /// recreated, because each row carries per-row UI state (its mixed-value flags and the value
-        /// being typed) that must survive a selection change which keeps the transition it edits.
-        /// </para>
-        /// <para>
-        /// See the file header for the licence gate that wrapped this body and for the two calls
-        /// still deferred on unported targets.
+        /// Condition rows are rebuilt from the selected transitions, including transitions
+        /// that remain selected. The shared rows reflect the new selection's mixed values.
         /// </para>
         /// </remarks>
         private static void SyncSelection()
         {
             // A rename typed onto a graph node is committed, not discarded, when the selection moves
             // away from it -- so the overlay ends with acceptChanges: true.
-            stateRenameOverlay?.EndRename(acceptChanges: true);
+            CommitStateRename();
+
+            SyncOpenGraph();
 
             // --- the graph's own selection -------------------------------------------------------
 
@@ -119,15 +153,13 @@ namespace DreadScripts.ControllerEditor
                 exitNodeIncomingTransitions = exitNode.IncomingTransitions.ToArray();
             }
 
-            // Transitions selected as objects, as opposed to selected as graph arrows. Only their
-            // count is used, at the very end, to force the transition section open.
+            // Object selections also participate in condition editing and force the section open.
             AnimatorTransitionBase[] selectedTransitionAssets =
                 Selection.GetFiltered<AnimatorTransitionBase>(SelectionMode.Editable);
 
             selectedTransitions = selectedTransitionEdits.Select(t => t.transition).Concat(selectedTransitionAssets).Where(t => t).Distinct().ToList();
 
-            // The only writer of the "Shared Conditions" rows: the conditions every selected
-            // transition has in common. The "All Conditions" rows are built inline further down.
+            // Intersect the selected transitions here. RefreshSharedConditions repeats this after edits.
             sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
 
             AnimatorState[] selectedStateAssets = Selection.GetFiltered<AnimatorState>(SelectionMode.Editable);

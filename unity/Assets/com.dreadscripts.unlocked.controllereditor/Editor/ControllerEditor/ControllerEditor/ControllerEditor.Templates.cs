@@ -1,5 +1,56 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   ParameterRenameWindow -> ParameterRenameWindow, line 3991
+//     ResolveTests  -> Open
+//     ListTests     -> Unique
+//   RefreshLayerTemplates              -> Templates, line 12244
+//   ShowTemplateParameterRenameWindow  -> OpenLayerTemplate, line 12274
+//   ImportTemplateLayers               -> AddTemplate, line 12294
+//   OnToolbarGUIPost                   -> DrawLayerTemplatePicker, line 15430
+//   AddNewLayerPrefix                  -> dissolved into SetLayerNodePositions, line 15799
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// * Templates searches animator controllers and checks their label. It skips the destination and
+//   entries with an empty name. Picker state is held per window and refreshed on pointer entry.
+// * A blank layer gets a unique name, the default node positions and Undo. The export adds "New
+//   Layer" with only the default weight and mask. Unity's own AddLayer(string) makes the name unique.
+// * Import refuses a parameter whose type conflicts, where the export logs a warning and reuses the
+//   existing one. It rolls back on failure. The export has no Undo or rollback.
+// * Layer names are made unique again after placeholders are expanded. The export makes only the raw
+//   name unique, so importing "Toggle/%Toggle%" twice with shared names gives two "Toggle/Toggle"
+//   layers. The port names the second "Toggle/Toggle 1". Its state machine keeps the plain name. Unity
+//   matches layers by name when it remaps synced layers (LayerControllerView.RemapIndices).
+// * All parameters are renamed in one pass. The export renames them in turn, so A to B and then B to C
+//   turns A into C as well.
+// * TemplateMotions clones motions with a cache and cycle check. It remaps blend parameters on the
+//   copy, where the export edits the tree through ReplaceParameterInStateMachine, including a
+//   standalone tree that the template shares.
+// * Generating viseme clips from an avatar has no counterpart in ImportTemplateLayers. The bundled
+//   Lipsync template has empty motions. The export imports it that way; the port refuses it without an
+//   avatar that has a viseme mesh. README.md describes the clip generation.
+// * The rename window also rejects whitespace-only names. Without a parent window it centres on the
+//   main editor window, not on the screen.
+//
+// SHIPPED BUG
+// Turning off "Unique Parameters" in the rename window still makes the names unique, as in the export.
+//
+// NOTES
+// ListTests repeats two passes, over the sibling names and then the destination names. Unique tests one
+// combined set. Both only move up the same number series, so they stop at the same first free name, and
+// MakeNameUnique and its helpers match export 5265-5307.
+// Rollback reverts the Undo group and deletes the standalone files it created. CopySelectedLayers
+// registers partial clones in a finally block, so they are part of that group. A new, empty
+// "Animation Clips/<controller>" folder is left behind.
+//
+// Audit status: PARTIAL -- the mapped bodies, the unique-name path and the rollback path were compared
+// with lines 3991-4142, 12244-12451, 12453-12566 and 15430-15459 (2026-12-28). tests/COVERAGE.md
+// records an earlier editor run of tests/TemplateImportProbe.cs that covers rollback, Undo, Redo and
+// viseme clips; it was not rerun. Refusing type conflicts and the Lipsync template are choices for the
+// owner. The native part of Undo and the shared rewriting in ControllerEditor.Actions.cs are outside
+// this comparison.
 
 using System;
 using System.Collections.Generic;

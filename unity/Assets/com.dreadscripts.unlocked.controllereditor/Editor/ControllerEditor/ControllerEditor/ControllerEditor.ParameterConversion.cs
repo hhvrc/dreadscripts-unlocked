@@ -1,5 +1,55 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   ConvertParameterType(AnimatorController, int, AnimatorControllerParameterType) -> ConvertParameter, line 12820
+//   ConvertParameterInStateMachine -> dissolved into ConvertParameter, line 12916
+//   ConvertParameterInTransitions  -> dissolved into ConvertParameter, line 13016
+//   DrawParameterPost(int)         -> ParameterMenu, line 17147
+//   ChangeMapper                   -> dissolved into FloatUsage, line 17657
+//   SortMapper                     -> dissolved into ConvertParameter, line 17668
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// Conversions between Bool, Int and Float match for Bool to Int or Float, Int to Bool, Int equality
+// to Float with the 0.008 tolerance, and Float to Bool. Differences:
+// * Int NotEqual to Float creates disjoint ordered intervals next to the original transition. The
+//   export appends clones, recursively, and several exclusions can produce overlapping transitions.
+// * Float to Int uses floor for Greater and ceiling for Less. The export rounds both, so "> 2.7"
+//   becomes "> 3" there and "> 2" here. A bound pair becomes Equals only if an integer lies between.
+// * Float to Int rejoins only adjacent transitions with equal settings, equal prefix conditions and
+//   the bounds last. The export accepts any later transition with a matching condition set.
+//   tests/PORT-AUDIT.md records this stricter rule.
+// * Trigger converts like Bool, as source and as target. The export has no Trigger branch (switch at
+//   line 13043) and leaves conditions unchanged when either side is a Trigger, so numeric modes stay on
+//   a Trigger there. A Bool IfNot stays IfNot, and a numeric condition gets the If or IfNot that a Bool
+//   target would get. Converting on to Bool therefore changes no mode.
+// * The default value is carried to the new type. The export changes only the type.
+// * FloatUsage also checks nested blend trees, synced overrides and active speed, time and cycle
+//   offset parameters. The export checks only blend trees assigned directly to states.
+// * Conversion is one Undo group with rollback. A state machine is visited once. The same-type
+//   warning and completion log are gone, and the current type is a disabled menu item instead.
+//
+// ParameterMenu builds its own menu and adds Delete through a callback. The export appends to Unity's
+// menu. Parameters are identified by name instead of index. Animate writes a constant curve with the
+// default value, supports Undo and requires an editable clip. The export writes an empty curve. An
+// existing curve disables the item here and logs a warning in the export.
+//
+// NOTES
+// Unity's transition inspector shows no mode for a Trigger and keeps the stored one, so an IfNot on a
+// Trigger is not visible there. The Bool rules are the export's: each numeric condition is mapped on its
+// own, so Greater -1 with Less 5 gives IfNot and If, which cannot both hold.
+//
+// AnimateParameter is extracted from the Animate callback. SameTransitionSettings, RestoreEqualities
+// and RejoinIntervals replace the pairing loops at lines 13097-13158. ParameterMenu is called by
+// HarmonyPatchManager.Graph.ParameterContext and by DrawParameters in ControllerEditor.GraphActions.cs.
+// Neither side converts driver entries or expression parameters.
+//
+// Audit status: PARTIAL -- every source and target type branch, the usage scan, the transition owners
+// and the context menu were compared with lines 12820-13230, 17147-17186 and 17657-17671 on
+// 2026-12-28. The missing Trigger branch was confirmed in the IL of ConvertParameterInTransitions. Rewrite uses
+// ControllerAudit.IsRemovable so that hidden rejoined transitions are removed too. Open: how the runtime
+// evaluates IfNot on a Trigger is native code.
 
 using System;
 using System.Collections.Generic;
@@ -282,7 +332,7 @@ namespace DreadScripts.ControllerEditor
                         {
                             bool high = mode == Mode.Equals ? n >= 1 : mode == Mode.NotEqual ? n != 1 :
                                 n > 1 || n >= 0 && mode == Mode.Greater;
-                            rules.Add(Rule(type == Kind.Trigger || high ? Mode.If : Mode.IfNot, 0));
+                            rules.Add(Rule(high ? Mode.If : Mode.IfNot, 0));
                         }
                         else if (type == Kind.Int)
                             rules.Add(Rule(mode, mode == Mode.Greater ? Mathf.Floor(n) :
@@ -322,8 +372,7 @@ namespace DreadScripts.ControllerEditor
                 Undo.RegisterCompleteObjectUndo(owner, "Convert transitions");
                 assign(result.ToArray());
                 foreach (var obsolete in joined)
-                    if (obsolete && !result.Contains(obsolete) && AssetDatabase.IsSubAsset(obsolete) &&
-                        AssetDatabase.GetAssetPath(obsolete) == AssetDatabase.GetAssetPath(controller))
+                    if (obsolete && !result.Contains(obsolete) && ControllerAudit.IsRemovable(controller, obsolete))
                         Undo.DestroyObjectImmediate(obsolete);
                 EditorUtility.SetDirty(owner);
             }

@@ -1,6 +1,34 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//
+//   previewAnimatorField  -> previewAnimatorField, line 6733
+//   liveLinkProperty      -> liveLinkProperty, line 6735
+//   rebuildGraphMethod    -> rebuildGraphMethod, line 7011
+//   showAtPositionMethod  -> showAtPositionMethod, line 7027
+//   advancedPopupMethod   -> advancedPopupMethod, line 7159
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// The export fills these fields while priming its patches: rebuildGraphMethod at line 15095,
+// showAtPositionMethod at line 15368, and the other three at lines 16284-16293. Here each consumer
+// resolves its member on first use: LayerWeight and DrawCompactLayer in ControllerEditor.LayerBrowser.cs,
+// RebuildAnimatorGraph in ControllerEditor.Refresh.cs, and the parameter popup in
+// ControllerEditor.ConditionRow.cs. A missing member disables that use instead of failing at startup.
+// RebuildGraph is additionally matched by its bool parameter.
+//
+// NOTES
+// PrimingBindingFlags holds the flag set repeated in the GetAnyMethod, GetAnyField and GetAnyProperty
+// helpers, EditorUtils.cs lines 6566-6584. The priming methods and their other handles are not claimed
+// here. This file declares no methods.
+//
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- the five fields were diffed against their declarations, and the flag set
+// against the four lookup helpers. Each member name and declaring type was compared between the
+// export assignment and the downstream lookup, and every read was followed (2026-12-27). This covers
+// the declarations in this file, not the export's whole priming region. Source comparison only; the
+// lookups were not run in Unity.
 
 using System.Reflection;
 

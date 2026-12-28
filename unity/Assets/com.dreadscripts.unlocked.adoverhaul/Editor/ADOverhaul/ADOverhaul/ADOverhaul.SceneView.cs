@@ -1,170 +1,125 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: decompiled lines 6264-6682 of the outer ADOverhaul class. Line numbers are
-// relative to the current snapshot; the decompiled names below are the durable reference.
+//   CalculateConfiguration -> DrawShapeEditOverlay,       line 5667
+//   CalcConfiguration      -> DrawShapeEditToggles,       line 5697
+//   DeleteConfiguration    -> DrawTestModeOverlay,        line 5714
+//   DefineConfiguration    -> TickTestSimulation,         line 5794
+//   DestroyConfiguration   -> ResolvePhysBoneReflection,  line 5865
+//   NewConfiguration       -> ToggleTestMode,             line 5881
+//   CompareConfiguration   -> RestartTestMode,            line 5899
+//   VerifyConfiguration    -> StartTestMode,              line 5908
+//   SetConfiguration       -> StopTestMode,               line 5980
+//   SortConfiguration      -> SetShapeCapabilities,       line 6002
+//   CustomizeConfiguration -> DrawCollisionTagElement,    line 6044
+//   ConcatConfiguration    -> DrawCollisionTagsHeader,    line 6085
+//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6099
+//   InsertConfiguration    -> PromptForColliderRestart,   line 6589
+//   ViewIdentifier         -> the local function RecordClonePairs, line 8237
+//   ListAuthentication     -> dissolved into ResolvePhysBoneReflection, line 8519
 //
-//   CalculateConfiguration -> DrawShapeEditOverlay,       line 6264
-//   CalcConfiguration      -> DrawShapeEditToggles,       line 6294
-//   DeleteConfiguration    -> DrawTestModeOverlay,        line 6311
-//   DefineConfiguration    -> TickTestSimulation,         line 6391
-//   DestroyConfiguration   -> ResolvePhysBoneReflection,  line 6460
-//   NewConfiguration       -> ToggleTestMode,             line 6476
-//   CompareConfiguration   -> RestartTestMode,            line 6494
-//   VerifyConfiguration    -> StartTestMode,              line 6503
-//   SetConfiguration       -> StopTestMode,               line 6573
-//   SortConfiguration      -> SetShapeCapabilities,       line 6595
-//   CustomizeConfiguration -> DrawCollisionTagElement,    line 6637
-//   ConcatConfiguration    -> DrawCollisionTagsHeader,    line 6678
-//
-// Twelve of the region's thirteen members are now ported. The thirteenth, InvokeConfiguration
-// (6614), is NOT here and is not missing: ADOverhaul.PhysBoneDrawing.cs folded it into
-// DrawShapeProperties as the three inline toggle rows its switch selected between. Its only call
-// sites are the three consecutive calls at decompiled 5812-5814, all inside that method. Verified
-// against that file's header before writing anything here; nothing is duplicated.
-//
-// Two members below correspond to no decompiled declaration and are named accordingly:
-//   DrawTestModeButtons            the body delegate DeleteConfiguration passes to MoveIdentifier
-//                                  (decompiled 6144-6183), lifted out of the lambda because it is
-//                                  forty lines long. A representation change only.
-//   StopTestModeOnEnteringPlayMode decompiled FillConfiguration (6488), which belongs to another
-//                                  file's region -- see the inlining section below.
-//
-// Field references go through the names agreed in ADOverhaul.State.cs; see that file's header for
-// the obfuscated-to-English table. Helpers reused rather than reimplemented (each checked to exist
-// before being used):
-//   ADOEditorUtility.CustomizeRef()._CreatorSerializer  -> ADOEditorUtility.contents.removeSelection
-//   ADOEditorUtility.CustomizeRef().prototypeSerializer -> ADOEditorUtility.contents.customTool
-//   ADOEditorUtility.MapRef().utilsMethod               -> ADOEditorUtility.styles.footerButton
-//   ADOEditorUtility.MapRef().m_WriterSerializer        -> ADOEditorUtility.styles.centeredBoldRichLabel
-//   ADOEditorUtility._ObserverSerializer / _BroadcasterSerializer / m_RecordSerializer -> EditorPalette.Valid / EditorPalette.Error / EditorPalette.Secondary
-//   ADOEditorUtility.ListStatus    -> ADOEditorUtility.IconButton
-//   ADOEditorUtility.PatchStatus   -> ADOEditorUtility.Button
-//   ADOEditorUtility.QueryStatus   -> ADOEditorUtility.CancelPressed
-//   ADOEditorUtility.ComputeStatus -> ADOEditorUtility.SubmitPressed
-//   ADOEditorUtility.AssetStatus   -> ADOEditorUtility.IconSpacer
-//   ADOEditorUtility.InsertStatus  -> ADOEditorUtility.AddCursorRect
-//   ADOEditorUtility.VisitStatus   -> Common.SceneViewPanel.CaptureTitle
-//   ADOEditorUtility.DisableStatus -> ADOEditorUtility.Separator
-//   ADOEditorUtility.RunStatus     -> ADOEditorUtility.AnchorPicker
-//   ADOEditorUtility.ConnectStatus -> ADOEditorUtility.TransformHandles
-//   ADOEditorUtility.SetupStatus   -> ADOEditorUtility.MapComponents
-//   ADOEditorUtility.PositionFlag / SceneViewPanel / SceneView.AddStatus -> DreadScripts.Common.PositionFlag / SceneViewPanel
-//   NewIdentifier (7806)           -> Common.EditorLog.ADOverhaul.Write
-//   PublishIdentifier (8290)       -> ADOverhaul.DrawSettingsButton (ADOverhaul.Menus.cs)
-//   ADOSettings.instance() / .GetValue() / .SetValue(x) -> ADOSettings.instance (a property) / .value
-//
-// ────────────────────────────── WHAT THIS REGION ACTUALLY IS ──────────────────────────────
-//
-// The region is not one family. Reading 6060-6478 straight through, it is four:
-//   (a) the scene-view shape-handle overlay  -- CalculateConfiguration, CalcConfiguration
-//   (b) the PhysBone test-mode driver and its scene-view overlay -- DeleteConfiguration,
-//       DefineConfiguration, DestroyConfiguration, NewConfiguration, CompareConfiguration,
-//       VerifyConfiguration, SetConfiguration
-//   (c) two inspector-side helpers with no scene-view involvement at all -- SortConfiguration,
-//       InvokeConfiguration
-//   (d) two ReorderableList callbacks for the contact "Collision Tags" list -- CustomizeConfiguration
-//       (drawElementCallback) and ConcatConfiguration (drawHeaderCallback)
-// (b) is by far the bulk of it and is a simulation driver, not an overlay. The file keeps its
-// assigned name so the wave's file ownership stays legible.
-//
-// ───────────────────────── SceneView.duringSceneGui REGISTRATION AUDIT ─────────────────────────
-//
-// Two members of this region are SceneView.duringSceneGui handlers. A leaked subscription survives
-// domain reload and shows as a permanently stuck overlay, so where each one is registered is
-// recorded here.
-//
-//   Contact and PhysBone collider inspectors register DrawShapeEditOverlay through
-//   SetShapeEditOverlayActive. Disabling the overlay releases its claim on the transform tools.
-//   StartTestMode registers DrawTestModeOverlay and schedules EndTestSession before assembly
-//   reload so StopTestMode can release the preview objects and restore the source roots.
-//   Shape handles, PhysBone tools and preview mode share the original Tools.hidden value.
-//
-// ──────────────────── HELPERS INLINED BECAUSE THEY BELONG TO OTHER REGIONS ────────────────────
-//
-// The shared overlay frame and titled header live in ADOverhaul.Menus.cs.
-//
-//   PatchConfiguration and CheckConfiguration are not inlined: DrawShapeEditToggles calls their
-//   shared ports, the DrawToggleButton overloads in ADOverhaul.AvatarSelection.cs.
-//
-//   InsertConfiguration 6949  the collider restart prompt (ADOverhaul.MultiObjectApply.cs's region,
-//                             deferred there). Folded into DrawTestModeOverlay's apply handler.
-//
-// FillConfiguration (6488), the PlayModeStateChange handler, is a sixth such member -- it belongs to
-// ADOverhaul.Lifecycle.cs's region and is deferred there -- but it cannot be a local function,
-// because it is subscribed and unsubscribed by reference and a lambda would not unsubscribe. It is
-// declared below under the deliberately unlikely-to-collide name
-// `StopTestModeOnEnteringPlayMode`. Decompiled lines 6114-6115 are its only subscription in either
-// build, and they are in this file, so if Lifecycle later lands its own copy that copy will be dead
-// rather than a second subscription. Nothing double-fires.
-//
-// ───────────────────────────────── SHIPPED BUGS PRESERVED ─────────────────────────────────
-//
-// 1. RestartTestMode (6290) reads `if (isTesting) ToggleTestMode(); ToggleTestMode();` -- the
-//    "Restart" button toggles test mode off and straight back on. The guard exists only so that
-//    pressing Restart while not testing starts a session rather than stopping a nonexistent one.
-//    Not a decompiler artifact; the 2019 build (RemoveSystem) has the identical shape.
-//
-// 2. Both Apply commands preserve the original hierarchy and collider references.
-//    The shipped overlay copied references to the temporary test hierarchy.
-//
-// 3. TickTestSimulation delivers the last OnDisable to a destroyed component's managed
-//    wrapper as in the 2022 export. A genuinely null array entry has no callback target.
-//
-// ──────────────────────── LICENCE GATES AND OBFUSCATOR SCAFFOLDING, NOT PORTED ────────────────────────
-//
-// CalculateConfiguration (6067) and CustomizeConfiguration (6451) each open with an inline
-// Func<bool> that HMAC-SHA256s two outer-class strings against a hard-coded key and skips the draw
-// when the digest does not match. This is the protector's activation gate against a server that no
-// longer answers, the same check already dropped from PhysBoneEditor.OnInspectorGUI and
-// PhysBoneColliderEditor; it is not reproduced. DrawShapeEditOverlay therefore draws its panel
-// whenever any edit toggle is on -- in the shipped, unlicensed build it would set Tools.hidden and
-// then draw nothing, hiding the native tools with no replacement -- and DrawCollisionTagElement
-// draws unconditionally. No other behaviour of either method depends on the gate.
-//
-// MoveConfiguration (6561) is a third gate of the same shape and is likewise deliberately not
-// ported; it falls outside this file's range and is named here only for the record.
-//
-// ListAuthentication (8692) -- a one-line `type.GetMethod(name, flags)` wrapper -- is deliberately
-// inlined into ResolvePhysBoneReflection rather than declared here, because line 8692 falls in
-// another file's region and declaring it twice would not compile. Nothing is lost: it has no callers
-// outside this region.
-//
-// _003C_003Ec__DisplayClass54_0 and the `ref` parameter on ViewIdentifier (8410) are compiler capture
-// artifacts of a single local `List<Transform>` in VerifyConfiguration. The struct is not ported; the
-// local is restored in StartTestMode and ViewIdentifier is restored as its `RecordClonePair` local
-// function. Its `[CompilerGenerated]` attribute and its generic constraint are the giveaway.
-//
-// No other obfuscator scaffolding was found in 6060-6478: nothing in the range is an always-null
-// static paired with a null-check, an empty marker type or a licensing remnant beyond the gates
-// named above, and no member was dropped for that reason.
-//
-// 2019 vs 2022: the same thirteen members with the same behaviour (2019 lines 6035-6462, under
-// different obfuscated names). The only differences are ones the decompiler chose, and the 2019
-// output was used to settle each: the PhysBone half of the simulation tick is emitted as
-// `if (!x) { ...; continue; }` in 2019 and as `if ((bool)x) { ... } else if (...)` in 2022 (the same
-// control flow -- both are written here in 2019's uniform shape, which matches how 2022 already
-// renders the collider half), the enable/disable arms of the collider half are inverted between the
-// builds, and InvokeConfiguration's switch lists its cases 2/1/0 in 2019 against 2/0/1 in 2022.
-// Neither changes evaluation order or result. No divergence to record.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// The twelve MAP line numbers at the top were re-based against the current reverse-engineering/export/ snapshot:
-// they had been written before the 561e9ec re-snapshot and were each 204 lines short. The many
-// other decompiled line references in the prose sections above (6067, 6144-6183, 6488, 6496,
-// 6365-6366, 6372, 6451, 6561, 6735, 6740, 6949, 7806, 8249, 8266, 8290, 8410, 8692, ...) still
-// carry the pre-561e9ec numbering and were NOT re-based; treat the member names, not those
-// numbers, as the reference until someone sweeps them.
+// The region is export lines 5667-6089 of the outer ADOverhaul class and holds four things: the
+// shape-edit overlay (5667-5712), the PhysBone test-mode driver and its overlay (5714-6000), the
+// shape capability flags (6002-6019) and the two ReorderableList callbacks of the contact
+// "Collision Tags" list (6044-6089). InvokeConfiguration (6021) lies in the same range and
+// belongs to ADOverhaul.PhysBoneDrawing.cs.
+// The two lambdas DrawTestModeOverlay passes to DrawOverlay are named methods here:
+// DrawTestingHeader (export 5727-5751) and DrawTestModeButtons (5751-5791).
+// The fields are in ADOverhaul.State.cs. The shared overlay frame (DrawTitledOverlay 8076,
+// DrawOverlay 8093, DrawSettingsButton 8117) is in ADOverhaul.Menus.cs, and DrawToggleButton,
+// the export's DrawColoredToggleButton (6383), is in ADOverhaul.AvatarSelection.cs.
+// ListAuthentication is a one-line type.GetMethod(name, flags) wrapper with no other caller.
+// _003C_003Ec__DisplayClass54_0 (5171) and the ref parameter of ViewIdentifier are the capture of
+// one local List<Transform>, which is the clonesToSelect local again.
+// TransformHandles receives the same six flags in the same positions as the export (5725).
+// Scene-GUI registration: DrawShapeEditOverlay is subscribed only by SetShapeEditOverlayActive
+// (ADOverhaul.Lifecycle.cs). DrawTestModeOverlay is subscribed in StartTestMode and removed in
+// StopTestMode, remove-then-add as in the export (5971-5972, 5983).
+//
+// NOT PORTED
+// The licence gates in DrawShapeEditOverlay (5674-5678) and DrawCollisionTagElement (6062-6069).
+// With the first gate failing the export sets Tools.hidden and draws nothing.
 //
 // DELIBERATE DEVIATION
-// ToggleTestMode and RestartTestMode widened from `private` to `internal`: the test-mode toolbar
-// in ADOverhaul.MultiObjectApply.cs and PhysBoneEditor's Ctrl+T shortcut are their call sites,
-// and the latter is a lifted-out type. See the visibility note in ADOverhaul.MultiObjectApply.cs.
+// Only four members are still statement-level transcriptions: DrawShapeEditToggles,
+// ResolvePhysBoneReflection, DrawCollisionTagElement (minus its gate) and
+// DrawCollisionTagsHeader, plus StopTestModeOnEnteringPlayMode and PromptForColliderRestart,
+// whose bodies equal OnPlayModeStateChanged (6099-6105) and InsertConfiguration (6589-6604).
+// Everything else was reworked after the original port. Per member:
+// 1. DrawShapeEditOverlay calls HandleShapeExit and SetToolsHidden(Shape, EditingShape) where
+//    the export writes Tools.hidden = true (5673). Row count and panel size are unchanged.
+// 2. Tools.hidden is managed everywhere through SetToolsHidden and the ToolOwner flags, which
+//    remember the user's own setting and restore it when the last owner lets go. The export
+//    writes Tools.hidden directly (5673, 5720, 5741).
+// 3. ToggleTestMode ends a running session first, refuses to start in or on the way into play
+//    mode, and ends the session if StartTestMode throws. The export flips isTesting, forces it
+//    false in play mode and then always calls StopTestMode or StartTestMode (5883-5896), so a
+//    toggle in play mode runs StopTestMode with no session.
+// 4. RestartTestMode asks before discarding unapplied preview edits. The export is
+//    `if (isTesting) ToggleTestMode(); ToggleTestMode();` (5901-5905) in both builds.
+// 5. StartTestMode: ignores project assets and unloaded scenes when collecting roots; logs and
+//    returns without a session when there is no root or the active object is outside them (the
+//    export logs but leaves isTesting true, 5976, and dereferences the active object unchecked,
+//    5933); sets isTesting itself; saves and later restores PhysBoneManager.Inst; does not look
+//    for and destroy a leftover "Physbone Tester" (5924-5928); moves the tester to a preview
+//    scene in Prefab Mode; records transform pairs; remaps references between separately cloned
+//    roots; captures preview baselines; hides sources through HidePreviewSource where the export
+//    calls SetActive(false) (5955); and subscribes assembly-reload, scene-save, prefab-stage,
+//    play-mode, undo and modification callbacks the export does not have. The cloning loop, the
+//    MapComponents calls, the active-selection choice, the manager setup and the six test arrays
+//    still follow 5934-5966.
+// 6. StopTestMode removes those subscriptions, guards the OnDestroy invoke, restores each
+//    source's previous active state where the export calls SetActive(true) on all of them
+//    (5992-5995), and closes the preview scene. The export's order is unsubscribe, restore
+//    selection, invoke OnDestroy, destroy the tester, reactivate (5982-5999).
+// 7. TickTestSimulation is one shared TickComponents loop for both arrays. It ends the session
+//    when the manager is gone (the export toggles, 5861), skips a null entry, swallows a
+//    MissingReferenceException from OnDisable on a destroyed component and tolerates a missing
+//    Start method. VRCPhysBoneColliderBase has none in the SDK source read here, so the export's
+//    collider Start call (5849) would throw there. The enable, start and disable order per component follows 5799-5857.
+// 8. DrawTestModeOverlay subscribes the play-mode handler in StartTestMode. The export re-adds it
+//    on every scene-GUI event and never removes it (5721-5722). It also tracks toolExitKey so the
+//    key that closed a nested tool does not also stop the preview, and passes the panel size and
+//    resize handle to DrawOverlay.
+// 9. DrawTestModeButtons only stops on Enter or Escape when no nested tool, shape edit or text
+//    field is active. "Apply All Changes" calls ApplyPendingChanges (ADOverhaul.MultiObjectApply.cs)
+//    where the export copies each changed clone onto its original with CopySerialized
+//    (5773-5786), which also copied references into the temporary hierarchy.
+// 10. SetShapeCapabilities takes the SerializedObject, commits it and derives the three flags
+//    itself. The export's member takes three bools (6002) computed by per-inspector callbacks
+//    (1808, 2038, 2292). The mapping is the same: radius for sphere and capsule, height for
+//    capsule, rotation for anything but a sphere.
+// 11. ToggleTestMode, RestartTestMode, SetShapeCapabilities, DrawCollisionTagElement and
+//    DrawCollisionTagsHeader are internal where the export has private.
+// Members with no decompiled counterpart: HasPendingPreviewEdits, WarnIfPreviewContact,
+// BeforePreviewSceneSave, AfterPreviewSceneSave, OnPreviewPrefabClosing, HidePreviewSource,
+// ToolOwner, SetToolsHidden, RestoreNativeTools, EndTestSession, TickComponents, EditingShape,
+// RecordToolExit, HandleShapeExit, TestPanelBounds and their backing fields.
 //
-// Audit status: PARTIAL -- the twelve MAP line numbers above were checked against reverse-engineering/export/
-// ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs and each now lands on the member named, and
-// the DrawShapeEditOverlay half of the registration audit was re-read against CancelConfiguration
-// (decompiled 6700-6711) and its four call sites when that member was ported; the helper and
-// inlining tables further down were not re-verified.
+// 2019 vs 2022
+// No divergence in the export region. DrawShapeEditOverlay (2019 line 5669),
+// DrawShapeEditToggles (5699), DrawTestModeOverlay (5716), RestartTestMode (5902), StopTestMode
+// (2019 PushSystem, 5983), SetShapeCapabilities (6005), DrawCollisionTagElement (6047),
+// DrawCollisionTagsHeader (6088), OnPlayModeStateChanged (6102) and ViewIdentifier (2019
+// DisableStruct, 8240) are identical apart from local names. StartTestMode (2019 DefineSystem,
+// 5911) and ResolvePhysBoneReflection (5868) differ only in the names of two fields.
+// ToggleTestMode (5884) has its last branch inverted. TickTestSimulation (2019 SelectSystem,
+// 5796) has the destroyed-component arm of the PhysBone loop and the enable arm of the collider
+// loop the other way round, with the same calls in the same order.
+//
+// Audit status: PARTIAL -- every member was compared with export 5667-6089, 6099-6105, 6589-6604 and
+// 8237-8249 in the 2022 build. The six members named at the top of DELIBERATE DEVIATION match
+// statement for statement. The shape flags match all three export callbacks, including mixed
+// selections and shapes other than sphere and capsule. The baseline, pending-edit and header checks in
+// ADOverhaul.MultiObjectApply.cs and SceneViewPanel.Measure were read with their callers here, and no
+// fault was found. Every reflected PhysBone method except the collider Start exists in the SDK. Open: the
+// preview scene, save callbacks, reference remapping and tool-visibility ownership have no original to
+// compare with, and they depend on native Scene view and serialization behaviour that source reading
+// cannot confirm. tests/COVERAGE.md records earlier live runs. Several XML comments in the body still
+// describe the earlier transcription.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -681,6 +636,7 @@ namespace DreadScripts.ADOverhaul
             {
                 foreach (var baseline in previewBaselines.Values) baseline.Release();
                 previewBaselines.Clear();
+                previewChains.Clear();
                 if (testRoot) UnityEngine.Object.DestroyImmediate(testRoot);
                 previewClone = null;
                 testRoot = null;
@@ -944,8 +900,9 @@ namespace DreadScripts.ADOverhaul
         /// session.
         /// </summary>
         /// <remarks>
-        /// The running simulation reads its collider set once, at start, so a collider edit applied
-        /// mid-session has no visible effect until test mode is restarted. The flag is set before the
+        /// The running simulation takes over a collider's shape, radius, height, position and rotation
+        /// as they change. Its root, inside bounds, bones as spheres and global collision settings
+        /// have no visible effect until test mode is restarted. The flag is set before the
         /// dialog is shown, so dismissing it -- including with Escape, which maps to "No" -- silences
         /// it for the rest of the session; "Don't ask again" additionally persists that answer.
         /// <para>

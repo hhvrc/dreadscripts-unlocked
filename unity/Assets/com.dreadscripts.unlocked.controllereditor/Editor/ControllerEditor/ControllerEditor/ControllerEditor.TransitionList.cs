@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteVisitor -> DrawSelectedTransitionList, line 12544
+//   DeleteVisitor -> DrawSelectedTransitionList, line 11381
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -33,7 +33,7 @@
 //
 // =========================== LICENCE GATE, NOT PORTED =========================================
 //
-// None. Decompiled lines 12544-12611 contain no HMACSHA256 predicate; the section's licence gate is
+// None. Export lines 11381-11450 contain no HMACSHA256 predicate; the section's licence gate is
 // on its caller, DrawTransitionSection, and is documented in ControllerEditor.TransitionSection.cs.
 //
 // ============================== DELIBERATE DEVIATION ==========================================
@@ -43,9 +43,11 @@
 // as `using`, matching the two `GUILayout.HorizontalScope` uses in the same method that ILSpy did
 // render as `using`.
 //
-// The row click is written as `if (focused) { unfocus } else { focus }` where the decompiled body
-// has `if (!flag) { focus } else { unfocus }`, ILSpy's usual branch-if-true rendering. The arms and
-// their guard are unchanged.
+// The row click is `if (focused) { unfocus } else { focus }`, which is how the current export has
+// it too (11426-11437). An earlier snapshot rendered it as `if (!flag) { focus } else { unfocus }`
+// and this header recorded turning it over; that is no longer a difference. What does differ is
+// the empty-selection test, written `if (plain || state) { rows } else { empty label }` where
+// export 11398-11402 tests the negation and puts the empty label first. The arms are unchanged.
 //
 // `item.DisplayName()` is read as a property and `EditorUtils.contents()` / `styles()` likewise,
 // per the decisions recorded in AnimatorGraphReflection.TransitionEditionInfo.cs,
@@ -55,13 +57,25 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- diffed statement for statement against decompiled lines 12544-12611:
-// the two FlexibleSpace calls around the "Editing n Transitions" label, the whole-selection
-// deselect and its Except(), the disabled predicate, the ceil(count / 3f) column height and the
-// column-break bookkeeping, the null-transition filter, the per-row ArrayUtility.Remove deselect,
-// the focused/unfocused style choice, and both arms of the row click with their differing refresh
-// calls. That range contains no `goto`, no residual `switch` dispatch, no `while (true)` and no
-// unresolved `smethod_N`, so no deobfuscator fault applies to it.
+// Audit status: VERIFIED -- re-diffed 2026-12-27 statement for statement against the current
+// export, where the member is still DeleteVisitor at ControllerEditor.cs 11381-11450 (the MAP line
+// now says so): the two FlexibleSpace calls around the "Editing n Transitions"
+// label, the whole-selection deselect and its Except(), the disabled predicate, the ceil(count / 3f)
+// column height and the column-break bookkeeping, the null-transition filter, the per-row
+// ArrayUtility.Remove deselect, the focused/unfocused style choice, and both arms of the row
+// click. Two differences came in with e19f263:
+//   * The three buttons call Common.EditorGuiUtils.Button where export calls EditorUtils.Button.
+//     The shared overload was read against EditorUtils.cs 5523 and 5539 onwards: both forward to a
+//     ToggleButton that defaults the style to GUI.skin.button, draws GUILayout.Toggle(false, ...)
+//     and adds the link cursor. SharedEditorUtils.AddLinkCursor itself was not re-read here.
+//   * The focus arm ends with RefreshTransitionProperties(). Export calls
+//     RefreshInspectorProperties() (11436), which is RefreshStateProperties() followed by
+//     RefreshTransitionProperties(). The port no longer declares the state property bank that the
+//     first call rebinds, so only the transition half is left to run.
+// That range contains no `goto`, no residual `switch` dispatch, no `while (true)` and no unresolved
+// `smethod_N`. The MapVisitor (export 10607, RebuildConditionList here), RebuildTransitionInspector
+// (13967) and SyncSelection (7338) callees belong to other files and are covered by their own
+// audits, not this one.
 
 using System.Linq;
 using UnityEditor;

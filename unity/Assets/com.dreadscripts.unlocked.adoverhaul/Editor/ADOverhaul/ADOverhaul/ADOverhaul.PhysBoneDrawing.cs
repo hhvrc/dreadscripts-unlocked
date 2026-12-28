@@ -1,86 +1,110 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: the two members that draw a dynamics component's shape -- the inspector block and
-// the scene-view handles. Line numbers are relative to the snapshot at the time of the port -- see
-// the audit note at the end for the offset since; the decompiled names are the durable reference.
+//   RunConfiguration    -> DrawShapeProperties, line 5358
+//   OrderConfiguration  -> DrawShapeHandles,    line 5453
+//   InvokeConfiguration -> dissolved into DrawShapeProperties, line 6021
+//   CollectIdentifier   -> the local function RadiusGrip, line 8126
+//   PrintIdentifier     -> the local function ResizeToRadius, line 8179
+//   InterruptIdentifier -> the local function HeightGrip, line 8193
+//   SearchConfiguration -> DrawPropertyWithEditToggle, line 6365, in ADOverhaul.AvatarSelection.cs
+//   LoginConfiguration  -> DrawIconToggle, line 6374, in ADOverhaul.AvatarSelection.cs
 //
-//   RunConfiguration    -> DrawShapeProperties, line 5950
-//   OrderConfiguration  -> DrawShapeHandles,    line 5840
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// Used by the region above, but owned by another file. DrawPropertyWithEditToggle is called
-// directly, three times; DrawIconToggle only through it -- this file has no direct reference to it:
+// NOTES
+// The two members draw a dynamics component's shape: the inspector block and the scene handles.
+// InvokeConfiguration (6021) is the row dispatcher whose only callers are the three consecutive
+// calls at 5425-5427; its switch is written out as the three rows. CollectIdentifier,
+// PrintIdentifier and InterruptIdentifier are compiler liftings of three local functions of
+// DrawShapeHandles and are local functions again. The four capture structs
+// (_003C_003Ec__DisplayClass46_0 to _3, export 5123-5169) are ordinary locals again.
+// DrawPropertyWithEditToggle is called three times; DrawIconToggle only through it. Both belong
+// to ADOverhaul.AvatarSelection.cs, as do GetMaxLossyScale (6360) and DrawOptionalProperty (6417).
+// The snapshot type is Common's PhysBoneColliderSnapshot; the export's is the nested
+// ADOEditorUtility.ShapeSnapshot (ADOEditorUtility.cs 1241-1302) and its Apply() is Restore().
+// The export calls Unity's own Handles.RadiusHandle with handlesOnly: true (5616, 5622), not the
+// tool's RadiusHandle, and so does the port.
+// The rotation edit toggle is a raw GUILayout.Toggle tinted Color.green and Color.red, as in the
+// export (5441-5444).
+// No static state is declared here. editingRadius, editingHeight, editingPosition and
+// editingRotation are in ADOverhaul.State.cs.
 //
-//   SearchConfiguration -> DrawPropertyWithEditToggle, line 6717, in ADOverhaul.AvatarSelection.cs
-//   LoginConfiguration  -> DrawIconToggle, line 6726, in ADOverhaul.AvatarSelection.cs
+// NOT PORTED
+// The licence gates. DrawShapeProperties has two inline HMAC-SHA256 checks (5366-5373,
+// 5401-5408) and DrawShapeHandles has four (5494-5501, 5568-5575, 5628-5635, 5651-5658). Three of
+// the four in DrawShapeHandles sit between handle blocks, and the last sits before the final
+// write-back.
 //
-// Members folded into the two above rather than given their own declarations:
+// DELIBERATE DEVIATION
+// The file was a statement-level transcription when first written. It has since been reworked,
+// and each item below differs from both builds.
+// DrawShapeProperties:
+// 1. Signature. The export takes (Object, SerializedProperty[], Action, bool) and reads the array
+//    by index; the callers build it as shapeType, rootTransform, radius, height, position,
+//    rotation and, for the collider only, insideBounds and bonesAsSpheres (1755, 2008, 2214). The
+//    port takes the SerializedObject and looks the same eight properties up by name.
+// 2. After a type change the export invokes the caller's Action (5391). The port calls
+//    SetShapeCapabilities(shape), which the three callbacks reduce to.
+// 3. The Inside Bounds button shows "Mixed Bounds" for differing values and writes only on a
+//    change. The export assigns boolValue on every repaint (5397).
+// 4. "Set to Self" goes through SetShapeRootsToSelf: every selected component, skipping ones
+//    already rooted on themselves, committed through CommitEdits. The export records one Undo
+//    step and writes only the single object it was handed (5414-5421).
+// 5. Rotation is a PropertyField on the quaternion property. The export draws a Vector3Field of
+//    the Euler angles and writes Quaternion.Euler back on change (5432-5440). Unity 2022.3's
+//    EditorGUI.QuaternionEulerField does the same, after flooring the angles to 1e-6, and the
+//    property field also shows mixed values, which the export does not.
+// 6. Extra fields with no counterpart in either build: "size" for a box-shaped contact, and
+//    globalCollision, globalCollisionAllowSelf, globalCollisionAllowOthers and
+//    globalCollisionFlags under bonesAsSpheres. The export ends with DrawOptionalProperty on
+//    bonesAsSpheres alone (5447-5450). In the SDK examined ContactBase has size and
+//    VRCPhysBoneColliderBase has globalCollisionFlags; the other three are absent and draw
+//    nothing. tests/PORT-AUDIT.md records the addition.
+// DrawShapeHandles:
+// 7. Exit keys go through HandleShapeExit (ADOverhaul.SceneView.cs). The export clears the four
+//    edit flags on any Return, KeypadEnter or Escape KeyDown and does not use the event
+//    (5458-5464).
+// 8. Returns early when no edit toggle is on. The export builds the snapshots and writes them
+//    back on every event regardless.
+// 9. The handle colour is scoped with Handles.DrawingScope; the export assigns Handles.color and
+//    leaves it (5469).
+// 10. Snapshots: kind 0 casts to VRCPhysBoneCollider and anything else to ContactBase. The export
+//    casts kind 1 to VRCContactSender and every other kind to VRCContactReceiver (5479-5490).
+// 11. Returns when the root transform is missing or its scale is near zero, and takes the
+//    largest absolute lossy-scale axis. The export uses GetMaxLossyScale, with no absolute value
+//    and no guard (5491-5492).
+// 12. Radius drags clamp the radius at zero and the height at twice the radius. The export
+//    applies the delta unclamped (8179-8190, 8151-8172). The results agree whenever neither limit
+//    is reached. tests/COVERAGE.md (rc.22) records keeping the limits.
+// 13. Height drags project the slider motion on the outward axis. The export takes the length of
+//    the motion and picks its sign by comparing distances to the centre (8210-8211). Heights are
+//    clamped at twice the radius, and without a modifier only the active capsule's actual change
+//    is passed to the others; the export adds the raw delta to all (8214-8232). Handles.Slider
+//    moves along the given axis, so the two agree until the grip is dragged past the opposite end
+//    or a limit is reached.
+// 14. Snapshots are written back only after a change, followed by
+//    RecordPrefabInstancePropertyModifications, MarkUnapplied and RefreshSimulation. The export calls
+//    Apply() on every snapshot on every event and does none of the three (5660-5664).
+// Additions with no decompiled member: CollisionTags, which builds the ReorderableList the two
+// contact inspectors construct inline in the export (1855-1858, 2079-2082) and reuses it during
+// a drag; DrawOptionalField; SetShapeRootsToSelf.
+// DrawShapeProperties, DrawShapeHandles and the helpers are internal where the export has
+// private.
 //
-//   InvokeConfiguration      6410  the shape-toggle row dispatcher. Its only three call sites are
-//                                  the three consecutive calls at 5812-5814, and its whole body is
-//                                  a switch that selects which of the three rows to draw, so it is
-//                                  expressed here as the three rows themselves.
-//   ChangeConfiguration      6769  a null-guarded EditorGUILayout.PropertyField.
-//   UpdateConfiguration      6712  Mathf.Max over a Transform's lossyScale.
-//   CollectIdentifier        8299  } compiler-generated liftings of three local functions of
-//   PrintIdentifier          8352  } OrderConfiguration (note their DisplayClass46_* parameters);
-//   InterruptIdentifier      8366  } restored here as local functions, per the lambda rule.
+// 2019 vs 2022
+// No divergence. DrawShapeProperties (2019 line 5360), InvokeConfiguration (2019 InsertSystem,
+// 6024), PrintIdentifier (2019 CheckStruct, 8182) and InterruptIdentifier (2019 CancelStruct,
+// 8196) are identical apart from local names. DrawShapeHandles (5455) differs only in the order
+// of the three snapshot-construction cases. CollectIdentifier (2019 InitStruct, 8129) has the
+// sphere test of its Shift branch inverted with the arms swapped. In the current snapshots both
+// builds render the position-handle switch as the same three plain cases.
 //
-// SearchConfiguration and LoginConfiguration are genuinely shared: besides the three calls the
-// folded InvokeConfiguration makes, LoginConfiguration was recorded at port time as also called
-// from 3064, 3066, 3152, 3154 and 4279 and SearchConfiguration from 3055 -- inspector regions
-// ported elsewhere or still to come. They were briefly reproduced here as private local functions
-// (ShapePropertyRow / SceneEditToggle) rather than as file-level methods, so that this file could
-// not claim a name the port of decompiled 6400-6800 would want and break that region's
-// compilation. That port has since landed as ADOverhaul.AvatarSelection.cs; both bodies were
-// diffed statement by statement against it and against decompiled SearchConfiguration and
-// LoginConfiguration, found equivalent, and deleted on 2026-08-05, and the three rows now call the
-// shared DrawPropertyWithEditToggle directly. It is a member of the same partial class, so nothing
-// had to be widened to reach it. Nothing in this file duplicates ported code.
-//
-// The four compiler-generated capture structs this region uses (_003C_003Ec__DisplayClass46_0,
-// _1, _2 and _3, decompiled 5468-5512) are artifacts of the closures above and are not ported; the
-// locals they carried are ordinary locals of DrawShapeHandles again. _2 in particular held a single
-// float that is now the `delta` parameter of the ResizeToRadius local function.
-//
-// LICENCE GATE, NOT PORTED. Both methods are peppered with `if (!((Func<bool>)delegate { ... })())
-// return;` blocks (decompiled 5754, 5788, 5881, 5961, 6021, 6044) whose bodies HMAC-SHA256 two
-// outer-class strings against a hard-coded key and abandon the draw if the digest does not match.
-// That is the protector's activation gate -- the same shape already removed from PhysBoneEditor,
-// PhysBoneParameter and ObfuscationMarker -- and it is deliberately not reproduced. Note that in
-// DrawShapeHandles two of those gates sit *between* handle blocks and one sits between the two
-// height sliders, so with the gate failing the shipped tool would draw a partial handle set and
-// skip the final write-back; removing them restores the intended, ungated path.
-//
-// Reused rather than reimplemented (all checked before writing anything here):
-//   ADOEditorUtility.contents.edit / styles.compactIconButton  the pencil toggle and its style
-//   ADOEditorUtility.ToggleButton                              decompiled ChangeStatus/PrepareStatus
-//   EditorPalette.Valid / EditorPalette.Highlight               the palette
-//   DreadScripts.Common.GUIColorScope                          the conditional tint scope
-//   DreadScripts.Common.PhysBoneColliderSnapshot     decompiled ADOEditorUtility.cs's
-//     nested ShapeSnapshot (line 1264) is the same struct under a different obfuscated name, and
-//     ShapeSnapshot.Apply() is its Restore(). ADOEditorUtility.VRChat.cs already established that
-//     equivalence; this file follows it.
-// ADOEditorUtility.RadiusHandle is deliberately NOT used: the shipped code calls Unity's own
-// UnityEditor.Handles.RadiusHandle with handlesOnly:true here, not the tool's transcription of it.
-//
-// No static state is declared in this file. Everything it reads and writes -- editingRadius,
-// editingHeight, editingPosition, editingRotation -- is already in ADOverhaul.State.cs.
-//
-// 2019 vs 2022: no behavioural divergence (2019 ReflectSystem, line 5727, and CountSystem, line
-// 5821, with their local functions lifted as InitStruct and CancelStruct). The 2019 decompile
-// was used to settle two places where ILSpy mangled the 2022 output, and both are noted at their
-// sites: the position-handle switch, which 2022 renders as a `default:`/`goto IL_029b` loop spliced
-// into the switch body and 2019 renders as the plain `for` loop it is, and the ordering of the two
-// arms of the local-pivot branch inside it, which the two builds emit inverted from each other
-// (2019 tests `==` and 2022 tests `!=` on the same pair). The only real textual difference is the
-// snapshot's component field, called `target` in 2019 and `source` in 2022.
-//
-// Audit status: PARTIAL -- SearchConfiguration and LoginConfiguration were re-diffed against the
-// snapshot on 2026-08-05, when the local copies of them were deleted in favour of the shared port;
-// the rest of the file has not been re-checked since it was written. Every decompiled line number
-// in the three entry blocks at the top predates the 561e9ec re-snapshot and is uniformly 204 low
-// (SearchConfiguration is at 6921 and LoginConfiguration at 6930 today); the line numbers quoted in
-// prose were not re-checked. The member names are the durable reference either way.
+// Audit status: VERIFIED -- both members and the three restored local functions compared with export
+// 5358-5665, 6021-6042 and 8126-8234 on 2026-12-28, and the 2019 IL makes the same calls and field
+// accesses. The type-change flag clearing, the edit rows and their conditions, the cap and span
+// geometry, the modifier modes, the position and rotation blocks and the grip placement match. The
+// fourteen deviations above are the only differences. Not run in Unity.
 
 using System;
 using DreadScripts.Common;
@@ -449,6 +473,7 @@ namespace DreadScripts.ADOverhaul
                 }
 
                 MarkUnapplied(editedTargets);
+                RefreshSimulation(editedTargets);
             }
 
             void RecordUndo(string label)

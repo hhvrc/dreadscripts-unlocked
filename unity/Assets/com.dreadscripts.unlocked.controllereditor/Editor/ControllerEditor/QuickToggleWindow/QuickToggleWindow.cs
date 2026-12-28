@@ -1,30 +1,39 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class QuickToggleWindow -> lifted to a top-level type, line 4157
+//   nested class QuickToggleWindow -> lifted to a top-level type, line 4144
 //
-//   m_WrapperInitializer        -> root,                     line 4452
-//   annotationInitializer       -> targets,                  line 4454
-//   _VisitorInitializer         -> states,                   line 4456
-//   _AlgoInitializer            -> targetList,               line 4458
-//   _MapperInitializer          -> mergeModeColors,          line 4460
-//   _InitializerInitializer     -> mergeMode,                line 4467
-//   definitionInitializer       -> existingClipCount,        line 4469
-//   regInitializer              -> mergePerState,            line 4471
-//   testsInitializer            -> hasExistingClips,         line 4473
-//   propertyInitializer         -> existingClipsExpanded,    line 4475
-//   _ProcessorInitializer       -> labels,                   line 4477
-//   UtilityWindowBase<>.title   -> Title,                    line 4485
-//   UpdateTests                 -> CalculateWindowSize,      line 4819
-//   ChangeTests                 -> RefreshMergeMode,         line 4824
-//   SortTests                   -> ShowAt(Vector2),          line 4829
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//   m_WrapperInitializer        -> root, line 4433
+//   annotationInitializer       -> targets, line 4435
+//   _VisitorInitializer         -> states, line 4437
+//   _AlgoInitializer            -> targetList, line 4439
+//   _MapperInitializer          -> mergeModeColors, line 4441
+//   _InitializerInitializer     -> mergeMode, line 4448
+//   definitionInitializer       -> existingClipCount, line 4450
+//   regInitializer              -> mergePerState, line 4452
+//   testsInitializer            -> hasExistingClips, line 4454
+//   propertyInitializer         -> existingClipsExpanded, line 4456
+//   _ProcessorInitializer       -> labels, line 4458
+//   UtilityWindowBase<>.title   -> Title, line 4466
+//   UpdateTests                 -> CalculateWindowSize, line 4791
+//   ChangeTests                 -> RefreshMergeMode, line 4796
+//   SortTests                   -> ShowAt(Vector2), line 4801
+//   AssetTests                  -> CreateFor, line 4492, in QuickToggleWindow.ClipWriting.cs
+//   UtilityWindowBase<>.OnCustomGUI -> OnCustomGUI, line 4650, in QuickToggleWindow.Gui.cs
+//   OnCustomConfirm             -> same, line 4740, in QuickToggleWindow.ClipWriting.cs
 //
-// Two more members of the decompiled type are ported into the sibling partials, which claim them:
-//   OnCustomGUI, the UtilityWindowBase explicit implementation (line 4678) -> QuickToggleWindow.Gui.cs
-//   OnCustomConfirm (line 4768) -> QuickToggleWindow.ClipWriting.cs
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
 //
-// Open, DrawTarget and OnCustomConfirm are implemented in QuickToggleWindow.ClipWriting.cs.
-// Audit status: UNAUDITED
+// NOTES
+// ShowAt(Vector2) has no caller in the port. The exported drop handler used it at line 17048. Open
+// now passes the calculated size, raised to the 370x100 minimum, to the two-argument base method.
+// CalculateWindowSize matches the export and does not allow for the invalid-target help box that
+// QuickToggleWindow.Gui.cs adds, so that box can make the body scroll.
+//
+// Audit status: VERIFIED -- the eleven fields, Title, CalculateWindowSize, RefreshMergeMode and
+// ShowAt(Vector2) were diffed statement by statement against export lines 4433-4466 and 4791-4804,
+// including the label text, color order and size constants. The nested ternary in RefreshMergeMode
+// became an if/else. This covers only the members declared in this file, not the sibling partials,
+// whose behavior differs from the export. Static comparison, not run in Unity.
 
 using System.Collections.Generic;
 using System.Linq;

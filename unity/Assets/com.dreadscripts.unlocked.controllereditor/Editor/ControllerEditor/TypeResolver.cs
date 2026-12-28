@@ -1,15 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/TypeResolver.cs
 //
-// DEOBF-BUG
-// ResolvedType has no recoverable body: de4dot leaves `if (!resolved) { while (true) { resolved =
-// true; } }` where the lookup was, so the getter below is inferred, not transcribed. See the
-// remarks on the property.
+// DELIBERATE DEVIATION
+// A missing type resolves to null on every access. On the first access the export throws
+// "Type ... not found." from RequireQualifiedType or RequireType, and returns null after that. Null
+// is the documented contract of this class, so callers handle it or fail at the point of use.
+// The all-assembly search matches full names only. The export's FindType (EditorUtils.cs line 5076)
+// also accepts a simple name. No caller in either tree turns that search on.
 //
-// Audit status: PARTIAL -- the four fields, both constructors and the implicit Type conversion
-// were diffed against export/ and match exactly, and the [SpecialName] ResolvedType accessor is
-// confirmed to be a property. ResolvedType's BODY is NOT verified and cannot be from this
-// snapshot: there is nothing in export/ to diff it against. Re-derive it if de4dot's control-flow
-// recovery improves.
+// NOTES
+// The [SpecialName] ResolvedType() accessor at lines 17-25 is a property here.
+//
+// Audit status: VERIFIED -- every member was diffed against export/ on 2026-12-28. The fields,
+// constructors, conversion and successful lookups match. All fifteen graph type names equal the
+// export's, and they and RenameOverlay exist in Unity 2022.3.22f1, the supported editor line, so the
+// missing-type difference cannot occur there. On an editor without one of these types, the export
+// reports the type name first, while ReflectionMemberRef here fails with NullReferenceException.
 
 using System;
 using System.Reflection;
@@ -55,14 +60,8 @@ namespace DreadScripts.ControllerEditor
 
         /// <summary>The resolved type, or null if the name could not be resolved.</summary>
         /// <remarks>
-        /// DEOBF-BUG(guessed): de4dot could not recover this body at all — the shipped build
-        /// decompiles to an empty infinite loop where the lookup used to be, so there is nothing
-        /// here to transcribe. The body below is inferred from the surrounding members: the two
-        /// fields and the "resolve once" flag only admit roughly this shape.
-        /// This is the weakest reconstruction in the package. Unlike the other DEOBF-BUG sites it
-        /// is not backed by a cross-build copy or an IL trace, so the search order and the
-        /// null-handling are plausible rather than established. If de4dot's control-flow recovery
-        /// improves, re-derive this body from the new reverse-engineering/export/ before trusting it.
+        /// The first lookup caches failure as null. The original throws on that first miss
+        /// and returns null on subsequent reads. Callers must handle a missing type here.
         /// </remarks>
         public Type ResolvedType
         {

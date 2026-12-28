@@ -1,36 +1,53 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: the tool-mode state of PhysBoneEditor — lines 3116-3120 and the [SpecialName]
-// accessors at lines 3133-3210, plus LogoutSingleton (line 4130) and SetupSingleton (line 4145) of
-// the current snapshot. Line numbers move with the snapshot; the member names below are the durable
-// reference.
+//   editedBindingIndex -> same, line 2793
+//   toolModes -> same, line 2795
+//   toolModeNames -> same, line 2797
+//   activeBinding -> same, line 2810
+//   isEditingProperty -> same, line 2820
+//   isEditingEndpoints -> same, line 2830
+//   SetEditingEndpoints -> isEditingEndpoints, line 2836
+//   isSelectingIgnoreTransforms -> same, line 2842
+//   SetSelectingIgnoreTransforms -> isSelectingIgnoreTransforms, line 2848
+//   isCopyingIgnoreTransforms -> same, line 2854
+//   SetCopyingIgnoreTransforms -> isCopyingIgnoreTransforms, line 2860
+//   isSelectingColliders -> same, line 2866
+//   SetSelectingColliders -> isSelectingColliders, line 2872
+//   isCopyingColliders -> same, line 2878
+//   SetCopyingColliders -> isCopyingColliders, line 2884
+//   SetPropertyEditTarget -> same, line 3857
+//   ExitTool -> same, line 3872
 //
-//   m_StubAuthentication     -> editedBindingIndex,        line 3116
-//   rulesAuthentication      -> toolModes,                 line 3118
-//   m_TestsAuthentication    -> toolModeNames,             line 3120
-//   CountAccount()           -> activeBinding,             line 3133
-//   RemoveAccount()          -> isEditingProperty,         line 3143
-//   ResolveAccount()/ResetAccount(bool)   -> isEditingEndpoints,          line 3153
-//   FlushAccount()/ExcludeAccount(bool)   -> isSelectingIgnoreTransforms, line 3165
-//   ConnectAccount()/FindAccount(bool)    -> isCopyingIgnoreTransforms,   line 3177
-//   ValidateAccount()/CreateAccount(bool) -> isSelectingColliders,        line 3189
-//   RevertAccount()/RunParams(bool)       -> isCopyingColliders,          line 3201
-//   LogoutSingleton(int)     -> SetPropertyEditTarget(int), line 4130
-//   SetupSingleton()         -> ExitTool(),                line 4145
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
 //
-// The [SpecialName] methods are property accessors that ILSpy did not recombine, so they are
-// restored to properties here. The getter/setter pairs become read/write properties; RemoveAccount
-// and CountAccount have no setter in the original and stay read-only.
+// DELIBERATE DEVIATION
+// SetToolMode is new. All five setters and both branches of SetPropertyEditTarget go through it. The
+// shipped setters call toolModes.SetSelected directly, and SetPropertyEditTarget arms with Select(6).
+// SetToolMode returns early when the requested state is already current. In the shipped
+// ExclusiveSelectionState those calls leave activeIndex unchanged, so the mode outcome is the same.
+// Before a real change SetToolMode calls FinishIgnoreSelection when Ignore Selection is active or
+// Ignore Copy is being armed. The shipped build prunes in the else branch of
+// RefreshIgnoreTransformStates (2022 line 3936), reached when the inspector toggle leaves Ignore
+// Selection (line 2943) or the overlay popup picks Ignore Copy (line 3387). Both points are kept. The
+// port also prunes on every other mode change that leaves Ignore Selection and when the inspector
+// arms Ignore Copy. tests/CLEANUP.md ("Consolidated inspector and scene tool transitions" and
+// "restored direct Ignore Copy entry cleanup") and tests/COVERAGE.md record the decision.
 //
-// 2019 vs 2022: identical, including the seven mode names and their order.
+// DEOBF-BUG
+// The [SpecialName] methods are property accessors the decompiler did not recombine. They are
+// properties here. activeBinding and isEditingProperty have no setter in either build.
 //
-// Audit status: VERIFIED -- every member diffed statement by statement against the 2022 snapshot,
-// which carries these names now: the three fields with their initialisers and the seven mode strings
-// in order, all seven [SpecialName] accessor pairs (each getter's index comparison and each setter's
-// SetSelected index), SetPropertyEditTarget's two branches and trailing SceneView.RepaintAll, and
-// ExitTool. The asymmetry the header flags -- SetSelected(6, false) to dismiss, Select(6) to arm --
-// is what the snapshot does. Every line number in the MAP was checked against the current snapshot
-// and every one is exact, which is not true of the sibling PhysBoneEditor files.
+// 2019 vs 2022
+// Every member agrees, including the seven mode names and their order (2019 lines 2797-2888, 3864
+// and 3879).
+//
+// Audit status: VERIFIED -- every member compared with both builds on 2026-12-28. The fields, getters,
+// mode index each setter writes, both branches of SetPropertyEditTarget with its trailing
+// SceneView.RepaintAll, and ExitTool match. SetToolMode gives the same mode as the shipped
+// ExclusiveSelectionState for every requested state. The extra prune points are the only difference.
+// Not run in Unity.
 
 using UnityEditor;
 

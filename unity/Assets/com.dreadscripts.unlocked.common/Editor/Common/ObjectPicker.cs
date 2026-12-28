@@ -1,7 +1,31 @@
 // Shared by both tools: Unity 2022.3 ObjectSelector callbacks for live updates and final selection.
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-// Audit status: UNAUDITED
+//
+// Original methods, with their export lines:
+//   ShowObjectSelector (ADOverhaul2022, 3308)   -> Show
+//   ShowObjectPicker (ControllerEditor, 6483)   -> Show
+//
+// Line numbers are relative to the decompiled snapshot at the time of the audit; the member
+// names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Only the Object overload of ObjectSelector.Show is bound. The originals fell back to a
+// SerializedProperty overload when it was missing. The packages require Unity 2022.3, so a
+// missing overload now throws MissingMethodException. The type lookup also throws by itself.
+// The edited object, allowed instance IDs and show-none arguments are fixed at null, null and
+// true. No call to either original method passes anything else.
+//
+// NOTES
+// ADOverhaul's object list (2224) uses the closed callback. ControllerEditor's asset field and
+// asset buttons (4138, 4168) use the changed callback. Both ports keep those choices. The animation
+// overrides (14539, 14568) used only the changed callback, and their port deliberately passes both.
+// The remaining calls have no port: ControllerEditor's ObjectListField (4713) is never called, and
+// MenuSelector is excluded as a dormant chain in tests/PORT-AUDIT.md.
+//
+// Audit status: VERIFIED -- both original bodies and every call to them were compared with Show.
+// The overload types, binding flags, window lookup and argument order match on the Object path.
+// The omitted fallback is justified by the package's Unity version. No Unity run in this audit.
 
 using System;
 using System.Collections.Generic;

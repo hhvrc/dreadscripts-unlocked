@@ -1,8 +1,66 @@
-// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/ClipBindingEditor.cs
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//
+//   RefreshComponentTypes -> BindingTypes, line 11570
+//   GetShaderPropertyNames -> dissolved into DiscoverBindings, line 11579
+//   StripMaterialPrefix -> NOT PORTED, line 11605 -- no caller in the export
+//   GetAnimatablePropertyNames -> DiscoverBindings, line 11611
+//   HasAnimatableProperties -> NOT PORTED, line 11638 -- reads a cache the port does not keep
+//   AddBindingContextMenuItems -> AddBindingCommands, line 14665
+//   ModifyCurveBinding -> MoveBinding, line 14800
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// Clip binding inspection and repair. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// Clip binding inspection and repair. The mapped members are redesigns, not transcriptions. The rest
+// of the file is local and was added in dbfdbf6.
+// The window itself has no export counterpart: the export declares no "Animation Properties" menu
+// item and no EditorWindow for curve bindings. Edit, Open, OnGUI, BeginEdit, ResolveNode,
+// DrawShaderNames, CanEdit, BindingKey, MoveSelection, MergeKeys, Bindings and DuplicatesAgree are
+// local. TargetBindings and MatchesPickerEntry are helpers of the commands compared below.
+// 1. AddBindingCommands covers AddBindingContextMenuItems (export line 14665). Kept: the two labels
+//    "Set Property Name" and "Set Type", the picker titles, the bold label with link cursor, the
+//    type entry's name, tooltip and icon fallback, and Set Property Name being disabled for mixed
+//    types. Changed: the separator is added only to a non-empty menu; both items also need one
+//    writable clip; property names come from the bindings Unity reports for the animated objects,
+//    intersected across the selection, instead of from a cached per-type list plus every shader on
+//    the node; type choices are the types common to the selection instead of the first row's
+//    components; a type change prefers the same property name, then the m_IsActive and m_Enabled
+//    pair, then the first, where the export has no m_IsActive and m_Enabled step; the destination
+//    keeps the source's object-reference and discrete flags, which the export drops by building a
+//    bare EditorCurveBinding; and the whole selection moves or none of it does.
+// 2. MoveBinding covers ModifyCurveBinding (export line 14800). Kept: the same-binding no-op, the
+//    merge warning text behind aw_warnPropertyMerge, and source keys winning ties at equal times.
+//    Changed: it returns whether it moved anything and refuses a missing source, mixed curve kinds,
+//    an occupied destination when merge is false, more than one destination row, and duplicate
+//    source rows that disagree; it registers a complete-object undo named "Move animation property"
+//    instead of RecordObject "[CE] Modify Binding"; merged keys are ordered by time; a merged float
+//    curve keeps the source curve's wrap modes instead of starting from a new AnimationCurve; the
+//    destination is written before the source is cleared; and the clip is marked dirty.
+// 3. DiscoverBindings covers GetAnimatablePropertyNames (export line 11611) and, with
+//    TargetBindings, GetShaderPropertyNames (export line 11579). Kept: GameObject yields m_IsActive
+//    and Behaviour yields m_Enabled. Changed: the probe object lives in a throwaway preview scene
+//    instead of the shared preview root, nothing is cached, and shader properties are read from the
+//    node's own materials instead of a new Material per shader.
+// 4. BindingTypes covers RefreshComponentTypes, used when a row's object cannot be found. Kept:
+//    concrete non-generic components plus GameObject, ordered by name. Changed: types come from
+//    TypeCache, and obsolete types and UnityEditor assemblies are left out. The export hides types
+//    already known to have no animatable properties (14715, 14720). Here such a type is listed and
+//    choosing it logs a warning, where the export logs "has no animatable properties" (14727).
+// 5. MatchesPickerEntry keeps the case-insensitive substring search of both pickers (6129, 6158). The
+//    type search still matches the short name, and a query with a dot also searches the full name.
+// The row drag in export AnimationWindowHierarchyNodeGUIPrefix (line 14595) reaches MoveBinding
+// through HandleBindingDrop in HarmonyPatchManager.Graph.cs, which is outside this file.
+//
+// DuplicatesAgree works on a clone. If clearing one row does not expose an equal row, it returns false
+// and MoveBinding changes nothing, so a wrong guess about duplicate rows refuses the move and
+// loses no keys. Unity's AnimationWindowUtility.RenameCurvePath moves rows with the same calls.
+//
+// Audit status: PARTIAL -- on 2026-12-28 the mapped members were compared again with export lines
+// 11569-11648 and 14665-14835. No regression was found. Most of the file is local code with no export
+// text to diff. The property list Unity returns for a real avatar comes from native code
+// (GetAnimatableBindings) and was not compared with the export's list. No test reaches
+// DuplicatesAgree. Nothing was run.
 
 using System;
 using System.Linq;

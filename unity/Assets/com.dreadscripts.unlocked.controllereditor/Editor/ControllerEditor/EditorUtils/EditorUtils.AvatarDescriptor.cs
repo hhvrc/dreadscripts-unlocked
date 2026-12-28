@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static SortList      -> SetPlayableLayerController,    line 7656
-//   static ValidateError -> TryAssignLayerController,      line 8489
-//   static CallError     -> SetExpressionParameters,       line 8000
-//   static ReadError     -> SetExpressionsMenu,            line 8263
+//   static SortList      -> SetPlayableLayerController,    line 7448
+//   static ValidateError -> TryAssignLayerController,      line 8270
+//   static CallError     -> SetExpressionParameters,       line 7786
+//   static ReadError     -> SetExpressionsMenu,            line 8044
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -12,13 +12,20 @@
 // It has no other caller, so it is restored here as an ordinary private helper taking those three as
 // parameters; the display struct itself is a decompiler artifact and is not ported.
 //
-// Deliberately not ported from the same region: AssetList (line 7610, builds the parallel
-// name/type arrays for a playable-layer popup), RegisterList (line 7669, layer parameter cost),
-// LogoutList (line 7674, descriptor lookup with a change callback), and the asset-creating siblings
-// ConcatError (line 7978) and its menu counterpart (line ~8240), which create and save a new
+// Deliberately not ported from the same region: AssetList (line 7404, builds the parallel
+// name/type arrays for a playable-layer popup), RegisterList (line 7461, the write defaults mode of a
+// layer's controller), LogoutList (line 7466, descriptor lookup with a change callback), and the
+// asset-creating siblings ConcatError (line 7767) and its menu counterpart (line 8025), which create and save a new
 // parameters/menu asset when the descriptor has none. Those belong to other regions and can be added
 // when a call site needs them.
-// Audit status: VERIFIED against reverse-engineering/export/
+//
+// Audit status: VERIFIED -- the four declared members compared again with current export EditorUtils.cs:
+// SetPlayableLayerController at 7448, TryAssignLayerController at 8270, SetExpressionParameters at 7786
+// and SetExpressionsMenu at 8044. Search order, first-match return, isDefault, the customize flags and
+// SetDirty match. The one difference in these members came with the edits since the last stamp: a null
+// base or special layer array is treated as empty, where the export throws on def.Length.
+// TryGetPlayableLayerController and GetPlayableLayerController left this file in the same period.
+// Common/AvatarSelection.cs now owns the lookup, so it is not covered here. Compared from source only.
 
 using System.Linq;
 using UnityEditor;

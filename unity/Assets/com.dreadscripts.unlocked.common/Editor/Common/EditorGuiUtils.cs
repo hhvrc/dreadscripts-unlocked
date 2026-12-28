@@ -1,6 +1,76 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/Common/SupportThankies/EditorGuiUtils.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   RandomElement<T> -> NOT PORTED, line 11 -- used only by the excluded support window
+//   Shrink -> NOT PORTED, line 16 -- used only by the excluded support window
+//   FitAspectRatio -> NOT PORTED, line 25 -- used only by the excluded support window
+//   AlphaBlend -> NOT PORTED, line 41 -- used only by the excluded support window
+//   colorTexture -> same, line 9
+//   DrawRoundedBox -> same, line 50
+//   GetColorTexture -> same, line 79
+//   SaveTextureToSession -> same, line 94
+//   LoadTextureFromSession -> same, line 100
+//   IsClicked -> NOT PORTED, line 143 -- used only by the excluded support window
+//
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   DrawRoundedRect -> DrawRoundedBox, line 2171
+//   SliceLeft -> same, line 2750
+//   Button(Rect, string, GUIStyle) -> same, line 5503
+//   Button(string, GUIStyle, GUILayoutOption[]) -> same, line 5508
+//   Button(GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 5523
+//   Button(Rect, GUIContent, GUIStyle) -> same, line 5528
+//   ToggleButton(bool, string, GUIStyle, GUILayoutOption[]) -> same, line 5539
+//   textFieldDropDownMethod -> DropDown, line 5779
+//   ToggleButton(bool, GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 5554
+//   TextFieldDropDown(Rect, string, string, string[]) -> same, line 5805
+//   TrimTransparentBorder -> same, line 7053
+//
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//   DrawBorderedRect -> DrawRoundedBox, line 1836
+//   SliceLeft -> same, line 2340
+//   ClickableButton(string, GUIStyle, GUILayoutOption[]) -> Button, line 2736
+//   ClickableButton(GUIContent, GUIStyle, GUILayoutOption[]) -> Button, line 2751
+//   ClickableButton(Rect, GUIContent, GUIStyle) -> Button, line 2756
+//   ToggleButton(bool, string, GUIStyle, GUILayoutOption[]) -> same, line 2767
+//   ToggleButton(bool, GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 2782
+//   textFieldDropDownMethod -> DropDown, line 2894
+//   TextFieldDropDown(Rect, string, string, string[]) -> same, line 2920
+//   TrimTransparentBorder -> same, line 3444
+//   SolidColorTexture -> GetColorTexture, line 3511
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// alphaBlend is now an argument. The support copy passes false and both tool copies pass true.
+// Every current caller passes true. Button overloads that only omit the style are merged.
+//
+// Session images that LoadImage rejects are destroyed and their entry erased. The shipped loaders
+// ignore that result and erase only after an exception. Decoded and trimmed textures are hidden,
+// kept across scene changes and destroyed on assembly reload. The shipped code leaks them.
+// TrimTransparentBorder clears its padding in bulk. The output pixels are the same.
+//
+// SliceLeft follows Controller Editor for absolute offsets, adding them to the row origin.
+// ADOverhaul treats one as an absolute x, but its only shipped call passes no offset.
+// The Rect button follows Controller Editor and puts the link cursor on its own rect. ADOverhaul
+// puts it on the last layout rect instead, but nothing in its export calls that overload.
+//
+// 2019 vs 2022
+// The ADOverhaul drawing, slicing, toggle, dropdown and trimming helpers have the same behaviour
+// in both builds (2019 lines 1923, 2423, 2859, 2996, 3520 and 3585).
+//
+// NOTES
+// The support window's Button used GUILayout.Button. The toggle-based tool version is used here
+// because that window is excluded. ReadableTextureScope.cs owns the texture readback changes.
+//
+// Unity 2022.3.22f1 declares the private EditorGUI.TextFieldDropDown(Rect, GUIContent, string, string[])
+// that DropDown looks up. The three-argument EditorGUILayout overload that Controller Editor's state
+// fields used only reserves a text field rect and calls the same method.
+//
+// The DEOBF-BUG comment in GetColorTexture is out of date. The current export has the plain null
+// check at line 81, which matches the port.
+//
+// Audit status: VERIFIED -- 2026-12-28, every mapped method compared with the support, Controller
+// Editor and both ADOverhaul exports. The differences are listed above. Texture cleanup on reload
+// was not run in Unity. Layout chosen by callers belongs to their own files.
 
 using System;
 using System.Collections.Generic;

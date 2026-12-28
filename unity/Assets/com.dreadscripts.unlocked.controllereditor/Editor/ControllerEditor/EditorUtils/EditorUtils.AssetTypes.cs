@@ -1,12 +1,15 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static m_SpecificationProperty -> assetExtensions,      line 2124
-//   static CancelRules             -> TryGetAssetExtension, line 4434
+//   static m_SpecificationProperty -> assetExtensions,      line 1977
+//   static CancelRules             -> TryGetAssetExtension, line 4210
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
 // The table is transcribed literally, including the entries whose spelling looks wrong -- see the
 // remarks on assetExtensions. Nothing else from the surrounding decompiled region is ported here.
+//
+// Audit status: VERIFIED -- both members compared again with current export EditorUtils.cs lines 1977
+// and 4210. All six type and extension pairs, the exact-type lookup, the "asset" fallback and the
+// return values match. Compared from source only.
 
 using System;
 using System.Collections.Generic;

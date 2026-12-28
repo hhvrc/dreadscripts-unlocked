@@ -1,51 +1,34 @@
-// Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this
-// type. The two are the same type with the name transposed -- ADOverhaul calls it
-// SphereHandle, ControllerEditor calls it HandleSphere -- with identical fields, identical
-// factory defaults and identical drawing. Reconstructed from:
-//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs,   lines 852-917 (SphereHandle)
-//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs, lines 1082-1148 (HandleSphere)
-// SphereHandle is kept here as the clearer of the two shipped names: it reads as "a handle that
-// is a sphere", and matches Unity's own Handles.SphereHandleCap that it draws with.
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//   SphereHandle -> SphereHandle, lines 814-878
+//   SphereHandle.getDistances -> distanceFunc, line 834
+//   SphereHandle.Create -> Create, line 840
+//   SphereHandle.Draw -> Draw, line 855
+//   SphereHandle.GetDistances -> NOT PORTED, line 860 -- wrapper; DrawSphereHandle invokes distanceFunc directly
+//   SphereHandle.DrawDefault -> DrawDefault, line 865
+//   DrawWorldLabel -> DrawSceneLabel, line 3223
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   HandleSphere -> SphereHandle, lines 1050-1114
+//   HandleSphere.distanceFunc -> distanceFunc, line 1070
+//   HandleSphere.Create -> Create, line 1076
+//   HandleSphere.Draw -> Draw, line 1091
+//   HandleSphere.GetDistances -> NOT PORTED, line 1096 -- wrapper; the shared type exposes distanceFunc
+//   HandleSphere.DrawDefault -> DrawDefault, line 1101
+//   DrawWorldLabel -> DrawSceneLabel, line 5956
 //
-// Member mapping, ADOverhaul name to ported name:
-//   getDistances      -> distanceFunc   (ControllerEditor already called it distanceFunc)
-//   DrawDefault       -> DrawDefault
-//   Create            -> Create
-//   FindStatus(string, Vector3, float, GUIStyle) -> DrawSceneLabel, line 3616
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-//
-// DELIBERATE DEVIATION
-// DrawSceneLabel stays local to this type, and is NOT redirected to ADOEditorUtility.DrawSceneLabel
-// (Editor/ADOverhaul/ADOEditorUtility/ADOEditorUtility.Handles.cs), even though that helper has
-// since landed and its body is character-for-character identical to the copy below. The earlier
-// note in this header asked for exactly that redirect; it is withdrawn, because the shared helper
-// it named is not shared. ADOEditorUtility is ADOverhaul-only, while this type is in
-// DreadScripts.Common precisely because BOTH products ship it -- ControllerEditor's copy is
-// HandleSphere, and it called ControllerEditor's own EditorUtils.CreateQueue (decompiled
-// EditorUtils.cs line 6157), never ADOverhaul's. Pointing Common at ADOverhaul would give the
-// ControllerEditor half of the package a dependency on the ADOverhaul half that neither shipped
-// assembly had -- the same product-to-product coupling that put Json, SemVer and GUIColorScope in
-// Common in the first place. The package currently compiles as one assembly so the redirect would
-// build, but it would quietly make the two products inseparable.
-// The de-duplication that IS correct is to promote the label helper into Common, the way the
-// scene-view rect pair already was (ADOverhaul AddStatus/ValidateStatus and ControllerEditor
-// SortQueue/RegisterQueue -> SceneView.cameraViewport), and have both products' utility classes
-// call that. Whoever does it should note that the two shipped copies are not quite identical: the
-// depth guard is `vector.z > 0f` in ADOverhaul and `!(vector.z <= 0f)` in ControllerEditor, which
-// differ when WorldToGUIPointWithDepth returns NaN -- ADOverhaul skips the label, ControllerEditor
-// draws it at a NaN position. The copy below is the ADOverhaul form, matching this type's source.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOT PORTED
-//  - Three fields that exist in both copies but are never read or written anywhere in either
-//    product: a Quaternion, a Vector3 and a float[]. They carry no behaviour.
-//  - A private static object field paired with a "field == null" predicate (IncludeCandidate /
-//    SortDescriptor). The field is never assigned, so the predicate is a constant true; it is an
-//    obfuscator tamper-check stub, not product behaviour.
+// - The unnamed Quaternion, Vector3 and float[] fields. Neither export reads or writes them.
+// - The static object field and its null predicate. Neither export assigns the field or calls the predicate.
 //
-// Audit status: PARTIAL -- the member mapping and FindStatus at ADOEditorUtility.cs line 3616 were
-// re-checked against reverse-engineering/export/ for this pass; the ControllerEditor copy and the prose below the
-// mapping were not re-derived.
+// DELIBERATE DEVIATION
+// The label depth guard is z > 0 in ControllerEditor and !(z <= 0) in ADOverhaul. This port uses the
+// ControllerEditor form. They only differ for NaN depth, where ADOverhaul tries to draw at a NaN position.
+//
+// Audit status: VERIFIED -- both copies and both label helpers diffed statement by statement. Factory
+// defaults, distance calculation, cap arguments, label gate and label geometry match. The omitted multiply
+// by 1 has no effect.
 
 using System;
 using UnityEditor;

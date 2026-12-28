@@ -12,13 +12,18 @@
 // rather than treated as cosmetic: this is the one place the port could differ observably, by
 // succeeding where the shipped build would have thrown InvalidCastException.
 //
-// Audit status: VERIFIED -- diffed in full against export/. The eight fields, all five
-// constructors (including which two pass matchExactSignature false and which two pass true, and
-// the shared default BindingFlags now named AnyMember) and all three accessors match statement for
-// statement. The Member getter's branch conditions were checked against the decompile's inverted
-// form -- `Length != 1 && FirstParameterType != null` selects the overload scan, everything else
-// takes Members[0] -- as was the exact/loose match test inside the scan. The unreferenced static
-// pair StopDecorator/ReflectDecorator is not ported, as an obfuscator decoy.
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against all 121 lines of the current
+// export file, after the implicit conversion was added since the a81abe4 stamp. That operator is
+// shipped code, not a port addition: the export declares `implicit operator T` at line 77 returning
+// GetMember(), and the port returns Member. The nine instance fields (the earlier note said eight),
+// all five constructors (including which two pass matchExactSignature false and which two pass
+// true, and the shared default BindingFlags now named AnyMember) and all three accessors match
+// statement for statement, apart from the Members cast recorded above. The Member getter's branch
+// conditions were checked against the decompile's form: an empty Members returns null, a single
+// member or a null FirstParameterType takes Members[0], and anything else runs the overload scan.
+// Inside the scan the loose test is written as Contains(FirstParameterType) where the shipped code
+// uses Any with ==, and the exact test is the same SequenceEqual. The unreferenced static pair
+// StopDecorator (28) and ReflectDecorator (117) is not ported, as an obfuscator decoy.
 
 using System;
 using System.Linq;

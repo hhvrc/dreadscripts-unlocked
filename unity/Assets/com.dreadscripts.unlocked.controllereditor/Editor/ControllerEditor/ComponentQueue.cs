@@ -1,51 +1,53 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ComponentQueue.cs
 //
-//   gameObject                           -> gameObject, line 79
-//   components                           -> components, line 81
-//   componentIndex                       -> componentIndex, line 83
-//   target                               -> target, line 85
-//   targetType                           -> targetType, line 87
-//   propertyNames                        -> propertyNames, line 89
-//   propertyIndex                        -> propertyIndex, line 91
-//   value                                -> value, line 93
-//   toggleableTypes                      -> toggleableTypes, line 95
-//   [SpecialName] IsValid()              -> IsValid (property), line 103
-//   [SpecialName] IsOn()                 -> IsOn (property), line 113
-//   [SpecialName] GameObject()           -> GameObject (property getter), line 119
-//   [SpecialName] GameObject(GameObject) -> GameObject (property setter), line 125
-//   [SpecialName] ComponentIndex()       -> ComponentIndex (property getter), line 135
-//   [SpecialName] ComponentIndex(int)    -> ComponentIndex (property setter), line 141
-//   [SpecialName] PropertyName()         -> PropertyName (property), line 152
-//   ComponentQueue()                     -> ComponentQueue(), line 161
-//   ComponentQueue(GameObject)           -> ComponentQueue(GameObject), line 167
-//   Next(bool)                           -> Next(bool), line 175
-//   Previous(bool)                       -> Previous(bool), line 185
-//   Refresh()                            -> Refresh(), line 195
-//   RefreshComponents()                  -> RefreshComponents(), line 218
-//   WrapComponentIndex()                 -> WrapComponentIndex(), line 223
-//   UpdateTarget()                       -> UpdateTarget(), line 239
-//   [SpecialName] IsToggleable()         -> IsToggleable (property), line 268
-//   <>c__DisplayClass27_0.ComputePage    -> RefreshPropertyNames(), line 39
-//   <>c__DisplayClass27_0.ConcatPage     -> TrySelectProperty(string), line 62
-//   <>c__DisplayClass27_0.MovePage       -> the where-clause lambda in RefreshPropertyNames, line 57
-//   <>c__DisplayClass27_0.CallPage       -> folded into TrySelectProperty, line 73
-//   <>c.PublishPage                      -> the select lambda in RefreshPropertyNames, line 21
-//   <>c.PopPage                          -> the orderBy lambda in RefreshPropertyNames, line 26
-//   IsToggleable(Type)                   -> folded into the IsToggleable property, line 274
+//   gameObject                           -> gameObject, line 11
+//   components                           -> components, line 13
+//   componentIndex                       -> componentIndex, line 15
+//   target                               -> target, line 17
+//   targetType                           -> targetType, line 19
+//   propertyNames                        -> propertyNames, line 21
+//   propertyIndex                        -> propertyIndex, line 23
+//   value                                -> value, line 25
+//   toggleableTypes                      -> toggleableTypes, line 27
+//   [SpecialName] IsValid()              -> IsValid (property), line 35
+//   [SpecialName] IsOn()                 -> IsOn (property), line 45
+//   [SpecialName] GameObject()           -> GameObject (property getter), line 51
+//   [SpecialName] GameObject(GameObject) -> GameObject (property setter), line 57
+//   [SpecialName] ComponentIndex()       -> ComponentIndex (property getter), line 67
+//   [SpecialName] ComponentIndex(int)    -> ComponentIndex (property setter), line 73
+//   [SpecialName] PropertyName()         -> PropertyName (property), line 84
+//   ComponentQueue()                     -> ComponentQueue(), line 93
+//   ComponentQueue(GameObject)           -> ComponentQueue(GameObject), line 99
+//   Next(bool)                           -> Next(bool), line 107
+//   Previous(bool)                       -> Previous(bool), line 117
+//   Refresh()                            -> Refresh(), line 127
+//   RefreshComponents()                  -> RefreshComponents(), line 155
+//   WrapComponentIndex()                 -> WrapComponentIndex(), line 160
+//   UpdateTarget()                       -> UpdateTarget(), line 179
+//   UpdateTarget.ComputePage             -> RefreshPropertyNames(), line 206
+//   UpdateTarget.ConcatPage              -> TrySelectProperty(string), line 225
+//   [SpecialName] IsToggleable()         -> IsToggleable (property), line 238
+//   IsToggleable(Type)                   -> folded into the IsToggleable property, line 244
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
 // NOTES
-// The accessor pairs the decompiler left as [SpecialName] methods are restored as the properties
-// they started life as. The closures the obfuscator hoisted into display classes are restored as
-// ordinary members and lambdas: the display class's two fields carry the receiver and the sought
-// property name, which are `this` and a parameter here. Nothing of the original type is left
-// unported.
+// The accessor pairs the decompiler left as [SpecialName] methods are restored as properties.
+// ComputePage and ConcatPage are local functions in the export and ordinary members here. The
+// property name ConcatPage captured is a parameter of TrySelectProperty.
 //
-// Audit status: PARTIAL -- the mapping above was re-derived member by member against
-// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ComponentQueue.cs on 2026-08-05, and
-// every line number lands on the member named; the doc-comment prose on the members below was not
-// re-checked against the decompiled bodies.
+// DELIBERATE DEVIATION
+// Missing scripts leave null entries in the component array. Refresh skips them, where the export
+// calls GetType on one and throws. Next and Previous step over them and do nothing without a
+// GameObject. IsToggleable returns false for a null targetType, where the export throws.
+// RefreshPropertyNames leaves out object reference bindings, because this row holds a float value
+// and those bindings need an object reference curve.
+// IsAssignableFrom replaces the subclass-or-equal helper. The three listed types are classes, so
+// both tests accept the same types.
+//
+// Audit status: VERIFIED -- every field, accessor, constructor and method was diffed statement by
+// statement against export/ on 2026-12-27, including the index wrap at both ends and the
+// m_IsActive/m_Enabled carry-over. The only differences are the ones listed above.
 
 using System;
 using System.Linq;

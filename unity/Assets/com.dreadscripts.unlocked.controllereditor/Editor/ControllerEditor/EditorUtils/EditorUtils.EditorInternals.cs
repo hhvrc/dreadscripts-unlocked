@@ -1,6 +1,29 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   GetMenuItems -> same, line 6548
+//   genericMenuItemsField -> GenericMenuItems, line 2075
+//   genericMenuItemsFieldResolved -> NOT PORTED, line 2077 -- the binding is resolved once in a static initialiser
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// The export looks for a field named menuItems first and falls back to m_MenuItems, resolving on the
+// first call. Only m_MenuItems is looked up here, when the class loads. In the Unity 2022 reference
+// assembly (UnityEditor.CoreModule) GenericMenu has the private field m_MenuItems, and menuItems is a
+// property, so the first lookup finds nothing there and both versions bind the same field. An editor
+// that still has a menuItems field would get null here.
+// The lookup omits BindingFlags.Static, which GetAnyField (line 6576) includes. The field is an
+// instance field.
+//
+// NOTES
+// The export has one caller, ControllerEditor.cs line 16533. Here there are two,
+// ControllerEditor.GraphActions.cs line 179 and ControllerEditor.StateActions.cs line 101. Both check
+// for null before reordering.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- diffed against lines 6548-6564 and the two fields it uses. The null result
+// for a missing field and the IList cast match. The one difference is the dropped first lookup, which
+// was checked against the reference assembly as described above.
 
 using System.Collections;
 using System.Reflection;

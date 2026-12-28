@@ -1,26 +1,28 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static UpdateRules   -> TryMakeNameUnique,    line 5468
-//   static ChangeRules   -> MakeNameUnique,       line 5474
-//   static SortRules     -> MakeNameUnique,       line 5480
-//   static RegisterRules  -> StripNumberSuffix,    line 5497
-//   static LogoutRules    -> TryGetTrailingNumber, line 5502
-// Callers use string.IsNullOrEmpty and string.IsNullOrWhiteSpace directly.
-//   static ConnectResolver -> OrEmpty,             line 2683
-//   static CalculateResolver -> Or,                line 2688
-//   static NewResolver    -> Humanize,             line 2823
+//
+//   static UpdateRules   -> TryMakeNameUnique,    line 5259
+//   static ChangeRules   -> MakeNameUnique,       line 5265
+//   static SortRules     -> MakeNameUnique,       line 5271
+//   static RegisterRules  -> StripNumberSuffix,    line 5288
+//   static LogoutRules    -> TryGetTrailingNumber, line 5293
+//   static ConnectResolver -> OrEmpty,             line 2490
+//   static CalculateResolver -> Or,                line 2495
+//   static NewResolver    -> Humanize,             line 2630
+//   static ResetResolver  -> NOT PORTED, line 2480 -- IsNullOrEmpty only forwarded to string.IsNullOrEmpty; callers use that directly
+//   static FlushResolver  -> NOT PORTED, line 2485 -- IsNullOrWhiteSpace only forwarded to string.IsNullOrWhiteSpace; callers use that directly
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
+// NOTES
 // ChangeRules and SortRules are ported as overloads of one name: they are the same operation, one
 // taking the set of names already in use and the other the predicate that decides availability.
-// Nothing from the name-uniquing region (5468-5502) is left unported.
+// The text-width helper beside Humanize (line 2649) is a GUI measurement and lives in
+// EditorUtils.GuiContent.cs as GetTextWidth.
 //
-// The five extension helpers below come from the 2673-2839 region: null/blank tests, "" and
-// fallback coalescers, and the Humanize word-splitter. PushResolver (2842, a GUIStyle text-width
-// helper) is deliberately not here: it is a GUI measurement rather than a string operation, and it
-// has since been ported as GetTextWidth beside the GUIContent scratch helper it depends on, in
-// EditorUtils.GuiContent.cs. Nothing from the 2673-2839 string region is left unported.
+// Audit status: VERIFIED -- all eight methods diffed in full against the current export, including both
+// regex patterns, the reuse of a caller's HashSet, the starting number and the renumbering loop. The only
+// code change since a81abe4 is the removal of the two forwarding wrappers listed above.
 
 using System;
 using System.Collections.Generic;

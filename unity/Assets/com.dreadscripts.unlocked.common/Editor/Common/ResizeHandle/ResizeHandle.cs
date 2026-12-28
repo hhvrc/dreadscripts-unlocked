@@ -1,11 +1,11 @@
 // Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this type.
-// Reconstructed from both, which are identical apart from obfuscated names (see the note on the
-// Top/Bottom fall-through in ResizeHandle.Zones.cs for the one place the snapshots disagree):
+// Reconstructed from both, which are identical apart from names and
+// branch rendering:
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //     ResizeHandle          -> ResizeHandle,          line 532
 //     activeZoneIndex       -> activeZoneIndex,       line 543
 //     lastMousePosition     -> lastMousePosition,     line 545
-// The control ID is local to the drag handler in ResizeHandle.Drag.cs.
+//     controlId             -> resizeHint,            line 547
 //     onResize              -> onResized,             line 549
 //     left                  -> leftOffset,            line 551
 //     right                 -> rightOffset,           line 553
@@ -15,30 +15,30 @@
 //     isDoubleClick         -> pendingReset,          line 561
 //     ResolveError          -> UniformResize (getter), line 564
 //     ListError             -> UniformResize (setter), line 570
-//     .ctor                 -> .ctor,                 line 608
-//     Reset                 -> ResetSize,             line 613
-//     Apply                 -> GetResizedRect,        line 622
-//     GetHorizontalPivot    -> GetHorizontalPivot,    line 928
-//     GetVerticalPivot      -> GetVerticalPivot,      line 955
+//     .ctor                 -> .ctor,                 line 598
+//     Reset                 -> ResetSize,             line 603
+//     Apply                 -> GetResizedRect,        line 612
+//     GetHorizontalPivot    -> GetHorizontalPivot,    line 896
+//     GetVerticalPivot      -> GetVerticalPivot,      line 923
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//     ResizeHandle          -> ResizeHandle,          line 39
-//     activeZoneIndex       -> activeZoneIndex,       line 50
-//     lastMousePosition     -> lastMousePosition,     line 52
-// The second export uses the same per-event control ID.
-//     onResized             -> onResized,             line 56
-//     leftOffset            -> leftOffset,            line 58
-//     rightOffset           -> rightOffset,           line 60
-//     topOffset             -> topOffset,             line 62
-//     bottomOffset          -> bottomOffset,          line 64
-//     uniformResize         -> uniformResize,         line 66
-//     pendingReset          -> pendingReset,          line 68
-//     GetUniformResize      -> UniformResize (getter), line 71
-//     SetUniformResize      -> UniformResize (setter), line 77
-//     .ctor                 -> .ctor,                 line 109
-//     ResetSize             -> ResetSize,             line 114
-//     GetResizedRect        -> GetResizedRect,        line 123
-//     GetHorizontalPivot    -> GetHorizontalPivot,    line 446
-//     GetVerticalPivot      -> GetVerticalPivot,      line 473
+//     ResizeHandle          -> ResizeHandle,          line 37
+//     activeZoneIndex       -> activeZoneIndex,       line 48
+//     lastMousePosition     -> lastMousePosition,     line 50
+//     controlID             -> resizeHint,            line 52
+//     onResized             -> onResized,             line 54
+//     leftOffset            -> leftOffset,            line 56
+//     rightOffset           -> rightOffset,           line 58
+//     topOffset             -> topOffset,             line 60
+//     bottomOffset          -> bottomOffset,          line 62
+//     uniformResize         -> uniformResize,         line 64
+//     pendingReset          -> pendingReset,          line 66
+//     GetUniformResize      -> UniformResize (getter), line 69
+//     SetUniformResize      -> UniformResize (setter), line 75
+//     .ctor                 -> .ctor,                 line 110
+//     ResetSize             -> ResetSize,             line 115
+//     GetResizedRect        -> GetResizedRect,        line 124
+//     GetHorizontalPivot    -> GetHorizontalPivot,    line 408
+//     GetVerticalPivot      -> GetVerticalPivot,      line 435
 // The four anchor predicates this file's pivot helpers call were free-standing extension methods on
 // PositionFlag in both sources, declared far outside this type's body and shared with the
 // panel-layout code. An earlier revision of this port folded them in here as private statics; they
@@ -50,16 +50,20 @@
 // Split across ResizeHandle.cs (state and rect maths), ResizeHandle.Zones.cs (grip hit-testing and
 // cursors) and ResizeHandle.Drag.cs (per-grip offset maths).
 //
-// Audit status: VERIFIED -- everything this file declares was diffed statement by statement against
-// both snapshots: the ten fields with their initialisers, the UniformResize accessor pair (whose
-// left/right/top/bottom reconciliation cascade the decompiler emits as nested if/else in the reverse
-// order, same priority), the constructor, ResetSize, GetResizedRect (including the clamp order, the
-// `bounds.width - rect.x` size limit the header calls out, and the sentinel rewrite of default(Rect))
-// and both pivot helpers. Every line number in both MAP blocks was checked against the current
-// snapshot and every one is exact. Two named constants below have no counterpart in either snapshot,
-// which spells both as literals: MinimumSize is the local `10f` in GetResizedRect, and
-// ResetCancelDistanceSquared is `new Vector2(15f, 15f).sqrMagnitude` in ResizeHandle.Zones.cs, whose
-// value is 450 -- same number, computed once at compile time instead of per drag event.
+// DELIBERATE DEVIATION
+// Both exports reserve the control ID in an instance field initializer. The port stores only the same
+// string hash and reserves the ID per event in HandleResize, so construction is legal outside IMGUI.
+// GetResizedRect limits width and height by bounds.xMax - rect.x and bounds.yMax - rect.y. Both
+// exports use bounds.width - rect.x and bounds.height - rect.y, which subtract a nonzero bounds
+// origin twice. The port therefore permits a panel larger by bounds.x and bounds.y.
+//
+// Audit status: VERIFIED -- rechecked 2026-12-27 against both current exports. Compared the remaining
+// fields and initializers, UniformResize (same left, right, top, bottom priority), the constructor,
+// ResetSize, GetResizedRect and both pivot helpers, including the anchor predicates they call. The two
+// changes since a81abe4 are the control ID and far-edge clamps listed above. Everything else matches.
+// MinimumSize is the exports' local 10f. ResetCancelDistanceSquared is their
+// new Vector2(15f, 15f).sqrMagnitude. This does not cover ResizeHandle.Zones.cs or
+// ResizeHandle.Drag.cs, and the deviations were not exercised in Unity.
 
 using System;
 using UnityEngine;

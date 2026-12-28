@@ -39,12 +39,27 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- every member re-diffed statement by statement against decompiled lines
-// 109-232 on the pass that added Invert, after the member-rename sweep that renumbered the file;
-// all fifteen line numbers above still land on the member named. The constant ApplyToAll overload
-// delegates to the per-target one, and the setters assign one field on a copy of the struct instead
-// of rebuilding all three. Removal records Undo and uses each mapped index to handle duplicates and
-// mixed rows.
+// DELIBERATE DEVIATION
+// RemoveFromAll is not a transcription. The shipped body (lines 217-223) calls
+// RemoveCondition(condition) on every target, which removes the first condition equal to the row's
+// displayed copy and ignores the stored index. The port removes the element at each stored index
+// instead, under one Undo step, and marks each transition dirty. It changes nothing when any target
+// is destroyed or any stored index is out of range.
+//
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against lines 109-232 of the current
+// snapshot, after the edits made since the a81abe4 stamp. All fifteen MAP lines still land on the
+// member named. Fields, constructor, AddMatch, the per-target ApplyToAll (146-158), Invert (211-215)
+// and MarkMixedValues match statement for statement. Three rewrites since the stamp were checked as
+// equivalent: ApplyToAll(AnimatorCondition) (132-144) now forwards a constant lambda to the
+// per-target overload, which records the same "Multi-Edit condition" undo and performs the same
+// read, replace and write-back of the array; SetParameter, SetMode and SetThreshold (160-209) assign
+// one field on a struct copy where the shipped code rebuilds parameter, mode and threshold, and
+// those are the only three fields the shipped initialisers set. Invert's callee is
+// InvertConditionUsingSettings at line 14316 of the current snapshot, the member the note above
+// calls ResolveAlgo. RemoveFromAll is the deviation listed above. Not covered: that the indices a
+// row holds are still current when RemoveFromAll runs. Its one call site, in
+// ControllerEditor.ConditionRow.cs, rebuilds the rows straight afterwards, but the row builder was
+// not re-read on this pass.
 
 using System;
 using System.Collections.Generic;

@@ -1,33 +1,41 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-// The window half of the ControllerEditor type: its EditorWindow message handlers and the menu item
-// that opens it. Every other partial in this folder holds statics; these are the only instance
-// members the shipped type has, which is why ControllerEditor.State.cs had to stop declaring the
-// type `static` before this file could exist. See that file's header.
+//   InterruptWrapper -> ShowWindow, line 7240
+//   OnGUI            -> OnGUI, line 7245
+//   OnFocus          -> OnFocus, line 7473
+//   PrintWrapper     -> OnUndoRedo, line 7478
+//   OnDisable        -> OnDisable, line 7484
+//   ResetTransitionModes -> dissolved into OnDisable through CancelGraphEdit, line 7492
+//   OnEnable         -> OnEnable, line 7499
 //
-//   InterruptWrapper -> ShowWindow,  line 8578
-//   OnGUI            -> OnGUI,       line 8583
-//   OnFocus          -> OnFocus,     line 8831
-//   PrintWrapper     -> OnUndoRedo,  line 8836
-//   OnDisable        -> OnDisable,   line 8842
-//   OnEnable         -> OnEnable,    line 8857
-// ShowWindow is the [MenuItem] entry point; the attribute sits one line above the declaration, at
-// decompiled 8577.
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
-// are the durable reference.
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
 //
-// ================================ LICENCE GATE, NOT PORTED ====================================
+// PARTIAL PORT
+// * The licence check at the start of OnGUI (line 7247) is not ported.
+// * The feedback and update footer (DefineVisitor, line 7329) is not ported.
+// * HarmonyPatchManager.LoginReg (line 7330) is replaced by the patch failure message and retry button.
 //
-// The shipped OnGUI opens `if (!OrderVisitor(this)) return;`. OrderVisitor is this tool's licence
-// gate, the ControllerEditor counterpart of ADOverhaul's FlushConfiguration: when unlicensed it
-// draws the activation UI over the whole window and returns false. It is dropped on the same basis
-// as every other licence wall in this package -- the vendor's validation endpoint is gone, so the
-// gate can only ever fail, and it would lock out precisely the legitimate holders this restoration
-// exists for. The window here behaves as fully licensed and draws its contents unconditionally.
+// DELIBERATE DEVIATION
+// * The manual button opens ManualUrl, the address the export uses at line 7792. The export's button
+//   opens a different address on the same site (line 7301).
+// * OnGUI also draws the graph actions and the parameter list.
+// * OnFocus calls OnSelectionChange, which calls SyncSelection. OnUndoRedo also clears the asset
+//   inventory.
+// * OnEnable and OnDisable also manage projectChanged. OnDisable drops the play mode subscription.
+// * A play mode change requests an Animator repaint. The export calls ApplyGraphBackground.
+// * OnEnable refreshes only the transition properties and creates no parameter driver list, because
+//   StateSection reads states and drivers while drawing.
 //
-// The restored window uses the shared state inspector and the parameter and graph
-// actions in ControllerEditor.GraphActions.cs. Diagnostics cover failed hooks.
-// Audit status: UNAUDITED
+// NOTES
+// CancelGraphEdit clears the same three mode flags as ResetTransitionModes, plus the captured graph
+// edit. The XML remarks about three of four sections, SyncSelection diffing the selection, and a play
+// mode subscription that cannot be written describe an earlier version.
+//
+// Audit status: PARTIAL -- 2026-12-28: every member was compared with lines 7239-7336 and 7473-7546.
+// Undo, play mode, focus and tab changes reach these handlers according to the decompiled Unity source.
+// Open: no reason is recorded for the manual button opening the address from line 7792 instead of the
+// one from line 7301. Not run in Unity.
 
 using UnityEditor;
 using UnityEditor.Animations;

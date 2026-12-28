@@ -1,6 +1,26 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+//   RefreshTransitionProperties() -> RefreshTransitionProperties, line 11551
+//   RebuildTransitionInspector()  -> RebuildTransitionInspector, line 13967
+//   RefreshInspectorProperties()  -> dissolved into its callers, line 8420
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// NOTES
+// RefreshInspectorProperties called RefreshStateProperties and then RefreshTransitionProperties.
+// The state half (line 11343) has no counterpart here: DrawStateSection in
+// ControllerEditor.StateSection.cs reads selectedStatesSerialized directly. The three export
+// callers at lines 7452, 7543 and 11436 therefore call RefreshTransitionProperties in SelectionSync,
+// Window and TransitionList. SelectionSync and TransitionList keep the order rebuild, then refresh.
+//
+// The early return, the removed SerializedObject alias, the direct array argument and the reordered
+// selection branches do not change behaviour.
+//
+// Audit status: VERIFIED -- both declared methods were diffed statement by statement against lines
+// 11551-11567 and 13967-13984 (2026-12-27): the null guard, all ten property paths and their target
+// fields, and the focused, selected and mixed-value cases in priority order. All three call sites
+// were followed on both sides. Source comparison only; not run in Unity.
 
 using UnityEditor;
 

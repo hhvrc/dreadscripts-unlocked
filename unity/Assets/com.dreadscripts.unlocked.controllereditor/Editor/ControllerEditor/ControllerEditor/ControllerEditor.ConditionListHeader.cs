@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CalculateVisitor -> DrawConditionListHeader, line 11345
+//   CalculateVisitor -> DrawConditionListHeader, line 10177
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -64,8 +64,32 @@
 // The decompiled `EditorUtils.contents()` and `EditorUtils.styles()` are read as properties and
 // `focusedTransition.DisplayName()` as a property, per the decisions recorded in
 // EditorUtils.Contents.cs, EditorUtils.Styles.cs and AnimatorGraphReflection.TransitionEditionInfo.cs.
-// `EditorUtils.QueryQueue(Rect, GUIContent, GUIStyle)` is the decompiled spelling of what
-// EditorUtils.Buttons.cs ports as `Button(Rect, GUIContent, GUIStyle)`.
+// The shipped `EditorUtils.Button(Rect, GUIContent, GUIStyle)` (EditorUtils.cs 5528, `QueryQueue`
+// at port time) is called as `Common.EditorGuiUtils.Button(Rect, GUIContent, GUIStyle)`, whose body
+// is the same three steps: default the style to GUI.skin.button, GUI.Button, AddLinkCursor(rect).
+//
+// The two copy/paste pairs share the private helper DrawConditionClipboardButtons, which has no
+// decompiled counterpart. The shipped body writes the pair out twice (10210-10228 and 10247-10266)
+// with the same 20px step and the same `copiedConditions.Count == 0` test on paste; only the copy
+// button's disabled test differs, and that is the helper's `canCopy` argument. The focused branch
+// then steps its label rect 40px once where the shipped code steps 20px twice, and the dead
+// `item3.x += 20f` of the shipped focused case (10243, overwritten at 10268 before any read) is
+// dropped.
+//
+// THREE PLACES WHERE THE BEHAVIOUR DIFFERS, not just the spelling:
+//   * The Shared/All toggle calls RefreshSharedConditions where the shipped code (10191) calls only
+//     RebuildConditionList. The port's refresh also prunes destroyed transitions and rebuilds the
+//     shared and whole-selection rows before rebuilding the list; see
+//     ControllerEditor.ConditionMatching.cs.
+//   * The invert button's disabled test is `CurrentConditionEditors.Count == 0`. With no transition
+//     focused that is the shipped predicate exactly. With one focused the shipped test (10272) is
+//     `focusedTransition.transition.conditions.Length < 1` -- the transition's own conditions --
+//     where this counts the focused rows; the two can disagree for as long as the rows are out of
+//     step with the transition.
+//   * The second copy button's enabled test is `CurrentConditionEditors.Count > 0`, evaluated only
+//     with no transition focused, where it equals the shipped shared-or-all predicate (10247).
+// The invert handler's three arms are unchanged in what each inverts and which set each rebuilds;
+// the shared and whole-selection arms are merged over CurrentConditionEditors.
 //
 // Two `EditorGUI.DisabledScope` uses that the decompiled body renders as an explicit
 // try/finally around a local (ILSpy's rendering of `using` on a constrained value type) are written
@@ -75,14 +99,18 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- diffed statement for statement against decompiled lines 11345-11508:
-// every rect construction and offset, both halves of the left-hand branch, the two disabled
-// predicates on the second copy/paste pair, the compound predicate on the invert button's disabled
-// group, all three arms of the invert handler with their differing rebuild calls, the settings
-// gear's tooltip string, and the merge/split pair with the disabled scope on merge only. That
+// Audit status: VERIFIED -- re-audited 2026-12-27 against the current export, ControllerEditor.cs
+// 10177-10337, after the code changes since the a81abe4 stamp. Compared statement for statement:
+// every rect construction and offset (16/-3/+2 toggle, +12/-12 label, +95 and +29 clipboard,
+// width/2 + width/8 - 25 invert, width - 52 gear, +17 merge, +17 split), both halves of the
+// left-hand branch, both copy/paste pairs through the helper, all three arms of the invert
+// handler with their rebuild calls, the gear's tooltip string, and the disabled scope on merge
+// only. The differences are the ones listed under DELIBERATE DEVIATION and nothing else. The
 // range contains no `goto`, no residual `switch` dispatch, no `while (true)` and no unresolved
-// `smethod_N`, so no deobfuscator fault applies to it -- the two licence delegates above are the
-// only things removed.
+// `smethod_N`; the two licence delegates (10200-10207 and 10283-10290) are the only things
+// removed. Not followed on this pass: MergeTransitions, SplitTransitions, CopyConditions and
+// PasteConditions, which other files own. Line numbers in the LICENCE GATE prose above are from
+// the port-time snapshot.
 
 using UnityEditor;
 using UnityEditor.Animations;

@@ -1,16 +1,26 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static field _IteratorSerializer -> delayedCalls,     line 2050
-//   static AddProcess                -> DelayCall,        line 2367
-//   static ValidateProcess           -> RunDelayedCalls,  line 2378
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// The Remove-then-Combine pair on EditorApplication.delayCall is written out as it shipped rather
-// than simplified to a bare `+=`. The Remove is not redundant: delayCall is a plain multicast
-// delegate that Unity clears only after it fires, so re-subscribing without removing first would
-// leave two copies of the callback registered if the queue drained and refilled within one tick.
+//   _IteratorSerializer -> delayedCalls, line 1687
+//   AddProcess -> DelayCall, line 1947
+//   ValidateProcess -> RunDelayedCalls, line 1958
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// 2019 vs 2022
+// The queue and both methods agree (2019 lines 1774, 2041 and 2052).
+//
+// NOTES
+// DelayCall returns early when the queue already holds work. The export wraps the same two
+// subscription statements in the opposite test.
+// The Remove before Combine is kept as shipped. An action that queues more work on an empty queue
+// subscribes RunDelayedCalls again while it is still draining. The same loop runs that work, and the
+// Remove at the end drops the extra subscription. An earlier note here said Unity clears delayCall
+// after it fires. UnityEditor.CoreModule clears it before invoking the callbacks.
+//
+// Audit status: VERIFIED -- the queue and both methods were compared statement by statement with both
+// builds. Queue order, the empty-queue test, exception logging and both delegate updates match.
 
 using System;
 using System.Collections.Generic;

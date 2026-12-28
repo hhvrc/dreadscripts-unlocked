@@ -1,55 +1,48 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   RestartAlgo -> RenameStates, line 14376
+//   RenameStates -> RenameStates, line 13518
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
-// ======================================== NOTES ================================================
+// NOTES
+// RenameStates is called by DrawStateRename below and by the State Settings name field in
+// ControllerEditor.StateSection.cs. MakeUniqueStateName runs inside the loop, after each earlier
+// assignment, so several states given one name are numbered. A state that already has the typed name
+// is skipped. All records share the export's "Rename States" label.
 //
-// One member, in its own file, on the same rule as ControllerEditor.CollapsibleSection.cs: it has
-// two callers in two different decompiled regions -- the state rename overlay's `onEndRename`
-// handler, built in ControllerEditor.ReflectionPriming.cs, and the still-unported "State Settings"
-// row (CalcVisitor, 12404) -- so neither of those files can claim it without claiming a member
-// outside its own region.
+// DrawStateRename replaces the rename block of smethod_7 (lines 16944-16980) and the overlay setup at
+// lines 16296-16303.
 //
-// It is what makes renaming a state in the graph a multi-rename. The overlay edits one name; this
-// applies the result to every selected state, which is the behaviour the tool exists for.
+// A rename belongs to a state in one graph. The state survives a graph rebuild, which replaces every
+// node. The graph check keeps a second Animator window from drawing the same field.
 //
-// THE UNIQUENESS CALL IS PER STATE, NOT ONCE. `MakeUniqueStateName` is asked for a fresh name inside
-// the loop, and it consults the machine's current state names each time -- so renaming three
-// selected states to "Idle" yields "Idle", "Idle 1", "Idle 2" rather than three collisions. That
-// only works because the assignment happens inside the same loop iteration: each rename is visible
-// to the next call. Hoisting the call out of the loop, which is the obvious-looking tidy-up, would
-// silently produce three states with one name.
+// InstallGraphTools subscribes CommitStateRename to Selection.selectionChanged and CancelStateRename to
+// Undo.undoRedoPerformed, and RemoveAllPatches removes both. A selection change therefore commits with
+// the Controller Editor window closed, as in the export, which subscribes SyncSelection there (lines
+// 7556-7557). A click on empty graph space does not end the rename while the state stays selected,
+// because Unity leaves Selection alone (GraphGUI.UpdateUnitySelection skips an empty list). The export
+// has the same limit.
 //
-// THE GUARD IS ON THE TYPED NAME, NOT THE UNIQUE ONE. A state whose name already equals what the
-// user typed is skipped entirely -- no undo entry, no write. Without that, re-confirming a rename
-// without changing anything would push every selected state through MakeUniqueStateName and rename
-// the ones that collide, so pressing Enter twice would append a number. Note the asymmetry it
-// creates: the first state keeps the typed name and the rest get numbered, and which one is "first"
-// is the selection's order.
+// DELIBERATE DEVIATION
+// * Undo and Redo cancel the rename at once. RenameOverlay cancels only when the field is next drawn,
+//   which never happens if the state is gone. The overlay is dropped because its private undo flag
+//   outlives Clear and would cancel the next rename.
+// * The machine and states are captured when the rename begins. The export reads the active machine
+//   and selection when it ends.
+// * F2 is ignored while a text field is active or the machine is being graph-edited, and a
+//   whitespace-only name is rejected.
+// * Return, KeypadEnter and Escape are consumed, as RenameOverlay.OnGUI does itself.
+// * OnEvent runs before OnGUI, the order RenameOverlay asks for. The export runs OnGUI first and
+//   restores the name around it for every selected node but the first.
+// * When OnGUI or OnEvent ends the rename, the callback runs with UserAcceptedRename. The export
+//   ignores the result, so a name the overlay itself accepts is lost there.
+// * The typed "\n" becomes a newline on every accepted rename, not only on Return and KeypadEnter.
 //
-// ONE UNDO ENTRY PER STATE, all sharing the label "Rename States". Unity coalesces same-label
-// records made in one frame into a single undo group, so the user sees one undo despite the loop.
-// The label is the shipped string and is not corrected for the singular case.
-//
-// The parameter is the state machine to make the name unique *within*; the shipped call sites pass
-// ActiveStateMachine, i.e. the machine the graph is showing rather than the layer root, so a name is
-// unique within the sub-machine on screen and may repeat elsewhere in the layer. That is shipped.
-//
-// ==================================== 2019 vs 2022 =============================================
-//
-// ControllerEditor ships a single build, so there is no second decompilation to diff this against.
-//
-// Audit status: VERIFIED -- the body below was diffed statement for statement against decompiled
-// lines 14376-14386: the parameter list and its order, the `!=` guard on the typed name, the
-// Undo.RecordObject call with its exact label, and the MakeUniqueStateName call being made per
-// iteration on the parameter rather than on the state's own machine. Both call sites were read in
-// export/ to confirm what is passed (ActiveStateMachine, selectedStates, and the overlay's Name in
-// one, a local in the other). The range contains no `goto`, no residual `switch` dispatch, no
-// `while (true)` and no unresolved `smethod_N`, so no deobfuscator fault applies to it, and it
-// carries no licence gate.
+// Audit status: PARTIAL -- RenameStates matches lines 13518-13528. DrawStateRename and the wrapper were
+// checked on 2026-12-28 against RenameOverlay in Unity 2022.3.22f1. The field rect equals the export's
+// for the note, Square and Square Big styles. Open: for Big its y is fixed at 25, while the export uses
+// 5 if the skin's node style is top aligned. That alignment is in Unity's skin asset. Not run in Unity.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -61,6 +54,19 @@ namespace DreadScripts.ControllerEditor
 {
     internal partial class ControllerEditor : EditorWindow
     {
+        /// <summary>Graph whose node shows the rename field.</summary>
+        private static UnityEditor.Graphs.Graph stateRenameGraph;
+
+        /// <summary>Applies the typed name if a rename is in progress.</summary>
+        internal static void CommitStateRename() => stateRenameOverlay?.EndRename(acceptChanges: true);
+
+        /// <summary>Discards the rename in progress, if any, together with its overlay.</summary>
+        internal static void CancelStateRename()
+        {
+            stateRenameOverlay?.EndRename(acceptChanges: false);
+            stateRenameOverlay = null;
+        }
+
         internal static bool DrawStateRename(AnimatorState state, Rect field, UnityEditor.Graphs.Node node)
         {
             var e = Event.current;
@@ -69,6 +75,8 @@ namespace DreadScripts.ControllerEditor
             {
                 var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(node.graph);
                 if (!machine || EditingGraph(machine)) return false;
+                // The previous state may no longer be on screen. BeginRename refuses a second rename.
+                CommitStateRename();
                 var states = machine.states.Select(c => c.state).Where(s => s && Selection.Contains(s)).ToArray();
                 stateRenameOverlay ??= new RenameOverlayWrapper();
                 var overlay = stateRenameOverlay;
@@ -77,11 +85,13 @@ namespace DreadScripts.ControllerEditor
                     if (!accepted || !machine || string.IsNullOrWhiteSpace(overlay.Name)) return;
                     RenameStates(machine, states.Where(s => s), overlay.Name.Replace("\\n", "\n"));
                 };
-                overlay.BeginRename(field, state.name, node.GetInstanceID(), 0);
+                overlay.BeginRename(field, state.name, state.GetInstanceID(), 0);
+                stateRenameGraph = node.graph;
                 e.Use();
             }
             var edit = stateRenameOverlay;
-            if (edit == null || !edit.IsRenaming || edit.UserData != node.GetInstanceID()) return false;
+            if (edit == null || !edit.IsRenaming || edit.UserData != state.GetInstanceID() ||
+                stateRenameGraph != node.graph) return false;
             if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter ||
                 e.keyCode == KeyCode.Escape))
             {

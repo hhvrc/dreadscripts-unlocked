@@ -1,49 +1,48 @@
-// Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this type.
-// Reconstructed from:
-//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs,   lines 503-582
-//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs, lines 985-1058
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference. The class is nested inside EditorUtils /
-// ADOEditorUtility in the shipped assemblies; it is lifted to the namespace here.
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//   SceneViewPanel -> SceneViewPanel, lines 465-544
+//   ctor(SceneView, string, float, int, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 473
+//   ctor(SceneView, float, int, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 480
+//   ctor(SceneView, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 505
+//   Dispose -> Dispose, line 510
+//   GetAnchoredRect -> GetAnchoredRect, line 525
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   SceneViewPanel -> SceneViewPanel, lines 953-1026
+//   ctor(SceneView, string, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 961
+//   ctor(SceneView, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 968
+//   Dispose -> Dispose, line 993
+//   GetAnchoredRect -> GetAnchoredRect, line 1008
 //
-// The two copies agree on Dispose, on the inset arithmetic, on the 46-pixel 2022 nudge and on the
-// anchoring rules, but they parameterise the panel's height differently:
-//   ADOverhaul  -- (row count, row height); panel height = rows * rowHeight.
-//   ControllerEditor -- (height); panel height = height.
-// The ADOverhaul form is the general one: ControllerEditor's height constructor is exactly
-// ADOverhaul's rows = 1 case, and ADOverhaul ships that convenience constructor itself. Both are
-// kept below. The one place they part company is the titled constructor, which reserves room for
-// the title and its separator: ControllerEditor adds a flat 40 pixels, ADOverhaul adds two rows.
-// These coincide at the default 20-pixel row height -- every shipped call site -- and diverge only
-// for a caller that passes a different row height, so both are ported as shipped rather than
-// unified.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// Mapping, by ADOverhaul member name (see the ADOverhaul line range at the top of this header):
-//   ctor(SceneView, float, int, float, PositionFlag, ResizeHandle)         -> the primary constructor
-//   ctor(SceneView, float, float, PositionFlag, ResizeHandle)              -> single-row constructor
-//   ctor(SceneView, string, float, int, float, PositionFlag, ResizeHandle) -> titled constructor
-//   GetAnchoredRect                                                       -> GetAnchoredRect
-//   Dispose                                                               -> Dispose
-//   ControllerEditor's ctor(SceneView, string, float, float, ...)          -> titled constructor (flat 40px)
+// DELIBERATE DEVIATION
+// - Bounds come from SceneView.cameraViewport. Unity runs scene callbacks inside a group at that rect,
+//   so the coordinates match. Both exports convert SceneView.position and add 46 pixels to the area's y
+//   in Unity 2022. tests/COVERAGE.md (Scene overlay checks) records that offset clipping the panel.
+// - GetAnchoredRect receives bounds inset by 4 pixels on both axes. The exports only inset x there. Top
+//   anchors still end up 4 pixels in, because the resize handle clamps y and every shipped caller has one.
+//   Bottom anchors sit 4 pixels higher within the bounds here.
+// - Dispose leaves presses outside the panel to the scene. Both exports consume MouseDown when
+//   area.Contains is false and clear hotControl. They compare the outer area with a mouse position that
+//   is still local to BeginArea. The port tests the whole panel, including its 4 pixel margin, after
+//   EndArea.
+// - CaptureTitle requests the pan cursor for every title on each repaint, as the ADOverhaul callers did.
+//   Dispose registers them after EndArea.
+// - Measure, AvoidSceneToolbar, the avoid argument and CaptureTitle have no counterpart in this type.
 //
-// Depends on three members of the same source files that were unported when this file was written,
-// and are now in place:
-//   PositionFlag (enum) and its predicates -- Common/ResizeHandle/PositionFlag.cs and
-//     Common/ResizeHandle/PositionFlagExtensions.cs. The predicates named IsRight/IsLeft/IsTop/
-//     IsBottom/GetResizeEdges when this file was drafted landed as IsAnchoredRight/IsAnchoredLeft/
-//     IsAnchoredTop/IsAnchoredBottom/GetResizeEdges, and are called by those names below.
-//   ResizeHandle (class) -- Common/ResizeHandle/, GetResizedRect and HandleResize.
-// The rounded background (ADOverhaul ResetProcess / ControllerEditor SetResolver) is a thin wrapper
-// over the already-ported EditorGuiUtils.DrawRoundedBox, so it is called directly with the shipped
-// colours instead.
+// NOTES
+// The titled constructors keep both shipped height rules, two extra rows in ADOverhaul and 40 pixels in
+// ControllerEditor. Neither the exports nor the port calls them.
 //
-// 2019 vs 2022: identical apart from obfuscated names.
+// 2019 vs 2022: the ADOverhaul copies match apart from parameter names.
 //
-// Audit status: PARTIAL -- the ADOverhaul source range (ADOEditorUtility.cs 503-582, class
-// SceneViewPanel and its three constructors) was re-checked against reverse-engineering/export/; the
-// ControllerEditor copy and the constructor bodies were not re-diffed.
+// Audit status: PARTIAL -- 2026-12-28, both copies fully compared. Constructor chaining, height rules,
+// colors, label style, separator, horizontal anchoring and percentage width match.
+// tests/COVERAGE.md records Unity runs of placement, resizing and title drags for earlier builds. Custom
+// overlay layouts, presses on the panel margin and the title cursor remain unchecked in Unity.
 
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -107,9 +106,10 @@ namespace DreadScripts.Common
             Rect panelRect = Measure(sceneView, width, rows * rowHeight, position, resizeHandle, widthIsPercentage, avoid);
             resizeHandle?.HandleResize(panelRect, position.GetResizeEdges(true));
 
-            area = EditorGuiUtils.DrawRoundedBox(panelRect, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), 2f, alphaBlend: true);
+            area = panelRect;
+            Rect content = EditorGuiUtils.DrawRoundedBox(panelRect, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), 2f, alphaBlend: true);
 
-            GUILayout.BeginArea(area);
+            GUILayout.BeginArea(content);
         }
 
         // Use the same bounds for collision checks and drawing, including user resizing.
@@ -202,15 +202,15 @@ namespace DreadScripts.Common
             SharedEditorUtils.Separator(2, 0);
         }
 
-        private Rect? hoveredTitle;
+        private readonly List<Rect> titles = new List<Rect>();
 
         internal bool CaptureTitle(Rect rect, int hint)
         {
             int controlID = GUIUtility.GetControlID(hint, FocusType.Passive);
-            // A combined panel can draw two titles. Only the hovered one needs
-            // a cursor, and the area origin changes when we leave BeginArea.
-            if (Event.current.type == EventType.Repaint && rect.Contains(Event.current.mousePosition))
-                hoveredTitle = new Rect(GUIUtility.GUIToScreenPoint(rect.position), rect.size);
+            // A combined panel can draw two titles. Record both on every repaint, because moving
+            // the pointer onto one may not cause another. The area origin changes when we leave BeginArea.
+            if (Event.current.type == EventType.Repaint)
+                titles.Add(new Rect(GUIUtility.GUIToScreenPoint(rect.position), rect.size));
             if (GUIUtility.hotControl == controlID)
             {
                 if (Event.current.rawType != EventType.MouseUp) return true;
@@ -231,18 +231,17 @@ namespace DreadScripts.Common
 
         public void Dispose()
         {
-            // Mouse coordinates are local to BeginArea until EndArea runs.
+            GUILayout.EndArea();
+
+            // Test after EndArea. Until then the mouse position is local to the content area, whose
+            // clip leaves out the panel's margin.
             Event current = Event.current;
-            if (consumeMouseDown && current.type == EventType.MouseDown &&
-                new Rect(Vector2.zero, area.size).Contains(current.mousePosition))
+            if (consumeMouseDown && current.type == EventType.MouseDown && area.Contains(current.mousePosition))
                 current.Use();
 
-            GUILayout.EndArea();
-            if (hoveredTitle is Rect title)
-            {
-                title.position = GUIUtility.ScreenToGUIPoint(title.position);
-                SharedEditorUtils.AddCursorRect(title, MouseCursor.Pan);
-            }
+            foreach (Rect title in titles)
+                SharedEditorUtils.AddCursorRect(
+                    new Rect(GUIUtility.ScreenToGUIPoint(title.position), title.size), MouseCursor.Pan);
             Handles.EndGUI();
         }
 

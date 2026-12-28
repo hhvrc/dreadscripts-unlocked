@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static VisitPredicate       -> AddLayer,            line 3275
-//   static DefinePredicate      -> IsTagTransition,     line 3293
-//   static StartPredicate       -> AddTag,              line 3302
-//   static ReadPredicate        -> RemoveTag,           line 3313
-//   static SelectPredicate      -> HasTag,              line 3319
-//   static RemovePredicate      -> GetTags,             line 3335
-//   static InstantiatePredicate -> GetSystemTags,       line 3341
-//   static AwakePredicate       -> GetUserTags,         line 3348
-//   static ConnectPredicate     -> CopyParameters,      line 3402
+//   static VisitPredicate       -> AddLayer,            line 3081
+//   static DefinePredicate      -> IsTagTransition,     line 3099
+//   static StartPredicate       -> AddTag,              line 3108
+//   static ReadPredicate        -> RemoveTag,           line 3119
+//   static SelectPredicate      -> HasTag,              line 3125
+//   static RemovePredicate      -> GetTags,             line 3141
+//   static InstantiatePredicate -> GetSystemTags,       line 3147
+//   static AwakePredicate       -> GetUserTags,         line 3154
+//   static ConnectPredicate     -> CopyParameters,      line 3208
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -26,15 +26,16 @@
 // merges; the prose describing it went with it. What is left here is the tag helpers, AddLayer and
 // CopyParameters.
 //
-// Audit status: VERIFIED against reverse-engineering/export/ -- all nine declared members diffed statement by
-// statement against reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs at the
-// cited lines (VisitPredicate 3275, DefinePredicate 3293, StartPredicate 3302, ReadPredicate 3313,
-// SelectPredicate 3319, RemovePredicate 3335, InstantiatePredicate 3341, AwakePredicate 3348,
-// ConnectPredicate 3402), all of which still land on the named member in the current snapshot. The
-// only differences are decompiler-artifact removals: inverted guard clauses restored to positive
-// form (IsTagTransition, AddTag, HasTag) and LINQ query syntax written back as method syntax
-// (GetTags, GetSystemTags, GetUserTags). No behavioural divergence found; the header claims no
-// member the file does not declare.
+// Audit status: VERIFIED -- all nine members compared again with current export EditorUtils.cs at lines
+// 3081, 3099, 3108, 3119, 3125, 3141, 3147, 3154 and 3208, after the edits in dbfdbf6 and e19f263.
+// AddLayer, IsTagTransition, AddTag, RemoveTag and HasTag have the same calls, conditions and defaults.
+// Two later changes differ from the shipped code:
+// GetTags drops null and empty names. The export yields them, and its GetSystemTags and GetUserTags
+// then index s[0], which throws on such a name.
+// CopyParameters clears the progress bar in a finally block. The export clears it only on success.
+// The null-entry rule is unchanged. GetOrAddParameter now goes through Common/AnimatorParameters.cs.
+// Its name match, mismatch warning, default conversion and added flag were followed against export
+// lines 3317 and 3353 and agree. Compared from source only.
 
 using System;
 using System.Collections.Generic;

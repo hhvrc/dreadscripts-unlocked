@@ -1,29 +1,56 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-// Ported region: the settings fields of the nested `ADOSettings` class, lines 1441-1549.
 //
-// Every field keeps its decompiled name -- these names are the on-disk contract. They are what
-// JsonUtility writes into the MAIN envelope, so renaming any of them silently discards the user's
-// stored value.
+//   a_HasSucceededLastVerification -> NOT PORTED, line 1485 -- licensing-gate remnant, see ADOSettings.cs
+//   a_VerifyOnDisplay -> NOT PORTED, line 1488 -- licensing-gate remnant, see ADOSettings.cs
+//   a_VerifyOnProjectLoad -> NOT PORTED, line 1491 -- licensing-gate remnant, see ADOSettings.cs
 //
-//   a_HasSucceededLastVerification -> NOT PORTED, line 1474 -- licensing-gate remnant, see ADOSettings.cs
-//   a_VerifyOnDisplay -> NOT PORTED, line 1477 -- licensing-gate remnant, see ADOSettings.cs
-//   a_VerifyOnProjectLoad -> NOT PORTED, line 1480 -- licensing-gate remnant, see ADOSettings.cs
-//
-// Every other field of the region keeps its decompiled name and its initialiser; the entries below
-// are the only ones whose shape changed:
-//   [SpecialName] GetValue()/SetValue() on each setting -> the Common port's `value` property
-//   PhysBoneEditor.InterruptSingleton (declared 4414) -> onGizmoSettingsChanged, in ADOSettings.ChangeHooks.cs
+// Every other field of export lines 1451-1560 keeps its decompiled name and its initialiser. The
+// entries below are the only ones whose shape changed:
+//   [SpecialName] GetValue()/SetValue() on each setting -> the Common port's value property
+//   PhysBoneEditor.ApplyGlobalGizmoSettings (export 4141) -> onGizmoSettingsChanged, in ADOSettings.ChangeHooks.cs
 //   ADOEditorUtility.PositionFlag -> DreadScripts.Common.PositionFlag (Common/ResizeHandle/)
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
-// are the durable reference.
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// The onChange delegate cited above was recorded as line 4210 before the reverse-engineering/export/ re-snapshot;
-// 4210 now lands inside PublishSingleton, and InterruptSingleton is declared at 4414.
+// The field names are the on-disk contract: JsonUtility writes them into the MAIN envelope, so
+// renaming one discards the user's stored value. All 34 fields ported here were compared one by
+// one with the export: 9 StringSettings and 2 BoolSettings for the update and announcement banner
+// (1452-1482), 12 BoolSettings (1494-1527), 2 EnumSettings (1530, 1533), 3 FloatSettings
+// (1536-1542) and 6 ColorSettings (1545-1560). Name, type, [SerializeField] and default agree for
+// each.
+// onSceneOverlayInterceptsClick (1515) has no reader in either build, as its remarks say.
+// The XML remarks in the body still cite reader lines from an older snapshot. In the current 2022
+// snapshot the readers are: editorAnimatedFoldouts 8067 (settings window 106); onSceneNameLabels
+// 3240, 3262, 3284 and 3310 (settings window 118-119); onSceneTooltip 3446 (settings window 157);
+// ignoreSceneClicks 3335, toggled at 3363-3365; hideToolsDuringTesting 5720, toggled at 4499-4508
+// and 5731-5740; hasReadColliderTestingWarning read at 5910 and set at 6597;
+// toolSelectionOverlayAlignment read at 3354 and written at 3412.
 //
-// Audit status: PARTIAL -- the field list, names, defaults and the three unported a_* lines were
-// compared against reverse-engineering/export/ lines 1441-1549 for this port; the XML doc remarks citing reader
-// line numbers elsewhere in the file (3366, 3461, 6113, 8240, ...) were not re-checked.
+// DELIBERATE DEVIATION
+// The fields are declared in a different order, grouped by purpose, with the banner fields last.
+// The export declares the banner fields first. JsonUtility reads by name, so stored blocks load
+// the same; only the key order of a newly written block differs.
+// The four gizmo settings (gizmosActive, globalGizmo, gizmoBoneOpacity, gizmoLimitOpacity) pass a
+// lambda that invokes the static onGizmoSettingsChanged delegate instead of naming
+// PhysBoneEditor.ApplyGlobalGizmoSettings directly. ADOSettings.ChangeHooks.cs initialises that
+// delegate to the same method, so the callback reached is the same one.
+// The two alignment defaults use DreadScripts.Common.PositionFlag. BottomLeft is 0x100 and
+// BottomRight is 0x80 in both enums (export ADOEditorUtility.cs 23-35), and the stored value is
+// the int, so the persisted numbers are unchanged.
+//
+// 2019 vs 2022
+// The same field list in the same order with the same defaults (2019 lines 1451-1559, the three
+// unported fields at 1484, 1487 and 1490). The only textual differences are the BoolSetting
+// parameter name and the gizmo callback's name, CancelProducer in 2019.
+//
+// Audit status: VERIFIED -- re-diffed on 2026-12-27 against export lines 1451-1560 of the current
+// 2022 snapshot and 2019 lines 1450-1559: all 34 ported fields and the three unported ones were
+// compared by name, type, attribute and initialiser, and the differences are the three deviations
+// above. The reader line numbers quoted in the XML remarks of the body are stale and were not
+// edited because only the header was in scope; the current ones are in NOTES. The handle base
+// radii quoted in the handleSizeMultiplier remarks were not checked.
 
 using UnityEngine;
 using DreadScripts.Common;

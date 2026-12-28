@@ -1,32 +1,37 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: SearchSingleton (line 4505), LoginSingleton (line 4546) and PatchSingleton
-// (line 4558) of the current snapshot, together with the compiler-generated capture struct
-// _003C_003Ec__DisplayClass116_0 (line 2834) that carried their arguments. Line numbers move with
-// the snapshot; the member names below are the durable reference.
+//   ApplyEndpointOffset -> same, line 4232
+//   OffsetEndpoint -> same, line 4275
+//   EditProperty -> same, line 4287
 //
-//   SearchSingleton -> ApplyEndpointOffset(Vector3, VRCPhysBone[], VRCPhysBone),        line 4505
-//   LoginSingleton  -> OffsetEndpoint(VRCPhysBone, Vector3),                            line 4546
-//   PatchSingleton  -> EditProperty(VRCPhysBone, string, Action<SerializedProperty>),   line 4558
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
 //
-// The capture struct held exactly the two values the original method needed from its caller —
-// _MessageAuthentication (the selection) and _PolicyAuthentication (the PhysBone under the handle) —
-// so it is dissolved into ordinary parameters and the `ref` disappears with it.
+// DELIBERATE DEVIATION
+// EditProperty commits through ADOverhaul.CommitEdits instead of calling ApplyModifiedProperties
+// directly. CommitEdits makes that call, then marks preview components as unapplied and sets
+// configHasUpdated so a running simulation reads the new values. The SerializedObject is also disposed, which the shipped code
+// leaves to the finalizer.
 //
-// NOT PORTED from this group: CustomizeSingleton (line 3636), the caller that draws the position
-// and slider handles and computes the offset passed in here. It needs the unported
-// ADOEditorUtility.BoneChainTree and BoneNode types.
+// 2019 vs 2022
+// All three bodies agree (2019 lines 4233, 4277 and 4289, named TestProducer, ResetProducer and
+// GetProducer). 2019 inverts the Shift branch.
 //
-// 2019 vs 2022: identical.
+// NOTES
+// The shipped ApplyEndpointOffset takes a ref to the capture struct _003C_003Ec__DisplayClass116_0
+// (2022 line 2631). It holds the selection and the PhysBone under the handle and nothing else. Both
+// are ordinary parameters here.
+// The shipped branches nest as length, then Alt, then Shift. Here they are one chain: Alt or a single
+// PhysBone first, then Shift, then the plain drag. The outcomes are the same in all four cases.
+// The caller DrawEndpointHandles (2022 line 3513) is ported in PhysBoneEditor.Scene.cs.
+// The snapshot marks OffsetEndpoint and EditProperty [CompilerGenerated] and internal. They are
+// private here.
 //
-// Audit status: VERIFIED -- all three members diffed statement by statement against the 2022
-// snapshot (they carry the names ApplyEndpointOffset / OffsetEndpoint / EditProperty there now). The
-// modifier chain's order and polarity, the shift branch's skip of the dragged bone, the captured
-// endpoint value and EditProperty's UpdateIfRequiredOrScript / FindProperty / ApplyModifiedProperties
-// sequence all match. The dissolved capture struct was checked against its declaration: it holds
-// exactly the two fields named above and nothing else. Two cosmetic differences not worth a section:
-// the snapshot marks OffsetEndpoint and EditProperty [CompilerGenerated] and `internal`, and they are
-// plain `private` here. Line numbers not checked -- located by name.
+// Audit status: VERIFIED -- all three members and the capture struct diffed against both builds after
+// the branch chain was flattened. The dragged-only, level and offset-all outcomes, the skip of the
+// dragged PhysBone when levelling, the captured endpoint value and the UpdateIfRequiredOrScript,
+// FindProperty, apply order match. The only differences are the two listed above.
 
 using System;
 using UnityEditor;

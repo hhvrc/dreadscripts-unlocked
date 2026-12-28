@@ -1,5 +1,80 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   m_ComparatorVisitor            -> NOT PORTED, line 7103 -- cached MethodInfo of ApplyDefaultStateSettings
+//   ApplyDefaultStateSettings      -> ApplyStateDefaults, line 13530
+//   AddNewLayerPrefix              -> dissolved into SetLayerNodePositions, line 15799, in ControllerEditor.Templates.cs
+//   AddEmptyStatePrefix            -> AddEmptyState, line 16394
+//   HandleObjectDraggingTranspiler -> InjectDefaults, line 16403
+//   StateNodeConnectPost           -> dissolved into InjectDefaults, line 17054
+//   AnyStateNodeConnectPost        -> dissolved into InjectDefaults, line 17093
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// NOTES
+// This partial holds the patches that apply the configured defaults to layers, states and
+// transitions created from the Animator window. It is a reimplementation: no method here is a
+// transcription of its decompiled counterpart.
+//
+// AddNewLayerPrefix is claimed by ControllerEditor.Templates.cs for its entry/any/exit position
+// writes. The rest of that prefix (15799-15821) is replaced here by BeforeNewLayer and
+// AfterNewLayer, with the category naming and tagging delegated to ControllerEditor.FileNewLayer.
+//
+// InstallCreationDefaults, Install, BeforeNewLayer, AfterNewLayer and ApplyTransitionDefaults have
+// no decompiled member of their own. The shipped registrations they stand in for are the
+// AddNewLayer line of PatchLayerView (15382) and the AddStateEmptyCallback and two Connect lines
+// of PatchGraphNodes (16339, 16347-16348) plus the HandleObjectDragging line of
+// PatchStateMachineGraphGUI (15106).
+//
+// DELIBERATE DEVIATION
+// 1. Gates. useLayerDefaults, useStateDefaults and useTransitionDefaults are additions, on by
+//    default (EditorSettings.Fields.cs). The shipped handlers always apply their defaults.
+// 2. Copy method. Shipped CopyStateSettings (13535-13543) and CopyTransitionSettings (13868-13882)
+//    copy the whole object and restore some fields. Here fourteen state and ten transition
+//    properties are copied by name. For transitions the result is the same: the fields left out are
+//    conditions, destination, isExit and name, which the shipped method restores on the target. For
+//    states the fields left out are behaviours, transitions and the legacy position. The shipped
+//    template editor (3686-3795, 3865-3896) has no control for any of them.
+// 3. Empty state. Shipped AddEmptyStatePrefix (16394-16401) replaces Unity's callback: it adds the
+//    state itself under defaultState.name at the position rounded to 10, copies defaults, assigns
+//    defaultState.motion, calls RebuildGraph and returns false. Here Unity's callback still runs
+//    and InjectDefaults swaps its AddState(string, Vector3) call for AddEmptyState, which uses the
+//    template name only when defaults are on and the name is not blank, and passes it through
+//    MakeUniqueStateName. Rounding matches (Mathf.Round(v / 10) * 10 against RoundToNearest(10)).
+// 4. Dragged motions. The shipped transpiler (16403-16430) inserts ldloc + call after the stloc
+//    that follows each callvirt to a non-void AnimatorStateMachine.AddState. InjectDefaults emits
+//    dup + ldc + call directly after any call returning AnimatorState named AddState, and is also
+//    installed on AddStateFromNewBlendTreeCallback and AddStateFromSelectedMotionCallback, which
+//    the shipped build does not patch.
+// 5. Transitions. The shipped build postfixes StateNode.Connect and AnyStateNode.Connect and
+//    restyles the last transition (17054-17120). For a sub-state machine it also opens a second
+//    GenericMenuForStateMachineNode after Unity's own. Here InjectDefaults follows each
+//    AddTransition, AddExitTransition and AddAnyStateTransition call inside Connect and its lambdas,
+//    so there is one menu. canTransitionToSelf is forced true for the StateNode calls, as shipped
+//    (17080, 17089), and taken from the template for any-state transitions.
+//    Side effect: Unity opens no menu from Any State to the "(Up)" node. The shipped second menu did
+//    open there and could add an any-state transition into the parent machine. Here it cannot.
+// 6. New layer. The shipped prefix replaces AnimatorControllerTool.AddNewLayer and returns false:
+//    it builds the name with the open category prefix, calls AddLayer(name, weight, mask), selects
+//    the new layer, scrolls to layers * 40, writes the three node positions, adds the
+//    "_category:" tag in tag view and rebuilds the category tree. Here Unity adds and selects the
+//    layer and AfterNewLayer edits it afterwards, only when exactly one layer was added. The scroll
+//    uses CurrentLayerRowHeight (20 or 40) instead of the fixed 40. Category filing additionally
+//    requires the category view to be enabled, to belong to this controller, and the open category
+//    to still exist. That check rebuilds the panel's tree from the current layers, so nested base
+//    categories such as "A/Base" count and get "A/Base/New Layer" or the matching tag, as shipped.
+// 7. Failure handling. A missing type or callback is reported per callback through
+//    ReportPatchFailure. The shipped MapReg throws from Enumerable.First on a missing method.
+// 8. InstallCreationDefaults subscribes RemoveAllPatches to beforeAssemblyReload. The shipped
+//    build has no such subscription.
+//
+// Audit status: PARTIAL -- every method was compared on 2026-12-28 with 13530-13543, 13868-13882,
+// 15799-15821, 16394-16430 and 17054-17120. The injection points were checked in the IL of
+// UnityEditor.Graphs: AddStateEmptyCallback, both AddState(string, Vector3) calls in
+// HandleObjectDragging, the blend tree and selected-motion callbacks, and both Connect methods. The
+// lambdas there are named `<Connect>b__18_0` and `<Connect>b__7_0`, so the prefix match finds them,
+// and each replacement keeps the stack balanced. Open: nothing records whether losing the Any State
+// to "(Up)" menu (item 5) is intended. Not run in Unity for this audit.
 
 using System;
 using System.Collections.Generic;
@@ -124,7 +199,7 @@ namespace DreadScripts.ControllerEditor
             var layers = controller.layers;
             bool categorize = settings.displayCategoryView && controller == categoryController &&
                 categoryMode == layerView && layerView != 0 && !string.IsNullOrEmpty(openCategory) &&
-                Array.IndexOf(ControllerEditor.CategoryPaths(layers, layerView == 2), openCategory) >= 0;
+                ControllerEditor.BuildLayerTree(layers, (LayerViewViewType)layerView).FindNode(openCategory) != null;
             var view = AccessTools.Field(__instance.GetType(), "m_LayerEditor")?.GetValue(__instance);
             if (view != null)
             {

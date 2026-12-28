@@ -2,6 +2,16 @@
 //   GetSourceName                                -> SourceName,                 line 31
 //   GetDestinationName                           -> DestinationName,            line 55
 //   GetDisplayName                               -> DisplayName,                line 73
+//   GetIsExit -> NOT PORTED, line 83 -- DestinationName reads transition.isExit
+//   SetIsExit -> NOT PORTED, line 89 -- no caller in the export
+//   GetDestinationState -> NOT PORTED, line 95 -- callers read transition.destinationState
+//   SetDestinationState -> NOT PORTED, line 101 -- no caller in the export
+//   GetHasDestinationState -> NOT PORTED, line 107 -- folded into DestinationName
+//   GetDestinationStateMachine -> NOT PORTED, line 113 -- callers read transition.destinationStateMachine
+//   SetDestinationStateMachine -> NOT PORTED, line 119 -- no caller in the export
+//   GetHasDestinationStateMachine -> NOT PORTED, line 125 -- folded into DestinationName
+//   GetConditions -> NOT PORTED, line 131 -- callers read transition.conditions
+//   SetConditions -> NOT PORTED, line 137 -- callers assign transition.conditions
 //   .ctor(base, type, stateMachine)              -> .ctor(..., parentStateMachine = null), line 152
 //   .ctor(base, type, stateMachine, parent)      -> same, line 162
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
@@ -18,12 +28,15 @@
 // Unlike its siblings in this folder, this type keeps the protector's SetupSystem/ExcludeSystem
 // scaffolding rather than dropping it; see the doc comments on those two members.
 //
-// Audit status: VERIFIED -- all six fields, all three decompiled constructors (against the two
-// ported ones), all nine accessors, Remove and the three implicit operators were diffed statement by
-// statement against export/. The switch arms in SourceName and Remove were checked case by case,
-// including which owner each removal path goes through and the "!AnyState" and "Exit" literals. The
-// MAP line numbers were re-checked against the current export/ snapshot and all eleven still land on
-// the member they name.
+// Audit status: VERIFIED -- rechecked 2026-12-27 against the current export. Compared the enum, all six
+// instance fields, three export constructors against the two here, SourceName, DestinationName,
+// DisplayName, all four Remove cases, the three conversions and the static pair. DestinationName keeps
+// the exit, state machine, state, then Exit order. Its Unity boolean tests are equivalent to the
+// export's null comparisons.
+// The ten accessors removed since a81abe4 only forwarded to transition. Searching the export found
+// outside callers for GetDestinationState and GetDestinationStateMachine in
+// EditorUtils.MapTransitionTargets and for the conditions pair in ControllerEditor's parameter rewrite.
+// Those callers' replacements are outside this file's audit.
 
 using UnityEditor.Animations;
 

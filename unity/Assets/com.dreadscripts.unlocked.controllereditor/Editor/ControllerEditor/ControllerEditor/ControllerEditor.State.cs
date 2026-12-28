@@ -1,6 +1,129 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+//   activeWindow -> activeWindow, line 6627
+//   currentController -> currentController, line 6629
+//   @class -> rootStateMachine, line 6631
+//   activeStateMachine -> activeStateMachine, line 6633
+//   windowScroll -> windowScroll, line 6635
+//   thresholdControlCounter -> thresholdControlCounter, line 6637
+//   writeDefaultsPanelOpen -> writeDefaultsPanelOpen, line 6639
+//   subAssetPanelOpen -> subAssetPanelOpen, line 6641
+//   stateSectionVisible -> stateSectionVisible, line 6643
+//   anyStateNodeSelected -> anyStateNodeSelected, line 6645
+//   entryNodeSelected -> entryNodeSelected, line 6647
+//   exitNodeSelected -> exitNodeSelected, line 6649
+//   hasStateTransitionSelected -> hasStateTransitionSelected, line 6651
+//   hasPlainTransitionSelected -> hasPlainTransitionSelected, line 6653
+//   showSharedConditions -> showSharedConditions, line 6655
+//   exitTransitionNames -> exitTransitionNames, line 6657
+//   parameterNames -> parameterNames, line 6659
+//   boolParameterNames -> boolParameterNames, line 6661
+//   floatParameterNames -> floatParameterNames, line 6663
+//   @struct -> copiedBehaviours, line 6665
+//   assetInventory -> assetInventory, line 6667
+//   mixedValueTransitionPair -> mixedValueTransitionPair, line 6669
+//   mixedValueTransitionSerialized -> mixedValueTransitionSerialized, line 6671
+//   emptyNodeSelection -> emptyNodeSelection, line 6673
+//   selectedStatesSerialized -> selectedStatesSerialized, line 6679
+//   transitionInspectorSerialized -> transitionInspectorSerialized, line 6681
+//   selectedStateMachines -> selectedStateMachines, line 6683
+//   multiTransitionStateMachines -> multiTransitionStateMachines, line 6685
+//   multiTransitionStates -> multiTransitionStates, line 6687
+//   selectedStates -> selectedStates, line 6689
+//   selectedNodes -> selectedNodes, line 6691
+//   selectedTransitionEdits -> selectedTransitionEdits, line 6695
+//   exitNodeIncomingTransitions -> exitNodeIncomingTransitions, line 6697
+//   selectedStateTransitions -> selectedStateTransitions, line 6699
+//   selectedTransitions -> selectedTransitions, line 6701
+//   focusedTransition -> focusedTransition, line 6703
+//   copiedTransitionSettings -> copiedTransitionSettings, line 6705
+//   copiedConditions -> copiedConditions, line 6709
+//   trackingControlEditor -> trackingControlEditor, line 6721
+//   allStatesHaveTrackingControl -> allStatesHaveTrackingControl, line 6729
+//   repaintTargetTypes -> repaintTargetTypes, line 6801
+//   isDownloadingUpdate -> isDownloadingUpdate, line 6815
+//   isCheckingForUpdate -> isCheckingForUpdate, line 6817
+//   hasCheckedForUpdate -> hasCheckedForUpdate, line 6819
+//   updateAvailable -> updateAvailable, line 6821
+//   updateFoldout -> updateFoldout, line 6823
+//   announcementFoldout -> announcementFoldout, line 6825
+//   extraMenuLinks -> extraMenuLinks, line 6829
+//   sharedConditionEditors -> sharedConditionEditors, line 6831
+//   allConditionEditors -> allConditionEditors, line 6833
+//   focusedConditionEditors -> focusedConditionEditors, line 6835
+//   sharedConditionList -> sharedConditionList, line 6837
+//   allConditionList -> allConditionList, line 6839
+//   focusedConditionList -> focusedConditionList, line 6841
+//   subAssetTabIndex -> subAssetTabIndex, line 6843
+//   replicateTransitionsMode -> replicateTransitionsMode, line 6877
+//   redirectTransitionsMode -> redirectTransitionsMode, line 6879
+//   makeMultipleTransitionsMode -> makeMultipleTransitionsMode, line 6881
+//   transitionHasExitTimeProperty -> transitionHasExitTimeProperty, line 6883
+//   transitionExitTimeProperty -> transitionExitTimeProperty, line 6885
+//   transitionHasFixedDurationProperty -> transitionHasFixedDurationProperty, line 6887
+//   transitionDurationProperty -> transitionDurationProperty, line 6889
+//   transitionOffsetProperty -> transitionOffsetProperty, line 6891
+//   transitionInterruptionSourceProperty -> transitionInterruptionSourceProperty, line 6893
+//   transitionOrderedInterruptionProperty -> transitionOrderedInterruptionProperty, line 6895
+//   transitionCanTransitionToSelfProperty -> transitionCanTransitionToSelfProperty, line 6897
+//   transitionSoloProperty -> transitionSoloProperty, line 6899
+//   transitionMuteProperty -> transitionMuteProperty, line 6901
+//   transitionSectionVisible -> transitionSectionVisible, line 6903
+//   actionTargetController -> actionTargetController, line 6911
+//   actionSourceName -> actionSourceName, line 6913
+//   actionReplacementName -> actionReplacementName, line 6915
+//   actionFilterText -> actionFilterText, line 6917
+//   matchWholeWord -> matchWholeWord, line 6919
+//   addRequiredParameters -> addRequiredParameters, line 6921
+//   copiedParameterSuffix -> copiedParameterSuffix, line 6923
+//   selectedAction -> selectedAction, line 6925
+//   actionScope -> actionScope, line 6927
+//   copySourceScope -> copySourceScope, line 6929
+//   copyDestination -> copyDestination, line 6931
+//   animationWindow -> animationWindow, line 6933
+//   previewRoot -> previewRoot, line 6935
+//   previewAnimator -> previewAnimator, line 6937
+//   forceGameObjectSelectionUpdate -> forceGameObjectSelectionUpdate, line 6941
+//   overrideAnimationController -> overrideAnimationController, line 6943
+//   overrideAnimationRootActive -> overrideAnimationRootActive, line 6945
+//   overrideAnimationRoot -> overrideAnimationRoot, line 6947
+//   repaintGraphRequested -> repaintGraphRequested, line 7007
+//   rebuildGraphRequested -> rebuildGraphRequested, line 7009
+//   categoryLayerScroll -> categoryLayerScroll, line 7039
+//   stateRenameOverlay -> stateRenameOverlay, line 7069
+//   replaceTransitionsDefault -> replaceTransitionsDefault, line 7141
+//   replaceTransitions -> replaceTransitions, line 7143
+//   reverseModifiesValues -> reverseModifiesValues, line 7145
+//   copiedLayer -> copiedLayer, line 7155
+//   RepaintWindow -> RepaintWindow, line 7165
+//   HasFocusedTransition -> HasFocusedTransition, line 7234
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// PARTIAL PORT
+// These fields in the export's bank at lines 6627-7163 are not declared here:
+// * emptyEdgeSelection, conditionEditorTransitions, selectedEdges and pendingTransitionEdits (lines
+//   6675, 6677, 6693 and 6707). SyncSelection no longer keeps edges or pending edits in fields.
+// * reflection handles at lines 6731-6741 and 7157-7163, and the update version at line 6827.
+// * the style caches, parameter driver editors and state property bank (lines 6711-6719, 6723-6727
+//   and 6845-6875). StateSection reads the selected states while drawing.
+// * licence and feedback state (lines 6743-6799 and 6807-6813), excluded from this package.
+// * reflection handles, layer view, node menu and drag state between lines 6905 and 7155. Other
+//   partials and HarmonyPatchManager replace these.
+//
+// NOTES
+// * selectedStates, allStatesHaveTrackingControl and copiedTransitionSettings are internal because
+//   other types here read them.
+// * isDownloadingUpdate, isCheckingForUpdate, hasCheckedForUpdate, updateAvailable, updateFoldout and
+//   announcementFoldout have no reader or writer in this package. The update flow is not ported.
+// * Some comments below cite older line numbers or describe retired behaviour.
+//   multiTransitionStates, for example, is captured by StartMultiple, not by a selection change.
+//
+// Audit status: VERIFIED -- every declaration here was matched by script to its export line on
+// 2026-12-28. Modifiers, types and initialisers agree, apart from the internal access noted above and
+// MethodVisitor, which is ControllerAssetInventory here. Both method bodies match. This covers the
+// declarations only. How each field is used belongs to the file that reads or writes it.
 
 using System;
 using System.Collections.Generic;

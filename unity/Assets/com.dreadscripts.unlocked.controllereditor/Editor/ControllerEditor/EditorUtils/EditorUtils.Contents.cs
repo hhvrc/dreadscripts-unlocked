@@ -1,6 +1,38 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   Contents -> same, lines 29-235
+//   contentsInstance -> same, line 2045
+//   contents -> same, line 6035
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// NOTES
+// The export's Contents declares 64 fields. 50 are declared here and the other 14 are inherited from
+// Common ToolContents: updateAvailable, announcement, warning, error, hamburgerMenu, help, upToDate,
+// inspectorWindow, selectFolder, removeSelection, create, lockOff, lockOn and customTool.
+// IconContent (line 6026) is ToolContents.IconContent, and the CachedIcon factory (line 7175) together
+// with CachedTextureContent is Common CachedIcon. The base constructor receives refreshIcons: false,
+// which is the session-copy-first order of line 7175.
+// Fields are grouped by purpose, so they initialise in a different order from the export, and the
+// inherited ones initialise first. No initialiser reads another field.
+// contentsInstance is private here and internal in the export, where only the accessor reads it.
+// Of the 50 fields here, 27 are read in both trees and 21 in neither. The last two have one reader each
+// in the export and none here:
+// - invalidPattern labels the patch failure banner in HarmonyPatchManager.LoginReg (ControllerEditor.cs
+//   2746). ControllerEditor.Window.cs replaces that banner with a HelpBox and a retry button.
+//   HarmonyPatchManager.cs records what the replacement loses.
+// - sceneHierarchy is the menu tree button in MenuClipboardState.DrawCounter (1702). Nothing in the
+//   export outside that struct names it, and tests/PORT-AUDIT.md lists the chain as dormant.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- the type, its instance field and its accessor compared in full with export
+// lines 29-235, 2045 and 6034-6038. All 64 names are present with no extras. A scripted comparison found
+// the same icon name, tooltip, session key and copy or shared form for each of the 63 initialised
+// fields, and the same order for the six animatorElementTypes entries. All twelve session keys are
+// distinct, so the changed initialisation order cannot make one icon read another's image.
+// This covers the definitions only. How a session-cached icon loads, decodes and recovers differs from
+// the export and is audited in Common/CachedIcon.cs, which is still PARTIAL. The code around each reader
+// belongs to the header of the file that contains it. Compared from source only.
 
 using DreadScripts.Common;
 using UnityEditor;

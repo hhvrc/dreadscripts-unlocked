@@ -1,47 +1,59 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CalculatePredicate -> CopyLayer,                 line 3417
-//   static TestPredicate      -> CopyLayerSettings,         line 3446
-//   static InstantiateError   -> CopyLayer/Clone            (local function), line 8340
-//   static AwakeError         -> CopyLayer/CopyNestedTrees  (local function), line 8363
-//   static ResetError         -> CopyLayer/CloneAll         (local function), line 8381
-//   static FlushError         -> CopyLayer/CloneTransitions (local function), line 8392
-//   static ConnectError       -> CopyLayer/CopyMachineTree  (local function), line 8405
-//   static CalculateError     -> CopyLayer/RemapStates      (local function), line 8427
-//   static TestError          -> CopyLayer/RemapTransitions (local function), line 8453
-//   static CompareRules       -> CloneSerialized, line 4193, in EditorUtils.Assets.cs
+//
+//   static CalculatePredicate -> CopyLayer,                 line 3223
+//   static TestPredicate      -> CopyLayerSettings,         line 3252
+//   static InstantiateError   -> CopyLayer/Clone            (local function), line 8121
+//   static AwakeError         -> CopyLayer/CopyNestedTrees  (local function), line 8144
+//   static ResetError         -> CopyLayer/CloneAll         (local function), line 8162
+//   static FlushError         -> CopyLayer/CloneTransitions (local function), line 8173
+//   static ConnectError       -> CopyLayer/CopyMachineTree  (local function), line 8186
+//   static CalculateError     -> CopyLayer/RemapStates      (local function), line 8208
+//   static TestError          -> CopyLayer/RemapTransitions (local function), line 8234
+//   static CompareRules       -> CloneSerialized, line 3971, in EditorUtils.Assets.cs
+//   static ResetPredicate     -> NOT PORTED, line 3161 -- CopyLayers; its template import caller now uses CopySelectedLayers
+//   static FlushPredicate     -> NOT PORTED, line 3180 -- CopyLayersAndParameters; no caller in the export
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// ─── THE CAPTURE STRUCT IS AN ARTIFACT ──────────────────────────────────────────────────────────
-// The decompilation gives the seven copy helpers as sibling `internal static` methods four thousand
-// lines away from their only caller, each taking `ref _003C_003Ec__DisplayClass128_0` (line 1904)
-// and each marked [CompilerGenerated]. That is the shape the C# compiler emits for *local
-// functions* that capture variables: a by-ref struct closure, not a class, because no delegate is
-// ever formed from them. The struct's six fields are exactly the six locals of CalculatePredicate.
-// They are restored here as local functions of CopyLayer, which is what the original source was.
-// The struct itself is not ported -- reproducing it would be reproducing the compiler's output.
+// DELIBERATE DEVIATION
+//   * RemapTransitions reads machine-to-machine edges from the original machine. The shipped loop asks
+//     the copy for edges keyed by the copied child, while the serialized entry is still keyed by the
+//     original child. The port clears that entry and stores the cloned edges under the copied child.
+//   * CopyNestedTrees returns the existing copy when a tree is reached twice. The shipped code walks
+//     the already remapped children again and clones the nested copies a second time.
+//   * RemapStates leaves the sub-asset test to CopyNestedTrees. A standalone tree is assigned back to
+//     the copied state unchanged, where the shipped code skips the assignment.
+//   * cloneSharedTrees, created, copiedStates and syncRoot are additions. With their defaults the
+//     added branches do nothing. ControllerEditor.CopySelectedLayers passes created and copiedStates
+//     on every call, so Undo registration happens there after rewiring instead of inside Clone.
+//     Otherwise Redo recreates the source graph. It sets cloneSharedTrees when parameters are renamed,
+//     so the rename does not edit a tree asset the source still uses.
+//   * With syncRoot set, the copy is added unsynced and its override motions and behaviours are cloned
+//     afterwards. The shipped code copies only syncedLayerIndex and no overrides. Unity rejected a
+//     follower added before its index was remapped (tests/COVERAGE.md, Synced layers).
 //
-// CompareRules (line 4193) is genuinely a class-level helper of the decompiled type, not a local
-// function, and it has three other callers in the "Rules" asset family. While that family was
-// unported this file carried it as an eighth local function, so as not to claim a member a later
-// wave would declare a second time. EditorUtils.Assets.cs has since landed the real class-level
-// CloneSerialized, so on 2026-08-05 the local copy was deleted and Clone now calls that one; the
-// two bodies were compared line by line first and were identical. Keep them that way if either is
-// touched: the deep copy's correctness depends on EditorUtility.CopySerialized preserving every
-// field, including the object references that the remapping passes then rewrite.
+// NOTES
+// The seven copy helpers are compiler-generated siblings in the export, each taking the by-ref capture
+// struct _003C_003Ec__DisplayClass128_0 (line 1863). That is the compiled form of local functions, so
+// they are local functions of CopyLayer here and the struct is not ported. Its fields map to locals:
+// iteratorObserver is clones, _ProcObserver is sources, m_PublisherObserver is destination,
+// configurationObserver is registerUndo, m_WrapperServer is source and annotationServer is copy.
 //
 // ControllerEditor.Actions handles layer selection and parameter mapping.
 // EditorUtils.AnimatorLayers.CopyParameters handles parameters-only copies.
-// Audit status: VERIFIED -- CopyLayer and CopyLayerSettings
-// diffed statement by statement against export/, and each of the seven [CompilerGenerated] siblings
-// (InstantiateError, AwakeError, ResetError, FlushError, ConnectError, CalculateError, TestError)
-// diffed against the local function it was restored as, with every `ref` capture-struct field
-// resolved to the local it stands for (m_PublisherObserver=destination, configurationObserver=
-// registerUndo, m_WrapperServer=source, annotationServer=copy, iteratorObserver=clones,
-// _ProcObserver=sources). The three-pass order and the trailing defaultState remap were checked in
-// place. The cross-file CloneSerialized entry was checked to the extent that
-// EditorUtils.Assets.cs declares it and its body matches decompiled CompareRules; that file's own
-// audit owns it.
+//
+// The original's edge loop finds nothing to copy as long as Unity looks edges up by the child machine
+// passed in. That lookup is native.
+//
+// Audit status: VERIFIED -- CopyLayer, CopyLayerSettings and all seven helpers were compared statement by
+// statement with the current export on 2026-12-28. Everything outside the deviations above matches.
+// Unity's AnimatorControllerLayer.cs compares override keys by state and stores pairs on the managed
+// layer, so overrides set on the detached copy stay there until CopySelectedLayers moves them.
+// Earlier editor runs cover the changed paths: the copied outgoing edge of a nested machine
+// (ControllerDefaultsSmoke.cs, "Nested outgoing edge"), synced overrides, follower-first order, Undo and
+// Redo (SyncedLayerProbe.cs), and a tree shared by two states (the RC29 template check in
+// tests/COVERAGE.md). tests/PORT-AUDIT.md records the first two passing. None was rerun for this audit.
 
 using System.Collections.Generic;
 using UnityEditor;
@@ -176,7 +188,8 @@ namespace DreadScripts.ControllerEditor
                 // Only blend trees stored *inside* a controller are copied. One saved as its own
                 // asset is a shared, independently editable file, and duplicating it on every layer
                 // copy would be wrong; the test is whether the tree is the main asset at its own
-                // path. Animation clips are never copied at all -- they are always separate assets.
+                // path. Animation clips are never copied. A clip embedded in the source
+                // controller stays there and the copy refers to it.
                 if (motion is BlendTree tree &&
                     (cloneSharedTrees || AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(tree)) != tree))
                 {

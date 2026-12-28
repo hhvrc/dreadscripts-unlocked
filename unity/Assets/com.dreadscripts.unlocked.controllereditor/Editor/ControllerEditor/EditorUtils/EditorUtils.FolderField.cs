@@ -1,5 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static EnableRules -> FolderField, line 4249
+//   static EnableRules -> FolderField, line 4025
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -13,7 +13,7 @@
 //       EditorSettings.Instance.saveFolder.Value = pickedFolder;
 //   }
 //
-// with the shipped write-back guard at decompiled ControllerEditor.cs line 3834 preserved. The
+// with the shipped write-back guard at decompiled ControllerEditor.cs lines 3829-3833 preserved. The
 // setting is passed by StringSetting's implicit string conversion; the write-back is through
 // `Value` (StringSetting's property is capitalised, unlike BoolSetting's `value`). An earlier draft
 // of this header wrote `.value` here, which does not compile -- corrected rather than left to be
@@ -25,19 +25,14 @@
 //
 // A shipped bug in the "walk up to a real folder" step is preserved verbatim; see the remarks.
 //
-// Audit status: VERIFIED -- FolderField is the only member this file declares and it was diffed
-// statement by statement against export EditorUtils.cs lines 4249-4290 on 2026-08-05: the
-// PrefixLabel, the SelectableLabel styled as an objectField with its two layout options, the
-// selectFolder IconButton branch with its StartsWith/strip loop, the OpenFolderPanel call and both
-// of its early returns, the GetProjectRelativePath check with its LogColored warning text, the
-// assignment back into `path`, and the ping button inside its DisabledScope. Both SHIPPED BUG
-// behaviours described in the remarks were confirmed present in export rather than inferred: the
-// loop calls Path.GetDirectoryName (platform separator) against AssetDatabase.IsValidFolder
-// (forward slashes), and the StartsWith("Assets") test admits a separator-less string that then
-// strips to empty. The `while` here is a real, terminating loop, not the known de4dot
-// non-terminating-`while` fault -- it has a condition and the body changes what that condition
-// reads. Parameters renamed from the decompiled `asset`/`pol` to `path`/`label`; call order and
-// defaults unchanged.
+// Audit status: VERIFIED -- FolderField compared again with current export EditorUtils.cs lines 4025-4067
+// after the edits in e19f263. The only code change since the last stamp is that both buttons call
+// styles.IconButton instead of a local IconButton. That helper (Common/ToolStyles.cs) was compared with
+// export IconButton at line 5488: default sizes, iconButton style, layout options and link cursor match.
+// The label and field options, ancestor loop, OpenFolderPanel arguments, both early returns, warning
+// text, assignment to path and the disabled ping button also match. Both SHIPPED BUG behaviors in the
+// remarks are still in the export loop and are preserved. Icon caching is outside this file.
+// Compared from source only.
 
 using System.IO;
 using UnityEditor;

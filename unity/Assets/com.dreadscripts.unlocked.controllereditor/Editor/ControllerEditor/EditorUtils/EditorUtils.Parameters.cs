@@ -1,26 +1,39 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static RunError       -> MaxParameterCost (property), line 7691
-//   static recordProcessor    -> cachedMaxParameterCost,      line 2232
-//   static InterruptList  -> GetRemainingCost,       line 7724
-//   static PatchList      -> CalcSyncedTotalCost,    line 7708
-//   static MoveError      -> IsNetworkSynced,        line 7960
-//   static helperProcessor    -> networkSyncedField,         line 2234
-//   static m_ConsumerProcessor -> networkSyncedFieldResolved, line 2236
+//
+//   static RunError            -> MaxParameterCost (property), line 7483
+//   static recordProcessor     -> cachedMaxParameterCost,      line 2085
+//   static InterruptList       -> GetRemainingCost,            line 7516
+//   static PatchList           -> CalcSyncedTotalCost,         line 7500
+//   static MoveError           -> IsNetworkSynced,             line 7749
+//   static helperProcessor     -> networkSyncedField,          line 2087
+//   static m_ConsumerProcessor -> networkSyncedFieldResolved,  line 2089
+//   static ManageList          -> NOT PORTED, line 7530 -- RemoveInvalidParameters edits the asset in place and has no caller here
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// RunError carries [SpecialName] in the decompilation, i.e. it was a property getter before the
-// obfuscator flattened it into a method; it is restored as a property here, matching how
-// ParameterCostTracker.IsValid was handled.
+// DELIBERATE DEVIATION
+//   * CalcSyncedTotalCost charges ParameterBitCost. The shipped code always charges 1 for a Bool and 8
+//     for anything else. The port asks the SDK's GetBitWidthByType when it exists and falls back to the
+//     shipped formula, so totals differ for parameters with a custom width.
+//   * CalcSyncedTotalCost skips null entries, where the shipped code would throw.
+//   * MaxParameterCost resolves the SDK type through Common.EditorTypeLookup. That lookup tolerates
+//     assemblies whose types only partly load. The shipped FindType (line 5076) throws there, which the
+//     catch block turns into the 256 fallback.
 //
-// CalcSyncedTotalCost and IsNetworkSynced are ported here rather than reported as missing because
-// GetRemainingCost cannot compile without them -- they are the entire body of its non-SDK branch.
-// If another partial ends up owning them, delete them from here rather than duplicating.
-// Audit status: VERIFIED against reverse-engineering/export/
+// NOTES
+// RunError carries [SpecialName] in the export, so it was a property getter and is one again here.
+// The HashSet replaces a list. Checking IsNetworkSynced before adding the name keeps the shipped rule
+// that an unsynced entry does not reserve its name.
+// GetRemainingCost has no caller in the package. AvatarTools reads MaxParameterCost directly.
 //
-// Deliberately unported from the same region: ManageList (line 7738), which strips unnamed and
-// duplicate parameters from an asset in place; it is a mutation rather than a cost query and has
-// no caller in the reconstructed package yet.
+// Audit status: VERIFIED -- all four shipped members and their three cache fields were compared with
+// the current export on 2026-12-28. MaxParameterCost's reflection flags, warning and fallback,
+// GetRemainingCost and IsNetworkSynced match. In the decompiled SDK in work/unity-src,
+// MAX_PARAMETER_COST is a public const and networkSynced a public field, so both lookups resolve. That
+// SDK has no GetBitWidthByType, so ParameterBitCost falls back to the shipped 1 or 8 there. The
+// ReadBitWidth lookup is new code for newer SDKs and has no original. ControllerDefaultsSmoke.cs covers
+// it only when the SDK has bitWidth.
 
 using System.Collections.Generic;
 using System.Reflection;

@@ -1,5 +1,36 @@
 // Shared by both tools: Tool-specific logging with shared message formatting.
-// Audit status: UNAUDITED
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   Log -> Write, line 7632
+//   LogWarning -> NOT PORTED, line 7622 -- unused wrapper around Log
+//   LogError -> NOT PORTED, line 7627 -- unused wrapper around Log
+//   ThrowError -> NOT PORTED, line 7658 -- no shipped caller
+//
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//   Log -> Write, line 9706
+//   LogWarning -> NOT PORTED, line 9696 -- unused wrapper around Log
+//   LogError -> NOT PORTED, line 9701 -- unused wrapper around Log
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Each tool's CustomLogType (Regular, Warning, Error) is replaced by UnityEngine.LogType, with Log
+// as the default. The condition argument and its returned value are gone. Callers test the
+// condition before logging. The shipped fallback for an unknown type picks the error color and
+// writes nothing. Here other LogType values use the Regular path, but no caller passes one.
+//
+// 2019 vs 2022
+// The formatting, colors and log calls agree (2019 line 7633).
+//
+// NOTES
+// The tool name, color tag, trailing space and literal backslash-n replacement match both copies.
+// The animation merge warning no longer uses this class. ClipBindingEditor.cs calls
+// Debug.LogWarning directly, so that message lost its Controller Editor prefix.
+// Controller Editor's ThrowError (line 9732) has no shipped caller and is not ported. It has no
+// mapping entry because LayerCategoryNotifications has an outdated claim on that line.
+//
+// Audit status: VERIFIED -- both Log bodies were diffed statement by statement, and the current
+// calls were checked for tool, message type and condition. All differences are listed above.
 
 using UnityEngine;
 

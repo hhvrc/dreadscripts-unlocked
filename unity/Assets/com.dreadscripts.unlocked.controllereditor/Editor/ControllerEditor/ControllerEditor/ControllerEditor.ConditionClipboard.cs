@@ -1,6 +1,38 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+//   CopyConditions -> CopyConditions, line 11845
+//   PasteConditions -> PasteConditions, line 11850
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// PasteConditions records an Undo entry per target. The shipped method records none.
+// Without focus it also pastes to transition assets selected outside the graph. SyncSelection
+// combines those with graph arrows and removes destroyed entries and duplicates. The export
+// visits selectedTransitionEdits (11861) as they are. Focus restricts both to one transition.
+// It does not append a ConditionMultiEditor row per pasted condition (11856, 11866). It calls
+// RefreshSharedConditions, which rebuilds the rows from the selection. The shipped tail is
+// BuildSharedConditionEditors, ChangeVisitor, MapVisitor (11871-11873). ChangeVisitor (11826) orders
+// rows by first appearance in the existing row list, so a transition that had no conditions before
+// the paste sorts last there and in selection order here.
+//
+// NOTES
+// CopyConditions matches 11847 on all three arms. The shared and all arms go through
+// CurrentConditionEditors in ControllerEditor.ConditionMatching.cs.
+// ConditionTargets has no export counterpart. ControllerEditor.ConditionList.cs also uses it.
+// Both export callers are the header buttons at 10214 and 10223 (focused) and 10252 and 10264
+// (selection). Neither export range contains a licence predicate.
+// Earlier notes for this file are in Git revision 306bc36. Its note that paste records no Undo
+// entry no longer describes the port.
+//
+// Audit status: VERIFIED -- both methods compared against 11845-11874, including the rebuild.
+// CopyConditions is equivalent for the same input rows. After paste, RefreshSharedConditions
+// rebuilds All in selectedTransitions order and intersects the rows for Shared. RebuildConditionList
+// recreates focused rows from the focused asset. For A initially empty and B populated, selected
+// in that order, All now shows A then B after paste. ChangeVisitor instead sees B's old row first
+// and orders B before A. This is display order only. Both append conditions in clipboard order
+// within each target. Source trace only, without exercising the editor.
 
 using System.Collections.Generic;
 using System.Linq;

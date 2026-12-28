@@ -1,5 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
 //   nested static class GraphAccessors -> GraphAccessors, line 114
+//     cachedTool -> NOT PORTED, line 116 -- Tool reads Unity's active window on every access
 //     static Tool() / Tool(EditorWindow)   -> Tool { get; set; },       lines 119, 129
 //     static AnimatorController()          -> AnimatorController,       line 135
 //     static StateMachineGraph()           -> StateMachineGraph,        line 145
@@ -21,7 +22,7 @@
 //     static SelectedEdges()               -> SelectedEdges,            line 316
 //     static GraphDirtyCallback() / (Action) -> GraphDirtyCallback { get; set; }, lines 340, 346
 //     static IsInBlendTree()               -> IsInBlendTree,            line 352
-// GetBreadCrumbTargets reads the breadcrumb list directly from the supplied host.
+//     GetBreadCrumbs() -> NOT PORTED, line 362 -- inlined into IsInBlendTree and GetBreadCrumbTargets
 //     static GetBreadCrumbTargets()        -> GetBreadCrumbTargets,     line 367
 //     static GetTransitionToEdgeMap()      -> GetTransitionToEdgeMap,   line 382
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
@@ -30,7 +31,29 @@
 // Everything marked [SpecialName] in the decompiled source is a property accessor that the
 // deobfuscation pass left as a method; those are restored to properties here, which is why the
 // call sites read Tool rather than Tool().
-// Audit status: VERIFIED against reverse-engineering/export/ member-by-member (2026-08-04).
+//
+// DELIBERATE DEVIATION
+// Tool is not cached. The export keeps the first live window it found even after Unity's static tool
+// moves to another Animator.
+// SelectedEdges is empty while a blend tree is open. Unity keeps the state machine GUI's selected indices when
+// a state's tree is opened. The export looks them up in the active graph (lines 294, 316-337), which is then
+// the blend tree graph, so it can pick a blend tree edge and throw.
+// ActiveStateMachine and RootStateMachine are null when the window has no breadcrumbs. Unity then leaves the
+// previous layer's machines in the graph, and the export returns those (lines 223-241).
+// SelectedEdges yields edges in selection order, skips repeated and out-of-range indices, and is empty
+// when no graph is available. The export fills an unordered ConcurrentBag and returns null.
+// GetBreadCrumbTargets takes its window as an argument instead of using Tool.
+// GetTransitionToEdgeMap skips the default Entry arrow's null transition. The export indexes the
+// dictionary with it, which throws. The port has no caller for this map.
+//
+// NOTES
+// GuiFor and EdgesFor find the Animator window that owns a graph. ControllerFor, StateGraphFor, RootFor,
+// MachineFor and SelectionFor are the original reads for a supplied window, graph or GUI. None has an
+// export counterpart. Each Animator window owns its graphs and GUIs, so the lookup by graph is exact.
+// Unity's graphDirtyCallback is static, so the window passed as its target is ignored.
+//
+// Audit status: VERIFIED -- 2026-12-28: every accessor was compared with export lines 114-394, and every
+// reflected name and type was found in the decompiled UnityEditor.Graphs source. Not run in Unity.
 
 using System;
 using System.Collections;
@@ -200,11 +223,15 @@ namespace DreadScripts.ControllerEditor
                 }
             }
 
-            /// <summary>The state machine the window is currently inside.</summary>
-            public static AnimatorStateMachine ActiveStateMachine => MachineFor(StateMachineGraph);
+            /// <summary>The state machine the window is currently inside, or null if its layer has none.</summary>
+            public static AnimatorStateMachine ActiveStateMachine => HasOpenMachine(Tool) ? MachineFor(StateMachineGraph) : null;
 
             /// <summary>The layer's own state machine, however deep the window has been navigated.</summary>
-            public static AnimatorStateMachine RootStateMachine => RootFor(StateMachineGraph);
+            public static AnimatorStateMachine RootStateMachine => HasOpenMachine(Tool) ? RootFor(StateMachineGraph) : null;
+
+            // A layer without a state machine leaves the trail empty and the graph on the previous layer.
+            internal static bool HasOpenMachine(EditorWindow host) =>
+                host && ((IList)MemberRefs.m_BreadCrumbs.Member.GetValue(host)).Count > 0;
 
             /// <summary>The parent of <see cref="ActiveStateMachine"/>, or null at the root.</summary>
             public static AnimatorStateMachine ParentStateMachine
@@ -304,15 +331,17 @@ namespace DreadScripts.ControllerEditor
                 gui ? ((IList)MemberRefs.selection.Member.GetValue(gui))
                     .Cast<Node>().Select(n => new GraphNodeRef(n)) : null;
 
-            /// <summary>Resolve each selected arrow once, skipping stale indices after graph edits.</summary>
+            /// <summary>
+            /// Resolve each selected transition arrow once, skipping stale indices after graph edits.
+            /// The selection survives opening a blend tree, where no transition is shown, so it is empty there.
+            /// </summary>
             public static IEnumerable<GraphEdgeRef> SelectedEdges
             {
                 get
                 {
-                    if (!StateMachineGraph) yield break;
                     var gui = EdgeGUI;
-                    var graph = ActiveGraph;
-                    if (gui == null || !graph) yield break;
+                    var graph = StateMachineGraph;
+                    if (gui == null || !graph || IsInBlendTree) yield break;
 
                     var edges = (IList)MemberRefs.edges.Member.GetValue(graph);
                     var seen = new HashSet<int>();

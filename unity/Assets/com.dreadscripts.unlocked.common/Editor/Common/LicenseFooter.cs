@@ -1,5 +1,37 @@
 // Shared by both tools: Local attribution, version and menu controls.
-// Audit status: UNAUDITED
+//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//
+// Closest original methods, ADOverhaul2022 name and line / ControllerEditor name and line:
+//   GetConfiguration 7321 / RevertAnnotation 9330 -> Draw
+//   DrawToolHeader 7728 / DefineVisitor 9802      -> DrawToolbar
+//   ShowContextMenu 7760 / ReadVisitor 9852       -> BuildMenu
+//   DrawCreditLink 7610 / QueryVisitor 9680       -> DrawCreditLink
+//
+// Line numbers are relative to the decompiled snapshot at the time of the audit; the member
+// names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Draw keeps the original two-box row and its place above the tool header, but shows fixed
+// cosmetic text. The original showed the license variant and the licensee name, and hid the
+// second box when no name was set.
+// DrawToolbar draws only the row. Callers own the surrounding box and the update banner.
+// BuildMenu puts the caller's items first, then this project's issue and repository links. The
+// original update check, feedback, verification, store and terms entries are absent. Controller
+// Editor supplies its documentation, sample and changelog links through AddHelpLinks.
+// DrawCreditLink names this restoration and drops the hover underline drawn by MarkAsLink and
+// DrawLinkUnderline. Controller Editor's adjacent SupportWindow button is also absent.
+// InstalledVersion reads the package manifest. The originals drew a compiled-in version string.
+//
+// NOTES
+// ControllerEditor's compact toolbar, StartVisitor at 9835, has no caller in the export.
+//
+// Audit status: PARTIAL -- mostly port-only code, so there is no original to verify it against. The
+// eight original methods and their settings and inspector callers were read against every method
+// here. Row order, icon button, version label, flexible space and the transparent credit button
+// match. By reading Unity 2022.3 source, FindForAssembly returns null outside a package and the
+// manifest search then reaches package.json from either tool's script GUID. The menu and both
+// version paths were not run in Unity for this audit.
 
 using UnityEditor;
 using UnityEngine;

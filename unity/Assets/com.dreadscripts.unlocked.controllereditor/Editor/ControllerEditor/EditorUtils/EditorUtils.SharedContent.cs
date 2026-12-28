@@ -1,26 +1,27 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static m_CollectionProperty -> sharedContent, line 2116
-//   static CreateResolver       -> TempContent,   line 2812
-//   static DeleteResolver       -> TempContent,   line 2807
+//
+//   static m_CollectionProperty -> sharedContent, line 1969
+//   static CreateResolver       -> TempContent,   line 2619
+//   static DeleteResolver       -> TempContent,   line 2614
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// DeleteResolver's entire body is `param.CreateResolver("", tokenneeded)`, so the two collapse into
-// one method the way EditorUtils.Buttons.cs collapses its obfuscator-split overloads. A call site
-// written against DeleteResolver becomes TempContent(text, copy: flag) -- note the argument must be
-// named, since it is the third parameter here and was the second there.
+// DELIBERATE DEVIATION
+// sharedContent is internal in the export and private here. Only CreateResolver reads it there.
 //
-// m_CollectionProperty is `internal` in the decompiled class but has no caller outside EditorUtils
-// itself, so it is private here; that also keeps a later wave from colliding with the name.
+// NOTES
+// Both resolvers are named ToContent in the current export. DeleteResolver only forwards an empty
+// tooltip and its flag, so the two collapse into one method. A call written against DeleteResolver
+// becomes TempContent(text, copy: flag). The argument must be named, since it is the third parameter
+// here and was the second there.
 //
-// PushResolver (line 2842), the text-width measurement helper, is the third member of this region
-// and is not ported here: it belongs with the layout/measurement helpers, and has since landed in
-// EditorUtils.GuiContent.cs as GetTextWidth. It is the clearest example of the safe use of
-// TempContent below -- it passes the content straight to GUIStyle.CalcSize and lets it go.
-// Audit status: VERIFIED -- the field initialiser and TempContent's four statements diffed against
-// export/ CreateResolver, and DeleteResolver confirmed to be the single forward the collapse note
-// describes. The only deviation is visibility: sharedContent is internal in the decompilation and
-// private here, as the header records.
+// The text-width helpers that measure this content are in EditorUtils.GuiContent.cs as GetTextWidth.
+// They are the clearest example of the safe use of TempContent: the content goes straight to
+// GUIStyle.CalcSize and is let go.
+//
+// Audit status: VERIFIED -- the field initialiser and both resolver bodies were compared with the
+// current export. Visibility is the only difference besides the collapse.
 
 using UnityEngine;
 

@@ -1,6 +1,22 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   DrawDefaultBorderedRect -> DrawRoundedBox, line 1831
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// 2019 vs 2022
+// The wrapper, DrawBorderedRect and SolidColorTexture agree (2019 lines 1918, 1923 and 3585).
+//
+// NOTES
+// DrawBorderedRect (2022 line 1836) is now Common.EditorGuiUtils.DrawRoundedBox. alphaBlend: true
+// restores the value hard-coded in both ADOverhaul builds. This wrapper currently has no caller.
+// SceneViewPanel passes the same colors and width directly to the Common method.
+//
+// Audit status: VERIFIED -- the wrapper, the Common drawing body and its color texture were diffed in
+// full against both builds. Colors, default width, outline growth, draw order and content inset match.
+
 using UnityEngine;
 
 namespace DreadScripts.ADOverhaul

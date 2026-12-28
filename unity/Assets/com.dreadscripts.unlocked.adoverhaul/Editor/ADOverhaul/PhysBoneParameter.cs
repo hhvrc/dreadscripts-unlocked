@@ -1,41 +1,43 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// Ported region: the PhysBoneParameter struct, lines 1547-1590 of the current snapshot.
+//   PhysBoneParameter                                                 -> same, lines 1501-1544
+//   suffix                                                            -> same, line 1503
+//   parameterType                                                     -> same, line 1505
+//   hasBackingField                                                   -> same, line 1507
+//   valueField                                                        -> _valueField, line 1509
+//   CallDescriptor                                                    -> NOT PORTED, line 1511 -- licence-check scaffolding, never assigned
+//   PhysBoneParameter(string, AnimatorControllerParameterType, string) -> same, line 1513
+//   GetFloat(VRCPhysBoneBase)                                         -> same, line 1521
+//   GetBool(VRCPhysBoneBase)                                          -> same, line 1526
+//   GetValueString(VRCPhysBoneBase)                                   -> same, line 1531
+//   QueryDescriptor()                                                 -> NOT PORTED, line 1540 -- constant true, no caller
 //
-//   PhysBoneParameter                                                 -> same, lines 1547-1590
-//   suffix                                                            -> same, line 1549
-//   parameterType                                                     -> same, line 1551
-//   hasBackingField                                                   -> same, line 1553
-//   valueField                                                        -> _valueField, line 1555
-//   CallDescriptor                                                    -> NOT PORTED, line 1557 -- licence-check scaffolding, never assigned
-//   PhysBoneParameter(string, AnimatorControllerParameterType, string) -> same, line 1559
-//   GetFloat(VRCPhysBoneBase)                                         -> same, line 1567
-//   GetBool(VRCPhysBoneBase)                                          -> same, line 1572
-//   GetValueString(VRCPhysBoneBase)                                   -> same, line 1577
-//   QueryDescriptor()                                                 -> NOT PORTED, line 1586 -- constant `true`, no caller
-//
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
-// are the durable reference. The per-member numbers above were rewritten from a pre-561e9ec
-// snapshot to the current one.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOT PORTED
-// The private `CallDescriptor` field and the `QueryDescriptor()` method that only tested it for
-// null. Both are licence-check scaffolding left by the protector; nothing ever assigned
-// CallDescriptor, so QueryDescriptor() was a constant `true` and no caller in either build reads
-// it. The 2019 build carries the same pair under the names `CreateCandidate` and
-// `CancelCandidate()`.
+// The private static CallDescriptor field and QueryDescriptor(), which only tests it for null.
+// Nothing in the 2022 export assigns the field or calls the method (the only three occurrences of
+// either name are lines 1511, 1540 and 1542), so the method is a constant true with no caller.
+// The 2019 build carries the same pair as CreateCandidate (an internal static field, 2019 line
+// 1500) and CancelCandidate() (2019 line 1529), likewise with no other occurrence.
 //
 // NOTES
-// The decompiled struct is nested inside the static class ADOEditorUtility. ADOEditorUtility is not
-// ported yet, so this is lifted to a top-level type in the same namespace; call sites in the
-// original read `ADOEditorUtility.PhysBoneParameter`.
+// The decompiled struct is nested in the static class ADOEditorUtility and is lifted to a
+// top-level type in the same namespace; call sites in the export read
+// ADOEditorUtility.PhysBoneParameter.
+// GetValueString tests for Bool first where both exports test for not-Bool first. Same two arms.
 //
-// 2019 vs 2022: identical apart from decompiler-generated parameter names and an inverted ternary
-// in the constructor. No behavioural divergence.
+// 2019 vs 2022
+// Identical apart from parameter names and the name and access modifier of the unported field
+// (2019 lines 1490-1533). Both builds write the constructor's ternary and GetValueString the same
+// way round.
 //
-// Audit status: PARTIAL -- every member above was compared against
-// reverse-engineering/export/ADOverhaul2022/.../ADOEditorUtility.cs lines 1547-1590 on 2026-08-05 and the bodies
-// agree; the 2019 build was not re-read.
+// Audit status: VERIFIED -- re-diffed on 2026-12-27 against lines 1501-1544 of the current 2022
+// snapshot and 2019 lines 1490-1533: the four fields, the constructor (including the
+// IsNullOrWhiteSpace guard and the Instance | Public lookup on VRCPhysBoneBase) and the three
+// accessors agree statement for statement, and the two unported members have no reader in either
+// build.
 
 using System.Reflection;
 using UnityEngine;

@@ -1,38 +1,37 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 // Ported region: the `[Serializable] private class EditorSettings` nested in the static
-// ControllerEditor class, lines 437-1577. Lifted to a top-level type, as this package does with
+// ControllerEditor class, lines 437-1593. Lifted to a top-level type, as this package does with
 // every type the decompiled god-class carries as a nested member.
 //
 //   EditorSettings                    -> EditorSettings, line 437
-//   [SpecialName] GetInstance()       -> Instance (property), line 1470
-//   private EditorSettings()          -> EditorSettings(), line 1479
+//   [SpecialName] GetInstance()       -> Instance (property), line 1485
+//   private EditorSettings()          -> EditorSettings(), line 1494
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
-// The settings *framework* this class is built on -- SettingBase, BoolSetting, FloatSetting,
-// EnumSetting, StringSetting, VectorSetting, ColorSetting, ObjectReferenceSetting,
-// NonSerializedSettingAttribute, SettingsChangeScope, SettingsDeferScope and the deferral/save
-// plumbing -- was ALREADY PORTED, to Editor/Common/Settings/. It was reconstructed from this class
-// and ADOverhaul's ADOSettings together, which shipped the same code twice under different
-// obfuscated names. Nothing of it is duplicated here; this file is only the ControllerEditor half
-// that Common deliberately left out: the settings fields, the EditorPrefs key, the JSON envelope
-// and the singleton.
+// NOTES
+// The setting types, change and defer scopes and deferred save handling live in
+// Common/Settings/, shared with ADOverhaul. The settings fields are in EditorSettings.Fields.cs.
+// The EditorPrefs key, JSON envelope and singleton storage are in EditorSettings.Persistence.cs.
+// The decompiled GetValue()/SetValue(x) pairs are the `value` property on the Common types.
 //
-// Note that decompiled EditorSettings members read `GetValue()`/`SetValue(x)` where the Common port
-// exposes a `value` property -- those were [SpecialName] property accessors in the original, and the
-// port restored them. `EditorSettings.GetInstance()` is the same artifact and is `Instance` here.
+// DELIBERATE DEVIATION
+// The static constructor has no counterpart in the export, where SaveSettings writes directly.
+// It subscribes WriteToPrefs to the shared SettingsPersistence.onSave event. It also releases the
+// two hidden default templates before an assembly reload, because they are now created with
+// HideAndDontSave and would otherwise outlive the domain that refers to them.
 //
-// DELIBERATELY NOT PORTED -- licensing-gate remnants. Three BoolSettings existed solely to drive the
-// product's phone-home license check against a vendor server that no longer exists:
-//   a_VerifyOnDisplay              line 1151, default false
-//   a_VerifyOnProjectLoad          line 1154, default true
-//   a_HasSucceededLastVerification line 1437, default false
-// Their only readers (lines 5436-5599, 6404, 10068-10189, 10487, 18143) are all inside the
-// verification routine. Omitting them costs nothing at load time: JsonUtility ignores JSON keys with
-// no matching field, so a settings block written by the shipped build still reads back.
+// NOT PORTED
+// Three BoolSettings that only served the vendor's licence check:
+// a_VerifyOnDisplay (line 1166, default false), a_VerifyOnProjectLoad (line 1169, default true)
+// and a_HasSucceededLastVerification (line 1452, default false). Every use in the export is in the
+// licence verification, activation and reset code or its two "Verify" menu items. JsonUtility
+// ignores keys without a matching field, so blocks written by the shipped build still load.
 //
-// Audit status: PARTIAL -- the three MAP entries above were re-checked against reverse-engineering/export/ and land
-// on the members named; the settings field list and the not-ported claims above were not re-checked.
+// Audit status: VERIFIED -- the type declaration, instance accessor and constructor were diffed
+// against export/ on 2026-12-27. The constructor's body is in CacheNonSerializedSettingFields and
+// matches. Defaults and all uses of the three omitted settings were checked. The static
+// constructor is the only addition. Fields and persistence have their own audits.
 
 using System;
 using UnityEditor;

@@ -1,22 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ReorderableListHelper.cs
 //
+// NOTES
 // The [SpecialName] Index()/Index(int) pair was a property before the obfuscator split it, and is
-// one again here. The unused static pair CustomizeStruct/SearchStruct is deliberately not ported:
-// the field is never assigned and the method never called anywhere in the assembly, which makes
-// both obfuscator decoys rather than part of the type.
+// one again here. The static pair CustomizeStruct/SearchStruct is not ported. The field is never
+// assigned and the method never called, which makes both obfuscator decoys.
+// Earlier exports lost the order of DrawHeaderButtons, so it was first inferred from the call
+// sites. The current export recovers it (line 126) and confirms that order. The remarks on the
+// method still describe the old export.
+// Button and ToggleButton moved to Common.EditorGuiUtils. Their style fallback, toggle call and
+// link cursor call match the EditorUtils versions.
 //
-// DEOBF-BUG
-// DrawHeaderButtons has no recoverable ordering: de4dot leaves the FlexibleSpace stranded in an
-// empty `while (true)` after the two buttons, with the whole body under an inverted
-// `if (!drawFlexibleSpace)`. The order written here is inferred from the call sites. See the
-// remarks on the method.
-//
-// Audit status: PARTIAL -- the nine fields, the Index accessor pair (a property again here), both
-// constructors, DrawElement, Draw, ClampIndex and DrawTitle were diffed against export/ and match
-// statement for statement, including DrawElement's inverted remove-button branch and Draw's
-// selection-change check. DrawHeaderButtons is NOT verified: its statements are all present and
-// individually match, but their order is reconstructed from the call sites rather than read off
-// export/, for the reason above.
+// Audit status: VERIFIED -- the eight instance fields, the Index accessors, both constructors and
+// every method were diffed statement by statement against export/ on 2026-12-27 and match,
+// including DrawHeaderButtons: flexible space, visibility toggle, then the add button, which is
+// disabled while the list is collapsed.
 
 using System;
 using System.Collections;

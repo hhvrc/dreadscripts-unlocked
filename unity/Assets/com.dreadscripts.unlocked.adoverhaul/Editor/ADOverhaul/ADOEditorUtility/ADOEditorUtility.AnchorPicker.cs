@@ -1,17 +1,45 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static RunStatus -> AnchorPicker, line 2539
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// The PositionFlag enum and its four anchor predicates are shared with ControllerEditor and live in
-// DreadScripts.Common (ResizeHandle/PositionFlag.cs and ResizeHandle/PositionFlagExtensions.cs);
-// this file only draws the picker for them. ControllerEditor ships no equivalent picker.
+//   AnchorPicker -> same, line 2119
 //
-// Both call sites are the scene-view overlay alignment setting in
-// reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs, lines 3538 and 8285, which store
-// the result as an int on ADOSettings.
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// The MouseDrag branch is new. Both builds change the anchor on Repaint only, so a drag released
+// before the next repaint would keep the old anchor. SceneOverlayProbe sends MouseDown, MouseDrag and
+// MouseUp to both panel titles without a repaint between them and expects the new anchor.
+// AddCursorRect now comes from Common.SharedEditorUtils and registers the pan cursor immediately. The
+// shipped helper (2022 line 2820) defers while DuringSceneGUI runs (ADOverhaul.cs lines 3235-3340):
+// it pushes the rect in screen space, moved down 46 pixels on Unity 2022, and registers it at the end
+// of the pass, last request first. The tool selection call site (ADOverhaul.cs line 3412) is reached
+// inside that pass, so there the grid registers before the selector panel's own cursors. Here it
+// registers after them.
+// The DrawOverlay call site (line 8112) is also reached from the shape edit and test mode handlers,
+// which run outside it and already registered immediately.
+//
+// 2019 vs 2022
+// The bodies agree (2019 line 2210). 2019 writes the two axis tests without inverted branches and
+// names the cursor and flag helpers CallManager and ListManager.
+//
+// NOTES
+// PositionFlag, its anchor predicates and GetFlags live in DreadScripts.Common. The shipped IsRight,
+// IsLeft, IsTop and IsBottom (2022 lines 1770-1804) match the Common predicates. DrawBorderedRect
+// (2022 line 1836) always blends alpha, which is why every Common.EditorGuiUtils.DrawRoundedBox call
+// here passes alphaBlend: true. Border width 3, the growth of width plus 2 and corner radius 8 match.
+// Both shipped call sites now go through ADOverhaul.UpdateOverlayAnchor, which passes cameraViewport
+// where the export passes GetSceneViewGUIRect. ADOverhaul.Menus.cs records that change.
+// The cells do not overlap and Rect.Contains excludes the far edges, so at most one cell can match and
+// the order of the drag and repaint branches cannot change the result.
+//
+// Audit status: PARTIAL -- the body and the helpers it calls were diffed against both builds. Cell
+// geometry, the single-bit filter, the 1.5 outline inset and all four colours match. In Unity
+// 2022.3.22 cameraViewport is a local rect (SceneView.cs line 1128), the same one the Scene view
+// opens its GUI group with (line 3034), so the cells fill the viewport. Open: which of two overlapping
+// cursor rects wins, and whether dropping the 46 pixel offset moves the pan cursor off the grid.
+// EditorGUIUtility.AddCursorRect ends in native code for both (GUIClip.Unclip and
+// Internal_AddCursorRect). Only the cursor image depends on this, not the anchor that is picked.
 
 using DreadScripts.Common;
 using UnityEditor;

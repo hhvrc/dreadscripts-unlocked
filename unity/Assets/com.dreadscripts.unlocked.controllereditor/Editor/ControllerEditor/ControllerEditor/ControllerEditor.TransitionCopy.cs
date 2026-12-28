@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CustomizeAlgo -> CopyTransitionSettings, line 14693
+//   CopyTransitionSettings -> CopyTransitionSettings, line 13868
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -14,7 +14,7 @@
 // ControllerEditorWindow.cs and ControllerEditorWindow.Defaults.cs for applying the user's default
 // transition settings to a newly created transition. Whichever of them had ported it would have
 // been claiming a member belonging to none of their regions, so it is ported here and decompiled
-// line 14693 is claimed exactly once.
+// line 13868 is claimed exactly once.
 //
 // The obfuscated name is noise: nothing is customised and there is no algorithm. What the body
 // does is copy one AnimatorStateTransition's *settings* onto another while leaving the target's
@@ -47,11 +47,16 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- every statement below was compared against decompiled
-// ControllerEditor.cs lines 14693-14707: the five saved fields, the CopySerialized call, the five
-// restore assignments in decompiled order, and the trailing SetDirty on the target. The range
-// contains no `goto`, no residual `switch` dispatch, no `while (true)` and no unresolved
-// `smethod_N`, so no deobfuscator fault applies here.
+// Audit status: VERIFIED -- re-diffed 2026-12-27 statement for statement against the current
+// export, ControllerEditor.cs 13868-13882: the five
+// saved fields, the CopySerialized call, the five restore assignments in decompiled order and the
+// trailing SetDirty on the target. Two differences since the earlier sign-off. The member is
+// `internal` where export has `private`. And 6254291 added a sixth saved value: the target's
+// hideFlags are read before CopySerialized and written back afterwards when they changed. Export
+// does not do this, so there the target takes the source's hideFlags. The ten export call sites
+// (3635, 3642, 6280, 11465, 11474, 13888, 17079, 17088, 17112, 17118) were re-read and still pass
+// source first, target second. The range contains no `goto`, no residual `switch` dispatch, no
+// `while (true)` and no unresolved `smethod_N`.
 
 using UnityEditor;
 using UnityEditor.Animations;

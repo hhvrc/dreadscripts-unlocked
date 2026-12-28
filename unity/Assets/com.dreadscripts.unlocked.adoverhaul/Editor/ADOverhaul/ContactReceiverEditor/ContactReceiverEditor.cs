@@ -1,6 +1,65 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//
+//   ContactReceiverEditor -> ContactReceiverEditor, lines 1696-1960
+//   sectionFoldouts       -> foldouts, line 1698
+//   editorOverrideEnabled -> Inspector, line 1705
+//   OnInspectorGUI        -> OnInspectorGUI, line 1739
+//   OnSceneGUI            -> OnSceneGUI, line 1798
+//   OnEnable              -> OnEnable, line 1862
+//   ConvertToSender       -> ConvertToSender, line 1874
+//   ConvertToCollider     -> ConvertToCollider, line 1885
+//   ToggleEditor          -> ToggleEditorOverride, line 1896
+//   SetEditorOverride     -> NOT PORTED, line 1901 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
+//   TestPage              -> NOT PORTED, line 1916 -- compiler-generated copy of the "Shape" lambda, drawn by ContactEditor.BeginContactInspector
+//   InsertPage            -> DrawReceiverSection, line 1922
+//   EnablePage            -> NOT PORTED, line 1944 -- compiler-generated copy of the "Filtering" lambda, drawn by ContactEditor.DrawFiltering
+//   AssetPage             -> NOT PORTED, line 1956 -- accessor returning base.target, inlined as target
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// NOTES
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+// DrawCollisionTag, UpdateShapeCapabilities, CacheProperties and OnDisable of this class are
+// claimed by ContactEditor.cs. The shape, radius, height, position, rotation and collisionTags
+// property fields went with them.
+// ContactReceiver in deps/vrchat has a useFaceProximity field for Box receivers. Neither the export
+// nor this inspector draws it, so it is only editable through Toggle Editor. Conversion to a sender or
+// collider drops the receiver-only fields in both the export and the port.
+//
+// DELIBERATE DEVIATION
+// Licence gate. OnInspectorGUI (FlushConfiguration, the inline HMACSHA256 check and the
+// EnableConfiguration fallback) and both conversion commands (MoveConfiguration) are gated in the
+// export. Nothing is gated here.
+// Conversions. The export body is obj.CompareVal(obj.gameObject) or obj.InvokeVal(obj.gameObject)
+// followed by Undo.DestroyObjectImmediate(obj), with no shape or state check. Here both go through
+// ADOEditorUtility.ReplaceContact, which refuses persistent objects, preview mode, play mode and a
+// Box contact converting to a collider, wraps the pair in one Undo group, and also copies size,
+// localOnly and contentTypes. The export copies the shape snapshot, collisionTags and
+// rootTransform (cleared when it is the component's own transform) for To Sender, and the snapshot
+// and rootTransform for To Collider.
+// CanConvertContact and CanConvertCollider are menu validators with no export counterpart.
+// Toggle Editor. The export keeps a static bool that starts true and flips it through
+// SetEditorOverride(editorOverrideEnabled), resolving both types by name with FindType. Here the
+// state is InspectorOverride.Enabled, set true by the install path. A missing SDK editor type
+// throws TypeLoadException here; the export would pass null to OverrideCustomEditor.
+// A failed override leaves Enabled unchanged, while the export flips its bool before the call.
+//
+// 2019 vs 2022
+// Same statements in both builds. Differences are obfuscated names, the if/else order of the
+// licence gate and the switch arm order in UpdateShapeCapabilities.
+//
+// Audit status: VERIFIED -- source comparison only. Every member of the export class is accounted for
+// above and every statement here was compared with ADOverhaul2022 lines 1696-1960 and ADOverhaul2019
+// lines 1695-1962. DrawReceiverSection matches the Receiver lambda statement for statement, OnSceneGUI
+// passes kind 2 and Color.cyan, and the three Filtering toggles match in order and arguments. The menu
+// paths and priorities 897, 898 and 899 match. ReplaceContact, AddShape and PhysBoneColliderSnapshot
+// were compared field by field with the shipped converters and ShapeSnapshot: radius, height,
+// position, rotation, shapeType, rootTransform with self mapped to null, and collisionTags between
+// contacts all carry over. OverrideCustomEditor is the shipped method, and
+// InspectorOverride.SetEnabled calls it with the same type pair. The differences are the deviations
+// above. tests/ControllerDefaultsSmoke.cs covers both conversions and the box size. It does not check
+// that tags, localOnly or contentTypes survive, and it was not run in this pass.
 
 using UnityEditor;
 using UnityEditor.AnimatedValues;

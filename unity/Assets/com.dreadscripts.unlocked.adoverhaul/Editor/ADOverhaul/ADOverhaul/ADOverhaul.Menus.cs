@@ -1,9 +1,71 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
+//   RepaintOpenWindowsDelayed -> dissolved into ApplyCachedUpdateInfo, line 7596
+//   RepaintOpenWindows -> same, line 7601
+//   DrawCreditLink -> same, line 7610, in LicenseFooter.cs
+//   DrawToolHeader -> same, line 7728
+//   ShowContextMenu -> BuildMenu, line 7760, in LicenseFooter.cs
+//   DrawUpdateBanner -> same, line 7844
+//   DrawAnnouncementBanner -> same, line 7883
+//   ApplyCachedUpdateInfo -> same, line 8007
+//   DrawFoldoutBox -> same, line 8055
+//   DrawTitledOverlay -> same, line 8076
+//   DrawOverlay -> same, line 8093
+//   DrawSettingsButton -> same, line 8117
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// DrawToolHeader draws its row through LicenseFooter.DrawToolbar. The label shows the installed
+// package version from LicenseFooter.InstalledVersion, where the export prints the tool's own
+// version field ("v0.11.1", line 7742). The update toggle is the DrawUpdateToggle callback.
+// The menu at lines 7760-7842 (Check For Update, Send Feedback, the two Verify entries, sample
+// links, ToS and Privacy Policy) is replaced by LicenseFooter.BuildMenu, which offers the
+// caller's entries, Report a Bug and GitHub Repository.
+// DrawUpdateBanner has no Download Update button (lines 7861-7870) and does not read
+// u_updateLink.
+// DrawAnnouncementBanner offers Hide without the isLicensed test (line 7906). The seven day
+// expiry of a dismissal moved here from ApplyCachedUpdateInfo (lines 8009-8019) into
+// AnnouncementHidden, so it is evaluated on every draw. The parse adds AdjustToUniversal. The
+// export parses with AssumeUniversal alone, which yields a local time that it then subtracts from
+// UtcNow.
+// DrawTitledOverlay passes shapePanelResizeHandle and the test panel's bounds to DrawOverlay. The
+// export gives every overlay the one sceneViewPanelResizeHandle and no avoid rectangle (lines
+// 8090 and 8098).
+// DrawOverlay takes the drag through SceneViewPanel.CaptureTitle in place of AddCursorRect plus
+// HasMouseCapture (lines 8101-8102). UpdateOverlayAnchor picks against view.cameraViewport
+// instead of GetSceneViewGUIRect, repaints the view, and closes Handles.BeginGUI in a finally
+// block. CaptureTitle takes the left button only and releases on mouse up. HasMouseCapture takes any
+// button and never releases.
+// DrawToolHeader, DrawUpdateBanner, DrawAnnouncementBanner and ApplyCachedUpdateInfo are internal
+// instead of private.
+//
+// SHIPPED BUG
+// ApplyCachedUpdateInfo writes a setting and queues a repaint from a Task.Run continuation after
+// a three second delay (lines 8040-8045). Kept.
+//
+// 2019 vs 2022
+// No behavioural difference. RepaintOpenWindowsDelayed, RepaintOpenWindows, DrawCreditLink,
+// DrawToolHeader, DrawAnnouncementBanner, DrawFoldoutBox, DrawTitledOverlay, DrawOverlay and
+// DrawSettingsButton are token-identical under different names (2019 lines 7597-7759, 7884 and
+// 8058-8120). ShowContextMenu, DrawUpdateBanner and ApplyCachedUpdateInfo differ only in which
+// branch the decompiler printed first.
+//
 // NOTES
-// ADOverhaul 2022, original menu at lines 8143–8210. The restoration omits
-// discontinued update and account actions and links to this project's issue tracker.
-// Audit status: UNAUDITED
+// ApplyCachedUpdateInfo has no caller in the port. The export calls it from the update check
+// (lines 7925 and 7974), which is not ported. updateAvailable is therefore never set, and
+// DrawUpdateToggle and DrawUpdateBanner cannot draw.
+// The summary on ApplyCachedUpdateInfo still says it expires a stale announcement dismissal. That
+// step now lives in AnnouncementHidden.
+// displayedVersion, DrawUpdateToggle, AnnouncementHidden and UpdateOverlayAnchor have no single
+// shipped counterpart.
+//
+// Audit status: PARTIAL -- all twelve members were diffed against export lines 7596-7620,
+// 7728-7918, 8007-8047 and 8055-8123 in the 2022 build, along with the helpers they call: FadeGroup,
+// ClickArea, IconSpacer, SliceLeft, the section title style, LicenseFooter and SceneViewPanel. The
+// remaining differences are listed above. No recorded reason was found for the
+// left button limit in CaptureTitle.
 
 using System;
 using System.Globalization;

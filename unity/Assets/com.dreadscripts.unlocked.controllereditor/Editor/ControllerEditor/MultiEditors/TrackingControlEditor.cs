@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   TrackingControlEditor                    -> TrackingControlEditor,   line 284
 //     serializedObject                       -> serializedObject,        line 286
-//     head .. mouth                          -> NOT PORTED, lines 288-305 -- folded into properties
+//     head .. mouth                          -> NOT PORTED, lines 288-306 -- folded into properties
 //     properties                             -> properties,              line 308
 //     labels                                 -> labels,                  line 310
 //     .ctor(StateMachineBehaviour[])         -> .ctor,                   line 314
@@ -42,9 +42,30 @@
 // Removal skips ApplyModifiedProperties because the targets have been destroyed.
 // DisabledScope still restores the GUI state when Draw returns early.
 //
-// Audit status: VERIFIED -- every member here was compared statement by statement against
-// ControllerEditor.cs lines 284-421, and the omissions above are the only members in that range
-// the file does not declare. The ten named property fields were read only by the constructor.
+// DELIBERATE DEVIATION
+// Three differences from the shipped type. None is a transcription.
+//   * Draw scopes its disabled group with a DisabledScope. The shipped method pairs
+//     BeginDisabledGroup (line 341) with EndDisabledGroup (line 414), and the remove button's
+//     return at line 364 skips the second call and leaves the group open.
+//   * The remove button (lines 359-362) removes the first behaviour of exactly the tracking-control
+//     type from each selected state, through RemoveBehaviourOfType. The port removes the behaviours
+//     this editor's SerializedObject targets, by instance, from each selected state.
+//   * The struct implements IDisposable and Dispose releases the SerializedObject. The shipped
+//     struct never disposes it.
+//
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against lines 284-421 of the current
+// snapshot, after the edits made since the a81abe4 stamp. Every MAP line still lands on the member
+// named. The ten property fields (288-306) are read only by the constructor (317-327), and the
+// folded constructor looks up the same ten names in the same order. SetAll matches. In Draw, the
+// colour table, header row, common-value test, "All" row, popup, separator and per-property rows
+// match statement for statement. The Toggle local function was checked against both shipped
+// ternaries (378 and 404-405): left button gives 1 unless the value is already 1, any other button
+// gives 2 unless it is already 2, otherwise 0. The Button and Separator calls moved to Common, and
+// their bodies were compared with EditorUtils.Button, ToggleButton (5554-5563) and Separator
+// (5725-5734) with default arguments. The three deviations above were read on both sides,
+// including the shipped RemoveBehaviourOfType and RemoveBehaviourAt (EditorUtils.cs 3419-3441) and
+// the port's IndexOfBehaviour and RemoveBehaviourAt. Not covered: whether every owner of this
+// struct calls Dispose, and the removal's behaviour across Undo, which needs the editor.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -109,30 +130,7 @@ namespace DreadScripts.ControllerEditor
             properties.ForEach(p => p.enumValueIndex = enumValueIndex);
         }
 
-        /// <summary>
-        /// Draws the whole tracking-control group: the header with its remove button, the "All" row,
-        /// and one row per tracking target.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// Value 3 is used throughout as a fourth, out-of-range enum index meaning "the targets
-        /// disagree". It selects the mixed colour from <c>colors</c> and drives
-        /// <see cref="EditorGUI.showMixedValue"/>; it is never written to a property, because the two
-        /// places that could write it - the "All" click and the popup - both replace it first.
-        /// </para>
-        /// <para>
-        /// Every label doubles as a click target, and the click is read off
-        /// <see cref="Event.current"/>'s button: the left button toggles the target between
-        /// <c>Tracking</c> and <c>NoChange</c>, any other button between <c>Animation</c> and
-        /// <c>NoChange</c>. Clicking a value that is already set therefore clears it.
-        /// </para>
-        /// <para>
-        /// The whole group is disabled when nothing is selected, and the edits are made through the
-        /// multi-object <see cref="SerializedObject"/>, so one
-        /// <see cref="SerializedObject.ApplyModifiedProperties"/> at the end covers every selected
-        /// behaviour and gives undo for free.
-        /// </para>
-        /// </remarks>
+        /// <summary>Releases the serialized object shared by the selected tracking controls.</summary>
         public void Dispose() => serializedObject?.Dispose();
 
         /// <summary>

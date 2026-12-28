@@ -2,7 +2,25 @@
 //
 // NOTES
 // Dynamics component settings transfer. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// Fields copied with the SDK in deps/vrchat. Contacts: shapeType, radius, height, size, position,
+// rotation, localOnly and contentTypes, plus allowSelf, allowOthers, useFaceProximity, receiverType,
+// parameter and minVelocity on receivers. Colliders: shapeType, insideBounds, radius, height,
+// position, rotation, bonesAsSpheres and globalCollisionFlags. PhysBones: every public scalar, enum,
+// vector, curve and string, including version, parameter, the foldout flags and the gizmo settings.
+// Fields kept: rootTransform, ignoreTransforms, colliders, collisionTags and the three
+// PermissionFilter structs. All but rootTransform are Generic properties.
+// Gap: allowCollision, allowGrabbing and allowPosing are copied without collisionFilter, grabFilter
+// and poseFilter. PermissionFilter.IsAllowed reads the filter only when the setting is Other, so a
+// copied Other applies the destination's old filter. The README says nested settings stay with the
+// destination, so the omission is documented, but this effect is not.
+// ADOverhaul.CommitEdits passes the change on to a running simulation. Its header lists the collider and
+// contact settings that still need a restart.
+//
+// Audit status: PARTIAL -- local feature with no body to diff. Neither ADOverhaul build contains its
+// menu text or any call to CopyFromSerializedProperty. The gap was confirmed in the decompiled
+// VRC.Dynamics source and needs an owner decision.
+// tests/ControllerDefaultsSmoke.cs checks that a collider copy moves the radius and keeps
+// rootTransform. It was not run in this pass, and contact and PhysBone copies have no test.
 
 using UnityEditor;
 using UnityEngine;

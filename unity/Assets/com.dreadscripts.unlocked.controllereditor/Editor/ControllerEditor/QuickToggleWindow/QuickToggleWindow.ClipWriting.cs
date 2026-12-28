@@ -1,5 +1,56 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   AssetTests         -> CreateFor, line 4492
+//   ConcatProperty     -> DrawTargetHeader, line 4248
+//   CallProperty       -> the add callback in CreateFor, line 4263
+//   CancelProperty     -> DrawTarget, line 4268
+//   CountProperty      -> the property picker callback in DrawTargetValue, line 4386
+//   DisableProperty    -> the selection callback in PickComponent, line 4392
+//   InsertProperty     -> the drop branch in DrawTarget, line 4398
+//   QueryProperty      -> the scroll branch in DrawTarget, line 4408
+//   OnCustomConfirm    -> same, line 4740
+//   RegisterTests      -> NOT PORTED, line 4469 -- reads advancedQuickToggle, now read directly
+//   LogoutTests        -> NOT PORTED, line 4475 -- writes advancedQuickToggle, now set directly
+//   InterruptTests     -> NOT PORTED, line 4481 -- reads mergeQuickToggle, now read directly
+//   ManageTests        -> NOT PORTED, line 4487 -- writes mergeQuickToggle, now set directly
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Setup: root lookup and descendant filtering moved here from HandleStateDragAndDrop (lines
+// 17043-17048). CreateFor also accepts the scene selection, drops duplicates, adds a blank row when
+// there are no targets and sets a 370x100 minimum size. The export set every value to 0 for an empty
+// state list because All is true. The port requires at least one state.
+// Component picker: the export hides non-toggleable types but passes the index in the Distinct list,
+// minus one, as the component index (lines 4326 and 4394). Duplicate types shift that index onto the
+// wrong component. The port carries the real component index and skips missing scripts.
+// Drops: the export handler (4398) would insert the dropped objects before the row, but it runs after
+// the ObjectField. Unity's ObjectField assigns the first GameObject and uses the event, so a drop of
+// several objects fills only that row. The port handles drops first, takes loaded scene objects
+// only, puts one in the row and inserts the rest after it.
+// Rows: simple mode shows N/A without a toggle property. Overlay labels also hide when they would
+// cover the content. Next, Previous and property listing also differ in ComponentQueue.
+// Confirm: the export warns and returns without a root, skips invalid rows and never checks that a
+// target is under the root. The port rejects the whole edit up front if any assigned row is invalid
+// or outside the root, or if a clip to merge is not editable. The Gui partial disables Confirm.
+// Blend trees: the export tests for one at line 4754 only when merge is off, although its message
+// says it cannot merge. The IL has the same branch, so this is a shipped bug and not a decompiler
+// error. With merge on it replaces the tree with a new clip. With merge off it stops, after earlier
+// states already received empty clips. The port rejects blend trees in both modes before writing.
+// Clips: new clips go under the controller that owns the state, not the active controller, and
+// directly in the save folder if the state is not stored in a controller asset. Creation is
+// registered for Undo and the whole edit collapses into one group.
+// Curves: SetEditorCurve replaces AnimationClip.SetCurve. A clip whose curves have zero length gets
+// one key, where the export asks for two keys at time zero. tests/COVERAGE.md records the zero-length
+// case and the target, root and blend tree checks.
+//
+// Audit status: PARTIAL -- every method here was compared on 2026-12-28 with export lines 4248-4420,
+// 4492-4648 and 4740-4789. Matching parts: per-state merge defaults, on/off name detection, the
+// header buttons, scroll direction, simple On/Off values and the two-key linear curve for a clip
+// with positive length. Open: SetCurve and SetEditorCurve both end in native code, so Unity's C#
+// source cannot show whether they store the same curve. That needs one clip written both ways in
+// Unity and compared. Not run in Unity for this audit.
 
 using System.Linq;
 using DreadScripts.Common;

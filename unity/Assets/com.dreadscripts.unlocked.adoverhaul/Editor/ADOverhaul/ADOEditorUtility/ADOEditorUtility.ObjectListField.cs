@@ -1,19 +1,35 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static OrderStatus -> ObjectListField, line 2595
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// The export's inner call reads
-//     asset.CalcStatus<_0021_00210>((IEnumerable<_0021_00210>)(object)new T[1] { o.CustomizeStatus<T>() })
-// where `_0021_00210` is ILSpy's spelling of the IL generic-argument token `!!0`, i.e. the method's
-// own T. The double cast is the decompiler failing to see that the array already is IEnumerable<T>;
-// it is written out below as the plain generic call it must have been.
+//   ObjectListField -> same, line 2184
 //
-// The array accessors and the drag/drop and click helpers this uses are in
-// ADOEditorUtility.SerializedProperties.cs, ADOEditorUtility.DragAndDrop.cs and
-// ADOEditorUtility.Buttons.cs; the picker is Common.ObjectPicker.
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Four shipped helpers are replaced by Common ones, each read against the shipped body:
+// - ClickableButton (2022 line 2751) is Common.EditorGuiUtils.Button. Both are a GUILayout.Toggle
+//   passed false, followed by the link cursor.
+// - HandleMultiDragAndDrop (line 2092) is Common.DropArea.Handle. Same event test, component lookup,
+//   visual mode, AcceptDrag and Use. The optional filter and callback are gone. This caller passed
+//   neither.
+// - ShowObjectSelector (line 3308) is Common.ObjectPicker.Show. The shipped call passes its delegate
+//   as the sixth Show argument, the selector-closed callback, and so does this one. The Common
+//   picker binds only the Unity 2022 instance overload. The shipped fallback to the static overload
+//   is not kept.
+// - CastOrGetComponent (line 2369) is AsComponentOrAsset, which returns null for a destroyed
+//   GameObject where the shipped code would call GetComponent on it.
+// The link cursor no longer goes through the deferred cursor stack. That stack is active only inside
+// DuringSceneGUI. Both callers of this method are inspector code (ADOverhaul.cs lines 2949 and 3036).
+//
+// 2019 vs 2022
+// The bodies agree (2019 line 2269). 2019 writes the null-entry test without the inverted branch and
+// names the params overload of AddToArray as SetManager.
+//
+// Audit status: VERIFIED -- the body and all four replaced helpers diffed against both builds. Row
+// loop, null pruning with the index step back, both prompt strings, the multiple-values early return
+// and the single-element array handed to AddToArray match. The differences are the ones listed above.
+// AddToArray itself is audited in ADOEditorUtility.SerializedProperties.cs.
 
 using DreadScripts.Common;
 using UnityEditor;

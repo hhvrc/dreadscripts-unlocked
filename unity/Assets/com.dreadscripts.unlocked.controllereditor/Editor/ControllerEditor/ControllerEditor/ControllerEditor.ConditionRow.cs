@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   TestVisitor    -> DrawConditionRow, line 11510
-//   _003C_003Ec__DisplayClass285_0 -> dissolved into DrawConditionRow, lines 6776-6846
+//   TestVisitor    -> DrawConditionRow, line 10339
+//     _003C_003Ec__DisplayClass285_0 -> dissolved into DrawConditionRow
 //     _IteratorDefinition       -> the local renaming
 //     publisherDefinition       -> the local controlName
 //     m_ConfigurationDefinition -> the local condition
@@ -37,6 +37,13 @@
 // which is what lets the mode-coercion block below fix up a nonsensical mode (a Float condition
 // left on Equals, say) and have the fix committed by the same mechanism as a user edit.
 //
+// THE CLOSURE, AS THE SNAPSHOT NOW RENDERS IT. The current export no longer contains
+// `_003C_003Ec__DisplayClass285_0` as a type: its captured fields are rendered as locals of
+// DrawConditionElement and CompareServer as a local function at 10588-10604, inside the method's
+// own range. The display-class entry above therefore carries no line range any more -- the old one,
+// 6776-6846, now lands on unrelated field declarations -- and it and its members are sub-entries of
+// the method. The paragraph below describes the port-time rendering.
+//
 // THE CLOSURE. The decompiled body threads a compiler-generated display class through itself
 // because four of its locals are captured -- by the LINQ predicates in the two selection buttons
 // and by the parameter-name field, which is a captured method rather than a lambda. It is dissolved
@@ -65,7 +72,7 @@
 //
 // ============================== DELIBERATE DEVIATION ==========================================
 //
-// The dead `int num2 = -1;` at decompiled 11602 is dropped: the very next statement overwrites it
+// The dead `int num3 = -1;` at decompiled 10538 (`num2`, 11602 at port time) is dropped: the very next statement overwrites it
 // with the EnumPopup result and nothing reads it in between.
 //
 // `(int)(AnimatorControllerParameterType)(object)EditorGUI.EnumPopup(...)` is written without the
@@ -78,6 +85,36 @@
 // block's `if (type <= Int || mode <= IfNot) { if (type != Float) { ... } else { ... } } else { ... }`
 // is written as the equivalent three-armed chain; the arms and their guards are unchanged.
 //
+// SIX PLACES WHERE THE BEHAVIOUR DIFFERS from the shipped body, not just the spelling:
+//   * Both selection buttons go through the private helper SelectTransitionsWithCondition, which
+//     has no decompiled counterpart. The shipped code (10386-10409) writes the same gather out
+//     twice: every state's transitions, then the active machine's anyStateTransitions, then its
+//     entryTransitions, filtered by the predicate and unioned into Selection.objects. The helper
+//     takes the any-state transitions from VisibleAnyStateTransitions
+//     (ControllerEditor.ConditionMergeSplit.cs) instead -- the ROOT machine's, restricted to those
+//     whose destination is a state or child machine of the active one. The other two sources and
+//     the Concat/Distinct into the selection (AddToSelection, ControllerEditor.StateSection.cs) are
+//     as shipped.
+//   * The strict-match button calls the four-argument ConditionsMatch with `out _`; the shipped
+//     three-argument wrapper (11739) is not ported.
+//   * The parameter dropdown resolves `advancedPopupMethod` on first use and falls back to
+//     EditorGUI.Popup when it cannot be found. Shipped (10414-10434) the method is only ever
+//     assigned by the reflection priming (16284) and is invoked unguarded.
+//   * The same dropdown accepts a pick only when the returned index is in range and differs from
+//     the current one, for both dropdown kinds. Shipped, the searchable arm tests `!= index` alone,
+//     and the legacy arm assigns `GetParameterName(Popup(..))` unconditionally and takes the change
+//     from EditorGUI.EndChangeCheck -- which indexes the controller's parameters with whatever the
+//     popup returned.
+//   * The picked name is read from the cached `parameterNames[picked]`, where the shipped code
+//     calls GetParameterName (8426), i.e. `ActiveController().parameters[i].name`. The
+//     missing-parameter picker still reads the controller, as shipped.
+//   * The remove button's tail. Shipped (10577-10587): RemoveFromAll; then, only with no transition
+//     focused, either RefreshSharedConditionEditors (shared view) or `allConditionEditors.RemoveAt
+//     (index)` plus RebuildConditionList (whole-selection view); with a transition focused, nothing
+//     further. Here every case calls RefreshSharedConditions and then GUIUtility.ExitGUI(), so the
+//     rows are rebuilt from the transitions in all three views and the rest of the current GUI
+//     event is abandoned.
+//
 // The decompiled `EditorUtils.contents()` / `styles()` are read as properties, and
 // `def2.SliceLeft(3f, isfield: true)` as `SliceLeft(3f, absolute: true)` -- the ported parameter
 // name. Both are recorded in the EditorUtils files that own those members.
@@ -86,15 +123,22 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- diffed statement for statement against decompiled lines 11510-11761 and
-// 6776-6846: both layouts in full, every rect slice with its width and absolute/percentage flag,
-// all three MixedValueScope indices, the legacy-versus-advanced parameter dropdown pair with the
-// reflected advancedPopupMethod's three boxed arguments, the mode dropdown's three typed enums, the
-// threshold field's Float/Int split and its control-name counter, the mode-coercion chain, the
-// three commit calls, and the remove button's post-conditions. The parameter lookup was diffed against
-// decompiled 9774-9777. Neither range contains a `goto`, a residual `switch` dispatch, a
-// `while (true)` or an unresolved `smethod_N`, so no deobfuscator fault applies -- the two licence
-// delegates above are the only things removed.
+// Audit status: VERIFIED -- re-audited 2026-12-27 against the current export, ControllerEditor.cs
+// 10339-10605, after the code changes of the three commits since the a81abe4 stamp. Compared
+// statement for statement: the early outs, the remove / add-type / fields rects, both layouts in
+// full with every SliceLeft width and its absolute flag, all three MixedValueScope indices, the
+// parameter-name field against the local function at 10588-10604, the missing-parameter picker
+// and its "Add" type dropdown with the "New Parameter" fallback and the ArrayUtility.Add, the mode
+// dropdown's three typed enums, the threshold field's Float/Int split and its control-name
+// counter, the mode-coercion chain (shipped as an `if` plus a two-case `switch`, here the same
+// three arms), and the three commit calls. The differences are the six listed under DELIBERATE
+// DEVIATION plus the spelling-only ones beside them, and nothing else. Callees read in both
+// trees: GetParameterName (8426), the shipped three-argument ConditionsMatch (11739), and the
+// port's AddToSelection and VisibleAnyStateTransitions. No `goto`, residual dispatch `switch`,
+// `while (true)` or unresolved `smethod_N` in the range; the two licence delegates (10356-10363
+// and 10553-10560) are the only things removed. Not followed on this pass: ConditionMultiEditor's
+// SetParameter / SetMode / SetThreshold / RemoveFromAll and MixedValueScope, which other files
+// own. Line numbers in the NOTES and LICENCE GATE prose above are from the port-time snapshot.
 
 using System;
 using System.Collections.Generic;
@@ -393,6 +437,7 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         private static void SelectTransitionsWithCondition(Func<AnimatorCondition, bool> matches)
         {
+            if (!ActiveStateMachine) return;
             AddToSelection(ActiveStateMachine.states
                 .SelectMany(s => s.state.transitions).Cast<AnimatorTransitionBase>()
                 .Concat(VisibleAnyStateTransitions())

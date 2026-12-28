@@ -10,7 +10,7 @@ individual tool windows. Keep them out of the avatar project and release archive
   in `Assets/Editor`. The ownership test uses Unity Timeline (tested with 1.7.7).
 - Put `SceneOverlayProbe.cs`, `PreviewButtonProbe.cs`, `PrefabPreviewProbe.cs`, `MixedOpacityProbe.cs` and `PhysBoneMotionProbe.cs` in the ADOverhaul editor assembly.
 - Put `TemplateImportProbe.cs`, `AnimatorOwnershipProbe.cs`, `ConditionRemovalProbe.cs`,
-  `SyncedLayerProbe.cs`, `ControllerDefaultsSmoke.cs`, `HandleGestureProbe.cs`, `AnimationRowProbe.cs`,
+  `SyncedLayerProbe.cs`, `ControllerDefaultsSmoke.cs`, `AuditFixesSmoke.cs`, `HandleGestureProbe.cs`, `AnimationRowProbe.cs`,
   `DriverInspectorProbe.cs`, `DriverCopyProbe.cs`, `ClipFolderProbe.cs`, `NodeStyleProbe.cs`, `AnimatorGestureProbe.cs` and `AnimationOverrideProbe.cs` in the Controller Editor assembly.
 - On Windows also put `NativeMenuObserver.cs`, `DisplayFitProbe.cs` and `QuickTogglePlacementProbe.cs` in that assembly. Its `quick`
   command uses a 100% display at negative X and a 150% primary display. It opens

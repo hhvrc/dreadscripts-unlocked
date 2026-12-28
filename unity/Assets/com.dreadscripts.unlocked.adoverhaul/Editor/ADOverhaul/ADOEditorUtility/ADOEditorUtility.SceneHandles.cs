@@ -1,30 +1,52 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static field m_DatabaseSerializer -> radiusHandleHash,   line 2086
-//   static InitStatus                 -> DrawSphereHandle,   line 3546
-//   static ConnectStatus              -> TransformHandles,   line 3572
-//   static CreateStatus               -> RadiusHandle,       line 3649
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above, and TransformHandles's discarded third condition was cross-checked against the 2019 build.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// DECOMPILE DAMAGE: TransformHandles's export body computes a third condition and throws it away --
-//     if (!bool_0) { if (readparam2) { _ = 1; } else { _ = Tools.current == Tool.Scale; } }
-//     else { _ = 0; }
-// -- the exact shape of the two conditions above it, which are the move and rotate gates. The 2019
-// build (ConcatManager, line 3589) has the identical discarded expression, so this is not a
-// decompilation slip in one snapshot: the vendor computed a scale gate and never wrote the scale
-// handle. It is reproduced below as a documented no-op rather than either deleted or invented,
-// because deleting it loses the evidence that the sixth and seventh parameters mean something, and
-// writing a Handles.ScaleHandle call would be a guess at code that never shipped.
+//   m_DatabaseSerializer -> radiusHandleHash, line 1723
+//   DrawSphereHandle -> same, line 3153
+//   TransformHandles -> same, line 3179
+//   RadiusHandle -> same, line 3256
 //
-// SHARED WITH CONTROLLEREDITOR, NOT CONSOLIDATED -- REPORT-ONLY OVERLAP.
-// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs carries twins of all
-// three: ChangeQueue (line 6445) is DrawSphereHandle statement for statement, the radius handle is
-// at line 6211, and the "RadiusHandleHash" control-id seed is at line 2174. The SphereHandle type
-// itself has already been consolidated into DreadScripts.Common.SphereHandle, so these three
-// arguably belong beside it rather than duplicated per product. That is a cross-product decision
-// this file does not take.
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// DrawSphereHandle differs from the shipped method in four ways:
+// - It returns true when it consumes a left click. The shipped method returns nothing.
+// - A null onDraw draws SphereHandle.DrawDefault on Repaint. The shipped code draws nothing then.
+// - A null onClick is skipped. The shipped code would throw.
+// - A null distanceFunc falls back to the distance SphereHandle.Create installs, DistanceToCircle at
+//   half the size. The shipped code calls GetDistances, which would throw.
+// The one current caller, PhysBoneEditor.Pick, builds the handle without Create and leaves all three
+// delegates null, so these fallbacks are the path in use. The shipped callers (ADOverhaul.cs 2022
+// lines 3256-3318) go through Create and act in onClick.
+//
+// SHIPPED BUG
+// TransformHandles computes a scale gate from its fourth and seventh parameters and discards it. No
+// scale handle is drawn. Both builds have the same discarded expression. It is kept as a no-op.
+//
+// 2019 vs 2022
+// All three methods and the hash seed agree (2019 lines 1810, 3229, 3255 and 3332). 2019 inverts the
+// pivot branch of the move handle and writes the grip angle test with negated comparisons.
+//
+// NOTES
+// The null-delegate path was traced against the shipped Create defaults and UnityEditor.CoreModule:
+// - Picking: the Layout distance and the left-click test are the same.
+// - Drawing: DrawDefault always passes EventType.Repaint to SphereHandleCap, so the shipped default
+//   also issues its mesh draw on other events. GUI.Label draws on Repaint only. Neither registers a
+//   control or uses the event on that path, so limiting the draw to Repaint does not affect picking.
+// - Label: Pick leaves labelStyle null. DrawSceneLabel then uses EditorStyles.boldLabel, the style
+//   Create copies.
+// - Click: the event is used before Pick returns, so the membership edit now follows Use instead of
+//   preceding it. Handles drawn later in the same event see it as used, as they did before.
+// ControllerEditor ships twins in EditorUtils.cs: the hash seed at line 2027, RadiusHandle at line
+// 5974 and DrawSphereHandle at line 6244. They are not consolidated here.
+// The move handle is written as one PositionHandle call with the rotation chosen by pivot mode. The
+// shipped code has one call per branch with the same arguments.
+//
+// Audit status: VERIFIED -- all four members diffed against both builds. TransformHandles, RadiusHandle
+// and the hash seed match in behaviour, and DrawSphereHandle matches for a handle built by Create
+// apart from the return value. The fallbacks were traced as described above. This is a source
+// comparison. The handles were not exercised in the editor for it.
 
 using DreadScripts.Common;
 using UnityEditor;

@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   nested class BoneNode -> BoneNode, lines 1499-1545
-//   GetPosition()         -> position (property),        line 1520
-//   GetMaxScale()         -> maxScale (property),        line 1526
-//   GetNormalizedDepth()  -> normalizedDepth (property), line 1532
-//   EvaluateCurve         -> EvaluateCurve,              line 1537
+//   nested class BoneNode -> BoneNode, lines 1453-1499
+//   GetPosition()         -> position (property),        line 1474
+//   GetMaxScale()         -> maxScale (property),        line 1480
+//   GetNormalizedDepth()  -> normalizedDepth (property), line 1486
+//   EvaluateCurve         -> EvaluateCurve,              line 1491
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 // Audit status: VERIFIED against reverse-engineering/export/ -- every field and every statement below was transcribed

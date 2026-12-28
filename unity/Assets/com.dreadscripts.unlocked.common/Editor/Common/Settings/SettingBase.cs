@@ -1,28 +1,30 @@
-// Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this type,
-// nested inside their respective settings classes.
-//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs, class EditorSettings
-//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs, class ADOSettings
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//   EditorSettings.SettingBase -> SettingBase, line 1153
+//   EditorSettings.SettingBase.defaultValue -> defaultValue, line 1155
+//   EditorSettings.SettingBase.Reset -> Reset, line 1157
+//   EditorSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1161
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   ADOSettings.SettingBase -> SettingBase, line 1427
+//   ADOSettings.SettingBase.defaultValue -> defaultValue, line 1429
+//   ADOSettings.SettingBase.QueryCollection -> Reset, line 1431
+//   ADOSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1435
 //
-// Member mapping. Because each tool carries its own copy, no single decompiled line number can
-// stand for an entry; the two numbers in the right-hand column are the ControllerEditor line and
-// the ADOverhaul2022 line, and the sub-entries below are keyed on the member names instead:
-//   SettingBase                          -> SettingBase,                        1138 / 1416
-//   SettingBase.defaultValue             -> SettingBase.defaultValue,           1140 / 1418
-//   SettingBase.Reset / QueryCollection  -> SettingBase.Reset,                  1142 / 1420
-//   NonSerializedSettingAttribute        -> NonSerializedSettingAttribute,      1145 / 1423
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // DELIBERATE DEVIATION
-// DrawResetButton has no counterpart in either source: there, each setting's draw method reached
-// straight for its own product's icon table (EditorUtils.contents.reset drawn by IconButton in
-// ControllerEditor, ADOEditorUtility's equivalent pair in ADOverhaul). Since neither table can be
-// referenced from Common, the button became the one seam the framework leaves open. See the
-// remarks on resetButton for what the built-in default reproduces.
+// - The base type now holds onChange and CommitChange. Each shipped subclass declared its own callback
+//   and repeated the same sequence, callback first and then save.
+// - DrawResetButton replaces the reset control in each draw method, because Common cannot refer to
+//   either tool's icon table. The default is ADOverhaul's icon, tooltip, tightLabel style and 18 by 18
+//   size, plus a link cursor that ADOverhaul and the Vector2 rows did not have.
 //
-// Audit status: PARTIAL -- the four mappings above were re-checked against reverse-engineering/export/ in both
-// tools (ControllerEditor.cs 1138-1146 and ADOverhaul.cs 1416-1424 in the post-561e9ec snapshot);
-// the DrawResetButton deviation is a design note, not a transcription. The bodies were not re-diffed against reverse-engineering/export/, so this is PARTIAL rather than VERIFIED.
+// Audit status: PARTIAL -- both type declarations and the lifted callback sequence match (2026-12-28).
+// ControllerEditor's float, slider, string and colour rows used IconButton (EditorUtils.cs lines 165,
+// 329 and 5488) with a trimmed icon, 1 pixel of padding and the label margin. The resetButton hook was
+// left for that and nothing has ever assigned it, so those rows draw ADOverhaul's icon. No reason is
+// recorded. The hook is one static for both tools, so an assignment that is not undone after
+// ControllerEditorWindow.OnGUI would change ADOverhaul's rows too.
 
 using System;
 using UnityEditor;

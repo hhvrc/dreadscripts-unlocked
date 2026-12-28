@@ -1,26 +1,32 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Ported region: the settings fields of the nested `EditorSettings` class, lines 1151-1457.
+// Ported region: the settings fields of the nested `EditorSettings` class, lines 1165-1465.
 //
-// Every field keeps its decompiled name -- these names are the on-disk contract. They are what
-// JsonUtility writes into the MAIN envelope, and for the two [NonSerializedSetting] fields they are
-// the literal key of that field's own envelope entry. Renaming any of them silently discards the
-// user's stored value.
-//
-//   parameterLabelStyle          -> parameterLabelStyle,          line 1389
-//   RebuildParameterLabelStyle() -> RebuildParameterLabelStyle,   line 1439
-//   a_VerifyOnDisplay -> NOT PORTED, line 1151 -- licensing-gate remnant, see EditorSettings.cs
-//   a_VerifyOnProjectLoad -> NOT PORTED, line 1154 -- licensing-gate remnant, see EditorSettings.cs
-//   a_HasSucceededLastVerification -> NOT PORTED, line 1437 -- licensing-gate remnant, see EditorSettings.cs
-//
-// Every other field of the region keeps its decompiled name and its initialiser; the only other
-// change of shape is uniform across them:
-//   [SpecialName] GetValue()/SetValue() on each setting -> the Common port's `value` property
+//   parameterLabelStyle          -> parameterLabelStyle,          line 1404
+//   RebuildParameterLabelStyle() -> RebuildParameterLabelStyle,   line 1454
+//   a_VerifyOnDisplay -> NOT PORTED, line 1166 -- licensing-gate remnant, see EditorSettings.cs
+//   a_VerifyOnProjectLoad -> NOT PORTED, line 1169 -- licensing-gate remnant, see EditorSettings.cs
+//   a_HasSucceededLastVerification -> NOT PORTED, line 1452 -- licensing-gate remnant, see EditorSettings.cs
+//   GetStateCosmetics() -> NOT PORTED, line 1462 -- one-line wrapper, callers read stateCosmetics directly
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
-// Audit status: PARTIAL -- the five MAP entries above were re-checked against
-// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs and each lands on
-// the member named. The remaining settings fields of the region were not re-diffed field by field.
+// NOTES
+// Every ported setting keeps its decompiled name because the names are the on-disk contract.
+// JsonUtility writes them into the MAIN envelope, and the two [NonSerializedSetting] fields use
+// theirs as the key of their own entry. Renaming one silently discards the user's stored value.
+//
+// DELIBERATE DEVIATION
+// useLayerDefaults, useStateDefaults and useTransitionDefaults are additions, all on by default.
+// They let the user turn off the defaults applied to new layers, states and transitions.
+// Settings that called a ControllerEditor method on change now go through the hooks in
+// EditorSettings.ChangeHooks.cs. That header records how each hook's target differs.
+//
+// Audit status: VERIFIED -- on 2026-12-27 every field was compared with export/ by name, type,
+// attribute and initialiser. All shipped fields other than the three omitted ones are present with
+// the same defaults, and each callback is on the same settings as in the export.
+// RebuildParameterLabelStyle and the two inline callbacks match, with the layer view reset going
+// through its hook. This covers the declarations only. ChangeHooks.cs is PARTIAL because its hook
+// targets still need a check in Unity.
 
 using System;
 using UnityEditor.Animations;

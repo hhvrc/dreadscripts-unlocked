@@ -6,10 +6,15 @@
 // `base.position` directly. Dropped as dead, along with the unreferenced CancelClient/
 // RestartClient decoy pair.
 //
-// Audit status: VERIFIED -- diffed in full against export/. The five fields, Create, CloseAll,
-// ShowAt, Confirm, OnGUI and the three abstract members all match statement for statement; the
-// two mangled explicit-interface names are the Title/OnCustomGUI pair described in the class
-// remarks.
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against all 100 lines of the current
+// export file, after the one edit made since the a81abe4 stamp. The five fields, Create, CloseAll,
+// ShowAt, Confirm, OnGUI and the three abstract members all match statement for statement. The two
+// mangled explicit-interface names are the Title/OnCustomGUI pair described in the class remarks.
+// The edit moved the Confirm button from EditorUtils.Button to Common.EditorGuiUtils.Button. Both
+// were read: each forwards a new GUIContent to ToggleButton(false, content, null, options), which
+// defaults the style to GUI.skin.button, calls GUILayout.Toggle and adds the link cursor
+// (EditorUtils.cs 5508-5526 and 5554-5563 in the export). ShowAt passes the position vector
+// straight to Rect where the shipped code rebuilds it from x and y.
 
 using DreadScripts.Common;
 using UnityEditor;

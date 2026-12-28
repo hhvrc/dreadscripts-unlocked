@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   MapVisitor  -> RebuildConditionList, line 11763
-//   FillVisitor -> AddCondition, line 12814
+//   MapVisitor  -> RebuildConditionList, line 10607
+//   FillVisitor -> AddCondition, line 11651
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -53,17 +53,42 @@
 //
 // AddCondition carries no licence gate.
 //
+// ============================== DELIBERATE DEVIATION ==========================================
+//
+// RebuildConditionList builds its three lists through the private helper CreateConditionList, which
+// has no decompiled counterpart: the shipped body (10607-10644) writes the same ReorderableList
+// constructor and the same three callback assignments out three times, differing only in the
+// displayAddButton argument, and that argument is the helper's one parameter.
+//
+// AddCondition departs from the shipped body (11651-11691) in its tail, after the new condition
+// has been seeded:
+//   * Each target is recorded with Undo.RecordObject(target, "Add condition") before the append.
+//     The shipped code records nothing, so a shipped add could not be undone.
+//   * The targets come from ConditionTargets (ControllerEditor.ConditionClipboard.cs): the focused
+//     transition, or else the live, distinct members of selectedTransitions. The shipped loop walks
+//     selectedTransitions by index with neither filter, so it appended twice to a transition listed
+//     twice and threw on a destroyed one.
+//   * It finishes with RefreshSharedConditions (ControllerEditor.ConditionMatching.cs) where the
+//     shipped code assigns sharedConditionEditors and calls RebuildConditionList. The port's
+//     refresh does both of those and additionally prunes destroyed transitions from the selection
+//     and rebuilds the whole-selection rows; shipped, the whole-selection list was rebuilt around
+//     rows that did not yet include the new condition.
+//
 // ==================================== 2019 vs 2022 =============================================
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- RebuildConditionList was diffed against decompiled lines 11763-11809
-// and AddCondition against 12814-12857: all six ReorderableList constructor arguments of each of
-// the three lists, the three callback assignments, the seeding order of the new condition
-// (shared-rows-last, then the controller's first parameter, then the empty-controller fallback),
-// the If/Equals choice by parameter type, and the focused-versus-selection append. Neither range
-// contains a `goto`, a residual `switch` dispatch, a `while (true)` or an unresolved `smethod_N`,
-// so no deobfuscator fault applies to either.
+// Audit status: VERIFIED -- re-audited 2026-12-27 against the current export after the code
+// changes since the a81abe4 stamp. RebuildConditionList was compared with 10607-10644: the
+// focused / shared / whole-selection order, the focused arm rebuilding its rows first, all six
+// ReorderableList constructor arguments as CreateConditionList passes them (add button true, true
+// and `selectedTransitionEdits.Count == 1`), and the three callbacks. AddCondition was compared
+// with 11651-11691: the seeding order (last shared row, then the controller's first parameter,
+// then the "New Parameter" fallback), the If/Equals choice by parameter type and the zero
+// threshold match; the tail differs exactly as listed under DELIBERATE DEVIATION. Neither range
+// contains a `goto`, a residual `switch` dispatch, a `while (true)` or an unresolved `smethod_N`;
+// the licence delegate at 10609-10613 is the only thing removed. Line numbers in the NOTES and
+// LICENCE GATE prose above are from the port-time snapshot.
 
 using System.Collections.Generic;
 using System.Linq;

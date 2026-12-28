@@ -1,6 +1,33 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   Styles -> same, lines 629-797
+//   _AttributeSerializer -> stylesInstance, line 1715
+//   MapRef -> the styles accessor, line 2950
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// Fields renamed inside Styles:
+//   sectionTitle -> indentedHeaderLabel
+//   validationColors -> toggleStateColors
+//
+// DELIBERATE DEVIATION
+// Common.ToolStyles supplies title, centeredBoldRichLabel, iconButton and four note styles. Its Note
+// factory sets the same properties as the shipped initializers. The backing field is private. Nothing
+// outside the accessor reads it in either build.
+//
+// NOT PORTED
+// tightLabel is rebuilt with the same padding and margin in Common SettingBase for the reset button.
+// noteRight, bigTitleBackground and toggleLabel were only reached from the excluded license panel.
+// iconButtonSize, subtitle, boldLabel, centeredRichLabel, wrappedBoldRichLabel, largeBoldButton,
+// richLabel and assetLabel have no reader in either build.
+//
+// 2019 vs 2022
+// The class bodies are textually identical (2019 lines 615-783).
+//
+// Audit status: VERIFIED -- every shipped member compared with this class and ToolStyles in both
+// builds. The retained styles, palette values and palette order match. Every omission is listed above.
 
 using DreadScripts.Common;
 using UnityEditor;

@@ -1,91 +1,117 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   (nested type ControllerEditor.HarmonyPatchManager, lines 2402-3017, lifted to top level here
-//   following the precedent set by PhysBoneEditor)
 //
-//   methodAlgo        -> harmonyInstances,   line 2557
-//   m_SchemaAlgo      -> deferredPatches,    line 2559   (see .DeferredPatches.cs)
-//   _ProxyAlgo        -> patchingFailed,     line 2563
-//   _StateAlgo        -> hasRetried,         line 2569
-//   _GlobalAlgo       -> patchErrorLog,      line 2571
-//   _TaskAlgo         -> patchAppliers,      line 2573
-//   AddTests          -> defaultHarmony,     line 2576   ([SpecialName] -- a property getter that
-//                                                        ILSpy could not re-associate because the
-//                                                        obfuscator renamed it off get_*)
-//   ConnectReg        -> ApplyPatches,       line 2582
-//   CalculateReg      -> RemoveAllPatches,   line 2597
-//   ReflectReg        -> RetryPatching,      line 2771
-//   DeleteReg         -> GetHarmony,         line 2780
+//   methodAlgo        -> harmonyInstances,   line 2556
+//   _ProxyAlgo        -> patchingFailed,     line 2562
+//   _StateAlgo        -> hasRetried,         line 2568
+//   _GlobalAlgo       -> patchErrorLog,      line 2570
+//   _TaskAlgo         -> patchAppliers,      line 2572
+//   AddTests          -> defaultHarmony,     line 2575
+//   ConnectReg        -> ApplyPatches,       line 2581
+//   CalculateReg      -> RemoveAllPatches,   line 2596
+//   ReflectReg        -> RetryPatching,      line 2770
+//   DeleteReg         -> GetHarmony,         line 2779
 //
-//   MapReg            -> Patch(Type, string, ...),              line 2631  (.Patching.cs)
-//   ValidateReg       -> PatchByParameterType,                  line 2636  (.Patching.cs)
-//   CustomizeReg      -> PatchBySignature,                      line 2641  (.Patching.cs)
-//   RateReg           -> Patch(MethodInfo, ...),                line 2646  (.Patching.cs)
-//   DestroyReg        -> PatchConstructor(Type, ...),           line 2662  (.Patching.cs)
-//   GetReg            -> PatchConstructor(Type, Type[], ...),   line 2667  (.Patching.cs)
-//   CalcReg           -> Patch(ConstructorInfo, ...),           line 2672  (.Patching.cs)
-//   IncludeReg        -> DeferPatch(string, Type, ...),         line 2688  (.DeferredPatches.cs)
-//   RunReg            -> DeferPatch(string, MethodInfo, ...),   line 2695  (.DeferredPatches.cs)
-//   CloneReg          -> ApplyDeferredPatch,                    line 2709  (.DeferredPatches.cs)
-//   PatchSwapEntry    -> PatchSwapEntry,                        line 2404  (.DeferredPatches.cs)
-//   RefAction/RefFunc/OutAction/OutFunc/Val* delegates -> same, lines 2436-2494 (.Delegates.cs)
-//   CreateReg ... QueryTests (48 MethodOf helpers)     -> same, lines 2798-3016 (.MethodOf.cs)
+//   PatchSwapEntry    -> PatchSwapEntry, line 2403, in HarmonyPatchManager.DeferredPatches.cs
+//   m_SchemaAlgo      -> deferredPatches, line 2558, in HarmonyPatchManager.DeferredPatches.cs
+//   IncludeReg        -> DeferPatch(string, Type, ...), line 2687, in HarmonyPatchManager.DeferredPatches.cs
+//   RunReg            -> DeferPatch(string, MethodInfo, ...), line 2694, in HarmonyPatchManager.DeferredPatches.cs
+//   CloneReg          -> ApplyDeferredPatch, line 2708, in HarmonyPatchManager.DeferredPatches.cs
+//   RefAction<T>      -> RefAction<T>, line 2435, in HarmonyPatchManager.Delegates.cs
 //
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//   _003C_003Ec       -> NOT PORTED, line 2497 -- compiler-generated closure cache; see NOT PORTED
+//   m_BroadcasterAlgo -> NOT PORTED, line 2560 -- written once at 2775, never read
+//   _StructAlgo       -> NOT PORTED, line 2564 -- auto-retry-pending flag of the unported banner
+//   _ServiceAlgo      -> NOT PORTED, line 2566 -- banner-dismissed flag of the unported banner
+//   TestReg           -> NOT PORTED, line 2617 -- no caller left; see NOT PORTED
+//   MapReg            -> NOT PORTED, line 2630 -- no caller left; see NOT PORTED
+//   ValidateReg       -> NOT PORTED, line 2635 -- no caller left; see NOT PORTED
+//   CustomizeReg      -> NOT PORTED, line 2640 -- no caller left; see NOT PORTED
+//   RateReg           -> NOT PORTED, line 2645 -- no caller left; see NOT PORTED
+//   DestroyReg        -> NOT PORTED, line 2661 -- no caller left; see NOT PORTED
+//   GetReg            -> NOT PORTED, line 2666 -- no caller left; see NOT PORTED
+//   CalcReg           -> NOT PORTED, line 2671 -- no caller left; see NOT PORTED
+//   LoginReg          -> NOT PORTED, line 2715 -- failure banner replaced; see DELIBERATE DEVIATION
+//   CreateReg         -> NOT PORTED, line 2797 -- first of the 44 MethodOf-style helpers; see NOT PORTED
 //
-// ── What this type is ────────────────────────────────────────────────────────────────────────
-// Despite the name, HarmonyPatchManager patches nothing in particular. It is the registration and
-// lifecycle layer: it owns the Harmony instances, resolves patch targets by name/signature through
-// reflection, swallows and accumulates patch failures so a missing internal cannot take the whole
-// tool down, and provides the compile-time-checked delegate-to-MethodInfo helpers that let call sites
-// name a patch method without a reflection string. The actual patch targets -- the UnityEditor
-// internals -- are named at the call sites in the ControllerEditor god class (decompiled lines
-// 15301-17987), not here. See the "What actually gets patched" note at the bottom of this file.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// ── Dependency ───────────────────────────────────────────────────────────────────────────────
-// HarmonyLib (Lib.Harmony / 0Harmony.dll), a real assembly reference, not a hand-rolled
-// equivalent. Two copies exist in this project:
-//   * unity/Assets/com.dreadscripts.unlocked/Editor/Dependencies/0Harmony.dll, whose importer
-//     carries `defineConstraints: ['!VRC_SDK_VRCSDK3']` -- the bundled copy is excluded whenever
-//     the VRChat SDK is installed. (CHANGELOG.ControllerEditor.md: "[Fix] Disabled Harmony when
-//     VRCSDK is included.")
-//   * unity/Packages/com.vrchat.base/Runtime/VRCSDK/Plugins/Harmony/0Harmony.dll, version 2.0.5,
-//     which the VRChat SDK ships and which this project therefore compiles against.
-// The exclusion is a duplicate-assembly guard, not a feature toggle: exactly one 0Harmony is ever
-// loaded, so HarmonyLib is always available and this file always compiles. Every API used here
-// (Harmony ctor, Patch(MethodBase, ...), Unpatch(MethodBase, MethodInfo), UnpatchAll(string),
-// AccessTools.GetDeclaredMethods, AccessTools.GetDeclaredConstructors) exists in 2.0.5.
+// NOTES
+// The source is the nested type ControllerEditor.HarmonyPatchManager, decompiled lines 2401-3016,
+// lifted to top level following the precedent set by PhysBoneEditor. The left column keeps the
+// names the members had when first ported. In the current snapshot the same members read
+// harmonyInstances, patchingFailed, hasRetried, patchErrorLog, patchAppliers, defaultHarmony,
+// ApplyPatches, RemoveAllPatches, RetryPatching and GetHarmony.
 //
-// ── Deliberately not ported ──────────────────────────────────────────────────────────────────
-// * PatchSwapEntry.ConnectProduct (line 2418) and PatchSwapEntry.ViewProduct() (line 2430): an
-//   always-null static object paired with a method that returns whether it is null. Nothing ever
-//   assigns it. Obfuscator/licensing-gate scaffolding.
-// * _003C_003Ec (line 2498): the compiler-generated closure cache. Its FindTests/ExcludeTests are
-//   the lambda `p => p.ParameterType`, restored inline at their two call sites; InitTests and
-//   VisitTests are the retry lambda from DrawPatchFailureBar. No such struct exists in the source
-//   the decompiler was reading.
-// * m_BroadcasterAlgo (line 2561) and its single assignment in RetryPatching (line 2776): a bool
-//   that is declared and written once and never read, anywhere in the assembly. Omitting it and
-//   its assignment has no behavioural effect.
+// defaultHarmony carries [SpecialName] in the decompiled output (2574): a property getter the
+// decompiler could not re-associate because the obfuscator renamed it off get_*. It is a property
+// here.
 //
-// ── Deferred: needs members that are not in the package yet ──────────────────────────────────
-// * TestReg (line 2618) -- "resolve a patch target type by assembly-qualified name, then patch a
-//   method on it by name; log an error if the type is missing". It is PatchByName over
-//   EditorUtils.FindType plus one call to ControllerEditor.FindVisitor (decompiled line 10886),
-//   the god class's own rich-text console logger. FindVisitor is not ported, and EditorUtils'
-//   loggers format differently, so substituting one would change observable output.
-// * LoginReg (line 2716) -- the IMGUI failure banner drawn into the tool's toolbar ("Patching not
-//   fully successful. Some functions/patches may be missing.") with a Hide and a Retry button and
-//   an automatic one-shot retry 4 seconds after the banner first appears. It needs
-//   EditorUtils.CountRules (decompiled EditorUtils.cs line 4444), the "run this action on the next
-//   EditorApplication.delayCall" main-thread marshal, which is not ported; the auto-retry runs on
-//   a Task.Run background thread and cannot touch the Harmony API without it.
-//   Two fields exist only to serve that banner and go with it: _StructAlgo (line 2565, "the
-//   automatic retry is waiting out its 4-second delay") and _ServiceAlgo (line 2567, "the user
-//   dismissed the banner for this session"). hasRetried below is the third and is kept because
-//   RetryPatching writes it.
+// Despite the name, HarmonyPatchManager patches nothing in particular in this file. It owns the
+// Harmony instances and the apply/remove lifecycle and accumulates patch failures. The patch
+// targets are named in HarmonyPatchManager.CreationDefaults.cs, HarmonyPatchManager.Graph.cs and
+// ControllerEditor.AnimationOverrides.cs. In the decompiled source they are named in eight
+// registration routines at 14503-14515, 14896-14904, 15103-15107, 15374-15383, 16249, 16308,
+// 16336-16351 and 17130-17134, all reached from RevertWrapper (7548).
 //
-// Audit status: UNAUDITED
+// HarmonyLib is a real assembly reference. The bundled copy is
+// unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/Dependencies/0Harmony.dll, whose
+// importer carries defineConstraints '!VRC_SDK_VRCSDK3', so it is excluded whenever the VRChat SDK,
+// which ships its own 0Harmony, is installed.
+//
+// The comment block after the namespace ("What actually gets patched") still cites line numbers
+// from an older snapshot and describes the shipped patch set, not the one this package installs.
+//
+// NOT PORTED
+// The registration helpers TestReg, MapReg, PatchByParameterType, PatchBySignature, RateReg,
+// DestroyReg, GetReg and CalcReg (2617-2685) and the 44 delegate-to-MethodInfo helpers (2797-3015)
+// were once ported as .Patching.cs and .MethodOf.cs and have since been removed. Nothing in the
+// package or in tests/ calls them: the three installers resolve targets with AccessTools and call
+// Harmony.Patch directly. The shipped behaviour they carried, which TryInstallPatch replaces: a
+// missing target type logged "Couldn't find patch target type" (2622), a missing method threw out
+// of the registration routine from Enumerable.First (2632), and a Harmony failure set
+// patchingFailed and appended ex.Message to patchErrorLog (2656-2657).
+//
+// _003C_003Ec (2497-2554) holds the `p => p.ParameterType` lambdas of PatchBySignature and GetReg
+// and the two retry lambdas of LoginReg. All four owners are unported.
+//
+// PatchSwapEntry.ConnectProduct (2417) and ViewProduct (2429) are an always-null static and a test
+// of it. See HarmonyPatchManager.DeferredPatches.cs.
+//
+// DELIBERATE DEVIATION
+// 1. The default Harmony id is "com.dreadscripts.unlocked.controllereditor.tool". Shipped:
+//    "com.dreadscripts.controllereditor.tool" (2577). HarmonyPatchManager.Graph.cs records that both
+//    assemblies shared one owner id in 0.3.0 and detects the original's patches by method instead.
+// 2. patchAppliers holds InstallCreationDefaults and InstallGraphTools. Shipped: the single entry
+//    RevertWrapper (2572), which gates everything on the licence HMAC (7550-7554). The gate is not
+//    reproduced.
+// 3. ApplyPatches also carries [InitializeOnLoadMethod], so patches install at editor load. The
+//    shipped trigger is the [CallbackMethod(0)] attribute, dispatched by ResolveAnnotation
+//    (decompiled 8617). That dispatcher is not in the package, so [CallbackMethod(0)] and
+//    [ControllerCallback(0)] are kept here but nothing reads them.
+// 4. RemoveAllPatches first unsubscribes itself from AssemblyReloadEvents.beforeAssemblyReload and
+//    SwitchClip and ControllerEditor.CommitStateRename from Selection.selectionChanged, and
+//    ControllerEditor.CancelStateRename from Undo.undoRedoPerformed. The port's installers make these
+//    subscriptions. The rest of the body matches 2596-2615.
+// 5. RetryPatching is internal, clears patchErrorLog and calls ApplyPatches. Shipped (2770-2777):
+//    private, leaves patchErrorLog untouched, writes the dead m_BroadcasterAlgo and calls
+//    RevertWrapper directly.
+// 6. TryInstallPatch and ReportPatchFailure are new. A failure records the full exception text and
+//    also logs a Unity warning. Shipped RateReg and CalcReg record ex.Message only and log nothing.
+//    Each hook is installed on its own here. In the shipped build a missing method throws and skips
+//    the rest of its registration routine.
+// 7. The failure banner LoginReg (2715-2768) is replaced by a HelpBox and a "Retry Animator
+//    integration" button in ControllerEditor.Window.cs. The "Retrying..." label, the Hide button and
+//    the tooltip about special characters in the project path are gone. So is the automatic retry:
+//    shipped retries once, four seconds after the banner is first drawn. Here only the button
+//    retries. RetryPatching still sets hasRetried, but nothing reads it.
+//
+// Audit status: PARTIAL -- every member of decompiled 2401-3016 is accounted for above. The five
+// fields, defaultHarmony, ApplyPatches (2581-2593), RemoveAllPatches (2596-2615), RetryPatching
+// (2770-2777) and GetHarmony (2779-2795) were compared statement by statement on 2026-12-28 and
+// differ only as listed. Open: no reason is recorded for dropping the automatic retry (item 7).
+// After a failure that would clear by itself, the shipped build recovers while its window is open and
+// this one waits for a click. Not run in Unity for this audit.
 
 using System;
 using System.Collections.Generic;
@@ -154,24 +180,19 @@ namespace DreadScripts.ControllerEditor
         internal static Dictionary<string, Harmony> harmonyInstances;
 
         /// <summary>
-        /// Set when any patch attempt threw, which makes the tool draw its "patching not fully
-        /// successful" banner.
+        /// Set when a patch fails so the editor window displays the warning and retry button.
         /// </summary>
         internal static bool patchingFailed;
 
         /// <summary>
-        /// True once patching has been retried at least once, which is what turns the banner's
-        /// automatic retry into the manual Hide/Retry pair.
+        /// Records whether a retry was requested. The current warning UI does not read this flag.
         /// </summary>
         internal static bool hasRetried;
 
         /// <summary>
-        /// The accumulated exception messages from every failed patch, shown in the banner's tooltip.
+        /// Patch failures shown in the editor warning. <see cref="RetryPatching"/> clears
+        /// these messages before installing the patches again.
         /// </summary>
-        /// <remarks>
-        /// Never cleared, not even by <see cref="RetryPatching"/>: a successful retry leaves the
-        /// previous run's messages in the tooltip. Ported as shipped.
-        /// </remarks>
         internal static string patchErrorLog;
 
         /// <summary>
@@ -226,6 +247,8 @@ namespace DreadScripts.ControllerEditor
         {
             UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= RemoveAllPatches;
             UnityEditor.Selection.selectionChanged -= SwitchClip;
+            UnityEditor.Selection.selectionChanged -= ControllerEditor.CommitStateRename;
+            UnityEditor.Undo.undoRedoPerformed -= ControllerEditor.CancelStateRename;
             if (harmonyInstances != null)
             {
                 foreach (KeyValuePair<string, Harmony> instance in harmonyInstances)

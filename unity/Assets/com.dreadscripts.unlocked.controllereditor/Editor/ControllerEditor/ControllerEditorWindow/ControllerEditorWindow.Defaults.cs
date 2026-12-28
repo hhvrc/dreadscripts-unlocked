@@ -1,17 +1,30 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ControllerEditorWindow.RunTests     -> DrawDefaultsTab,        line 3610
-//   ControllerEditorWindow.CloneTests   -> DrawTransitionDefaults, line 3628
-//   ControllerEditorWindow.LoginTests   -> DrawStateDefaults,      line 3690
-//   ControllerEditorWindow.ReflectTests -> DrawOtherDefaults,      line 3794
-//   ControllerEditorWindow.NewTests     -> DrawNodeColorField,     line 3909
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
-// are the durable reference. See ControllerEditorWindow.cs for the full member map.
 //
-// DrawNodeColorField belongs to the cosmetics tab rather than to this one; it lives here because it
-// is a leaf helper and putting it beside the six call sites in ControllerEditorWindow.Cosmetics.cs
-// would have been the only reason to.
+//   RunTests     -> DrawDefaultsTab, line 3605
+//   CloneTests   -> DrawTransitionDefaults, line 3623
+//   LoginTests   -> DrawStateDefaults, line 3685
+//   ReflectTests -> DrawOtherDefaults, line 3789
+//   NewTests     -> DrawNodeColorField, line 3900
 //
-// Audit status: UNAUDITED
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// DELIBERATE DEVIATION
+// * The "Apply to new" toggles for states, transitions and layers are additions. All three are on by
+//   default, and HarmonyPatchManager.CreationDefaults.cs reads them.
+// * Copy and Paste are text buttons. Paste uses the Undo label "Paste Transition Defaults", then
+//   updates the serialized object and saves. The export only records Undo and copies.
+// * Restoring defaults destroys the old temporary template before the rebuild creates a new one.
+// * The layer sample button stays enabled and shows a message when no state machine is open. The export
+//   disables it. The three positions are saved together.
+// * The repeated parameter field, toggle and confirmation code is in helpers.
+//
+// NOTES
+// DrawNodeColorField is used by the cosmetics tab, in ControllerEditorWindow.Cosmetics.cs.
+//
+// Audit status: VERIFIED -- diffed statement by statement against lines 3605-3834 and 3900-3910
+// (2026-12-27): every field, label, width, disabled group and save. ReleaseTemplate and the code that
+// reads the added toggles were also read. Source comparison only; not run in Unity.
 
 using DreadScripts.Common;
 using UnityEditor;

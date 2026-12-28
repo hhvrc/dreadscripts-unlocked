@@ -1,6 +1,123 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//
+//   physBoneReflectionResolved -> same, line 5190
+//   physBoneManagerLateUpdate -> same, line 5192
+//   physBoneManagerOnDestroy -> same, line 5194
+//   physBoneStart -> same, line 5196
+//   physBoneOnEnable -> same, line 5198
+//   physBoneOnDisable -> same, line 5200
+//   physBoneColliderStart -> same, line 5202
+//   physBoneColliderOnEnable -> same, line 5204
+//   physBoneColliderOnDisable -> same, line 5206
+//   isTesting -> same, line 5208
+//   testPhysBoneManager -> same, line 5210
+//   testRoot -> same, line 5212
+//   testSourceRoots -> same, line 5214
+//   selectedObjectsBeforeTest -> same, line 5216
+//   activeObjectBeforeTest -> same, line 5218
+//   testPhysBones -> same, line 5220
+//   testPhysBoneEnabled -> same, line 5222
+//   testPhysBoneStarted -> same, line 5224
+//   testColliders -> same, line 5226
+//   testColliderEnabled -> same, line 5228
+//   testColliderStarted -> same, line 5230
+//   handleControlIdBase -> NOT PORTED, line 5232 -- no reader in the port; its only shipped use is the hotControl reset at line 3337
+//   selectedAvatar -> same, line 5234
+//   sceneAvatars -> same, line 5236
+//   avatarParameterNames -> same, line 5238
+//   avatarCollisionTags -> same, line 5240
+//   avatarPlayableLayerNames -> same, line 5242
+//   avatarPlayableLayerTypes -> same, line 5244
+//   @event -> NOT PORTED, line 5246 -- declared and never read in the 2022 build
+//   editingRadius -> same, line 5248
+//   editingHeight -> same, line 5250
+//   editingPosition -> same, line 5252
+//   editingRotation -> same, line 5254
+//   shapeHasRadius -> same, line 5256
+//   shapeHasHeight -> same, line 5258
+//   shapeHasRotation -> same, line 5260
+//   sceneViewPanelResizeHandle -> same, line 5262
+//   tooltipDragControlId -> tooltipDragHint, line 5264
+//   originalToClone -> same, line 5266
+//   cloneToOriginal -> same, line 5268
+//   cloneHasUnappliedChanges -> same, line 5270
+//   hasUnappliedTestChanges -> HasUnappliedTestChanges, line 5272
+//   colliderChangedDuringTest -> same, line 5274
+//   hasShownColliderRestartPrompt -> same, line 5276
+//   bugReporterOpen -> NOT PORTED, line 5278 -- bug-reporter panel state, removed with the vendor endpoint
+//   isSendingBugReport -> NOT PORTED, line 5280 -- bug-reporter panel state, removed with the vendor endpoint
+//   bugReportText -> NOT PORTED, line 5282 -- bug-reporter panel state, removed with the vendor endpoint
+//   feedbackPanelOpen -> NOT PORTED, line 5284 -- feedback panel state, removed with the vendor endpoint
+//   isSendingFeedback -> NOT PORTED, line 5286 -- feedback panel state, removed with the vendor endpoint
+//   feedbackText -> NOT PORTED, line 5288 -- feedback panel state, removed with the vendor endpoint
+//   licenseUsername -> NOT PORTED, line 5290 -- licence and transfer state, removed with the licence code
+//   licensedToDisplayName -> NOT PORTED, line 5292 -- licence and transfer state, removed with the licence code
+//   licenseVariant -> NOT PORTED, line 5294 -- licence and transfer state, removed with the licence code
+//   licenseKey -> NOT PORTED, line 5296 -- licence and transfer state, removed with the licence code
+//   transferVerificationCode -> NOT PORTED, line 5298 -- licence and transfer state, removed with the licence code
+//   transferTargetEmail -> NOT PORTED, line 5300 -- licence and transfer state, removed with the licence code
+//   sessionId -> NOT PORTED, line 5302 -- licence and transfer state, removed with the licence code
+//   serverWarnedTooManyAttempts -> NOT PORTED, line 5304 -- licence and transfer state, removed with the licence code
+//   licenseKeyEntryRequired -> NOT PORTED, line 5306 -- licence and transfer state, removed with the licence code
+//   licenseCheckRetryOffered -> NOT PORTED, line 5308 -- licence and transfer state, removed with the licence code
+//   licenseCheckedThisSession -> NOT PORTED, line 5310 -- licence and transfer state, removed with the licence code
+//   retryAllowedAtRealtime -> NOT PORTED, line 5312 -- licence and transfer state, removed with the licence code
+//   currentDateStamp -> NOT PORTED, line 5314 -- licence and transfer state, removed with the licence code
+//   isActivatingLicense -> NOT PORTED, line 5316 -- licence and transfer state, removed with the licence code
+//   isVerifyingLicense -> NOT PORTED, line 5318 -- licence and transfer state, removed with the licence code
+//   unreadDeviceDateFingerprint -> NOT PORTED, line 5320 -- licence and transfer state, removed with the licence code
+//   hardwareId -> NOT PORTED, line 5322 -- licence and transfer state, removed with the licence code
+//   licenseToken -> NOT PORTED, line 5324 -- licence and transfer state, removed with the licence code
+//   isLicensed -> NOT PORTED, line 5326 -- licence and transfer state, removed with the licence code
+//   wasLicensedBeforeReset -> NOT PORTED, line 5328 -- licence and transfer state, removed with the licence code
+//   licensedCallbacksFlushed -> NOT PORTED, line 5330 -- licence and transfer state, removed with the licence code
+//   pendingLicensedCallbacks -> NOT PORTED, line 5332 -- licence and transfer state, removed with the licence code
+//   showingTransferPanel -> NOT PORTED, line 5334 -- licence and transfer state, removed with the licence code
+//   transferCodeSent -> NOT PORTED, line 5336 -- licence and transfer state, removed with the licence code
+//   isRequestingTransferCode -> NOT PORTED, line 5338 -- licence and transfer state, removed with the licence code
+//   isConfirmingTransfer -> NOT PORTED, line 5340 -- licence and transfer state, removed with the licence code
+//   isDownloadingUpdate -> same, line 5342
+//   isCheckingForUpdate -> same, line 5344
+//   hasCheckedForUpdate -> same, line 5346
+//   updateAvailable -> same, line 5348
+//   updateFoldout -> same, line 5350
+//   announcementFoldout -> same, line 5352
+//   version -> same, line 5354
+//   extraMenuLinks -> NOT PORTED, line 5356 -- empty in both builds and read only by ShowContextMenu, which LicenseFooter.BuildMenu replaces
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// tooltipDragControlId was a control ID taken once from GUIUtility.GetControlID in the static
+// initialiser, outside any IMGUI event. tooltipDragHint keeps only the hash and
+// SceneViewPanel.CaptureTitle asks for the ID inside the event.
+// hasUnappliedTestChanges was a flag set at line 6581 and cleared at 4558, 5786, 5916 and 5999.
+// HasUnappliedTestChanges derives the same answer from cloneHasUnappliedChanges, so it cannot
+// fall out of step with the per-clone flags.
+// shapePanelResizeHandle has no shipped counterpart. The export sizes every DrawOverlay panel
+// with sceneViewPanelResizeHandle (line 8098).
+// version uses the SemVer constructor in place of the implicit string conversion.
+// isTesting, colliderChangedDuringTest, selectedAvatar, sceneAvatars and avatarParameterNames are
+// internal instead of private, for the inspectors lifted out to top-level types.
+//
+// 2019 vs 2022
+// The 2019 build declares the same 84 fields in the same order with the same types and the same
+// initialisers (2019 lines 5192-5358). Only the obfuscated names differ.
+//
+// NOTES
+// isDownloadingUpdate, isCheckingForUpdate and hasCheckedForUpdate are declared here but nothing
+// in the port reads or writes them. updateAvailable is only assigned by ApplyCachedUpdateInfo,
+// which has no caller in the port.
+// The summaries on cloneHasUnappliedChanges and HasUnappliedTestChanges still name an "Apply All
+// Changes" button, and the one on originalToClone says the map is null outside test mode although
+// it is initialised here as shipped.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- all 84 fields at export lines 5190-5356 were compared by name, type
+// and initialiser against the 2022 build and positionally against the 2019 build. 47 are declared
+// here, 2 are replaced as described above and 35 are listed as NOT PORTED. This is a source
+// comparison of declarations. No reader or writer of these fields is covered by this stamp.
 
 using System;
 using System.Collections.Generic;
@@ -168,8 +285,8 @@ namespace DreadScripts.ADOverhaul
             cloneHasUnappliedChanges != null && cloneHasUnappliedChanges.Any(pair => pair.Key && pair.Value);
 
         /// <summary>
-        /// Set when a collider inspector commits a change during test mode. Collider changes cannot
-        /// be picked up by the running simulation, so this triggers the restart prompt.
+        /// Set when a collider inspector commits a change during test mode. Not every collider change
+        /// can be picked up by the running simulation, so this triggers the restart prompt.
         /// </summary>
         internal static bool colliderChangedDuringTest;
 

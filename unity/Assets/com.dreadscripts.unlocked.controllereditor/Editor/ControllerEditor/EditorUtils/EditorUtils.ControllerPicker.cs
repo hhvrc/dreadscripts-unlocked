@@ -1,30 +1,39 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   enum   PathOption       -> PathOption,       line 1287
-//   enum   PlaneAxis        -> PlaneAxis,        line 1294
-//   struct ControllerPicker -> ControllerPicker, line 1302
+//   enum   PathOption       -> PathOption,       line 1250
+//   enum   PlaneAxis        -> PlaneAxis,        line 1257
+//   struct ControllerPicker -> ControllerPicker, line 1265
 //     IsValid()             -> IsValid (property; [SpecialName] in the decompilation)
-//     Set(descriptor, layerType, allowNull)             -> Set, line 1324
-//     Set(descriptor, layerType, controller, allowNull) -> Set, line 1329
-//     Set(controller, allowNull)                        -> Set, line 1339
-//     Process()                                         -> Process, line 1347
-//     Draw(onSelected, label)                           -> Draw, line 1363
-//     OnControllerSelected(...)                         -> OnControllerSelected, line 1385
-//     OnControllerCreated(controller)                   -> OnControllerCreated, line 1400
+//     Set(descriptor, layerType, allowNull)             -> Set, line 1287
+//     Set(descriptor, layerType, controller, allowNull) -> Set, line 1292
+//     Set(controller, allowNull)                        -> Set, line 1302
+//     Process()                                         -> Process, line 1310
+//     Draw(onSelected, label)                           -> Draw, line 1326
+//     OnControllerSelected(...)                         -> OnControllerSelected, line 1348
+//     OnControllerCreated(controller)                   -> OnControllerCreated, line 1363
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // The three members that the first pass on this file left out are ported now that what they call
 // exists. They reach the rest of EditorUtils as:
-//   ChangeList, line 7647 -> GetPlayableLayerController, Common/AvatarSelection.cs
-//   SortList,   line 7656 -> SetPlayableLayerController, EditorUtils.AvatarDescriptor.cs
-//   PopRules,   line 4302 -> AssetField<T>,              EditorUtils.Fields.cs
-//   CallRules,  line 4427 -> IsMissing,                  EditorUtils.Fields.cs
+//   ChangeList, line 7439 -> GetPlayableLayerController, Common/AvatarSelection.cs
+//   SortList,   line 7448 -> SetPlayableLayerController, EditorUtils.AvatarDescriptor.cs
+//   PopRules,   line 4078 -> AssetField<T>,              EditorUtils.Fields.cs
+//   CallRules,  line 4203 -> IsMissing,                  EditorUtils.Fields.cs
 // The type is complete apart from the note below.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
-// Deliberately unported: the AssetCandidate / SelectCandidate() pair, line 1316 and 1406. That is
+// Deliberately unported: the AssetCandidate / SelectCandidate() pair, line 1279 and 1369. That is
 // an obfuscator-injected null check on an always-null static with no callers, the same shape as
 // LoginCandidate/PublishCandidate on the neighbouring types.
+//
+// Audit status: VERIFIED -- both enums and every ControllerPicker field and member listed above compared
+// again with current export EditorUtils.cs lines 1250-1374 after the edits in e19f263. Validation order,
+// messages, label and value text, callback capture, the context menu and OnControllerCreated match.
+// The only code change since the last stamp is the layer lookup, now in Common/AvatarSelection.cs.
+// Its three calls pass includeDefault: true, which matches the export: lines 7431 and 7439 do not test
+// isDefault. Both versions take the first layer of the type, base layers first, and return null if it
+// holds no AnimatorController. The shared lookup treats a null layer array as empty. The export throws.
+// AssetField is audited in EditorUtils.Fields.cs. No code outside this type was found using
+// ControllerPicker in the port or the Controller Editor export. Compared from source only.
 
 using System;
 using DreadScripts.Common;

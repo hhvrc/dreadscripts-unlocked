@@ -1,36 +1,80 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested static class MotionEmbedMenu, lines 2207-2400, lifted to a top-level type
-//   (same treatment PhysBoneEditor received in the ADOverhaul assembly).
 //
-//   static ValidateEmbed(MenuCommand)   -> ValidateEmbed,               line 2210
-//   static EmbedMotion(MenuCommand)     -> EmbedMotion(MenuCommand),    line 2216
-//   static CanEmbed(AnimatorState)      -> CanEmbed,                    line 2221
-//   static EmbedMotion(AnimatorState)   -> EmbedMotion(AnimatorState),  line 2230
-//   static ValidateExtract(MenuCommand) -> ValidateExtract,             line 2252
-//   static CanExtract(AnimatorState)    -> CanExtract,                  line 2257
-//   static ExtractMotion(MenuCommand)   -> ExtractMotion(MenuCommand),  line 2267
-//   static ExtractMotion(AnimatorState) -> ExtractMotion(AnimatorState),line 2272
-//   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2304
-//   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2315
-//   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2324
-//   static IsEmbedded(Object)           -> IsEmbedded,                  line 2374
-//   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2388
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//   static ValidateEmbed(MenuCommand)   -> ValidateEmbed,               line 2220
+//   static EmbedMotion(MenuCommand)     -> EmbedMotion(MenuCommand),    line 2226
+//   static CanEmbed(AnimatorState)      -> CanEmbed,                    line 2231
+//   static EmbedMotion(AnimatorState)   -> EmbedMotion(AnimatorState),  line 2240
+//   static ValidateExtract(MenuCommand) -> ValidateExtract,             line 2262
+//   static CanExtract(AnimatorState)    -> CanExtract,                  line 2267
+//   static ExtractMotion(MenuCommand)   -> ExtractMotion(MenuCommand),  line 2277
+//   static ExtractMotion(AnimatorState) -> ExtractMotion(AnimatorState),line 2282
+//   static RemoveFromAsset(Motion)      -> NOT PORTED, line 2297 -- its two callers were rewritten; see DELIBERATE DEVIATION
+//   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2312
+//   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2323
+//   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2332
+//   static MarkScenesDirty()            -> NOT PORTED, line 2358 -- one-line wrapper; see PARTIAL PORT
+//   static SanitizeFileName(string)     -> NOT PORTED, line 2363 -- duplicate of EditorUtils.SanitizeFileName; see NOT PORTED
+//   static IsEmbedded(Object)           -> IsEmbedded,                  line 2373
+//   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2387
 //
-// The three Rename members were deferred on the first pass, when MotionRenamerWindow
-// (ControllerEditor.cs line 3923) was not yet in the package; that window is now ported as
-// MotionRenamerWindow.cs and they are restored above. The decompiler's `while (true)` at line 2340,
-// inside RenameMotion(Motion), is control-flow flattening over a plain "first EditorWindow whose
-// type is named InspectorWindow" search, and is written back as that search rather than as a loop.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// NOT PORTED — duplicate. SanitizeFileName (line 2364) is character-for-character the same method
-// as EditorUtils.SanitizeFileName (decompiled EditorUtils.cs `CalculateList`, line 7115), which is
-// already in the package as EditorUtils.Paths.cs. The two call sites here delegate to it instead.
+// NOTES
+// The source is the nested static class MotionEmbedMenu, decompiled lines 2217-2399, lifted to a
+// top-level type (same treatment PhysBoneEditor received in the ADOverhaul assembly).
 //
-// Keep shared and imported sources intact. Extract to a unique path and
-// never detach a motion before Unity has accepted its destination.
-// Audit status: UNAUDITED
+// The three Rename members were deferred on the first pass, when MotionRenamerWindow (decompiled
+// line 3913) was not yet in the package; that window is now ported as
+// MotionRenamerWindow.cs and they are restored above. RenameMotion(Motion) writes the shipped
+// foreach-with-break over Resources.FindObjectsOfTypeAll (2345-2355) as FirstOrDefault.
+// RenameMotion(MenuCommand) drops the shipped `motion == null` test (2326) because the overload it
+// forwards to opens with the same test (2334).
+//
+// CanEdit and HasOtherReferences are new and have no decompiled counterpart.
+//
+// NOT PORTED
+// SanitizeFileName (2363-2371) is the same body as EditorUtils.SanitizeFileName (decompiled
+// EditorUtils.cs line 6911), compared line for line. The two call sites here delegate to the
+// package's EditorUtils.SanitizeFileName. That method is itself rewritten as a Split/Join over the
+// invalid characters, which is outside this file.
+//
+// DELIBERATE DEVIATION
+// Embed and Extract are replacement implementations, not transcriptions.
+//    The reasons are in tests/COVERAGE.md under "RC36 motion ownership and release validation".
+// 1. CanEmbed and CanExtract add CanEdit: the state must sit in an AnimatorController asset under
+//    Assets/ that is open for edit. The shipped tests are only non-null state, non-null motion and
+//    IsEmbedded (2233-2235, 2269-2271).
+// 2. Shipped EmbedMotion (2240-2259) moves the motion object itself: RemoveFromAsset, then
+//    AddObjectToAsset. RemoveFromAsset (2297-2309) deletes the source file when the motion was its
+//    only asset. Here a saved motion is cloned, the state is repointed at the clone, and the source
+//    file is deleted only when it was a standalone .anim or .asset with no other reference, the
+//    owner saved cleanly and the user confirms. The shipped DisplayDialog at 2247 is unreachable,
+//    because CanEmbed has already returned false for an embedded motion, and is not reproduced.
+// 3. Shipped ExtractMotion (2282-2295) removes the motion from the controller and CreateAssets the
+//    same object at "<folder>/<sanitized name>.anim", overwriting any file already there and using
+//    .anim for blend trees as well. Here a clone is written to a GenerateUniqueAssetPath result,
+//    with .asset for non-clips, and the embedded original is removed only when it was the selected
+//    state's private child.
+// 4. Neither rewrite calls EditorSceneManager.MarkAllScenesDirty or AssetDatabase.Refresh, which
+//    the shipped bodies do at 2256 and 2292-2293. They save the owner with SaveAssetIfDirty. The
+//    edits are to the controller and motion assets, so no scene has to be saved to keep them.
+// 5. EmbedMotion(AnimatorState) and ExtractMotion(AnimatorState) are internal, not private. The
+//    callers are tests/ControllerDefaultsSmoke.cs and tests/AvatarProjectProbe.cs.
+//
+// PARTIAL PORT
+// MarkScenesDirty only calls EditorSceneManager.MarkAllScenesDirty. Its one shipped caller is
+// MotionRenamerWindow at decompiled line 3976. The package never calls MarkAllScenesDirty.
+// tests/CLEANUP.md says the scene dirtying accessor was replaced with direct calls, but no such call
+// exists. The visible effect is that open scenes are not marked as changed after a rename, embed or
+// extract.
+//
+// Audit status: PARTIAL -- all members of decompiled 2217-2399 were compared on 2026-12-28.
+// Equivalent apart from NOTES: ValidateEmbed, EmbedMotion(MenuCommand), ValidateExtract,
+// ExtractMotion(MenuCommand), ValidateRename, both RenameMotion overloads, IsEmbedded and
+// GenerateUniqueName. The Embed and Extract rewrite has a recorded reason, and tests/COVERAGE.md
+// records a Unity run of it on 0.3.2-rc.12. Open: whether dropping MarkAllScenesDirty is intended,
+// since the only record of it contradicts the code. Not run in Unity for this audit.
 
 using System.IO;
 using System.Linq;

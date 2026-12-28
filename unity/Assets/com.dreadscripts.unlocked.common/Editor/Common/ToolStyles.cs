@@ -1,5 +1,31 @@
 // Shared by both tools: Common editor styles with tool-specific overrides.
-// Audit status: UNAUDITED
+//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs, class Styles
+//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs, class Styles
+//
+// Original members, ADOverhaul2022 line / ControllerEditor line:
+//   Styles 629 / 237                   -> ToolStyles
+//   lightSkinNoteColor 631 / 292       -> same
+//   title 639 / 300                    -> same
+//   iconButton 660 / 329               -> same
+//   centeredBoldRichLabel 673 / 342    -> same
+//   noteLeft 713 / 405                 -> same
+//   noteCenter 725 / 417               -> same
+//   noteLeftTight 749 / 441            -> same
+//   linkNote 762 / 461                 -> same
+//   IconButton 2706 / 5488             -> same
+//
+// Line numbers are relative to the decompiled snapshot at the time of the audit; the member
+// names are the durable reference.
+//
+// NOTES
+// Only styles identical in both tools live here. Each tool's Styles class holds the ones it needs.
+// Note builds the five properties the original note styles repeat. CreateCenteredTitle exposes the
+// centeredBoldRichLabel definition to SharedEditorUtils. EditorPalette.Secondary has the original
+// link hover color, (0.3, 0.7, 1). IconButton was a static helper that read the tool's style table.
+//
+// Audit status: VERIFIED -- every style was compared property by property with both originals, and
+// IconButton statement by statement. Its default sizes, style and link-cursor call match. The
+// cursor registration it relies on is audited separately in SharedEditorUtils.cs.
 
 using UnityEditor;
 using UnityEngine;

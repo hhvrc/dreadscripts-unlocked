@@ -1,8 +1,24 @@
 // Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/TransitionSearch.cs
 //
 // NOTES
-// Transition search and editing. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// Transition search and editing. Local implementation without an export counterpart. No transition
+// search window, menu entry or query was found in the ControllerEditor export. Its closest feature
+// edits the selected transitions through a SerializedObject (RefreshTransitionProperties,
+// ControllerEditor.cs line 11551) and exposes the same ten settings: mute, solo, exit time and its
+// flag, duration and its fixed flag, offset, interruption source, ordered interruption and self
+// transition.
+// This window differs by design. It applies only the checked settings to checked rows that pass the
+// current filter, clamps duration and exit time to zero or more, and changes only mute and solo on
+// entry and machine transitions. Synced layers are skipped because they reuse another layer's graph.
+// Apply records Undo and marks assets dirty for mute, exit time flag and duration. OnGUI writes the
+// other seven settings straight after it in the same event, so the same Undo record covers them.
+// The Apply button is disabled when the controller is not open for edit. Apply itself does not check.
+//
+// Audit status: PARTIAL -- local code with no exported method to diff. On 2026-12-28 the export was
+// searched again and Find, Apply, OnGUI and the ForEachTransition traversal were read in full.
+// ControllerDefaultsSmoke covers a parameter search and a mute edit.
+// No test was found for the seven settings written in OnGUI, the filters or the checked rows.
+// Nothing was run.
 
 using System;
 using System.Collections.Generic;
@@ -139,7 +155,9 @@ namespace DreadScripts.ControllerEditor
             }
             GUILayout.Label("Timing applies to state transitions in their existing units.", EditorStyles.wordWrappedMiniLabel);
             var visible = rows.Select(r => r.edge).Where(selection.Contains).Distinct().ToArray();
-            using (new EditorGUI.DisabledScope(visible.Length == 0 || !(editMute || editExit || editDuration || editSolo || editFixed || editSelf || editOrder || editTime || editOffset || editInterrupt)))
+            bool editable = AssetDatabase.IsOpenForEdit(controller);
+            if (!editable) EditorGUILayout.HelpBox("This controller is not open for edit.", MessageType.Info);
+            using (new EditorGUI.DisabledScope(!editable || visible.Length == 0 || !(editMute || editExit || editDuration || editSolo || editFixed || editSelf || editOrder || editTime || editOffset || editInterrupt)))
                 if (GUILayout.Button($"Apply to {visible.Length} checked visible transitions"))
                 {
                     Apply(visible, editMute ? mute : (bool?)null, editExit ? exit : (bool?)null, editDuration ? duration : (float?)null);

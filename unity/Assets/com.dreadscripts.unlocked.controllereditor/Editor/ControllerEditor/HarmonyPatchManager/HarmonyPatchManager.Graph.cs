@@ -1,5 +1,156 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   AnimationWindowHierarchyGUIGenerateMenuPost -> AnimationPropertyMenu, line 14588
+//   AnimationWindowHierarchyNodeGUIPrefix   -> AnimationRowDrop, line 14595
+//   AnimationWindowHierarchyNodeGUIPost     -> dissolved into AnimationPropertyMenu, line 14634
+//   AnimationWindowDoAddCurveButtonPost     -> AnimationDrop, line 14749
+//   SelectedTransitionColorPrefix           -> EdgeColor, line 14907
+//   EntryTransitionColorPrefix              -> dissolved into EdgeColor, line 14917
+//   BaseTransitionColorPrefix               -> dissolved into EdgeColor, line 14923
+//   EdgeConstructorPost                     -> dissolved into StyleGraph, line 14929
+//   AddNodePost                             -> NOT PORTED, line 14937 -- empty body in the shipped build
+//   DrawArrowsPrefix                        -> PositionArrows, line 14941
+//   UpdateAlgo                              -> ArrowOffset, line 14966
+//   TryIntersectLines                       -> dissolved into ArrowOffset, line 15015
+//   GraphGUIMajorGridColorPrefix            -> GridColor, line 15029
+//   GraphGUIMinorGridColorPrefix            -> dissolved into GridColor, line 15039
+//   OnGraphGUIPrefix                        -> StyleGraph, line 15118
+//   OnGraphGUIPost                          -> RestoreGraph, line 15153
+//   GraphGUIContextMenuPrefix               -> GraphContext, line 15158
+//   GraphGUIContextMenuPost                 -> AddGraphSelectionItems, line 15238
+//   GraphGUIBottomBarPost                   -> ControllerFooter, line 15249
+//   OnToolbarGUIPrefix                      -> LayerToolbar, line 15386
+//   LayerViewOnGUIPrefix                    -> LayerPanel, line 15475
+//   ShouldDrawUnityLayerList                -> NOT PORTED, line 15493 -- LayerPanel returns false instead
+//   LayerViewOnGUIPost                      -> NOT PORTED, line 15498 -- only cleared the flag ShouldDrawUnityLayerList read
+//   LayerViewInitPost                       -> NOT PORTED, line 15503 -- view and list arrive as arguments of the OnGUI prefix
+//   OnDrawLayerPrefix                       -> DrawCompactLayer, line 15510, in ControllerEditor.LayerBrowser.cs
+//   LayerViewRenameEndPrefix                -> NOT PORTED, line 15612 -- LayerPanel tracks the renamed row index instead
+//   LayerViewRenameEndPost                  -> AfterLayerRename, line 15624
+//   OnSelectLayerPrefix                     -> BeforeLayerSelection, line 15786
+//   OnSelectLayerPost                       -> AfterLayerSelection, line 15791
+//   LayerResetTranspiler                    -> SaveLayerScroll, line 15823
+//   PasteToStateMachineFromPasteboardPrefix -> BeforeStatePaste, line 16252
+//   PasteToStateMachineFromPasteboardPost   -> AfterStatePaste, line 16257
+//   ShowAsContextPost                       -> ExtendGraphMenu, line 16311
+//   CreateNodeFromStatePost                 -> StyleNode, line 16354
+//   CreateNodeFromStateMachinePost          -> dissolved into StyleNode, line 16372
+//   CreateNodesPost                         -> dissolved into StyleNode, line 16380
+//   TreeNodeGUIPrefix                       -> NOT PORTED, line 16627 -- empty body in the shipped build
+//   TreeNodeGUIPost                         -> HandleMotionDrop, line 16631
+//   TreeNodeInputPrefix                     -> NOT PORTED, line 16678 -- right-click test folded into the menu transpiler
+//   TreeNodeInputPost                       -> AddBlendTreeItems, line 16684
+//   StateNodeUIPrefix                       -> NodeGesture, line 16741
+//   MachineNodeUIPrefix                     -> dissolved into NodeGesture, line 16751
+//   EntryStateNodeUIPrefix                  -> dissolved into NodeGesture, line 16761
+//   ExitNodeUIPrefix                        -> ExitContext, line 16771
+//   smethod_5                               -> dissolved into NodeGesture, line 16781
+//   EndSlotDraggingPrefix                   -> NOT PORTED, line 16796 -- only set a flag EndDraggingPost read
+//   EndSlotDraggingPost                     -> ResumeNodeDrag, line 16801
+//   EndDraggingPost                         -> ClearNodeDrag, line 16817
+//   DrawParameterPrefix                     -> ParameterContext, line 17137
+//   AddNewParameterPost                     -> ScrollToParameter, line 17188
+//   ParameterRenameEndPrefix                -> BeforeParameterRename, line 17193
+//   ParameterRenameEndPost                  -> AfterParameterRename, line 17198
+//   IntElementGUIPost                       -> ParameterIndicator, line 17228
+//   FloatElementGUIPost                     -> dissolved into ParameterIndicator, line 17233
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// NOTES
+// This partial installs and implements the Animator layer list, parameter list, graph and
+// Animation hierarchy hooks. It is a reimplementation of the shipped patch handlers, not a
+// transcription: each arrow above pairs a shipped handler with the method here that serves the
+// same Unity callback. smethod_5 is the any-state NodeUI prefix, still unnamed in the snapshot.
+//
+// Hooked here and not in the shipped registrations (14503-14515, 14896-14904, 15103-15107,
+// 15374-15383, 16249, 16308, 16336-16351, 17130-17134): LayerControllerView.OnMouseUpLayer,
+// GraphGUI.DrawGrid and Graph.BuildGraphFromStateMachine.
+// Hooked in the shipped build and not here: Edge..ctor, Graph.AddNode, CreateNodeFromState, CreateNodeFromStateMachine, CreateNodes, both GraphGUI.NodeGUI patches,
+// LayerControllerView.Init and OnRemoveLayer, ReorderableList.DoLayoutList and
+// GenericMenu.ShowAsContext. The Animation window patches of PatchAnimationWindow other than the
+// three hierarchy ones are installed by ControllerEditor.InstallAnimationOverrides.
+//
+// HasOriginalEditor, OriginalPrefix and the three originalLayer* flags detect patches installed by
+// the original ControllerEditor assembly and stand down for them. They have no shipped counterpart.
+//
+// DELIBERATE DEVIATION
+// Differences found in the handlers that were compared. Shipped lines in parentheses.
+// 1. Edge colour. EdgeColor maps the three getters to the same three settings (14907-14927).
+//    The normal colour goes into Edge.color as shipped, where EdgeGUI.DoEdges replaces it for
+//    selected, entry and machine edges. Shipped writes it once in a constructor postfix
+//    (14929-14935), for blend tree edges too. StyleGraph writes it to the white edges of the state
+//    machine graph while it repaints, and RestoreGraph puts white back.
+// 2. Arrows. Shipped DrawArrowsPrefix moves edgePoints[1] only (14941-14964); PositionArrows shifts
+//    both points by ArrowOffset. Worked through for the 200 by 40 node box of UpdateAlgo, both give
+//    the same displacement of the midpoint, direction * ratio * (0.5 - 1/span). Added here: ratio
+//    clamped to [-1, 1] and no shift when span <= 2. Shipped skips only when the edge is at most
+//    one unit long. The animation phase is the same two-second sawtooth from -1 to 1. Animated
+//    edges are matched by edge info object here and by arrow end position there (15127-15145).
+// 3. Grid colour. Same four settings; PushTests (3301) is EditorGUIUtility.isProSkin.
+// 4. Footer. Same hint text, ping and hasPingedController write (15262-15272). Added: the hint is
+//    hidden in a narrow bar and a link cursor is shown. The auto-frame request is per window
+//    (PendingFrames) rather than the single frameLayerRequested flag (15273-15278, 15795).
+// 5. Paste. Shipped seeds the taken-name set with the number-stripped names of the states just
+//    pasted (16262-16264), so it renames every pasted state and misses conflicts with existing ones.
+//    AfterStatePaste seeds it with the names that existed before the paste, skips a state whose name
+//    is free, and records Undo. Both end by selecting the pasted states.
+// 6. Parameter rename. Shipped runs only when the VRChat SDK is present, compares names by position,
+//    logs "Renamed X to Y" and catches failures (17198-17226). AfterParameterRename requires equal
+//    counts and that the old name is gone, records Undo and logs nothing.
+// 7. Parameter scroll. ScrollToParameter writes y only; shipped assigns Vector2(0, 2.1474836E+09f).
+// 8. Parameter context menu. Shipped records the row on right mouse-up and appends Animate and
+//    Convert items to the captured menu in the postfix (17137-17186). ParameterContext opens
+//    ControllerEditor.ParameterMenu from the prefix and consumes the event.
+// 9. Layer toolbar. Shipped positions its controls from GetLastRect().MoveRight(-10), styles the
+//    toggles as paddedBox and opens the view menu with ShowAsContext (15386-15473). LayerToolbar
+//    anchors the dropdown at x = 0, uses toolbarButton toggles, ticks the current view and resets
+//    the open category on a view change. The template dropdown of OnToolbarGUIPost (15430) is
+//    delegated to ControllerEditor.DrawLayerTemplatePicker.
+// 10. Layer index label. Shipped draws it only in the default view (15518). LayerNumber draws it in
+//    every view; tests/PORT-AUDIT.md records this as intentional.
+// 11. Layer panel. Shipped draws the category list inside the OnGUI prefix, returns true, and
+//    keeps Unity from drawing its own list through a ReorderableList.DoLayoutList prefix
+//    (15475-15501). LayerPanel returns false in category views, which skips the rest of Unity's
+//    LayerControllerView.OnGUI. Nothing is lost: styles are created earlier by OnToolbarGUI,
+//    LayerPanel refreshes the list and focus flag, LayerShortcut handles the keys, and what remains
+//    is an empty scroll view and a flexible space.
+// 12. ResetUI. Shipped removes the three instructions that store m_LayerScroll (15823-15838).
+//    Here the field is saved in a prefix and restored in a postfix.
+// 13. Graph double-click. Same -100, -20 offset and modifier test (15165-15171). GraphContext also
+//    requires that no edge is nearest and no node is under the cursor, selects the new state and
+//    applies defaults only when enabled (see HarmonyPatchManager.CreationDefaults.cs).
+// 14. Select-all items. Same two labels (15242-15244). Shipped appends them to a menu captured by
+//    a GenericMenu.ShowAsContext postfix and shows it again; ExtendGraphMenu inserts the call
+//    before Unity's own ShowAsContext.
+// 15. Node colours. Shipped assigns colours once, when nodes are created (16354-16392). StyleGraph
+//    assigns them on every OnGraphGUI and RestoreGraph puts the previous values back, so each window
+//    uses its own graph (tests/COVERAGE.md). The default colour goes to the node Unity's
+//    Graph.FindNode returns for the root machine's default state, as shipped (16387-16389). That is
+//    the state itself, or the sub-state machine or "(Up)" node that leads to it. Any other "(Up)"
+//    node gets the machine colour here, while shipped leaves it in Unity's colour.
+// 16. Add-curve drop area. Same rectangles (14762-14765 against AnimationDropRects) and the same
+//    two-key constant curve. Shipped records Undo before the loop and tests duplicates against a
+//    snapshot taken before the loop (14772-14788); AddActiveCurves registers Undo only when a
+//    curve is added and also rejects a duplicate within one drop.
+// 17. Row drop. Shipped rewrites the binding path at once through ModifyCurveBinding
+//    (14612-14630). HandleBindingDrop defers to the next editor update and goes through
+//    ClipBindingEditor. The picker offset is the same (y + 60, x + mouse x; 14641-14642).
+// 18. Selection and Undo. InstallGraphTools subscribes SwitchClip and the two state rename handlers.
+//    Shipped subscribes SyncSelection (7556-7557), which does the clip switch and ends the rename.
+//
+// PARTIAL PORT
+// Not recorded as intentional: the parameter rename log and failure message (item 6) are gone.
+//
+// Audit status: PARTIAL -- on 2026-12-28 every hook target, prefix and postfix argument name and
+// injected field was found in the decompiled 2022.3.22f1 UnityEditor and UnityEditor.Graphs. The
+// handlers mapped above were compared with export, as were ConnectMapper and CalculateMapper
+// (16432-16625), GraphGUINodeGUIPrefix and smethod_7 (16828-17052), RebuildNodeStyles (7612-7745),
+// OrderMapper (15648-15784), RestartMapper (16059-16118) and ApplyGraphBackground (15049-15085).
+// Open: the note under PARTIAL PORT and the "(Up)" colour in item 15. MaterialLabel, the "Edit Property" items, the DropMotions
+// cycle check and the PendingDrag bookkeeping have no shipped counterpart and were not reviewed in
+// depth. The state paste itself is native code. Not run in Unity for this audit.
 
 using System;
 using System.Linq;
@@ -73,12 +224,12 @@ namespace DreadScripts.ControllerEditor
             Hook("GraphGUI", "DrawGrid", nameof(GridBackground));
             foreach (var name in new[] { "selectedEdgeColor", "selectorTransitionColor", "defaultTransitionColor" })
                 Hook(state + "EdgeGUI", "get_" + name, nameof(EdgeColor));
-            Hook(state + "EdgeGUI", "DrawEdge", nameof(NormalEdgeColor));
             Hook(state + "EdgeGUI", "DrawArrows", nameof(PositionArrows));
             Hook(state + "GraphGUI", "HandleContextMenu", nameof(GraphContext), transpiler: nameof(ExtendGraphMenu));
             foreach (var nodeName in new[] { "StateNode", "StateMachineNode", "AnyStateNode", "EntryNode" })
                 Hook(state + nodeName, "NodeUI", nameof(NodeGesture), transpiler: nameof(ExtendGraphMenu));
             Hook(state + "Graph", "BuildGraphFromStateMachine", nameof(CancelSwitchedDrag));
+            Hook(state + "Graph", "SetStateMachines", postfix: nameof(FollowGraph));
             Hook(state + "ExitNode", "NodeUI", nameof(ExitContext));
             Hook(state + "GraphGUI", "OnGraphGUI", nameof(StyleGraph), nameof(RestoreGraph));
             Hook("AnimationBlendTree.GraphGUI", "HandleNodeInput", nameof(HandleMotionDrop), transpiler: nameof(ExtendGraphMenu));
@@ -93,6 +244,8 @@ namespace DreadScripts.ControllerEditor
             try { ControllerEditor.InstallAnimationOverrides(defaultHarmony); }
             catch (Exception error) { ReportPatchFailure("Animation overrides: " + error); }
             Selection.selectionChanged += SwitchClip;
+            Selection.selectionChanged += ControllerEditor.CommitStateRename;
+            Undo.undoRedoPerformed += ControllerEditor.CancelStateRename;
         }
 
         internal static void ResetLayerView() => SetLayerView(0);
@@ -737,6 +890,9 @@ namespace DreadScripts.ControllerEditor
             if (pending.host.host && pending.host.host.graph == __instance) pending.host.EndDragging();
         }
 
+        /// <summary>Keeps the tool's current layer and state machine on the active window's graph.</summary>
+        private static void FollowGraph(Graph __instance) => ControllerEditor.SyncGraphContext(__instance);
+
         private static void ClearNodeDrag(IEdgeGUI __instance)
         {
             var graph = __instance.host ? __instance.host.graph : null;
@@ -1134,8 +1290,11 @@ namespace DreadScripts.ControllerEditor
             if (!AssetDatabase.Contains(clip)) return;
             Undo.RegisterCreatedObjectUndo(clip, "Create state clip");
             AssignMotion(new[] { state }, clip);
-            settings.lastAnimationPath.Value = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
-            settings.lastAnimationName.Value = System.IO.Path.GetFileNameWithoutExtension(path);
+            using (new SettingsDeferScope())
+            {
+                settings.lastAnimationPath.Value = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+                settings.lastAnimationName.Value = System.IO.Path.GetFileNameWithoutExtension(path);
+            }
         }
 
         private static void StateExtras(UnityEditor.Graphs.Node __instance)
@@ -1352,13 +1511,6 @@ namespace DreadScripts.ControllerEditor
             __2 = new[] { __2[0] + offset, __2[1] + offset };
         }
 
-        private static void NormalEdgeColor(ref Color __2)
-        {
-            var settings = EditorSettings.Instance;
-            if (settings.cosmeticTransitionsActive && __2 == Color.white)
-                __2 = settings.normalTransitionColor.value;
-        }
-
         private static bool EdgeColor(MethodBase __originalMethod, ref Color __result)
         {
             var s = EditorSettings.Instance;
@@ -1378,6 +1530,7 @@ namespace DreadScripts.ControllerEditor
         {
             internal readonly HashSet<object> previousEdges = animatedEdges;
             internal readonly List<(UnityEditor.Graphs.Node node, UnityEditor.Graphs.Styles.Color color, string style)> nodes = new();
+            internal readonly List<UnityEditor.Graphs.Edge> whiteEdges = new();
         }
 
         private static void StyleGraph(UnityEditor.Graphs.GraphGUI __instance, UnityEditor.Graphs.Graph ___m_Graph,
@@ -1390,12 +1543,21 @@ namespace DreadScripts.ControllerEditor
             {
                 var settings = EditorSettings.Instance;
                 animatedEdges = SelectedEdgesForAnimation(__instance, settings.animateInboundEdges, settings.animateOutboundEdges);
+                // Unity starts from Edge.color and replaces it for selected, entry and machine edges.
+                if (settings.cosmeticTransitionsActive)
+                    foreach (var edge in ___m_Graph.edges)
+                    {
+                        if (edge.color != Color.white) continue;
+                        __state.whiteEdges.Add(edge);
+                        edge.color = settings.normalTransitionColor.value;
+                    }
             }
+            var defaultNode = EditorSettings.Instance.cosmeticNodesActive ? DefaultNode(___m_Graph) : null;
             foreach (var node in ___m_Graph.nodes)
             {
                 if (!node) continue;
                 __state.nodes.Add((node, node.color, node.style));
-                StyleNode(node);
+                StyleNode(node, node == defaultNode);
             }
         }
 
@@ -1403,6 +1565,7 @@ namespace DreadScripts.ControllerEditor
         {
             if (__state == null) return;
             animatedEdges = __state.previousEdges;
+            foreach (var edge in __state.whiteEdges) edge.color = Color.white;
             foreach (var saved in __state.nodes)
                 if (saved.node)
                 {
@@ -1489,7 +1652,16 @@ namespace DreadScripts.ControllerEditor
             return style;
         }
 
-        private static void StyleNode(UnityEditor.Graphs.Node __0)
+        /// <summary>Finds the node that is, or leads to, the layer's default state.</summary>
+        private static UnityEditor.Graphs.Node DefaultNode(Graph graph)
+        {
+            var root = AnimatorGraphReflection.GraphAccessors.RootFor(graph);
+            var state = root ? root.defaultState : null;
+            return state ? (UnityEditor.Graphs.Node)AnimatorGraphReflection.MemberRefs.findNodeByState.Member
+                .Invoke(graph, new object[] { state }) : null;
+        }
+
+        private static void StyleNode(UnityEditor.Graphs.Node __0, bool isDefault)
         {
             var s = EditorSettings.Instance;
             if (!__0) return;
@@ -1500,12 +1672,11 @@ namespace DreadScripts.ControllerEditor
                 case "EntryNode": color = s.entryStateNodeColor; break;
                 case "ExitNode": color = s.exitStateNodeColor; break;
                 case "AnyStateNode": color = s.anyStateNodeColor; break;
-                case "StateMachineNode": color = s.machineStateNodeColor; break;
+                case "StateMachineNode": color = isDefault ? s.defaultStateNodeColor : s.machineStateNodeColor; break;
                 case "StateNode":
-                    var machine = AnimatorGraphReflection.GraphAccessors.MachineFor(__0.graph);
                     var state = AccessTools.Field(__0.GetType(), "state").GetValue(__0) as AnimatorState;
                     color = !s.cosmeticNodesActive ? (int)__0.color :
-                        machine && state == machine.defaultState ? s.defaultStateNodeColor : s.normalStateNodeColor;
+                        isDefault ? s.defaultStateNodeColor : s.normalStateNodeColor;
                     string tag = state ? ControllerEditor.StyleTag(state.tag) : "";
                     if (tag.Length > 0)
                     {

@@ -34,19 +34,26 @@
 // controller in `others` and drop the window's controller instead; that situation cannot arise
 // today.
 //
-// Audit status: VERIFIED -- the struct, all six list fields and the constructor were diffed
-// statement by statement against `private struct MethodVisitor` at line 36 of
-// export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs; every cited line (36,
-// 38, 40, 42, 44, 46, 48, 50, 52, 103) still lands on the named member. Field types, the six list
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against `private struct MethodVisitor`
+// (lines 36-107) of the current snapshot of
+// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs,
+// after ForTab was added since the a81abe4 stamp. Every MAP line (36, 38, 40, 42, 44, 46, 48, 52)
+// and both unported lines (50, 103) still land on the named member. Field types, the six list
 // allocations, the `if (!instance) return;` guard, the LoadAllAssetsAtPath call and the type-test
 // order (AnimatorTransitionBase, AnimatorState, BlendTree, StateMachineBehaviour,
-// AnimatorStateMachine, else) all match; the port only flattens the decompiler's inverted, nested
-// if/else chain into a positive else-if ladder, which preserves the order exactly. The two notes
-// were re-checked and both hold: VerifyIndexer is `return DisableIndexer == null`, DisableIndexer
-// has no assignment anywhere in the assembly, and the deviation is real -- the shipped constructor
-// compares against `ActiveController()` (line 8509, the member the note calls LogoutMapper) rather
-// than its own `instance` argument, and the sole construction in the assembly is still
-// `new MethodVisitor(ActiveController())` at line 18360, so the two are the same object there.
+// AnimatorStateMachine, else) all match. The port only flattens the decompiler's inverted, nested
+// if/else chain into a positive else-if ladder, which keeps the order. ForTab has no counterpart in
+// the struct. It lifts the bucket choice out of the shipped caller's switch on subAssetTabIndex
+// (lines 10814-10834), and its six arms were checked against that switch: 0 _ProxyVisitor, 1
+// m_ServiceVisitor, 2 structVisitor, 3 _SchemaVisitor, 4 broadcasterVisitor, 5 stateVisitor, which
+// are stateMachines, states, transitions, blendTrees, behaviours and others here. The shipped
+// switch has no default arm and draws nothing for other values, which the empty array reproduces.
+// The row drawing that consumes ForTab is in ControllerEditor.ControllerSection.cs and was not
+// compared on this pass. The deviation note still holds, at moved lines: the shipped constructor
+// compares against ActiveController() (line 81, declared at 7174, the member the note calls
+// LogoutMapper), and the sole construction is `new MethodVisitor(ActiveController())` at 17503.
+// The 8509 and 18360 that note cites predate the current snapshot. DisableIndexer is still read
+// only by VerifyIndexer and assigned nowhere.
 
 using System.Collections.Generic;
 using UnityEditor;

@@ -1,28 +1,33 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static structProperty -> windowTypeCache,      line 2160
-//   static PatchRules     -> UnmaximizeAllWindows, line 5518
-//   static InterruptRules -> FindWindow,           line 5530
-//   static ManageRules    -> TryFindWindow,        line 5548
-//   static PrintRules     -> FocusWindow,          line 5554
-//   static OrderPredicate   -> SaveToPrefs,        line 3051
-//   static ComparePredicate -> LoadFromPrefs,      line 3064
+//
+//   static structProperty -> windowTypeCache,      line 2013
+//   static PatchRules     -> UnmaximizeAllWindows, line 5309
+//   static InterruptRules -> FindWindow,           line 5321
+//   static ManageRules    -> TryFindWindow,        line 5339
+//   static PrintRules     -> FocusWindow,          line 5345
+//   static OrderPredicate   -> SaveToPrefs,        line 2858
+//   static ComparePredicate -> LoadFromPrefs,      line 2871
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// One deliberate deviation, behaviourally invisible: the decompiled InterruptRules allocates
-// windowTypeCache lazily with a null check on every call, because the field had no initialiser.
-// It is a field initialiser here instead; nothing can observe the difference from a static class.
+// DELIBERATE DEVIATION
+//   * windowTypeCache has a field initialiser. The shipped FindWindow creates it on first use. Nothing
+//     else reads the field, so the difference is not observable.
+//   * FindWindow resolves names through Common.EditorTypeLookup instead of FindType (line 5076). Both try
+//     Type.GetType and then each assembly by full name before short name. The Common version keeps going
+//     when an assembly's types only partly load, where the shipped GetTypes call throws. It also checks
+//     TypeCache first for names starting with VRC, which the only name passed here, ProjectBrowser,
+//     does not reach.
 //
-// SaveToPrefs/LoadFromPrefs come from elsewhere in the decompiled file (lines 3051-3068) and are
-// filed here because EditorWindow is the type they operate on. They serialise the *window* through
-// JsonUtility, so every [SerializeField] on it round-trips in one call -- which is how the tool
-// remembers a window's settings across a domain reload without writing a key per field.
-// Audit status: VERIFIED against reverse-engineering/export/
+// NOTES
+// SaveToPrefs and LoadFromPrefs are filed here because EditorWindow is the type they operate on. They
+// serialise the window through JsonUtility, so its serialized fields round-trip in one call. Neither
+// has a caller in the package now.
 //
-// Nothing else in the outer class body belongs to this region -- the string-numbering helpers that
-// sit just above it (SortRules line 5480, RegisterRules 5497, LogoutRules 5502) and the session
-// state dictionary just below it (SearchRules 5571, RevertRules 5580, OrderQueue 5593) are separate
-// families and are not ported here.
+// Audit status: VERIFIED -- the cache field and all six methods diffed in full against the current
+// export, including defaults, the unguarded focus restore and the prefs fallback. The only code change
+// since a81abe4 is the type lookup, whose body was compared with the shipped FindType as described above.
 
 using System;
 using System.Collections.Generic;
@@ -40,7 +45,7 @@ namespace DreadScripts.ControllerEditor
         /// </summary>
         /// <remarks>
         /// Only successful lookups are stored. A name that does not resolve is retried -- and so
-        /// re-walks every loaded assembly through <see cref="FindType"/> -- on every call, which is
+        /// re-walks every loaded assembly through <see cref="Common.EditorTypeLookup.Find"/> -- on every call, which is
         /// why the callers here are all one-shot responses to a click rather than per-frame code.
         /// </remarks>
         private static readonly Dictionary<string, Type> windowTypeCache = new Dictionary<string, Type>();
@@ -74,7 +79,7 @@ namespace DreadScripts.ControllerEditor
         /// not exist in this editor or no instance of it is open.
         /// </summary>
         /// <param name="typeName">
-        /// A type name accepted by <see cref="FindType"/>: assembly-qualified, full, or bare.
+        /// A type name accepted by <see cref="Common.EditorTypeLookup.Find"/>: assembly-qualified, full, or bare.
         /// </param>
         /// <remarks>
         /// <para>
@@ -86,7 +91,7 @@ namespace DreadScripts.ControllerEditor
         /// for a version bump to break beyond a rename of the type itself.
         /// </para>
         /// <para>
-        /// A bare name like "ProjectBrowser" is matched by <see cref="FindType"/> per assembly, and
+        /// A bare name like "ProjectBrowser" is matched by <see cref="Common.EditorTypeLookup.Find"/> per assembly, and
         /// a bare-name hit in an assembly enumerated earlier beats a full-name hit in a later one.
         /// If some other loaded assembly happens to declare a type of the same name, this can
         /// therefore resolve to the wrong type -- which then simply has no instances and reads as

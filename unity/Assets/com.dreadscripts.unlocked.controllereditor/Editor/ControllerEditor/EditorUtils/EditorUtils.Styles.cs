@@ -1,6 +1,38 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   Styles -> same, lines 237-515
+//   stylesInstance -> same, line 2047
+//   styles -> same, line 6041
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// NOT PORTED
+// These members of the export's Styles are absent here and from Common ToolStyles.
+// No reader in the export: iconButtonSize, subtitle, boldLabel, centeredTitle, centeredRichLabel,
+// compactButton, wrappedBoldRichLabel, largeButton, hugeButton, richLabel, richTextArea, assetLabel
+// and accentLinkLabel. inlineNoteRight and inlineNoteLeft are only assigned in the constructor, which
+// is dropped with them.
+// Read in the export: miniNote (ControllerEditor.cs line 9847, inside StartVisitor, which nothing
+// calls, in C# or IL), wrappedRichLabel (lines 9965 and 10013), toggleLabel (EditorUtils.cs line 5463) and the TextFieldDropDown lookup with its cache
+// field (ControllerEditor.cs line 17600). Common EditorGuiUtils.TextFieldDropDown replaces the last.
+// The version label uses noteLeftTight here and in the export's live toolbar (line 9816). The two
+// wrappedRichLabel readers display the update and announcement text, both absent here.
+// toggleLabel belongs to LinkButton. Its sole ControllerEditor caller is the transfer panel
+// at 9548, so no replacement style is needed for it.
+//
+// NOTES
+// title, iconButton, centeredBoldRichLabel, noteLeft, noteCenter, noteLeftTight, linkNote and
+// lightSkinNoteColor are inherited from Common ToolStyles. noteRight is built with its Note helper,
+// which sets the same five properties as line 429.
+// The class is sealed here. The export's is not, and nothing there derives from it. stylesInstance is
+// private here and internal in the export, where only the accessor reads it.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- on 2026-12-28 the twelve fields declared here were compared property by
+// property with export lines 237-487 and match, including skin names, the trash icon and its tooltip.
+// The inherited styles were compared the same way against Common ToolStyles. The accessor matches line
+// 6041. Every dropped member was checked for readers in the export. How each caller uses a style
+// belongs to the audit of the calling file.
 
 using DreadScripts.Common;
 using UnityEditor;

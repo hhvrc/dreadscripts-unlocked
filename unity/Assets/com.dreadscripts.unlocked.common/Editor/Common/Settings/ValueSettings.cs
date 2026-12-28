@@ -1,52 +1,98 @@
-// Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of these types,
-// nested inside their respective settings classes.
-//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs, class EditorSettings
-//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs, class ADOSettings
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//   EditorSettings.BoolSetting -> BoolSetting, line 508
+//   EditorSettings.BoolSetting.GetValue -> BoolSetting.value, line 516
+//   EditorSettings.BoolSetting.SetValue -> BoolSetting.value, line 522
+//   EditorSettings.BoolSetting.Toggle -> Toggle, line 539
+//   EditorSettings.BoolSetting.Draw(string) -> Draw, line 544
+//   EditorSettings.BoolSetting.Draw(GUIContent) -> Draw, line 549
+//   EditorSettings.BoolSetting.DrawButton(string) -> DrawButton, line 558
+//   EditorSettings.BoolSetting.DrawButton(GUIContent) -> DrawButton, line 563
+//   EditorSettings.BoolSetting.Reset -> Reset, line 578
+//   EditorSettings.FloatSetting -> FloatSetting, line 585
+//   EditorSettings.FloatSetting.GetValue -> FloatSetting.Value, line 593
+//   EditorSettings.FloatSetting.SetValue -> FloatSetting.Value, line 599
+//   EditorSettings.FloatSetting.Draw(string, bool) -> DrawField, line 616
+//   EditorSettings.FloatSetting.Draw(string, float) -> DrawFieldWithLabelWidth, line 621
+//   EditorSettings.FloatSetting.Draw(GUIContent, bool) -> DrawField, line 628
+//   EditorSettings.FloatSetting.Draw(GUIContent, float) -> DrawFieldWithLabelWidth, line 644
+//   EditorSettings.FloatSetting.DrawSlider(string) -> DrawSlider, line 651
+//   EditorSettings.FloatSetting.DrawSlider(GUIContent) -> DrawSlider, line 656
+//   EditorSettings.FloatSetting.DrawNormalizedSlider(string) -> DrawNormalizedSlider, line 668
+//   EditorSettings.FloatSetting.DrawNormalizedSlider(GUIContent) -> DrawNormalizedSlider, line 673
+//   EditorSettings.FloatSetting.Reset -> Reset, line 678
+//   EditorSettings.EnumSetting -> EnumSetting, line 695
+//   EditorSettings.EnumSetting.IntValue -> IntValue, lines 698-708
+//   EditorSettings.EnumSetting.GetEnumValue -> GetEnumValue, line 715
+//   EditorSettings.EnumSetting.DrawIntField(GUIContent) -> DrawIntField, line 720
+//   EditorSettings.EnumSetting.DrawIntField(string) -> DrawIntField, line 729
+//   EditorSettings.EnumSetting.DrawEnumPopup(GUIContent) -> DrawEnumPopup, line 734
+//   EditorSettings.EnumSetting.DrawEnumPopup(string) -> DrawEnumPopup, line 743
+//   EditorSettings.EnumSetting.FromEnum -> FromEnum, line 748
+//   EditorSettings.StringSetting -> StringSetting, line 876
+//   EditorSettings.StringSetting.GetValue -> StringSetting.Value, line 884
+//   EditorSettings.StringSetting.SetValue -> StringSetting.Value, line 890
+//   EditorSettings.StringSetting.Draw(string) -> Draw, line 907
+//   EditorSettings.StringSetting.Draw(GUIContent) -> Draw, line 912
+//   EditorSettings.StringSetting.Reset -> Reset, line 928
+//   EditorSettings.StringSetting.ToString -> ToString, line 933
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   ADOSettings.BoolSetting -> BoolSetting, line 805
+//   ADOSettings.BoolSetting.GetValue -> BoolSetting.value, line 813
+//   ADOSettings.BoolSetting.SetValue -> BoolSetting.value, line 819
+//   ADOSettings.BoolSetting.Toggle -> Toggle, line 836
+//   ADOSettings.BoolSetting.Draw -> Draw, line 841
+//   ADOSettings.BoolSetting.DrawContent -> Draw, line 846
+//   ADOSettings.BoolSetting.DrawButton -> DrawButton, line 858
+//   ADOSettings.BoolSetting.DrawButtonContent -> DrawButton, line 863
+//   ADOSettings.BoolSetting.QueryCollection -> Reset, line 878
+//   ADOSettings.FloatSetting -> FloatSetting, line 885
+//   ADOSettings.FloatSetting.GetValue -> FloatSetting.Value, line 893
+//   ADOSettings.FloatSetting.SetValue -> FloatSetting.Value, line 899
+//   ADOSettings.FloatSetting.DrawField -> DrawField, line 916
+//   ADOSettings.FloatSetting.DrawFieldWithLabelWidth -> DrawFieldWithLabelWidth, line 921
+//   ADOSettings.FloatSetting.DrawFieldContent -> DrawField, line 928
+//   ADOSettings.FloatSetting.DrawFieldWithLabelWidthContent -> DrawFieldWithLabelWidth, line 940
+//   ADOSettings.FloatSetting.DrawSlider -> DrawSlider, line 947
+//   ADOSettings.FloatSetting.DrawSliderContent -> DrawSlider, line 952
+//   ADOSettings.FloatSetting.DrawNormalizedSlider -> DrawNormalizedSlider, line 964
+//   ADOSettings.FloatSetting.DrawNormalizedSliderContent -> DrawNormalizedSlider, line 969
+//   ADOSettings.FloatSetting.QueryCollection -> Reset, line 974
+//   ADOSettings.EnumSetting -> EnumSetting, line 991
+//   ADOSettings.EnumSetting.IntValue -> IntValue, lines 994-1004
+//   ADOSettings.EnumSetting.GetEnumValue -> GetEnumValue, line 1011
+//   ADOSettings.EnumSetting.DrawIntFieldContent -> DrawIntField, line 1016
+//   ADOSettings.EnumSetting.DrawIntField -> DrawIntField, line 1021
+//   ADOSettings.EnumSetting.DrawEnumPopupContent -> DrawEnumPopup, line 1026
+//   ADOSettings.EnumSetting.DrawEnumPopup -> DrawEnumPopup, line 1038
+//   ADOSettings.EnumSetting.FromEnum -> FromEnum, line 1043
+//   ADOSettings.StringSetting -> StringSetting, line 1171
+//   ADOSettings.StringSetting.GetValue -> StringSetting.Value, line 1179
+//   ADOSettings.StringSetting.SetValue -> StringSetting.Value, line 1185
+//   ADOSettings.StringSetting.QueryCollection -> Reset, line 1202
+//   ADOSettings.StringSetting.ToString -> ToString, line 1207
 //
-// Member mapping. The checked line number is the ControllerEditor one; where the ADOverhaul2022
-// copy spells the member differently or sits at a different line, that appears in the decompiled
-// name column as "ADO <name> <line>":
-//   BoolSetting (ADO 810)                                -> BoolSetting, line 508
-//   BoolSetting.GetValue/SetValue (ADO 818)              -> BoolSetting.value, line 516
-//   BoolSetting.Toggle (ADO 841)                         -> BoolSetting.Toggle, line 539
-//   BoolSetting.Draw(string) (ADO Draw 846)              -> BoolSetting.Draw(string, ...), line 544
-//   BoolSetting.Draw(GUIContent) (ADO DrawContent 851)   -> BoolSetting.Draw(GUIContent, ...), line 549
-//   BoolSetting.DrawButton(string) (ADO 863)             -> BoolSetting.DrawButton(string, ...), line 558
-//   BoolSetting.DrawButton(GUIContent) (ADO DrawButtonContent 868) -> DrawButton(GUIContent, ...), line 563
-//   FloatSetting (ADO 890)                               -> FloatSetting, line 585
-//   FloatSetting.GetValue/SetValue (ADO 898)             -> FloatSetting.value, line 593
-//   FloatSetting.VisitDefinition (ADO DrawField 921)     -> DrawField(string, ...), line 616
-//   FloatSetting.StartDefinition (ADO DrawFieldContent 933) -> DrawField(GUIContent, ...), line 628
-//   FloatSetting.DefineDefinition (ADO DrawFieldWithLabelWidth 926) -> DrawFieldWithLabelWidth(string, ...), line 621
-//   FloatSetting.ReadDefinition (ADO DrawFieldWithLabelWidthContent 945) -> DrawFieldWithLabelWidth(GUIContent, ...), line 644
-//   FloatSetting.SelectDefinition (ADO DrawSlider 952)   -> DrawSlider(string, ...), line 651
-//   FloatSetting.RemoveDefinition (ADO DrawSliderContent 957) -> DrawSlider(GUIContent, ...), line 656
-//   FloatSetting.InstantiateDefinition (ADO DrawNormalizedSlider 969) -> DrawNormalizedSlider(string, ...), line 671
-//   FloatSetting.AwakeDefinition (ADO DrawNormalizedSliderContent 974) -> DrawNormalizedSlider(GUIContent, ...), line 676
-//   EnumSetting (ADO 996)                                -> EnumSetting, line 698
-//   EnumSetting.IntValue (ADO 999)                       -> EnumSetting.IntValue, line 701
-//   EnumSetting.GetEnumValue (ADO 1016)                  -> EnumSetting.GetEnumValue<T>, line 718
-//   EnumSetting.DrawIntField(GUIContent) (ADO DrawIntFieldContent 1021) -> DrawIntField(GUIContent, ...), line 723
-//   EnumSetting.DrawIntField(string) (ADO 1026)          -> DrawIntField(string, ...), line 732
-//   EnumSetting.DrawEnumPopup(GUIContent) (ADO DrawEnumPopupContent 1031) -> DrawEnumPopup<T>(GUIContent, ...), line 737
-//   EnumSetting.DrawEnumPopup(string) (ADO 1043)         -> DrawEnumPopup<T>(string, ...), line 746
-//   EnumSetting.FromEnum (ADO 1048)                      -> EnumSetting.FromEnum<T>, line 751
-//   StringSetting (ADO 1174)                             -> StringSetting, line 874
-//   StringSetting.GetValue/SetValue (ADO 1182)           -> StringSetting.value, line 882
-//   StringSetting.Draw(string) (ControllerEditor only)   -> StringSetting.Draw(string, ...), line 906
-//   StringSetting.Draw(GUIContent) (ControllerEditor only) -> StringSetting.Draw(GUIContent, ...), line 911
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference. Where the two sources named the same method differently,
-// ADOverhaul's names are used: they are ordinary English and ControllerEditor's are not, so they
-// are almost certainly what was written. The string/GUIContent pairs the sources carry as
-// Draw/DrawContent are collapsed into overloads here.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Callbacks and the callback-then-save sequence moved to SettingBase. Reset controls go through
+// SettingBase.DrawResetButton instead of each tool's icon and button style.
 //
 // NOTES
-// ADOverhaul's StringSetting has no draw methods at all; the two above come from ControllerEditor
-// only. Everything else in this file is present, and behaviourally identical, in both.
+// ADOverhaul omits a null style and uses Unity's overload without one. ControllerEditor and this port
+// pass that control's default EditorStyles value. In Unity 2022.3 the two are the same for float, int,
+// enum and flags fields, but not for toggles. Unity's Toggle overload without a style limits the click
+// area to the checkbox, and the styled one used by BoolSetting.Draw makes the rest of the row clickable.
+// ADOverhaulWindow draws its five toggles with the overload without a style, as ADOverhaul did.
+// ADOverhaul's StringSetting has no draw methods.
+// Current exports render ControllerEditor's slider reset and string setter as plain if statements. The
+// body comments about loops there describe an older snapshot.
 //
-// Audit status: PARTIAL -- every line number and member name above was re-checked against
-// reverse-engineering/export/ (both copies) in this pass; the method bodies were not re-diffed.
+// Audit status: PARTIAL -- on 2026-12-28 every body was diffed against both copies. Values, guards, casts,
+// conversions, label widths, button content and tint restoration match. One difference has no recorded
+// reason:
+// * The reset icon on the arrowLerpRatio slider (export line 3457) and the categoryBaseName and
+//   categoryDelimiter strings (3393 and 3394). See SettingBase.cs.
 
 using System;
 using UnityEditor;

@@ -1,14 +1,77 @@
-// Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/ControllerAudit.cs
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//
+//   SearchVisitor -> Cleanup, line 12165
+//   ForgotMapper -> SetWriteDefaults, line 17526
+//   StopMapper -> ApplyWriteDefaults, line 17538
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// Controller dependency and sub-asset checks. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// Controller dependency and sub-asset checks. The mapped members are redesigns, not transcriptions.
+// The rest of the file is local and was added in dbfdbf6.
+// The "Controller Audit" window (Open, OpenFor, OnEnable, OnDisable, Refresh, Collect, OnGUI) has
+// no export counterpart. The static helpers do: ControllerEditor.ControllerSection.cs calls them
+// from the port of the export's controller panel. That file claims CustomizeVisitor (10789) and
+// RateVisitor (10893).
+// 1. DrawAssetActions covers the two icon buttons of RateVisitor (export line 10893). Visibility:
+//    the export records undo, flips HideInHierarchy and force-reimports the asset; this marks the
+//    asset dirty and repaints the Project window instead of reimporting. Removal: the export asks
+//    "Delete <name>? Use cautiously! May result in unintended behavior!" and then calls
+//    RemoveObjectFromAsset and DestroyObjectImmediate; this refuses an asset the controller still
+//    references, scans saved project assets for references, asks with a different text, and calls
+//    DestroyObjectImmediate only.
+//    It also stops when an open scene, the open prefab or an unsaved asset uses the sub-asset.
+//    Both buttons work on hidden assets, which is how Unity stores the graph objects it creates.
+//    IsRemovable compares with the main asset because AssetDatabase.IsSubAsset returned false for a
+//    hidden controller clip (tests/COVERAGE.md).
+// 2. Cleanup, UnusedAssets, RemoveUnused and BrokenTransitionOwners cover SearchVisitor (export line
+//    12165). The export marks what it reaches by walking each layer's state machine (states,
+//    transitions that have a destination or exit, behaviours, motions, child machines) and destroys
+//    every other object in the controller file at once, with no prompt; then it rewrites the
+//    transition arrays of every state and machine, logs the count and calls SaveAssets. Here
+//    reachability follows every serialized object reference from the controller, plus machine
+//    transitions through the API and EditorUtility.CollectDependencies, so a transition
+//    with no destination is kept where the export deletes it, and so is a sub-asset held only by a
+//    synced layer override, which the export's walk never visits; assets referenced from other saved
+//    files are kept; a dialog lists what
+//    will go, with counts per type, the first 20 names and the full list in the Console when there
+//    are more; only owners that hold a missing transition are rewritten; and there is no log line
+//    and no SaveAssets. Neither version repairs missing entries in state machine transitions. The
+//    export repairs only what the layers reach. This repairs every state and machine in the file.
+//    Bulk removal uses the same call as the export, Undo.DestroyObjectImmediate without
+//    RemoveObjectFromAsset (12181). Only the single-asset button of RateVisitor removes first.
+//    Unity's own RemoveLayer and transition removal also destroy sub-assets with that call alone.
+//    Without SaveAssets the file on disk keeps the assets until the project is saved.
+//    Also kept, unlike the export: anything an open scene, the open prefab or an unsaved asset uses
+//    (HeldInMemory), hidden animation clips, which other tools store for their own use and which can still be
+//    removed one at a time, assets named in the saved text of a behaviour whose script is
+//    missing, hidden objects that are not animator graph types (another tool may look them up without a
+//    reference), and everything when the controller is not the main asset of its file.
+// 3. SetWriteDefaults, BulkWriteDefaultsTargets and ApplyWriteDefaults cover ForgotMapper (export
+//    line 17526) and StopMapper (line 17538). Kept: states whose name contains "(wd on)" or
+//    "(wd off)", ignoring case, are skipped by the bulk action and not by the single toggle.
+//    Changed: a confirmation dialog, direct property writes with Undo.RecordObjects instead of a
+//    SerializedObject on m_WriteDefaultValues, only states that actually change are touched, and
+//    the "Set N States' Write Defaults" log line is gone.
+// FileReferences and MayContainReference are also used by MotionEmbedMenu.cs.
+// The window's Write Defaults controls are disabled when the controller is not open for edit, as in the
+// panel.
+//
+// Audit status: PARTIAL -- on 2026-12-28 the mapped members were compared again with export lines
+// 10789-10923, 12165-12241 and 17525-17543. Whether hiding an asset shows in the Project window
+// without the export's forced reimport depends on native code, as does which objects Unity loads for a
+// missing script. Lookups by name at runtime cannot be seen; the dialog says so.
+// The window and the project reference scan have no export text. Nothing was run.
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace DreadScripts.ControllerEditor
 {
@@ -94,6 +157,9 @@ namespace DreadScripts.ControllerEditor
             EditorGUILayout.LabelField($"Write Defaults    {on} on    {off} off", EditorStyles.boldLabel);
             if (on > 0 && off > 0)
                 EditorGUILayout.HelpBox("Mixed Write Defaults. Check for intentional exceptions before changing states.", MessageType.Warning);
+            bool editable = AssetDatabase.IsOpenForEdit(controller);
+            if (!editable) EditorGUILayout.HelpBox("This controller is not open for edit.", MessageType.Info);
+            using (new EditorGUI.DisabledScope(!editable))
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Set all on")) SetWriteDefaults(true);
@@ -107,6 +173,7 @@ namespace DreadScripts.ControllerEditor
                 {
                     using var row = new EditorGUILayout.HorizontalScope();
                     EditorGUILayout.ObjectField(state, typeof(AnimatorState), false);
+                    using var locked = new EditorGUI.DisabledScope(!editable);
                     bool next = GUILayout.Toggle(state.writeDefaultValues, "On", GUILayout.Width(45));
                     if (next != state.writeDefaultValues) ApplyWriteDefaults(new[] { state }, next);
                 }
@@ -122,7 +189,7 @@ namespace DreadScripts.ControllerEditor
             showAssets = EditorGUILayout.Foldout(showAssets, "Controller sub-assets", true);
             if (showAssets)
             {
-                using (new EditorGUI.DisabledScope(!AssetDatabase.IsOpenForEdit(controller)))
+                using (new EditorGUI.DisabledScope(!editable))
                     if (GUILayout.Button("Cleanup unused Sub-Assets")) Cleanup(this, controller, Refresh);
                 assetTab = GUILayout.SelectionGrid(assetTab, AssetTabs, 3, EditorStyles.miniButton);
                 assetSearch = EditorGUILayout.TextField(assetSearch, EditorStyles.toolbarSearchField);
@@ -144,7 +211,7 @@ namespace DreadScripts.ControllerEditor
                     {
                         EditorGUILayout.ObjectField(asset, asset.GetType(), false);
                         if (GUILayout.Button("Inspect", GUILayout.Width(60))) Selection.activeObject = asset;
-                        using (new EditorGUI.DisabledScope(!AssetDatabase.IsSubAsset(asset) || !AssetDatabase.IsOpenForEdit(controller)))
+                        using (new EditorGUI.DisabledScope(!editable || !IsRemovable(controller, asset)))
                         {
                             DrawAssetActions(this, controller, asset, name, Refresh, false);
                         }
@@ -154,25 +221,97 @@ namespace DreadScripts.ControllerEditor
             EditorGUILayout.EndScrollView();
         }
 
-        // Start with the controller and externally referenced assets. Walk serialized
-        // links so an unused cycle can be removed without deleting a live child.
+        // IsSubAsset can be false for a hidden object, and Unity hides the graph objects it creates.
+        // Compare with the main asset instead.
+        internal static bool IsRemovable(AnimatorController owner, Object asset)
+        {
+            string path = AssetDatabase.GetAssetPath(owner);
+            return asset && asset != owner && !string.IsNullOrEmpty(path) &&
+                AssetDatabase.GetAssetPath(asset) == path && AssetDatabase.LoadMainAssetAtPath(path) != asset;
+        }
+
+        // Other tools can hide their own data in the file and look it up without a reference.
+        private static bool IsHiddenToolData(Object asset) => asset &&
+            (asset.hideFlags & HideFlags.HideInHierarchy) != 0 &&
+            !(asset is AnimatorState || asset is AnimatorStateMachine || asset is AnimatorTransitionBase ||
+                asset is Motion || asset is StateMachineBehaviour || asset is AvatarMask);
+
+        // Start with the controller, externally referenced assets and anything the walk cannot judge.
+        // Walk serialized links so an unused cycle can be removed without deleting a live child.
+        // A controller inside another asset's file is left alone, since that file has other owners.
         internal static Object[] UnusedAssets(AnimatorController owner, IEnumerable<Object> protectedAssets)
         {
             string path = AssetDatabase.GetAssetPath(owner);
-            var unused = AssetDatabase.LoadAllAssetsAtPath(path).Where(o => o && AssetDatabase.IsSubAsset(o)).ToHashSet();
+            if (AssetDatabase.LoadMainAssetAtPath(path) != owner) return System.Array.Empty<Object>();
+            var loaded = AssetDatabase.LoadAllAssetsAtPath(path);
+            var unused = loaded.Where(o => o && o != owner).ToHashSet();
+            var roots = protectedAssets.Concat(loaded.Where(IsHiddenToolData)).Concat(HeldByMissingScripts(path, loaded))
+                .Where(unused.Contains).Append(owner).ToArray();
             var pending = new Stack<Object>();
             pending.Push(owner);
-            foreach (var asset in protectedAssets)
+            // Unity's own dependency list also follows links that leave the file and come back.
+            foreach (var asset in roots.Concat(EditorUtility.CollectDependencies(roots)))
                 if (unused.Remove(asset)) pending.Push(asset);
             while (pending.Count > 0)
-            {
-                using var data = new SerializedObject(pending.Pop());
-                var property = data.GetIterator();
-                while (property.Next(true))
-                    if (property.propertyType == SerializedPropertyType.ObjectReference &&
-                        unused.Remove(property.objectReferenceValue)) pending.Push(property.objectReferenceValue);
-            }
+                foreach (var asset in References(pending.Pop()))
+                    if (unused.Remove(asset)) pending.Push(asset);
             return unused.ToArray();
+        }
+
+        private static IEnumerable<Object> References(Object item)
+        {
+            // Machine transitions are stored in a map keyed by child, so read them through the API too.
+            if (item is AnimatorStateMachine machine)
+                foreach (var child in machine.stateMachines)
+                    if (child.stateMachine)
+                        foreach (var edge in machine.GetStateMachineTransitions(child.stateMachine)) yield return edge;
+            using var data = new SerializedObject(item);
+            var property = data.GetIterator();
+            while (property.Next(true))
+                if (property.propertyType == SerializedPropertyType.ObjectReference) yield return property.objectReferenceValue;
+        }
+
+        // Open scenes, the open prefab and changed assets can use a sub-asset without their files saying so yet.
+        internal static HashSet<Object> HeldInMemory(AnimatorController owner)
+        {
+            string path = AssetDatabase.GetAssetPath(owner);
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            var holders = Enumerable.Range(0, SceneManager.sceneCount).Select(SceneManager.GetSceneAt)
+                .Where(scene => scene.isLoaded).SelectMany(scene => scene.GetRootGameObjects())
+                .Append(stage ? stage.prefabContentsRoot : null).Where(item => item)
+                .Concat(Resources.FindObjectsOfTypeAll<Object>().Where(item => EditorUtility.IsPersistent(item) &&
+                    EditorUtility.IsDirty(item) && AssetDatabase.GetAssetPath(item) != path));
+            return EditorUtility.CollectDependencies(holders.ToArray()).ToHashSet();
+        }
+
+        private static bool IsHiddenClip(Object asset) => asset is AnimationClip &&
+            (asset.hideFlags & HideFlags.HideInHierarchy) != 0;
+
+        // A behaviour with a missing script does not load, so its references are only in the saved text.
+        private static IEnumerable<Object> HeldByMissingScripts(string path, Object[] loaded)
+        {
+            // Without readable text, a missing entry could refer to anything in the file.
+            var unknown = loaded.Any(o => !o) ? loaded : System.Array.Empty<Object>();
+            if (!System.IO.File.Exists(path)) return unknown;
+            using var reader = System.IO.File.OpenText(path);
+            if (reader.ReadLine()?.StartsWith("%YAML") != true) return unknown;
+            var ids = new Dictionary<long, Object>();
+            foreach (var asset in loaded)
+                if (asset && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string _, out long id)) ids[id] = asset;
+            var held = new HashSet<Object>();
+            bool missing = false;
+            while (reader.ReadLine() is string line)
+            {
+                if (line.StartsWith("--- !u!"))
+                {
+                    var header = Regex.Match(line, @"^--- !u!114 &(-?\d+)");
+                    missing = header.Success && !ids.ContainsKey(long.Parse(header.Groups[1].Value));
+                }
+                else if (missing)
+                    foreach (Match match in Regex.Matches(line, @"fileID: (-?\d+)"))
+                        if (ids.TryGetValue(long.Parse(match.Groups[1].Value), out var asset)) held.Add(asset);
+            }
+            return held;
         }
 
         internal static void DrawAssetActions(EditorWindow window, AnimatorController controller, Object asset,
@@ -197,7 +336,7 @@ namespace DreadScripts.ControllerEditor
             if (IsReferenced(controller, asset))
                 window.ShowNotification(new GUIContent("Still referenced by this controller"));
             else if (CheckProjectReferences(controller, asset) && EditorUtility.DisplayDialog("Remove sub-asset",
-                $"Delete {name}? No saved project references were found. Unsaved edits and runtime lookups cannot be checked.", "Delete", "Cancel"))
+                $"Delete {name}? No references were found in the project or the open scenes. Runtime lookups cannot be checked.", "Delete", "Cancel"))
             {
                 Undo.DestroyObjectImmediate(asset);
                 refresh();
@@ -211,6 +350,7 @@ namespace DreadScripts.ControllerEditor
             var keep = new HashSet<Object>();
             if (candidates.Length > 0)
             {
+                keep.UnionWith(HeldInMemory(controller));
                 var paths = AssetDatabase.GetAllAssetPaths();
                 try
                 {
@@ -218,9 +358,7 @@ namespace DreadScripts.ControllerEditor
                     {
                         if (i % 128 == 0 && EditorUtility.DisplayCancelableProgressBar("Checking saved asset references",
                             paths[i], (float)i / paths.Length)) return;
-                        if (!DependsOn(paths[i], controller)) continue;
-                        foreach (var asset in candidates)
-                            if (!keep.Contains(asset) && MayContainReference(paths[i], asset)) keep.Add(asset);
+                        if (DependsOn(paths[i], controller)) keep.UnionWith(MayContainReferences(paths[i], candidates));
                     }
                 }
                 finally { EditorUtility.ClearProgressBar(); }
@@ -228,16 +366,31 @@ namespace DreadScripts.ControllerEditor
             // Never delete an asset that appeared after the dependency scan started.
             var scanned = candidates.ToHashSet();
             var unused = UnusedAssets(controller, keep).Where(scanned.Contains).ToArray();
+            // Other tools store hidden clips for their own use. Leave those to the Remove button.
+            var hiddenClips = unused.Where(IsHiddenClip).ToArray();
+            if (hiddenClips.Length > 0)
+                unused = UnusedAssets(controller, keep.Concat(hiddenClips)).Where(scanned.Contains).ToArray();
+            string skipped = hiddenClips.Length == 0 ? "" :
+                $"{hiddenClips.Length} hidden animation clips without references were left alone.";
             var broken = BrokenTransitionOwners(controller).ToArray();
             if (unused.Length == 0 && broken.Length == 0)
             {
-                window.ShowNotification(new GUIContent("No unused sub-assets or missing transitions"));
+                window.ShowNotification(new GUIContent($"No unused sub-assets or missing transitions\n{skipped}".Trim()));
                 return;
             }
-            var names = unused.Select(o => $"{o.GetType().Name}  {o.name}");
+            // Motions are the hardest to recreate, so list them first.
+            var names = unused.OrderByDescending(o => o is Motion).Select(o => $"{o.GetType().Name}  {o.name}").ToArray();
+            string listing = string.Join("\n", names.Take(20));
+            if (names.Length > 20)
+            {
+                // A long list would push the buttons off the screen.
+                listing = string.Join("\n", unused.GroupBy(o => o.GetType().Name).Select(g => $"{g.Count()} {g.Key}")) +
+                    $"\n\n{listing}\n... and {names.Length - 20} more. The Console has the full list.";
+                Debug.Log($"Unused sub-assets in {controller.name}:\n" + string.Join("\n", names), controller);
+            }
             if (!EditorUtility.DisplayDialog("Cleanup unused Sub-Assets",
                 $"Delete {unused.Length} unused sub-assets and repair {broken.Length} transition lists? " +
-                "Unsaved references and runtime lookups cannot be checked.\n\n" + string.Join("\n", names),
+                $"Runtime lookups cannot be checked. {skipped}\n\n" + listing,
                 "Clean up", "Cancel")) return;
             RemoveUnused(unused, broken);
             refresh();
@@ -277,6 +430,12 @@ namespace DreadScripts.ControllerEditor
 
         private static bool CheckProjectReferences(AnimatorController owner, Object asset)
         {
+            if (HeldInMemory(owner).Contains(asset))
+            {
+                EditorUtility.DisplayDialog("Sub-asset is in use",
+                    $"An open scene, prefab or unsaved asset uses {asset.name}.", "OK");
+                return false;
+            }
             var paths = AssetDatabase.GetAllAssetPaths();
             try
             {
@@ -305,31 +464,36 @@ namespace DreadScripts.ControllerEditor
                 !AssetDatabase.IsValidFolder(path) && AssetDatabase.GetDependencies(path, false).Contains(source);
         }
 
-        internal static bool MayContainReference(string path, Object asset)
+        internal static bool MayContainReference(string path, Object asset) =>
+            MayContainReferences(path, new[] { asset }).Length > 0;
+
+        // All assets must come from one file. The dependent file is read once for the whole batch.
+        private static Object[] MayContainReferences(string path, Object[] assets)
         {
             // Unity dependencies identify files. Narrow text references to the exact sub-asset.
             // A binary asset or package path that cannot be inspected stays protected.
-            if (!System.IO.File.Exists(path) ||
-                !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string guid, out long id)) return true;
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(assets[0]));
+            if (!System.IO.File.Exists(path) || string.IsNullOrEmpty(guid)) return assets;
             using var reader = System.IO.File.OpenText(path);
-            if (reader.ReadLine()?.StartsWith("%YAML") != true) return true;
-            string token = "fileID: " + id.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",";
+            if (reader.ReadLine()?.StartsWith("%YAML") != true) return assets;
             bool foundGuid = false;
-            bool foundId = false;
+            var ids = new HashSet<string>();
             while (reader.ReadLine() is string line)
             {
                 foundGuid |= line.Contains(guid);
-                foundId |= line.Contains(token);
-                if (foundGuid && foundId) return true;
+                foreach (Match match in Regex.Matches(line, @"fileID: (-?\d+),")) ids.Add(match.Groups[1].Value);
             }
-            return !foundGuid;
+            if (!foundGuid) return assets;
+            return assets.Where(asset => !AssetDatabase.TryGetGUIDAndLocalFileIdentifier(asset, out string _, out long id) ||
+                ids.Contains(id.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray();
         }
 
         internal static bool IsReferenced(AnimatorController owner, Object asset)
         {
+            if (!IsRemovable(owner, asset)) return true;
             var path = AssetDatabase.GetAssetPath(owner);
-            if (!asset || !AssetDatabase.IsSubAsset(asset) || AssetDatabase.GetAssetPath(asset) != path) return true;
-            return FileReferences(path, asset);
+            return FileReferences(path, asset) ||
+                HeldByMissingScripts(path, AssetDatabase.LoadAllAssetsAtPath(path)).Contains(asset);
         }
 
         internal static bool FileReferences(string path, Object asset, Object except = null)
@@ -337,11 +501,7 @@ namespace DreadScripts.ControllerEditor
             foreach (var item in AssetDatabase.LoadAllAssetsAtPath(path))
             {
                 if (!item || item == asset || item == except) continue;
-                using var data = new SerializedObject(item);
-                var property = data.GetIterator();
-                while (property.Next(true))
-                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.objectReferenceValue == asset)
-                        return true;
+                if (References(item).Any(reference => reference == asset)) return true;
             }
             return false;
         }

@@ -1,5 +1,59 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   DrawStateSection                  -> DrawStateSection, line 10925
+//   GetVisitor                        -> DrawStateSelection, line 10949
+//   CalcVisitor                       -> DrawStateSettings, line 11227
+//   PrepareMapper                     -> DrawStateParameter, line 17556
+//   DrawParameterDriverElement        -> DrawCompactDriverRow, line 7973
+//   DrawParameterDriverHeader         -> DrawDriverControls, line 8115
+//   OnAddParameterDriver              -> AppendDriverParameter, line 8186
+//   IncludeVisitor                    -> dissolved into DrawBehaviours, line 11269
+//   DrawParameterDriverList           -> dissolved into DrawBehaviours, line 11318
+//   AlignSelectedNodesToMaxX          -> dissolved into AlignNodes, line 13440
+//   AlignSelectedNodesToMinY          -> dissolved into AlignNodes, line 13473
+//
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
+//
+// PARTIAL PORT
+// * The licence check in DrawStateSection (lines 10932-10936) is not ported.
+// * BehaviourPropertyMultiEditor (line 234), BuildSharedParameterDriverEditors (line 7812) and
+//   ParameterDriverEntriesMatch (line 7845) are replaced by driver rows matched while drawing. There
+//   is no cached binding list to refresh (lines 7930 and 7963).
+//
+// NOTES
+// In on a state row covers the whole layer. The export reads the graph node's input edges (line 11024);
+// IncomingTransitions collects the same transitions from the assets, following Unity's Graph.CreateEdges.
+// Unity draws no edge for the open machine's own exit transitions, so they are left out too. The scan
+// runs in the layout pass and the event that follows reuses it.
+//
+// The parameter field and the export's EditorGUILayout.TextFieldDropDown end in the same internal
+// EditorGUI.TextFieldDropDown. An empty suggestion list shows "--empty--" in both.
+//
+// A Bool driver value other than 1 is shown as False. The export truncates and clamps it first, so 5
+// shows as True there and is written back as 1.
+//
+// DELIBERATE DEVIATION
+// * Driver matching also compares Copy settings and invalid operations, and pairs repeated entries by
+//   occurrence. The export matches nothing without an active controller. Partial matches can be shown.
+// * The export can rewrite driver values while drawing (lines 8078 and 8084). Values here change only
+//   on an edit, so invalid legacy entries stay visible and unchanged.
+// * Align, nudge and creating a missing driver parameter record Undo. In the export, special nodes
+//   move before Undo is recorded, the two align labels are swapped, and nudging records nothing.
+// * Align works when only Entry, Any State or Exit is selected. The export takes the maximum or
+//   minimum of an empty list there.
+// * Out in the header, with Any State selected, leaves out layer tags, which are Any State transitions
+//   without a destination. In a sub-machine it takes the layer's Any State transitions that the graph
+//   shows there. SelectOutTransitions (line 13926) reads the open machine's own list, which includes tags
+//   and which Unity leaves empty in a sub-machine because the Any State node adds to the root.
+// * A blank state rename is rejected. The motion field accepts only Motion.
+// * Copy editing, preventRepeats, the SDK list, the narrow layout and Quick Toggle are additions.
+//
+// Audit status: PARTIAL -- every mapped member, the driver add, remove and Local Only paths and the
+// text field were compared on 2026-12-28 with the lines above, ParameterDriverBinding and
+// RemoveBehaviourAt. Not covered: the replacement for the unported members under PARTIAL PORT has no
+// body to diff, and the Bool driver value display above is a choice for the owner. Not run in Unity for
+// this audit.
 
 using System;
 using System.Linq;
@@ -67,7 +121,7 @@ namespace DreadScripts.ControllerEditor
                     {
                         var outgoing = states.SelectMany(s => s.transitions).Cast<AnimatorTransitionBase>();
                         if (entryNodeSelected) outgoing = outgoing.Concat(machine.entryTransitions);
-                        if (anyStateNodeSelected) outgoing = outgoing.Concat(anyTransitions);
+                        if (anyStateNodeSelected) outgoing = outgoing.Concat(AnyStateTransitionsShown(machine));
                         AddToSelection(outgoing);
                     }
                 GUILayout.Label($"Selected {nodes} States", EditorUtils.styles.centeredBoldRichLabel, GUILayout.Width(140f));
@@ -80,15 +134,10 @@ namespace DreadScripts.ControllerEditor
             }
             if (nodes > 0) EditorGUILayout.Space();
 
-            // Unity materializes the transition arrays on access. Index the graph once per
-            // draw instead of scanning every state's edges for each selected row.
-            var incoming = !machine || states.Length == 0 ? null : machine.states
-                .Where(c => c.state).SelectMany(c => c.state.transitions).Cast<AnimatorTransitionBase>()
-                .Concat(anyTransitions)
-                .Concat(machine.entryTransitions)
-                .Concat(machine.stateMachines.Where(c => c.stateMachine)
-                    .SelectMany(c => machine.GetStateMachineTransitions(c.stateMachine)))
-                .Where(t => t && t.destinationState).ToLookup(t => t.destinationState);
+            // Unity materializes the transition arrays on access. Index the layer once per layout
+            // pass instead of scanning every state's edges for each selected row and event.
+            if (Event.current.type == EventType.Layout || incomingTransitions == null)
+                incomingTransitions = machine && states.Length > 0 ? IncomingTransitions(machine, states, anyTransitions) : null;
             foreach (var state in states)
                 using (new GUILayout.HorizontalScope(GUI.skin.box))
                 {
@@ -96,7 +145,7 @@ namespace DreadScripts.ControllerEditor
                     using (new EditorGUI.DisabledScope(!state.motion))
                         if (Common.EditorGuiUtils.Button(EditorUtils.contents.animationClip, EditorUtils.styles.paddedBox, GUILayout.Width(17f)))
                             EditorGUIUtility.PingObject(state.motion);
-                    DrawNodeLinks(state.name, state.transitions, incoming?[state].ToArray());
+                    DrawNodeLinks(state.name, state.transitions, incomingTransitions?[state].ToArray());
                 }
 
             if (anyStateNodeSelected) DrawSpecialNode("Any State", AnimatorGraphReflection.TypeResolvers.anyStateNode.ResolvedType,
@@ -132,6 +181,46 @@ namespace DreadScripts.ControllerEditor
             return root.anyStateTransitions
                 .Where(t => t && t.destinationState && destinations.Contains(t.destinationState))
                 .Cast<AnimatorTransitionBase>().ToArray();
+        }
+
+        // The Any State edges of the open graph. Layer tags have no destination and stay unselected.
+        private static System.Collections.Generic.IEnumerable<AnimatorTransitionBase> AnyStateTransitionsShown(AnimatorStateMachine machine)
+        {
+            var root = RootStateMachine ? RootStateMachine : machine;
+            var transitions = root.anyStateTransitions.Where(t => t && (t.destinationState || t.destinationStateMachine));
+            if (machine == root) return transitions;
+            var states = machine.states.Select(c => c.state).ToHashSet();
+            var machines = machine.stateMachines.Select(c => c.stateMachine).Append(machine).ToHashSet();
+            return transitions.Where(t => t.destinationStateMachine
+                ? machines.Contains(t.destinationStateMachine) : states.Contains(t.destinationState));
+        }
+
+        private static ILookup<AnimatorState, AnimatorTransitionBase> incomingTransitions;
+
+        /// <summary>Indexes the transitions into the given states from every machine of the layer.</summary>
+        private static ILookup<AnimatorState, AnimatorTransitionBase> IncomingTransitions(AnimatorStateMachine machine,
+            AnimatorState[] states, AnimatorTransitionBase[] anyTransitions)
+        {
+            var incoming = anyTransitions.Concat(machine.entryTransitions).ToList();
+            var visited = new System.Collections.Generic.HashSet<AnimatorStateMachine>();
+            void Visit(AnimatorStateMachine owner)
+            {
+                if (!owner || !visited.Add(owner)) return;
+                foreach (var child in owner.states)
+                    if (child.state) incoming.AddRange(child.state.transitions);
+                foreach (var child in owner.stateMachines)
+                {
+                    if (!child.stateMachine) continue;
+                    // The graph has no edge for transitions out of the open machine itself.
+                    if (child.stateMachine != machine) incoming.AddRange(owner.GetStateMachineTransitions(child.stateMachine));
+                    Visit(child.stateMachine);
+                }
+            }
+            Visit(RootStateMachine);
+            Visit(machine);
+            var selected = states.ToHashSet();
+            return incoming.Where(t => t && t.destinationState && selected.Contains(t.destinationState))
+                .ToLookup(t => t.destinationState);
         }
 
         private static void AddToSelection(System.Collections.Generic.IEnumerable<AnimatorTransitionBase> transitions)

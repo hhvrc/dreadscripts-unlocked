@@ -1,52 +1,48 @@
-// Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of the whole
-// persisted-settings framework, nested inside their respective settings classes. Reconstructed
-// from both, which are the same code under different obfuscated names.
-//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs, class EditorSettings
-//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs, class ADOSettings
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
+//   EditorSettings.SettingsChangeScope -> SettingsChangeScope, line 451
+//   EditorSettings.SettingsChangeScope.IsChanged -> changed, line 460
+//   EditorSettings.SettingsDeferScope -> SettingsDeferScope, line 491
+//   EditorSettings._InterpreterAlgo -> suppressSave, line 1406
+//   EditorSettings.pendingSave -> pendingSave, line 1408
+//   EditorSettings.deferred -> deferred, line 1410
+//   EditorSettings.GetDeferred -> deferred, line 1468
+//   EditorSettings.SetDeferred -> SetDeferred, line 1474
+//   EditorSettings.SaveSettings (deferral half) -> Save, line 1501
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   ADOSettings.SettingsChangeScope -> SettingsChangeScope, line 748
+//   ADOSettings.SettingsChangeScope.IsChanged -> changed, line 757
+//   ADOSettings.SettingsDeferScope -> SettingsDeferScope, line 788
+//   ADOSettings._ProxyIdentifier -> suppressSave, line 1439
+//   ADOSettings.savePending -> pendingSave, line 1441
+//   ADOSettings.deferred -> deferred, line 1443
+//   ADOSettings.IsDeferred -> deferred, line 1563
+//   ADOSettings.SetDeferred -> SetDeferred, line 1569
+//   ADOSettings.Save (deferral half) -> Save, line 1596
 //
-// The MAP line numbers below are the ControllerEditor ones; the ADOverhaul2022 counterparts are
-// tabulated in the NOTES section at the bottom.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-//   SettingsChangeScope                  -> SettingsChangeScope,           line 451
-//   SettingsChangeScope.IsChanged        -> SettingsChangeScope.changed,   line 460
-//   SettingsDeferScope                   -> SettingsDeferScope,            line 491
-//   static _InterpreterAlgo              -> SettingsPersistence.suppressSave, line 1391
-//   static pendingSave                   -> SettingsPersistence.pendingSave, line 1393
-//   static deferred                      -> SettingsPersistence.deferred,  line 1395
-//   static GetDeferred                   -> SettingsPersistence.deferred,  line 1453
-//   static SetDeferred                   -> SettingsPersistence.SetDeferred, line 1459
-//   static SaveSettings (deferral half)  -> SettingsPersistence.Save,      line 1486
+// DELIBERATE DEVIATION
+// - FormatEntry and ReadEntries share the entry format and regex from both save and load methods. Each
+//   tool still owns its EditorPrefs key, serializer, load, clear and singleton.
+// - SettingsChangeScope restores deferral if onChanged or Save throws. Both exports would leave it on.
+// - The save state is shared, and onSave runs every subscribed serializer. The exports kept separate
+//   state and only saved the tool that changed. Write skips a block that is the same as when that tool
+//   loaded or last wrote it, so a save by one tool leaves the other tool's stored block alone.
+// - Save logs an exception from one serializer and runs the next. In the exports it reaches the caller.
+// - ReadEntries reports a damaged block, and BackUpDamaged copies it to a separate EditorPrefs key
+//   before the tool continues. The exports throw on a repeated entry name and ignore text between
+//   entries. ReadEntries keeps the first entry of a repeated name.
 //
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-//
-// NOTES
-// Where the same member is spelled differently in the two builds, and where it sits in each:
-//                                          ControllerEditor / ADOverhaul2022
-//   SettingsChangeScope                          451  /  753
-//   SettingsChangeScope.IsChanged                460  /  762
-//   SettingsDeferScope                           491  /  793
-//   suppressSave  (_InterpreterAlgo / _ProxyIdentifier)   1391 / 1428
-//   pendingSave   (pendingSave / savePending)            1393 / 1430
-//   deferred      (deferred / deferred)                  1395 / 1432
-//   the getter    (GetDeferred / IsDeferred)             1453 / 1552
-//   SetDeferred   (SetDeferred / SetDeferred)            1459 / 1558
-//   Save          (SaveSettings / Save)                  1486 / 1585
-//
-// Deliberately NOT ported here, because they are product-specific rather than framework: the
-// EditorPrefs key each product writes under, the JSON envelope built in SaveSettings/Save, the
-// matching LoadSettings/Load, ClearSettings/Clear, PromptClearSettings/PromptClear, the singleton
-// accessor (GetInstance/Instance), the nonSerializedSettingFields/nonSerializedFields cache, the
-// onSettingsCleared/onCleared hook, and of course the settings fields themselves. Each product's
-// settings class keeps those and subscribes its own serializer to onSave.
-//
-// Audit status: PARTIAL -- every line number in the tables above was checked against reverse-engineering/export/
-// (both builds) and lands on the member named; the bodies were not re-diffed.
+// Audit status: VERIFIED -- on 2026-12-28 both copies were diffed. Deferral, pending saves, suppression,
+// scope order, entry format and regex match. The other differences are listed above. Source comparison
+// only.
 
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEditor;
+using UnityEngine;
 
 namespace DreadScripts.Common
 {
@@ -65,9 +61,10 @@ namespace DreadScripts.Common
     /// In the shipped builds these were static members of each product's own settings class, so the
     /// two products had independent flags. Sharing one framework across both means one flag: a
     /// defer scope opened while drawing one product's settings also defers the other's writes, and
-    /// the flush at the end of it saves both. Since <see cref="onSave"/> fans out to each product's
-    /// serializer, and each still writes under its own EditorPrefs key, the only observable effect
-    /// is an occasional redundant write.
+    /// the flush at the end of it asks both to save. Each product's serializer writes under its own
+    /// EditorPrefs key, and <see cref="Write"/> skips a product whose settings did not change.
+    /// Without that check, a save would overwrite newer preferences of the other product written by
+    /// a second Unity process.
     /// </para>
     /// </remarks>
     internal static class SettingsPersistence
@@ -81,13 +78,57 @@ namespace DreadScripts.Common
 
         internal static string FormatEntry(string name, string json) => name + "[" + json + "]" + Separator;
 
-        // Keep file order. ADOverhaul reads the first MAIN, while Controller Editor
-        // indexes all entries by name, including its separately serialized templates.
-        internal static IEnumerable<(string name, string json)> ReadEntries(string key)
+        /// <summary>Reads the stored entries by name. The first entry of a repeated name wins.</summary>
+        /// <param name="damaged">
+        /// Set when the block has text outside its entries, a repeated name, or no main entry.
+        /// </param>
+        internal static Dictionary<string, string> ReadEntries(string key, out bool damaged)
         {
             string stored = EditorPrefs.GetString(key, string.Empty);
+            var entries = new Dictionary<string, string>();
+            int length = 0;
+            damaged = false;
             foreach (Match match in Regex.Matches(stored, EntryPattern))
-                yield return (match.Groups[1].Value, match.Groups[2].Value);
+            {
+                length += match.Length;
+                if (entries.ContainsKey(match.Groups[1].Value)) damaged = true;
+                else entries.Add(match.Groups[1].Value, match.Groups[2].Value);
+            }
+
+            damaged |= length != stored.Length || stored.Length > 0 && !entries.ContainsKey(MainEntry);
+            return entries;
+        }
+
+        /// <summary>
+        /// Copies a damaged block to its own EditorPrefs key, so that the next save cannot lose it.
+        /// </summary>
+        /// <remarks>
+        /// The damaged block stays in place until the user changes a setting, so this runs again
+        /// after each domain reload. A block that already has a copy is neither copied nor logged
+        /// again, and a different damaged block gets a new key.
+        /// </remarks>
+        internal static void BackUpDamaged(string key)
+        {
+            string stored = EditorPrefs.GetString(key, string.Empty);
+            string backup = key + ".Damaged";
+            for (int i = 2; EditorPrefs.HasKey(backup); i++)
+            {
+                if (EditorPrefs.GetString(backup) == stored) return;
+                backup = key + ".Damaged" + i;
+            }
+
+            EditorPrefs.SetString(backup, stored);
+            Debug.LogWarning($"The settings stored in EditorPrefs under \"{key}\" are damaged. " +
+                $"Settings that could not be read use their defaults. The damaged data was copied to \"{backup}\".");
+        }
+
+        /// <summary>Stores a block unless it is the same as the one last loaded or written.</summary>
+        /// <param name="lastBlock">The tool's settings as last loaded or written, or null to always write.</param>
+        internal static void Write(string key, string block, ref string lastBlock)
+        {
+            if (block == lastBlock) return;
+            EditorPrefs.SetString(key, block);
+            lastBlock = block;
         }
 
         /// <summary>
@@ -146,7 +187,19 @@ namespace DreadScripts.Common
                 return;
             }
 
-            onSave?.Invoke();
+            if (onSave == null) return;
+            foreach (Action writer in onSave.GetInvocationList())
+            {
+                // One tool's failure must not stop the other tool's save.
+                try
+                {
+                    writer();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+            }
         }
     }
 

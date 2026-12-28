@@ -1,21 +1,21 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static RemoveList      -> EnsureDirectoryExists,   line 7003
-//   static InstantiateList -> PrepareAssetPath(string, bool, PathOption), line 7011
-//   static AwakeList       -> PrepareAssetPath(string, string, bool),     line 7053
-//   static ResetList       -> PrepareSiblingAssetPath, line 7066
-//   static FlushList       -> SanitizePath,            line 7081
-//   static ConnectList     -> SanitizeFolderPath,      line 7103
-//   static CalculateList   -> SanitizeFileName,        line 7115
-//   static OrderRules<T>   -> DuplicateAssetTo<T>,     line 4175
+//
+//   static RemoveList      -> EnsureDirectoryExists,   line 6790
+//   static InstantiateList -> PrepareAssetPath(string, bool, PathOption), line 6798
+//   static AwakeList       -> PrepareAssetPath(string, string, bool),     line 6849
+//   static ResetList       -> PrepareSiblingAssetPath, line 6862
+//   static FlushList       -> SanitizePath,            line 6877
+//   static ConnectList     -> SanitizeFolderPath,      line 6899
+//   static CalculateList   -> SanitizeFileName,        line 6911
+//   static OrderRules<T>   -> DuplicateAssetTo<T>,     line 3953
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// This is the whole asset-path family: the three sanitisers, the two "give me a usable path"
-// entry points built on them, the sibling-of-an-existing-asset convenience, and the bare
-// directory guard. DuplicateAssetTo lives elsewhere in the decompiled file (it sits among the
-// asset helpers at line 4175 rather than with the path block at 7003-7123) but is included
-// here because it exists only to consume a path produced above -- both of its call sites are
-// PrepareAssetPath results -- and the menu/parameter asset creators need the pair together.
+// NOTES
+// This is the whole asset-path family. DuplicateAssetTo sits among the asset helpers in the export but
+// is kept here because both of its shipped callers (lines 7778 and 8036) pass it a PrepareAssetPath
+// result. It has no caller in the package now.
 //
 // SIDE EFFECTS ON DISK. Read before calling:
 //   * PrepareAssetPath creates directories. On the file branch it creates the containing folder
@@ -33,18 +33,25 @@
 // Path.GetInvalidFileNameChars() with '-' (that set includes the separators '/' and '\', so a
 // name cannot smuggle in a directory), and turns an empty name into "Unnamed".
 // SanitizeFolderPath normalises '\' to '/' and replaces every character in
-// Path.GetInvalidPathChars() with '-', per segment. Casing, spaces, dots and leading/trailing
-// whitespace are left alone; this rejects characters the filesystem cannot store, it does not
-// enforce a naming style.
+// Path.GetInvalidPathChars() with '-'. Casing, spaces, dots and leading/trailing whitespace are
+// left alone; this rejects characters the filesystem cannot store, it does not enforce a naming
+// style.
 //
 // Paths outside Assets/: this family does NOT agree with EditorUtils.AssetButtons'
-// Audit status: VERIFIED against reverse-engineering/export/
 // CreateAssetViaSavePanel, which warns and refuses. Here, a *file* path whose directory is
 // neither absolute-under-the-project nor already "Assets"-rooted is silently relocated by
 // prefixing "Assets/", and a *folder* path is not checked at all -- PrepareAssetPath with
 // ForceFolder will happily create a directory anywhere the process can write. The asymmetry is
 // in the original; it is preserved. Callers that must stay inside the project should validate
 // before calling rather than relying on this.
+//
+// Audit status: VERIFIED -- all eight methods diffed in full against the current export, along with the
+// rewrite since a81abe4. The PathOption switch reaches the same branch for each option and extension.
+// ReplaceChars substitutes one '-' per invalid character, as the shipped regex classes do. Neither
+// invalid set contains a character that Regex.Escape leaves special inside a class, and '/' is not an
+// invalid path character, so splitting by segment first changed nothing. The two-string overload no
+// longer sanitises a lone half before the forced options do, which is safe because both sanitisers give
+// the same result when applied twice.
 
 using System.IO;
 using UnityEditor;

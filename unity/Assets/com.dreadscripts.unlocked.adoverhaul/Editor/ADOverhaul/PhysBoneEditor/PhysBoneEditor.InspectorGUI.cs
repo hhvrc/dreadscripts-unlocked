@@ -1,79 +1,107 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: the inspector layout of PhysBoneEditor and the enable/disable pair that seeds the
-// state it draws from. Line numbers are relative to the current snapshot; the decompiled names are
-// the durable reference.
+//   _AnnotationIdentifier -> foldouts,                     line 2651
+//   m_CodeIdentifier      -> parameterReadoutSplitState,   line 2653
+//   threadAuthentication  -> parameterReadoutSplitStateBuilt, line 2807
+//   OnInspectorGUI        -> unchanged,                    line 2889
+//   ConcatSingleton       -> HandleShortcuts,              line 3572
+//   CollectSingleton      -> BuildParameterReadoutSplitState, line 4006
+//   OnEnable              -> unchanged,                    line 4020
+//   OnDisable             -> unchanged,                    line 4037
+//   ViewSingleton         -> DrawIntegrationTypeToggle,    line 4155
+//   PostSingleton         -> DrawBindingRow,               line 4170
+//   ListSingleton         -> DrawBindingRowIfPresent,      line 4196
+//   ForgotSingleton       -> NOT PORTED, line 4204 -- DrawPropertyWithCurveAndToggle in the current snapshot, a variant of DrawBindingRow with no caller in either build
+//   UpdateSingleton       -> DrawCurveField,               line 4214
 //
-//   _AnnotationIdentifier -> foldouts,                     line 2974
-//   m_CodeIdentifier      -> parameterReadoutSplitState,   line 2976
-//   threadAuthentication  -> parameterReadoutSplitStateBuilt, line 3130
-//   OnInspectorGUI        -> unchanged,                    line 3212
-//   ConcatSingleton       -> HandleShortcuts,              line 3899
-//   CollectSingleton      -> BuildParameterReadoutSplitState, line 4279
-//   OnEnable              -> unchanged,                    line 4293
-//   OnDisable             -> unchanged,                    line 4310
-//   ViewSingleton         -> DrawIntegrationTypeToggle,    line 4428
-//   PostSingleton         -> DrawBindingRow,               line 4443
-//   ListSingleton         -> DrawBindingRowIfPresent,      line 4469
-//   ForgotSingleton       -> NOT PORTED, line 4477 -- an unused variant of PostSingleton. It takes
-//       the value and curve properties directly instead of a binding index and returns an icon
-//       toggle instead of arming the property-edit tool. Nothing in either build calls it.
-//   UpdateSingleton       -> DrawCurveField,               line 4487
-//
-// LICENCE GATE, NOT PORTED. The shipped OnInspectorGUI is one if/else whose whole body is the
-// layout below:
-//
-//     if (!FlushConfiguration()) { if (!isLicensed) EnableConfiguration(SelectSingleton); }
-//     else { if (!<inline HMAC-SHA256 check>()) return; <the layout> }
-//
-// FlushConfiguration (7719) draws the activation panel and returns false while the tool is
-// unlicensed; the inline Func<bool> HMACs two outer-class strings against a hard-coded key and
-// returns without drawing anything if the digest does not match. Both are the protector's
-// activation gate, both are dropped in full, and what is left is the else-branch body running
-// unconditionally. This is the same treatment the gate gets in PhysBoneParameter and
-// ObfuscationMarker.
-//
-// GetConfiguration (7699), called between the last foldout and DrawToolHeader, is dropped for the
-// same reason: it is two labels reading licenseVariant and licensedToDisplayName -- "License:
-// Personal" and "Authorized For: <name>" -- and nothing else. The statics it reads are among the
-// licence statics ADOverhaul.State.cs declines to declare.
-//
-// Scene overlays also run when gizmos are hidden. The active editor owns the
-// duringSceneGui subscription and releases it on disable.
-//
-// DEOBF-BUG(resolved). The "Grab & Pose" body renders its two permission rows as
-//     if (hasCollisionFilter) { while (true) { DrawSelfOthersToggles(a); DrawSelfOthersToggles(b); } }
-// -- an unconditional hang that would also make the two PropertyFields after it unreachable. The
-// 2019 build's copy of the same body (2019 line 3363) writes it as a plain `if` with the two calls
-// inside and the two PropertyFields after, and every sibling foldout in the 2022 build is shaped
-// that way too. It is a decompiler artefact of the same family already recorded on
-// ADOEditorUtility.VRChatComponents.cs; the plain `if` is what shipped and is what is written here.
-//
-// SHIPPED BUG
-// Two labels are misspelled in the shipped build and are reproduced as-is: "Allow Collsion" on the
-// collision permission toggle and "Limit Opacitiy" on both limit-opacity sliders (the local one and
-// the global one). Correcting them would change what a user searching the inspector sees.
-//
-// DrawToolHeader is drawn *last*, after the final foldout and after the commit. That is the shipped
-// order, not a transcription slip -- the licence banner GetConfiguration sat immediately before it,
-// so the pair reads as a footer. It is kept where the original had it.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// The foldout indices are written out (0..7) rather than reproduced as the decompiled mixture of a
-// running counter and two literal resets (`num = 1`, `num = 2`, then `_AnnotationIdentifier[num++]`
-// six times). The sequence those produce is 0,1,2,3,4,5,6,7 in draw order, which is what the
-// literals say; the counter form only exists because the compiler hoisted the array loads.
+// The eight foldout bodies and the header actions are lambdas inside OnInspectorGUI in the export
+// (2909-3196). The port lifts each into a named method: DrawTransformsSection 2910-2953,
+// DrawForcesSection 2957-2972, DrawLimitsSection 2974-3001, DrawCollisionsSection 3012-3040,
+// DrawGrabPoseSection 3051-3059, DrawStretchSquishSection 3061-3068, DrawOptionsSection
+// 3070-3165 (with DrawAvatarParameterNameField 3079-3140 and DrawLiveParameterReadout
+// 3146-3164), DrawGizmoScopeToggle 3167-3184 and DrawGizmosSection 3185-3196.
+// The foldout indices are written out as 0..7. The export uses a running counter with two
+// literal resets; the sequence it produces is 0,1,2,3,4,5,6,7 in draw order.
+// The three limit-rotation curves are cleared by one chained assignment that shares a single
+// AnimationCurve, as in the export (2993-2997).
+// DrawToolHeader is drawn last, after the commit, as in the export (3202).
+// Equivalences checked while diffing: the suggestion filter uses Contains for the three suffixes
+// where the export uses LastIndexOf(..., Ordinal) >= 0; DrawBindingRow passes a null label to
+// PropertyField where the export branches on null; its tint tests activeBinding == binding where
+// the export also tests isEditingProperty(), and activeBinding is null unless that holds (export
+// 2810-2817); contents.copyFromComponent and contents.select are the export's eyeDropper and
+// selectable icons (ADOEditorUtility.cs 574-576, 623-624) and styles.toggleStateColors is its
+// validationColors (779); PlayableLayers() is the base layers followed by the special layers.
 //
-// The three limit-rotation curves are cleared by one chained assignment sharing a single
-// AnimationCurve instance across all three properties, as the original does.
-// SerializedProperty.animationCurveValue serialises a copy on assignment, so the sharing is not
-// observable -- transcribed rather than tidied.
+// NOT PORTED
+// The licence gate. The shipped OnInspectorGUI is `if (FlushConfiguration()) { if (!<inline HMAC
+// check>()) return; <the layout> } else if (!isLicensed) EnableConfiguration(ToggleEditorOverride);`
+// (2891-2900 and 3204-3207). FlushConfiguration (7341) draws the activation panel, and
+// EnableConfiguration (6606) draws its Locate, Info and Switch Editor buttons. All of it is
+// dropped and the layout runs unconditionally.
+// GetConfiguration (7321), the "License: ..." and "Authorized For: ..." labels drawn before
+// DrawToolHeader (3201).
+// The `activeEditor = this` assignment in OnEnable (4022). The export's static scene callback
+// repaints through it (3300-3328); the port's instance callback does not need it.
 //
-// Audit status: PARTIAL -- every member declared here was transcribed statement by statement from
-// the 2022 snapshot regions named in the MAP, including all eight foldout bodies, both header
-// actions, the parameter-suggestion filter and the add-missing-parameter menu, and the play-mode
-// readout. The 2019 build was consulted only for the Grab & Pose control flow recorded above; the
-// rest of this region was not diffed against it.
+// DELIBERATE DEVIATION
+// Each item below is a place where the body differs from both builds.
+// 1. footer.Draw() stands where GetConfiguration() was. LicenseFooter is new code in Common.
+// 2. DrawToolHeader gets an extra "Switch Editor" menu item that calls ToggleEditorOverride. The
+//    export passes no arguments here; its Switch Editor button was on the activation panel
+//    (6640), which is gone.
+// 3. OnEnable and OnDisable subscribe the instance method DrawSceneOverlay and track the owner in
+//    sceneEditor, where the export subscribes the static DuringSceneGUI. OnEnable first removes
+//    the previous owner's subscription. The shared part of OnEnable is ClaimScene. OnInspectorGUI
+//    calls it again when the owner has closed, so a second open inspector gets the overlay and the
+//    membership handles back. The export loses them until the next enable. OnDisable only clears the tool when this instance is
+//    still the owner, and calls UpdateToolVisibility() where the export writes Tools.hidden =
+//    false (4037-4042). The export calls ExitTool() on every disable.
+// 4. "Set to Self" disposes the SerializedObject, and commits through ADOverhaul.CommitEdits, which
+//    updates a running simulation. The export calls ApplyModifiedProperties and nothing
+//    else (2922-2924).
+// 5. The ignore-selection toggle only calls RefreshIgnoreTransformStates when the tool has just
+//    been armed. In the export the same method also prunes the ignore list when the tool is
+//    disarmed (3936-4004); the port moved that pruning to FinishIgnoreSelection, reached from the
+//    mode setter in PhysBoneEditor.ToolModes.cs and from HandleShortcuts.
+// 6. HandleShortcuts calls ADOverhaul.RecordToolExit and FinishIgnoreSelection before ExitTool
+//    on Enter and Escape. The export calls only ExitTool (3609-3613).
+// 7. The local opacity sliders use the SerializedProperty overload of EditorGUILayout.Slider. The
+//    export assigns floatValue from the float overload on every repaint (3188-3189), which also
+//    flattens differing values across a multi-selection.
+// 8. The parameter field reserves its rect before the reflection lookup. The export reserves it
+//    only when Unity has TextFieldDropDown (ADOEditorUtility.cs 2910-2918). Unity 2022.3 declares
+//    that overload, so both take the same path.
+// 9. The add-parameter menu calls Common's TryAddParameter where the export calls
+//    AddParameterIfMissing (ADOEditorUtility.cs 1930), and logs through EditorLog.
+//
+// SHIPPED BUG
+// Two labels are misspelled in both builds and reproduced: "Allow Collsion" (3008) and "Limit
+// Opacitiy" on all four opacity sliders (3189, 3194).
+//
+// DEOBF-BUG
+// None left. An earlier 2022 snapshot rendered the Grab & Pose permission rows as an endless
+// `while (true)`. The current snapshot renders a plain `if` (3052-3056), the same as 2019.
+//
+// 2019 vs 2022
+// No behavioural difference in the members this file ports. OnInspectorGUI (2019 line 2893) has
+// the licence branch and the gizmo opacity branch inverted and is otherwise identical.
+// HandleShortcuts (3579) has its arms and switch cases in the other order. DrawBindingRow (4171)
+// has the label test inverted. BuildParameterReadoutSplitState (4013), OnEnable (4027),
+// OnDisable (4044), DrawIntegrationTypeToggle (4156), DrawBindingRowIfPresent (4197),
+// DrawPropertyWithCurveAndToggle (4205) and DrawCurveField (4215) are identical apart from
+// parameter names.
+//
+// Audit status: VERIFIED -- every member and lifted section body compared with the 2022 regions above
+// on 2026-12-28, and the 2019 IL makes the same calls and field accesses. OnEnable runs the same
+// setup, once per enable, in both. The differences are the nine deviations listed. For 5 and 6 the
+// mode setter and every caller of FinishIgnoreSelection were traced, and the extra pruning is a
+// decision recorded in tests/COVERAGE.md. Unity's source confirms that a null PropertyField label
+// falls back to the property's name and tooltip. Not run in Unity.
 
 using System;
 using System.Linq;
@@ -161,6 +189,11 @@ namespace DreadScripts.ADOverhaul
             ADOverhaul.RefreshSceneAvatars(ref ADOverhaul.selectedAvatar, ref ADOverhaul.sceneAvatars);
             ADOverhaul.RefreshAvatarTables();
 
+            ClaimScene();
+        }
+
+        private void ClaimScene()
+        {
             Transform root = ((VRCPhysBone)target).transform.root;
             selectedPhysBones = targets.Cast<VRCPhysBone>().ToArray();
             if (sceneEditor) SceneView.duringSceneGui -= sceneEditor.DrawSceneOverlay;
@@ -184,6 +217,8 @@ namespace DreadScripts.ADOverhaul
 
         public override void OnInspectorGUI()
         {
+            // The inspector that owned the Scene view may have closed while this one stayed open.
+            if (!sceneEditor) ClaimScene();
             HandleShortcuts();
 
             serializedObject.Update();
@@ -230,7 +265,7 @@ namespace DreadScripts.ADOverhaul
             ADOverhaul.DrawFoldoutBox("Options", foldouts[OptionsFoldout], null, DrawOptionsSection);
             ADOverhaul.DrawFoldoutBox("Gizmos", foldouts[GizmosFoldout], DrawGizmoScopeToggle, DrawGizmosSection);
 
-            ADOverhaul.ApplyModifiedProperties(serializedObject, selectedPhysBones, pb => pb.configHasUpdated = true);
+            ADOverhaul.ApplyModifiedProperties(serializedObject, selectedPhysBones);
             footer.Draw();
             ADOverhaul.DrawToolHeader(extraMenuItems: menu =>
                 menu.AddItem(new GUIContent("Switch Editor"), false, ToggleEditorOverride));
@@ -260,7 +295,7 @@ namespace DreadScripts.ADOverhaul
 
                         using var serialized = new SerializedObject(physBone);
                         serialized.FindProperty("rootTransform").objectReferenceValue = physBone.transform;
-                        if (ADOverhaul.CommitEdits(serialized)) physBone.configHasUpdated = true;
+                        ADOverhaul.CommitEdits(serialized);
                     }
                 }
             }

@@ -1,15 +1,40 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   static LogoutStatus -> MapTransforms, line 2829
-//   static SetupStatus  -> MapComponents, line 2851
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/ -- every statement below was transcribed from the region
-// above.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-// The `transformsToFind` and `componentsToFind` parameters kept their original names through
-// obfuscation -- they are the only parameters in either signature that read as English, while their
-// neighbours are the protector's usual generated names (task/counter/isutil, param/connection/
-// skipfilter). Both are preserved.
+//   MapTransforms -> same, line 2438
+//   MapComponents -> same, line 2461
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// MapComponents no longer finds the counterpart object by path. The shipped code calls
+// AnimationUtility.CalculateTransformPath and Transform.Find, which cannot tell siblings with the same
+// name apart. This port walks sibling indices from the source root instead, so it assumes the
+// destination has the same child order as the source.
+// The component ordinal is also bounds-checked. When the counterpart has too few components and
+// skipMissing is false, the shipped code indexes past the end of the array and throws. This port
+// maps the component to null. A negative ordinal is treated the same way.
+//
+// 2019 vs 2022
+// Both bodies agree (2019 lines 2515 and 2537, named VerifyManager and ConnectManager). 2019 inverts
+// the IsChildOf branch in each.
+//
+// NOTES
+// Both shipped callers of MapComponents (ADOverhaul.cs lines 5938 and 5939) pass true for
+// skipMissing, and so do both callers here, in ADOverhaul.StartTestMode. They run right after
+// Object.Instantiate copies the source root, before the preview changes the clone, so child order and
+// component order correspond. The bounds check is not needed on that path.
+// MapTransforms has no caller in either export or in the port.
+// The preview fixture in ControllerDefaultsSmoke has two children named Child, each with a collider,
+// and checks that references to the second one survive Apply, Stop and scene reload.
+// tests/COVERAGE.md records an earlier passing prefab preview run with same-named siblings. Neither
+// was run for this audit.
+//
+// Audit status: VERIFIED -- both methods diffed against both builds. MapTransforms matches in
+// behaviour. In MapComponents the IsChildOf test, the skipMissing outcomes and the component ordinal
+// lookup match. The counterpart search is a deliberate rewrite, and its same-order assumption was
+// traced through both callers.
 
 using System.Collections.Generic;
 using UnityEditor;

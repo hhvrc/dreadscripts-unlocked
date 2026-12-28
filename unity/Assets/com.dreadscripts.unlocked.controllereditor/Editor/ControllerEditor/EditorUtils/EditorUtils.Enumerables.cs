@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CreateRules     -> ForEach(IEnumerable, Action<T>), line 5142
-//   static IncludeRules    -> LogEach,      line 5096
-//   static RunRules        -> Distinct,     line 5104
-//   static CloneRules      -> WhereNotNull, line 5117
-//   static LoginRules      -> Except,       line 5122
-//   static ReflectRules    -> Cast,         line 5134
-//   static NewRules        -> GetValueOrDefault, line 5150
-//   static GetRules        -> IsNullOrEmpty(T[]),  line 5070
-//   static CalcRules       -> IsNullOrEmpty(IList), line 5083
-//   static CheckRules      -> Args,         line 5322
+//   static CreateRules     -> ForEach(IEnumerable, Action<T>), line 4935
+//   static IncludeRules    -> LogEach,      line 4884
+//   static RunRules        -> Distinct,     line 4892
+//   static CloneRules      -> WhereNotNull, line 4905
+//   static LoginRules      -> Except,       line 4910
+//   static ReflectRules    -> Cast,         line 4922
+//   static NewRules        -> GetValueOrDefault, line 4943
+//   static GetRules        -> IsNullOrEmpty(T[]),  line 4858
+//   static CalcRules       -> IsNullOrEmpty(IList), line 4871
+//   static CheckRules      -> Args,         line 5113
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -16,9 +16,8 @@
 //
 // Three members this file was ported with are not here, because EditorUtils.Behaviours.cs had
 // already ported the same decompiled members under different names and that port is the one kept:
-// the typed ForEach (decompiled ForEach, line 2555 -- the header there still calls it by its
-// pre-resnapshot name InvokeResolver) lives there beside the AnimatorState helpers that are its
-// only callers, and decompiled FindIndex/TryFindIndex (2563/2580) are its IndexOf/TryGetIndex.
+// the typed ForEach (line 2362) lives there beside the AnimatorState helpers, and decompiled
+// FindIndex/TryFindIndex (2370/2387) are its IndexOf/TryGetIndex.
 // Only the untyped ForEach overload, which has no counterpart there, remains here.
 //
 // Distinct and Except are the vendor's own -- they take an equality *delegate* rather than an
@@ -31,11 +30,10 @@
 // Args exists purely so a `params` call site can be written without naming the array type -- e.g.
 // Args(a, b, c) in place of new[] { a, b, c } where inference would otherwise fail.
 //
-// Audit status: VERIFIED against reverse-engineering/export/ -- all ten members re-checked statement by statement
-// against EditorUtils.cs lines 5070, 5083, 5096, 5104, 5117, 5122, 5134, 5142, 5150 and 5322, every
-// one of which still lands on the member named. Bodies are identical, including the deferred
-// iterators' HashSet/array staging and the inverted early-out in both IsNullOrEmpty overloads,
-// which is written as `return flag && ...` here where the decompilation branches.
+// Audit status: VERIFIED -- all ten members compared again statement by statement with current export
+// EditorUtils.cs lines 4858-4928, 4935-4950 and 5113-5116. Behavior matches, including the deferred
+// iterators' HashSet/array staging. Both IsNullOrEmpty overloads invert the early exit and return
+// `flag && ...` where the export branches. Compared from source only.
 
 using System;
 using System.Collections;

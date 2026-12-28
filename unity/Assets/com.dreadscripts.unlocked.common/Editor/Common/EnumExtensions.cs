@@ -1,5 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CancelPredicate -> GetFlags, line 3129
+//   static GetFlags -> GetFlags, line 2936
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 // Audit status: VERIFIED against reverse-engineering/export/

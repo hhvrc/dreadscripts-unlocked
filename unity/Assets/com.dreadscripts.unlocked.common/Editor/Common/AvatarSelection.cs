@@ -1,5 +1,51 @@
-// Shared by both tools: Avatar choices and playable layer lookup. Each inspector controls its default-layer policy.
-// Audit status: UNAUDITED
+// Shared by both tools: Avatar choices and playable layer lookup.
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//   TryGetAnimatorController -> GetPlayableLayerController, line 3638
+//
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   DrawAvatarPopup -> DrawPopup, line 6274
+//   DrawPlayableLayerWarning -> DrawActionLayerWarning, line 6332
+//
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   TryGetPlayableLayerController -> GetPlayableLayerController, line 7431
+//   GetPlayableLayerController -> same, line 7439
+//
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AvatarDescriptorHelper.cs
+// AvatarDescriptorHelper.cs maps DrawAvatarPopup at line 103. Its wrapper delegates to DrawPopup here.
+//   DrawActionLayerWarning -> same, line 143
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// Both shipped lookups take the first layer of the requested type and never read isDefault.
+// ADOverhaul now passes includeDefault: false, which hides default layers even if they hold a
+// controller and lets a later layer of the same type match. Controller Editor passes true and
+// keeps the shipped selection. Null layer arrays are treated as empty.
+//
+// The shipped Action test is Length > 3 and slot 3 type == slot 4 type. It throws at length 4
+// and also flags equal types other than FX. The port needs five layers with both typed FX.
+// Fix now records Undo. For ADOverhaul it also gains a link cursor.
+//
+// The shipped popup filters destroyed descriptors out of the labels but indexes the unfiltered
+// array, so a pick can select the wrong avatar. The port filters both and guards the index.
+//
+// 2019 vs 2022
+// The lookup, popup and warning logic agree (2019 ADOEditorUtility.cs line 3712, ADOverhaul.cs
+// lines 6279 and 6340).
+//
+// NOTES
+// The non-humanoid branch and return polarity remain with each tool's caller. PlayableLayers
+// factors out the base and special layer Concat that both products repeat.
+// ControllerDefaultsSmoke expects these differences: it checks both includeDefault values, four
+// layers, and duplicate FX and non-FX types. It was not run for this audit.
+//
+// Audit status: VERIFIED -- all listed bodies and callers compared, including both popup paths.
+// The default rule follows the caller. ADOverhaul filters both the Add menu and the lookup,
+// consistent with its parameter dropdown (ADOverhaul.cs 6141). Controller Editor keeps defaults.
+// ControllerDefaultsSmoke.cs 1027-1042 explicitly tests the flag even with an assigned controller.
+// The stricter FX check avoids changing unrelated duplicate layers. Fix records Undo before
+// assigning slot 3 and still calls SetDirty. Source review only, including the smoke assertions.
 
 using System;
 using System.Collections.Generic;

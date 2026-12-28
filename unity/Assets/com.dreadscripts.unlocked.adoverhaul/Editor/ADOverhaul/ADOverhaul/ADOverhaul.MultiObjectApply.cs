@@ -1,17 +1,67 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: the shared commit path that every replacement inspector routes its edits through
-// (decompiled lines 6872-6964), and the test-mode toolbar they all draw above it (7076-7128).
+//   ReadConfiguration    -> DrawTestModeToolbar,        line 6512
+//   TestConfiguration<T> -> ApplyModifiedProperties<T>, line 6566
 //
-//   TestConfiguration<T> -> ApplyModifiedProperties<T>, line 6926
-//   ReadConfiguration    -> DrawTestModeToolbar,        line 7076
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// Line numbers are relative to the current snapshot; the decompiled names are the durable
-// reference. Field references go through the table in ADOverhaul.State.cs.
+// DELIBERATE DEVIATION
+// ApplyModifiedProperties commits first and reports what SerializedObject.ApplyModifiedProperties
+// returned. The export samples hasModifiedProperties, runs the callback and flags each target,
+// and only then applies (lines 6572-6586). The callback therefore runs after the commit here and
+// before it in the export. The one shipped callback sets configHasUpdated on a PhysBone (line
+// 3199). RefreshSimulation does that here, so no caller passes a callback any more.
+// CommitEdits also passes its targets to RefreshSimulation, and so does the shape handle write in
+// ADOverhaul.PhysBoneDrawing.cs. It sets configHasUpdated on PhysBones and calls UpdateShape on
+// colliders and contacts, which is what the SDK's own three inspectors do after a write. The export
+// only flags PhysBones, from its PhysBone inspector. RefreshAfterUndo repeats it after Undo and Redo.
+// During a test, RefreshSimulation leaves a PhysBone alone when an edit changed which transforms it moves.
+// UpdateChains reads bones[j] for the bone count from the start of the test, and the SDK gizmo rebuilds
+// that list from the edited settings, so the update could throw or move the wrong transforms. The export
+// sets the flag regardless. A Scene view message asks for a restart instead.
+// DrawTestModeToolbar returns after a Restart that could not start a new session. The export creates
+// the clone dictionary before it checks for source roots, so its filter runs on an empty one.
+// Marking moved into CommitEdits and MarkUnapplied. They flag serialized.targetObjects, where the
+// export flags the targets argument. MarkPreviewComponent also sets colliderChangedDuringTest for
+// collider targets, which the export does at the collider inspector's call site (line 2219).
+// The Apply Changes action no longer copies the whole clone. The export wraps each original in a
+// ReflectionRestoreScope for rootTransform, ignoreTransforms and colliders, records Undo and
+// calls EditorUtility.CopySerialized (lines 6547-6557). The port copies only fields that differ
+// from the last applied baseline, translates references into the preview hierarchy back to the
+// originals, keeps a field whose reference cannot be resolved and warns about it, and marks the
+// scene dirty.
+// The button is also enabled when only a clone's enabled checkbox changed (HeaderChanged). The
+// export looks at cloneHasUnappliedChanges alone (line 6540).
+// Colours come from Common EditorPalette and buttons from Common EditorGuiUtils.
 //
-// Both Apply actions share the same reference-preserving writeback. The collider restart
-// prompt lives in ADOverhaul.SceneView.cs.
-// Audit status: UNAUDITED
+// 2019 vs 2022
+// Both shipped members are token-identical in the 2019 build (2019 lines 6517 and 6571).
+//
+// NOTES
+// ReadConfiguration is the name this member had when the file was ported. The current snapshot
+// calls it DrawTestModeButton.
+// PreviewBaseline, previewBaselines, CapturePreviewBaselines, StageTestValues,
+// RefreshPendingChanges, ApplyTestValues, CopyReferences, SameMissingReference, WriteReference,
+// TryResolveReference, CommitEdits, ChainOf, previewChains, RefreshSimulation, WatchUndo, RefreshAfterUndo,
+// TrackPreviewEdits, MarkPreviewComponent, MarkUnapplied, HeaderChanged and ApplyPendingChanges have no
+// shipped counterpart. They cannot be checked against the export.
+// UpdateShape is public in the SDK releases read for this: 3.0.9 (the oldest one VRChat lists), 3.1.0,
+// 3.5.0, 3.7.0, 3.7.5, 3.8.0 to 3.8.2, 3.9.0, 3.10.0, 3.10.1 and 3.10.7. ApplyConfigurationChanges is
+// not used, because contacts lack it up to 3.9.0 and colliders up to 3.10.1. UpdateShape does nothing
+// until the simulation has initialised the component. It does not refresh a collider's root, insideBounds, bonesAsSpheres or
+// global collision setting, or a contact's root. Those still need a restart, and so does a PhysBone's root,
+// ignore list or anything else that changes which transforms it moves.
+// The remarks on ApplyModifiedProperties still mention a CopySerialized on apply.
+// The collider restart prompt lives in ADOverhaul.SceneView.cs. Field references go through
+// ADOverhaul.State.cs.
+//
+// Audit status: PARTIAL -- DrawTestModeToolbar and ApplyModifiedProperties were compared with export
+// lines 6512-6564 and 6566-6587 and with the 2019 build. The deviations above are the only
+// differences. Most of this file is the port-only code listed above, which has no export
+// source. tests/COVERAGE.md (RC24, RC31 and RC32) records earlier runs of Apply, Undo, Redo, prefab
+// saves and scene reload. Not covered there: deeper prefab nesting and a partial Apply in a live
+// session. Nothing was run for this audit.
 
 using System;
 using System.Collections.Generic;
@@ -73,7 +123,34 @@ namespace DreadScripts.ADOverhaul
                 baseline.hideFlags = HideFlags.HideAndDontSave;
                 previewBaselines.Add(clone, baseline);
                 baseline.Capture(clone);
+                if (clone is VRC.Dynamics.VRCPhysBoneBase bone) previewChains[bone] = ChainOf(bone);
             }
+        }
+
+        // The transforms each PhysBone moved when the test started.
+        private static readonly Dictionary<VRC.Dynamics.VRCPhysBoneBase, List<Transform>> previewChains =
+            new Dictionary<VRC.Dynamics.VRCPhysBoneBase, List<Transform>>();
+
+        // The same walk as VRCPhysBoneBase.InitTransforms, without touching the component.
+        internal static List<Transform> ChainOf(VRC.Dynamics.VRCPhysBoneBase bone)
+        {
+            var chain = new List<Transform>();
+            var root = bone.GetRootTransform();
+            var skipped = new HashSet<Transform>();
+            if (bone.ignoreTransforms != null) skipped.UnionWith(bone.ignoreTransforms.Where(item => item));
+            // Older supported SDKs do not have this field.
+            using (var serialized = new SerializedObject(bone))
+                if (serialized.FindProperty("ignoreOtherPhysBones")?.boolValue == true)
+                    skipped.UnionWith(root.root.GetComponentsInChildren<VRC.Dynamics.VRCPhysBoneBase>(true)
+                        .Where(other => other != bone).Select(other => other.GetRootTransform()));
+            void Visit(Transform item)
+            {
+                chain.Add(item);
+                foreach (Transform child in item)
+                    if (!skipped.Contains(child)) Visit(child);
+            }
+            Visit(root);
+            return chain;
         }
 
         // The simulation owns a temporary hierarchy, so references into it are translated to the
@@ -231,7 +308,44 @@ namespace DreadScripts.ADOverhaul
         {
             if (!serialized.ApplyModifiedProperties()) return false;
             MarkUnapplied(serialized.targetObjects);
+            RefreshSimulation(serialized.targetObjects);
             return true;
+        }
+
+        // A running simulation works on copies of the serialized values. These are the calls the
+        // SDK inspectors make after a write. They do nothing to components that are not simulated.
+        internal static void RefreshSimulation(IEnumerable<UnityEngine.Object> targets)
+        {
+            bool needsRestart = false;
+            foreach (var target in targets)
+                switch (target)
+                {
+                    case VRC.Dynamics.VRCPhysBoneBase bone:
+                        bool sameChain = !bone || !previewChains.TryGetValue(bone, out var chain) ||
+                            chain.SequenceEqual(ChainOf(bone));
+                        bone.configHasUpdated = sameChain;
+                        needsRestart |= !sameChain;
+                        break;
+                    case VRC.Dynamics.VRCPhysBoneColliderBase collider when VRC.Dynamics.PhysBoneManager.Inst:
+                        collider.UpdateShape();
+                        break;
+                    case VRC.Dynamics.ContactBase contact: contact.UpdateShape(); break;
+                }
+            if (needsRestart && SceneView.lastActiveSceneView)
+                SceneView.lastActiveSceneView.ShowNotification(
+                    new GUIContent("Restart testing to simulate the changed PhysBone transforms"));
+        }
+
+        [InitializeOnLoadMethod]
+        private static void WatchUndo() => Undo.undoRedoPerformed += RefreshAfterUndo;
+
+        // Undo restores the serialized values without saying which components it touched.
+        private static void RefreshAfterUndo()
+        {
+            if (!Application.isPlaying && !isTesting) return;
+            RefreshSimulation(Resources.FindObjectsOfTypeAll<VRC.Dynamics.VRCPhysBoneBase>());
+            RefreshSimulation(Resources.FindObjectsOfTypeAll<VRC.Dynamics.VRCPhysBoneColliderBase>());
+            RefreshSimulation(Resources.FindObjectsOfTypeAll<VRC.Dynamics.ContactBase>());
         }
 
         // The SDK inspector and Unity's property editors do not call CommitEdits.
@@ -352,6 +466,8 @@ namespace DreadScripts.ADOverhaul
                     if (Common.EditorGuiUtils.Button("Restart", null, GUILayout.ExpandWidth(false)))
                     {
                         RestartTestMode();
+                        // The new session cannot start if the tested avatar is gone.
+                        if (!isTesting) return false;
                     }
                 }
 

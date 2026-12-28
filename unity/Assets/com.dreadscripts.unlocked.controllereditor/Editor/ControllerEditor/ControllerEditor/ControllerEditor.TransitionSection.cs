@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ReflectVisitor -> DrawTransitionSection, line 12529
-//   CreateVisitor -> DrawTransitionSettings, line 12615
-//   DeleteVisitor -> DrawSelectedTransitionList, line 12544, in ControllerEditor.TransitionList.cs
-//   NewVisitor -> DrawTransitionConditions, line 12672, in ControllerEditor.ConditionSection.cs
-//   DeleteAnnotation -> DrawCollapsibleSection, line 9920, in ControllerEditor.CollapsibleSection.cs
-//   CustomizeAlgo -> CopyTransitionSettings, line 14693, in ControllerEditor.TransitionCopy.cs
-//   RunAlgo -> RebuildTransitionInspector, line 14801, in ControllerEditor.InspectorRefresh.cs
-//   CalculateAnnotation -> RefreshInspectorProperties, line 9768, in ControllerEditor.InspectorRefresh.cs
-//   ManageWrapper -> SyncSelection, line 8676, in ControllerEditor.SelectionSync.cs
+//   ReflectVisitor -> DrawTransitionSection, line 11366
+//   CreateVisitor -> DrawTransitionSettings, line 11452
+//   DeleteVisitor -> DrawSelectedTransitionList, line 11381, in ControllerEditor.TransitionList.cs
+//   NewVisitor -> DrawTransitionConditions, line 11509, in ControllerEditor.ConditionSection.cs
+//   DeleteAnnotation -> DrawCollapsibleSection, line 8572, in ControllerEditor.CollapsibleSection.cs
+//   CopyTransitionSettings -> CopyTransitionSettings, line 13868, in ControllerEditor.TransitionCopy.cs
+//   RebuildTransitionInspector -> RebuildTransitionInspector, line 13967, in ControllerEditor.InspectorRefresh.cs
+//   RefreshInspectorProperties -> dissolved into its callers, line 8420, in ControllerEditor.InspectorRefresh.cs
+//   ManageWrapper -> SyncSelection, line 7338, in ControllerEditor.SelectionSync.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -18,7 +18,8 @@
 // THE FILE NAME WAS WRONG AND HAS BEEN CORRECTED. This file was commissioned as "ControllerSection"
 // on the strength of an older revision of ControllerEditor.Window.cs's header, which listed
 // `ReflectVisitor()` as "the controller/layer section". That description did not survive contact
-// with the decompiled body. Decompiled line 12529 reads
+// with the decompiled body. At the time of the port the member (export 11366 today, 12529 before
+// the re-snapshot) read
 //
 //     private void ReflectVisitor()
 //     {
@@ -32,32 +33,33 @@
 //     }
 //
 // `parserAnnotation` is `transitionSectionVisible` in ControllerEditor.State.cs's rename table
-// (decompiled line 8238), `_DefinitionAnnotation` is `selectedTransitionEdits` (line 8030), and all
+// (export 6903), `_DefinitionAnnotation` is `selectedTransitionEdits` (export 6695), and all
 // three settings it reads are the `showTransition*` ones. Every observable thing about the member
 // says transitions, not controllers or layers: it is the root of the window's TRANSITION section,
 // the first of the four sections OnGUI draws.
 //
-// So the ported member is DrawTransitionSection, this file is ControllerEditor.TransitionSection.cs,
-// and Window.cs's header now says outright that "the shipped names do NOT say what they draw:
-// ReflectVisitor (12529) draws the TRANSITION section". The three things this note used to ask a
-// later integration pass to do -- rename the file, keep the .meta with it, correct Window.cs -- are
-// all done, and the paragraph is kept only because "ControllerSection" is the name this file is
-// referred to by in older notes and commit messages, and someone following one of those needs to
-// land here rather than on ControllerEditor.ControllerSection.cs, which is a different file drawing
-// a different section (ValidateVisitor, 11806).
+// So the ported member is DrawTransitionSection and this file is
+// ControllerEditor.TransitionSection.cs. The rename map took the name back, and the export now
+// declares the member as DrawTransitionSection as well. The sentence this note used to quote from
+// ControllerEditor.Window.cs's header is no longer in that header, so the quotation is dropped. The
+// paragraph is kept only because "ControllerSection" is the name this file is referred to by in
+// older notes and commit messages, and someone following one of those needs to land here rather
+// than on ControllerEditor.ControllerSection.cs, which is a different file drawing a different
+// section (DrawControllerSection, export 10646, `ValidateVisitor` at port time).
 //
 // Nothing in this file draws a controller or a layer. If you came here looking for the layer list,
 // it remains unported and it is not ReflectVisitor.
 //
-// A note on the decompiled names in the MAP above. Two of them -- `ReflectVisitor` and
-// `DeleteAnnotation` -- no longer appear under those spellings in `reverse-engineering/export/`: the ported names
-// were fed back into the rename map, so the snapshot now declares them as `DrawTransitionSection`
-// and `DrawCollapsibleSection`. The obfuscated spellings are kept in the left-hand column because
-// they are the names every other header in this package still joins on, and because the whole
-// quoted body above is only readable in the obfuscated vocabulary. The line numbers, which are
-// what the checker actually joins on, are current. `CreateVisitor`, `CustomizeAlgo`, `RunAlgo`,
-// `CalculateAnnotation` and the two members still deferred below were each re-checked against the
-// current snapshot and do still carry the spellings used here.
+// A note on the decompiled names in the MAP above. Four of them -- `ReflectVisitor`,
+// `CreateVisitor`, `DeleteAnnotation` and `ManageWrapper` -- no longer appear under those spellings
+// in `reverse-engineering/export/`: the ported names were fed back into the rename map, so the
+// snapshot now declares them as `DrawTransitionSection`, `DrawTransitionSettings`,
+// `DrawCollapsibleSection` and `SyncSelection`. `DeleteVisitor` and `NewVisitor` are still spelled
+// that way. The obfuscated spellings are kept in the left-hand column because they are the names
+// every other header in this package still joins on, and because the whole quoted body above is
+// only readable in the obfuscated vocabulary. Every line number in the MAP was re-pointed at the
+// current export on 2026-12-27; the numbers it carried before (12529, 12615, 12544, 12672, 9920,
+// 8676) predated the re-snapshot, and 12529 had come to rest on an unrelated statement.
 //
 // =========================== LICENCE GATE, NOT PORTED =========================================
 //
@@ -78,10 +80,10 @@
 // section is deleted rather than left to rot beside the working code. What was blocking them, and
 // where each piece now lives, since the chain is the largest one this package has had:
 //
-//   DeleteVisitor (12544) is ControllerEditor.TransitionList.cs. Its blocker was MapVisitor
-//     (11763), now RebuildConditionList in ControllerEditor.ConditionList.cs.
-//   NewVisitor (12672) is ControllerEditor.ConditionSection.cs. Its blocker was UpdateVisitor
-//     (12980), now RefreshSharedConditions in ControllerEditor.ConditionMatching.cs, and through it
+//   DeleteVisitor (11381) is ControllerEditor.TransitionList.cs. Its blocker was MapVisitor
+//     (10607), now RebuildConditionList in ControllerEditor.ConditionList.cs.
+//   NewVisitor (11509) is ControllerEditor.ConditionSection.cs. Its blocker was UpdateVisitor
+//     (11820), now RefreshSharedConditions in ControllerEditor.ConditionMatching.cs, and through it
 //     the same RebuildConditionList.
 //
 // RebuildConditionList in turn needed the whole condition editor, which is now five further files:
@@ -93,10 +95,13 @@
 //
 // ============================== DELIBERATE DEVIATION ==========================================
 //
-// DrawTransitionSettings writes its two ternaries the way round the source must have had them.
-// The decompiled body tests `(!focusedTransition.stateTransition) ? A : B` twice, which is ILSpy's
-// rendering of a branch-if-true; both are written here as `focusedTransition.stateTransition ? B :
-// A`. The conditions, the arms and their pairing are unchanged.
+// DrawTransitionSettings' two ternaries are no longer a deviation. An earlier snapshot rendered
+// both as `(!focusedTransition.stateTransition) ? A : B` and this header recorded turning them
+// over; the current export (11457, 11464) has `focusedTransition.stateTransition ? B : A`, the same
+// way round as the port.
+//
+// DrawTransitionSection returns early on `!transitionSectionVisible` where export 11368 nests the
+// three calls inside the `if`; with the licence term removed the two are the same test.
 //
 // The decompiled `EditorUtils.contents()` is read as `EditorUtils.contents`: the port turned that
 // lazy accessor into a property, which EditorUtils.Contents.cs records. Likewise the decompiled
@@ -109,18 +114,21 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- DrawTransitionSettings was diffed statement for statement against
-// decompiled lines 12615-12670: the disabled-group open and close, the Update/ApplyModifiedProperties
-// pair, both ternaries, the copy button's compound condition, the null-check and allocation of
-// copiedTransitionSettings, the paste loop with its Undo.RecordObject label "PasteSettings", all
-// ten PropertyField calls in shipped order with their three horizontal scopes and the nested
-// exit-time disabled group, and the two trailing Space calls. DrawTransitionSection was re-diffed
-// against decompiled lines 12529-12542 on the pass that landed the other two sub-sections: the
-// guard, all three call targets, the three setting names, the three boxed flags (true, true,
-// false), the three slot indices (0, 1, 2) and the interpolated "Transition Count" label, which the
-// shipped code also computes into a local before the first call. Neither range contains a `goto`, a
-// residual `switch` dispatch, a `while (true)` or an unresolved `smethod_N`, so no deobfuscator
-// fault applies to either; the licence predicate recorded above is the only thing removed.
+// Audit status: VERIFIED -- both members were re-diffed 2026-12-27 statement for statement against
+// the current export (the MAP lines now give these locations). DrawTransitionSettings, export
+// ControllerEditor.cs 11452-11507: the disabled-group open and close, the
+// Update/ApplyModifiedProperties pair, both ternaries, the copy button's compound condition, the
+// null-check and allocation of copiedTransitionSettings, the paste loop with its Undo.RecordObject
+// label "PasteSettings", all ten PropertyField calls in shipped order with their four horizontal
+// scopes and the nested exit-time disabled group, and the two trailing Space calls.
+// DrawTransitionSection, export 11366-11379: the guard, all three call targets, the three setting
+// names, the three boxed flags (true, true, false), the three slot indices (0, 1, 2) and the
+// interpolated "Transition Count" label computed into a local before the first call. The licence
+// predicate at 11368-11372 is the only thing removed. The one code change since the earlier
+// sign-off, from e19f263, is that the copy and paste buttons call Common.EditorGuiUtils.Button where
+// export calls EditorUtils.Button; that overload forwards to the same GUILayout.Toggle and link
+// cursor as EditorUtils.cs 5523. Neither range contains a `goto`, a residual `switch` dispatch, a
+// `while (true)` or an unresolved `smethod_N`.
 
 using UnityEditor;
 using UnityEditor.Animations;

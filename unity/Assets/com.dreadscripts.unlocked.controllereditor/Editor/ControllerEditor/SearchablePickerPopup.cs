@@ -17,6 +17,7 @@
 //   SetExtraData     -> NOT PORTED, line 98 -- callers assign content directly
 //   OnGUI            -> unchanged,   line 107
 //   GetWindowSize    -> unchanged,   line 175
+//   Show             -> NOT PORTED, line 185 -- replaced by ShowAtScreenRect, see the deviations
 //   Parameters, renamed from the decompiler's placeholders and read off their use sites:
 //     PickerEntry ctor spec/cust_size  -> value/index
 //     ctor param/attr/third/reference2 -> title/items/drawEntry/onSelected
@@ -24,7 +25,7 @@
 //     SortBy param                     -> keySelector
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference. Nothing from the type is left unported apart from the
-// four scaffolding members and the two extra-data helpers named above.
+// four scaffolding members, the two extra-data helpers and Show, all named above.
 //
 // NOTES
 // The four scaffolding members are two always-null statics with a "is it still null" method each. The
@@ -46,9 +47,37 @@
 // using for that namespace where the decompiled source has none. The two `base.editorWindow` uses
 // in the decompiled OnGUI are written `editorWindow` here; it is the same inherited member.
 //
-// Audit status: VERIFIED -- compared member by member and statement by statement against
-// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/SearchablePickerPopup.cs lines 1-194 on
-// 2026-08-05; every line number above lands on the member named, including the unported ones.
+// DELIBERATE DEVIATION
+// Four differences from the shipped type. None is a transcription.
+//   * PickerEntry.extraData, an object array filled by SetExtraData and read through FirstExtra, is
+//     a single GUIContent field named content that callers assign themselves.
+//   * Show(Rect), which calls PopupWindow.Show with the rect it is given, is replaced by
+//     ShowAtScreenRect. That converts a screen rect to GUI space for the same call and records the
+//     activator and click position.
+//   * OnGUI starts with a KeepOnSourceDisplay call on every frame after the first, and repaints
+//     while sourceAnchor is set as well as while the mouse is over the popup. Neither is shipped.
+//   * OnClose destroys the two entryStyle background textures. The shipped type has no OnClose and
+//     leaves them to Unity.
+//
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against all 194 lines of the current
+// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/SearchablePickerPopup.cs,
+// after the edits made since the a81abe4 stamp. Every line number above lands on the member named,
+// including the unported ones and the Show entry added on this pass. PickerEntry's remaining
+// fields and constructor, the eleven outer fields, entryStyle with both colour triples, the
+// constructor, EnableSearch, SortBy and GetWindowSize match statement for statement. OnGUI matches
+// apart from the two additions listed above: title and separator, the first-frame control name,
+// the filter loop, the measured-rect click target, the VerticalScope around drawEntry, the
+// repaint-only rect capture and width tracking, and the first-frame focus. The width test is
+// written `width > maxWidth` where the decompile has `!(width <= maxWidth)`. The extraData change
+// was checked against the export's callers: the only SetExtraData selectors (ControllerEditor.cs
+// 4209-4215 and 6150-6156) return a one-element array holding a GUIContent, and both FirstExtra
+// reads (4205, 6146) cast it to GUIContent. OnClose destroys nothing shared: ColorTexture builds a
+// new texture on every call, in the export (EditorUtils.cs 7133-7141) and in the port's
+// EditorUtils.Textures.cs alike. The separator call moved
+// to Common.SharedEditorUtils.Separator, compared with the shipped default-argument path
+// (EditorUtils.cs 5725-5734). Not covered: KeepOnSourceDisplay and FitPopup in
+// EditorUtils.GuiHelpers.cs have no export counterpart and their multi-monitor placement needs the
+// editor, and the port's three call sites that construct this popup were not re-read.
 
 using System;
 using System.Collections.Generic;

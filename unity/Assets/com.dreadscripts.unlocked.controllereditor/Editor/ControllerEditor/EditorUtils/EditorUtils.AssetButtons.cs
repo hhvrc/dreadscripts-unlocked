@@ -1,25 +1,37 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static itemProperty  -> lastAssetFolder,           line 2122
-//   static SetupRules    -> CreateAssetViaSavePanel,   line 4223
-//   static IncludeQueue  -> PingButton,                line 6028
-//   static MoveRules     -> AssetButtons,              line 4382
+//   static itemProperty  -> lastAssetFolder,           line 1975
+//   static SetupRules    -> CreateAssetViaSavePanel,   line 4001
+//   static IncludeQueue  -> PingButton,                line 5820
+//   static MoveRules     -> AssetButtons,              line 4158
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
 // These are the small button groups that sit at the right-hand end of an asset row -- select an
 // existing asset, create a new one, ping the current one -- plus the save-panel helper the create
 // button drives. The plain button primitives they are built on (IconButton and friends) live in
-// EditorUtils.Buttons.cs and are not repeated here.
+// Common/ToolStyles.cs and are not repeated here.
 //
 // The one warning below goes through the rich-text logging family -- CloneResolver / LoginResolver
-// at lines 2766 / 2781, ported as Colorize / Log -- which lives in EditorUtils.Logging.cs.
+// at lines 2573 / 2588, ported as Colorize / Log -- which lives in EditorUtils.Logging.cs.
 //
 // These members write to disk, so for the record: the only thing created is the one asset the user
 // names in the save panel, at the path they chose, via AssetDatabase.CreateAsset. Nothing is
 // registered with Undo -- matching the avatar-descriptor setters in EditorUtils.AvatarDescriptor.cs,
 // which likewise mark their target dirty without an Undo record. Asset creation is not undoable in
 // Unity anyway, so here the omission costs nothing; there it is a real gap.
+//
+// Audit status: VERIFIED -- lastAssetFolder, CreateAssetViaSavePanel, PingButton and AssetButtons compared
+// again with current export EditorUtils.cs lines 1975, 4001, 5820 and 4158 after the edits in e19f263.
+// Path checks, early returns, defaults, tooltips and callback order match. The changes since the last
+// stamp keep the behavior on Unity 2022.3:
+// CreateUnityObject (EditorUtils.Assets.cs) makes the same ScriptableObject or Activator choice.
+// PickAsset holds the inline picker callback, with the same null filter. ObjectPicker.Show passes it
+// in the selection-changed slot, as the export does through config6 at line 6483.
+// DisabledScope(false) was removed. It disabled nothing.
+// styles.IconButton (Common/ToolStyles.cs) matches export IconButton at line 5488. It replaces the
+// helper in EditorUtils.Buttons.cs, which no longer exists.
+// ObjectPicker binds only the Unity 2022.3 selector overload. The export also had a SerializedProperty
+// fallback for older editors. Icon caching is outside this file. Compared from source only.
 
 using System;
 using System.IO;

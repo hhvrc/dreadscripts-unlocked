@@ -1,15 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   WriteVisitor   -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 12859
-//   StopVisitor    -> CurrentConditionEditors, line 12911
-//   CheckVisitor   -> IntersectConditionEditors, line 12924
-//   PrepareVisitor -> BuildConditionEditors, line 12951
-//   AssetVisitor   -> BuildSharedConditionEditors, line 12961
-//   ChangeVisitor  -> RebuildAllConditionEditors, line 12986
-//
-// One further member of this region is ported below without a line number of its own, because its
-// decompiled line is already claimed elsewhere -- see the NOTES section:
-//   UpdateVisitor -> RefreshSharedConditions
+//   WriteVisitor   -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 11693
+//   ForgotVisitor  -> NOT PORTED, line 11739 -- a three-argument wrapper that discards the out array; its callers pass `out _` to the four-argument form
+//   StopVisitor    -> CurrentConditionEditors, line 11745
+//   CheckVisitor   -> IntersectConditionEditors, line 11758
+//   PrepareVisitor -> BuildConditionEditors, line 11785
+//   AssetVisitor   -> BuildSharedConditionEditors, line 11795
+//   UpdateVisitor  -> RefreshSharedConditions, line 11820
+//   ChangeVisitor  -> RebuildAllConditionEditors, line 11826
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -23,19 +21,12 @@
 // The obfuscated names carry no information -- WriteVisitor writes nothing, AssetVisitor touches no
 // asset -- so every name below is derived from the body.
 //
-// UPDATEVISITOR AND ITS MISSING LINE NUMBER. `UpdateVisitor` (decompiled 12980) is ported here as
-// RefreshSharedConditions, but its MAP entry deliberately carries no line number. Decompiled line
-// 12980 is already claimed by Editor/ControllerEditor/EditorSettings/EditorSettings.ChangeHooks.cs,
-// which recorded it as the settings seam `onMatchingOptionsChanged` back when this method was
-// unported and said in its own header that "the ControllerEditor port assigns them; until it does,
-// changing one of the settings below persists correctly and simply does not refresh the view it
-// used to refresh". That claim is now stale -- the method exists -- and the correct fix is for
-// ChangeHooks.cs's entry to become `UpdateVisitor() -> RefreshSharedConditions, line 12980, in
-// ControllerEditor.ConditionMatching.cs`, with the seam assignment made wherever the window's
-// initialisation lands. That is an edit to a file this port does not own, so it is flagged rather
-// than made, and this file uses the no-line-number sub-entry form so the package does not gain a
-// double claim on 12980 in the meantime. Nothing assigns EditorSettings.onMatchingOptionsChanged
-// yet, so toggling "show matching options" still does not refresh the condition rows.
+// UPDATEVISITOR NOW CARRIES ITS LINE NUMBER. Its MAP entry used to be a sub-entry with none, because
+// EditorSettings.ChangeHooks.cs claimed the same decompiled line for the settings seam
+// `onMatchingOptionsChanged`. That file's header no longer claims any line, and no other header in
+// the package claims 11820, so the entry here is a full one. The seam is also no longer unassigned:
+// ChangeHooks.cs initialises `onMatchingOptionsChanged = ControllerEditor.RefreshSharedConditions`,
+// so toggling "show matching options" does refresh the condition rows.
 //
 // The three list builders are what make the condition editor multi-edit. BuildConditionEditors
 // turns one transition's conditions into one row each; IntersectConditionEditors keeps only the
@@ -56,7 +47,33 @@
 //
 // ============================== DELIBERATE DEVIATION ==========================================
 //
-// ConditionsMatch is written as a chain of early returns where the decompiled body nests four
+// ConditionsMatch DOES NOT THROW ON A ONE-SIDED LOOKUP. After the "both lookups null -> match"
+// return, the shipped body (11705-11709) goes straight to
+//
+//     if (animatorControllerParameter.type == animatorControllerParameter2.type)
+//
+// which throws a NullReferenceException when exactly one of the two names is missing from the
+// controller. This file used to transcribe that under a SHIPPED BUG heading; it now returns false
+// for the one-sided case (`parameter == null || otherParameter == null || types differ`), i.e.
+// "no match". The case is reachable only with Match Parameter off and one condition naming a
+// parameter the controller lacks.
+//
+// RefreshSharedConditions DOES MORE THAN THE SHIPPED ONE. Shipped (11820-11824) it is two
+// statements: rebuild the shared rows from selectedTransitions, then RebuildConditionList. Here it
+// first removes destroyed transitions from selectedTransitions and calls
+// RebuildAllConditionEditors, then does those two. Every shipped caller that wanted the
+// whole-selection rows current had to call ChangeVisitor itself, and several did not.
+//
+// RebuildAllConditionEditors REBUILDS FROM THE SELECTION, NOT FROM THE OLD ROWS. Shipped
+// (11826-11843) it walks the existing allConditionEditors, takes each row's first target
+// transition, de-duplicates by transition and makes one row per condition. Here it makes one row
+// per condition of each live transition in selectedTransitions. The two agree while every selected
+// transition has at least one row in the old set. They differ when one has none -- shipped, a
+// transition whose last condition was removed drops out of the set for good, which is what the
+// in-code comment about Undo refers to -- and when selectedTransitions lists a transition twice,
+// which the shipped de-duplication absorbed and this does not.
+//
+// ConditionsMatch is also written as a chain of early returns where the decompiled body nests four
 // `if`s and returns from the tail of each. The predicates are the same ones under De Morgan:
 // decompiled `if ((!isres && !matchParameter) || matches[0]) { ...body... } return false;` is
 // `if ((strict || matchParameter) && !matches[0]) return false;` followed by the body, and the mode
@@ -71,13 +88,21 @@
 //
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
-// Audit status: VERIFIED -- ConditionsMatch was diffed against decompiled lines 12859-12903 and
-// against the IL of ControllerEditor::WriteVisitor branch by branch (the dispatch is not flattened
-// there; the method is straight-line IL with forward branches only), including the exact predicate
-// each of the three fieldMatches slots gates. The other six members were diffed statement for
-// statement against decompiled lines 12905-13003. That whole range contains no `goto`, no residual
-// `switch` dispatch, no `while (true)` and no unresolved `smethod_N`, so no deobfuscator fault
-// applies to it.
+// Audit status: VERIFIED -- re-audited 2026-12-27 against the current C# export after the code
+// changes since the a81abe4 stamp; the IL was not re-read on this pass. ConditionsMatch was
+// compared branch by branch with 11693-11737: the controller guard, `strict |=
+// !showMatchingOptions`, each of the three fieldMatches slots and the predicate gating it, the
+// Trigger and Bool early matches, and the short-circuit order that keeps matchValue/matchMode
+// unread under `strict`; it differs only in the one-sided null case. CurrentConditionEditors
+// (11745-11756), IntersectConditionEditors (11758-11783, including the scratch `matched` flag
+// being cleared for every row) and BuildConditionEditors (11785-11793) match statement for
+// statement. BuildSharedConditionEditors matches 11795-11818, whose `while (true)` is a rendered
+// `for` with a normal exit on both paths. RefreshSharedConditions (11820-11824) and
+// RebuildAllConditionEditors (11826-11843) differ as listed under DELIBERATE DEVIATION. The
+// removed three-argument overload (11739-11743) had two shipped call sites, both in the condition
+// row, which now use the four-argument form. No `goto`, residual `switch` dispatch or unresolved
+// `smethod_N` in 11693-11843. Line numbers in the LICENCE GATE and De Morgan prose above are from
+// the port-time snapshot.
 
 using System.Collections.Generic;
 using System.Linq;

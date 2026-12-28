@@ -1,23 +1,34 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class QuickToggleWindow, line 4157
-//   UtilityWindowBase<QuickToggleWindow>.OnCustomGUI -> OnCustomGUI, line 4678
+//   nested class QuickToggleWindow, line 4144
+//   UtilityWindowBase<QuickToggleWindow>.OnCustomGUI -> OnCustomGUI, line 4650
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member name is
 // the durable reference.
 //
-// This is the window body only. The per-row drawing lives in the ReorderableList callbacks built
-// by the factory (decompiled AssetTests, line 4511), which is still unwritten — see the header of
-// QuickToggleWindow.cs, which records that its blockers have all since cleared.
+// CreateFor in QuickToggleWindow.ClipWriting.cs builds the row callbacks corresponding to
+// AssetTests at line 4492. This file draws the window body.
 //
-// Audit status: VERIFIED -- OnCustomGUI is the only member this file declares, and it was diffed
-// statement by statement against export ControllerEditor.cs lines 4678-4766 on 2026-08-05: the
-// null-targetList self-close, the root ObjectField in its helpBox, the targetList.Draw(), the
-// early return when no state has a clip, the foldout header with its help-icon tooltip, the
-// three-way mergeMode summary and its GUIColorScope, the mode cycle (merge sets replace-all,
-// replace and mixed set merge-all), and the per-clip rows with their skip conditions and the
-// RefreshMergeMode call. Two deliberate, behaviour-preserving rewrites: the `res`/`res2` ternaries
-// are written as C# conditional expressions in the same order, and the decompiler's separate loop
-// variables (i/j/k) are renamed. The range contains no goto, no residual switch dispatch, no
-// `while (true)` and no unresolved smethod_N, so no deobfuscator fault applies here.
+// DELIBERATE DEVIATION
+// After targetList.Draw() the port sets canConfirm from ValidTargets() and shows an info box when
+// it is false. The shipped method has neither statement and never assigns canConfirm, so its
+// Confirm button is always enabled. ValidTargets lives in QuickToggleWindow.ClipWriting.cs and has
+// no counterpart in the export.
+//
+// Audit status: VERIFIED -- OnCustomGUI is the only member this file declares. It was re-diffed in
+// full on 2026-12-27 against lines 4650-4738 of the current snapshot of export ControllerEditor.cs,
+// after the edits made since the a81abe4 stamp. The
+// null-targetList self-close, the root ObjectField, targetList.Draw(), the early return when no
+// state has a clip, the foldout header and tooltip text, the three-way summary and its
+// GUIColorScope, and the per-clip rows with their two skip conditions and RefreshMergeMode call
+// match statement for statement. The mode cycle is rewritten: the shipped switch (4675-4696) sets
+// every flag false and mergeMode to 1 from merge, and every flag true and mergeMode to 0 from
+// replace or mixed. The port sets every flag to `mergeMode != 0` and recomputes mergeMode through
+// RefreshMergeMode (4796-4799), which gives the same values whenever mergePerState is non-empty.
+// For an empty array the shipped code would leave mergeMode at 1 and the port at 0, and whether
+// that array can be empty while hasExistingClips is true was not traced. The canConfirm gate is
+// the deviation listed above. `help.texture()` is the Texture property of the Common CachedIcon
+// here, and the Button calls moved to Common.EditorGuiUtils, whose forwarding to ToggleButton was
+// compared with the shipped EditorUtils.Button chain. The ternaries are written as conditional
+// expressions in the same order and the loop variables are renamed.
 
 using DreadScripts.Common;
 using UnityEditor;

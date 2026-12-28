@@ -1,5 +1,82 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   ToggleMakeMultipleTransitionsMode -> StartMultiple, line 13232
+//   ApplyMakeMultipleTransitions -> FinishGraphEdit, line 13247
+//   ToggleSelectAllStates -> ToggleGraphSelection, line 13506
+//   CopyTransitionData -> dissolved into FinishGraphEdit, line 13837
+//   CloneAsAnyStateTransition -> AddMatchingAnyTransition, line 13853
+//   CloneAsEntryTransition -> AddMatchingEntryTransition, line 13861
+//   ToggleSelectAllTransitions -> ToggleGraphSelection, line 13892
+//   ToggleReplaceTransitionsDefault -> dissolved into TransitionMenu, line 13986
+//   ToggleRedirectTransitionsMode -> StartGraphEdit, line 13991
+//   ApplyRedirectTransitions -> FinishGraphEdit, line 14003
+//   ReverseTransitions -> same, line 14065
+//   ToggleReplicateTransitionsMode -> StartGraphEdit, line 14114
+//   ApplyReplicateTransitions -> FinishGraphEdit, line 14126
+//   ConvertFromToAnyStateTransitions -> ToggleAny, line 14152
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// This file is a rewrite. The shipped code keeps one global mode per kind and reads the live
+// selection when the mode is toggled off. The port stores the machine and edges the edit started
+// in (editMachine, editEdges) and finishes only in that machine, from the clicked or selected
+// nodes. tests/PORT-AUDIT.md records graph edits staying in the starting machine as intended.
+// Redirect and replicate select the new edges. The shipped code leaves the selection alone.
+// Redirect: shipped clones the transition and repoints the clone without clearing a sub-machine
+// destination (14018-14021). The port adds a new transition, then copies settings, conditions, name,
+// mute and solo. Shipped replace removes the source even when only Exit was chosen and an Any State
+// edge got no copy (14043). The port removes a source only when a copy was made.
+// Replicate: shipped adds the Any State copy to ActiveStateMachine (14135), where Unity does not draw
+// it in a child machine. The port adds it to the layer root. The per-state closure AddThread (6593)
+// copies the whole transition onto a new one. The result is the same for every edge with a
+// destination or Exit. The port skips dangling edges.
+// Source kinds: TransitionEditionInfo reads isAnyStateTransition for its default flag too
+// (AnimatorGraphReflection 734, same in IL). Shipped then sees an Entry edge as unknown, so redirect
+// skips it and replace never removes it, and sees a sub-machine edge as Entry. The port resolves both
+// from their real owner. tests/COVERAGE.md records this for replicate.
+// Make Multiple: Any State, Entry, state and machine sources are fixed at the start in both. Default
+// settings go to AnimatorStateTransition results only in both (13886), but useTransitionDefaults,
+// which the shipped build lacks, can turn them off here.
+// ReverseTransitions: shipped stops at the first transition without a destination state
+// (14077-14093). The port skips it and self loops, and goes through the machine's states instead of
+// the selection order. The settings, name, conditions and inversion are the same.
+// ToggleAny: the port keeps an Any State edge with no eligible source (tests/COVERAGE.md) and skips
+// an edge that no state of the open machine owns. Shipped copies the latter and leaves the original.
+// ToggleGraphSelection reads Selection. Shipped tests selectedStates and selectedStateTransitions,
+// which SyncSelection fills from it (7411, 7450). Neither recurses into child machines.
+// AddNodeCommands takes the clicked node. CalculateMapper takes a node kind index and reads the
+// global selection (16521-16624).
+//
+// Finishing through the edge menu uses the replace choice of that right-click, which the (Replacing)
+// tick shows. Shipped stores it as soon as the menu opens (15222), so there a dismissed menu also
+// changes a later finish by key or node menu.
+//
+// NOTES
+// TransitionMenu passes the Unity selection, which can hold layer tags. A tag is an Any State exit
+// without a destination and has no graph edge, so shipped edits never see one. GraphEditSources, the
+// Pin transitions button and MoveAnyTransitions leave tags out.
+// Undo: AddTransition, AddAnyStateTransition, AddEntryTransition, RemoveTransition and
+// their machine counterparts register the owner and the created or destroyed transition themselves
+// in Unity 2022.3.22f1. The extra RecordObject calls in the shipped code (14094, 14101, 14166, 14184)
+// add nothing that is missing here. The Add methods also set the HideInHierarchy flag.
+// DrawGraphActions, DrawParameters, CopyStates, ConnectStates, Replicate, Redirect,
+// MoveAnyTransitions, CloneFrom, AddMatchingTransition, GraphEditSources, RefreshEdges,
+// SelectNewEdges, CancelGraphEdit, EditingGraph and the pin fields have no export counterpart.
+// MoveAnyTransitions is called only by tests/ControllerDefaultsSmoke.cs. The Unsupported methods and
+// signatures used by Copy states and Paste states exist in Unity 2022.3.22f1.
+// GraphKey and TransitionMenu port the KeyDown and ContextClick arms of GraphGUIContextMenuPrefix
+// (export 15158, arms at 15174-15234). That method is not claimed here because its hook and its
+// double-click arm are not in this file. The menu labels, order, separator and modifiers match.
+// AddNodeCommands is the entry point for the node menu built by CalculateMapper (export 16521),
+// which ControllerEditor.StateActions.cs claims. The insert index, order and separators match for
+// the items added here. GraphStatus has the three label strings of GraphGUIBottomBarPost (15258).
+//
+// Audit status: PARTIAL -- every mapped member was compared with export on 2026-12-28, including the
+// closures AddThread and QueryThread, IsExitOrDangling, CopyStateTransitionSettings, InvertCondition
+// and both Remove methods. No finding is open, but the Graph actions and Parameters panels have no
+// original to compare. Not run in Unity.
 
 using System;
 using System.Linq;
@@ -68,7 +145,8 @@ namespace DreadScripts.ControllerEditor
                 using (new EditorGUI.DisabledScope(selectedStateTransitions.Count == 0))
                     if (GUILayout.Button("Pin transitions"))
                     {
-                        redirects = selectedStateTransitions.Where(t => t).ToArray();
+                        var tags = RootStateMachine.anyStateTransitions.Where(t => t && IsLayerTag(t)).ToArray();
+                        redirects = selectedStateTransitions.Where(t => t && !tags.Contains(t)).ToArray();
                         sources = Array.Empty<AnimatorState>();
                         pinnedMachine = machine;
                     }
@@ -203,10 +281,11 @@ namespace DreadScripts.ControllerEditor
                 var groups = nodes.Where(n => n.stateMachine).Select(n => n.stateMachine).ToArray();
                 menu.AddItem(new GUIContent("Pack into StateMachine"), false, () => Pack(machine, states, groups));
                 menu.AddSeparator("");
-                AddUnpackCommand(menu, root, machine, clicked.stateMachine);
+                var children = groups.Where(group =>
+                    machine.stateMachines.Any(child => child.stateMachine == group)).ToArray();
+                AddUnpackCommand(menu, "Unpack StateMachine", root, machine, children);
                 menu.AddSeparator("");
-                AddStyleAndBehaviourCommands(menu, states, groups.Where(group =>
-                    machine.stateMachines.Any(child => child.stateMachine == group)).ToArray());
+                AddStyleAndBehaviourCommands(menu, states, children);
             }
             if (kind != NodeKind.machine) AddNodeSelectionCommands(menu, machine, nodes, kind);
         }
@@ -259,6 +338,10 @@ namespace DreadScripts.ControllerEditor
             return true;
         }
 
+        /// <summary>Whether an Any State transition stores a layer tag. A state's own exit has the same shape, so only pass Any State transitions.</summary>
+        private static bool IsLayerTag(AnimatorTransitionBase anyEdge) =>
+            anyEdge.isExit && !anyEdge.destinationState && !anyEdge.destinationStateMachine;
+
         // Resolve membership before adding or replacing routes. A plain AnimatorTransition
         // may belong to Entry or to a child machine, and each has a different removal API.
         private static IEnumerable<AnimatorStateTransitionSet> GraphEditSources(
@@ -275,7 +358,9 @@ namespace DreadScripts.ControllerEditor
                         AnimatorStateTransitionSet.TransitionSourceType.AnyTransition, root);
 
             foreach (var edge in edges.Distinct())
-                if (edge && sources.TryGetValue(edge, out var item)) yield return item;
+                if (edge && sources.TryGetValue(edge, out var item) &&
+                    !(item.sourceType == AnimatorStateTransitionSet.TransitionSourceType.AnyTransition && IsLayerTag(edge)))
+                    yield return item;
         }
 
         private static void FinishGraphEdit(AnimatorStateMachine root, AnimatorStateMachine machine,
@@ -376,7 +461,11 @@ namespace DreadScripts.ControllerEditor
             bool editingHere = EditingGraph(machine);
             void Toggle(bool replicate)
             {
-                if (editingHere && (replicate ? replicateTransitionsMode : redirectTransitionsMode)) FinishGraphEdit(root, machine);
+                if (editingHere && (replicate ? replicateTransitionsMode : redirectTransitionsMode))
+                {
+                    replaceTransitions = replace;
+                    FinishGraphEdit(root, machine);
+                }
                 else StartGraphEdit(machine, selected, replicate, replace);
             }
             menu.AddItem(new GUIContent("Redirect Transitions"), editingHere && redirectTransitionsMode, () => Toggle(false));
@@ -470,7 +559,7 @@ namespace DreadScripts.ControllerEditor
             Undo.RegisterCompleteObjectUndo(root, "Move Any State transitions");
             if (destinationSource)
             {
-                var moved = any.Where(t => selected.Contains(t)).ToArray();
+                var moved = any.Where(t => selected.Contains(t) && !IsLayerTag(t)).ToArray();
                 Undo.RegisterCompleteObjectUndo(destinationSource, "Move Any State transitions");
                 any.RemoveAll(t => moved.Contains(t));
                 destinationSource.transitions = destinationSource.transitions.Concat(moved).ToArray();

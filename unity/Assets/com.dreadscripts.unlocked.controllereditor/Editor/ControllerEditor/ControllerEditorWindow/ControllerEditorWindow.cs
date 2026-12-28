@@ -1,153 +1,105 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class ControllerEditorWindow -> lifted to a top-level type, line 3190
+//   nested class ControllerEditorWindow -> lifted to a top-level type, line 3189
 //
 // Despite the name this is the tool's *settings* window, not its main view: the Controller Editor
 // proper lives entirely in Harmony patches on Unity's own Animator window, and this EditorWindow
 // exists only to edit EditorSettings. Its two entry points into the rest of the assembly say as
 // much -- the menu item "DreadTools/Controller Editor/Settings" (line 3307) and the "Settings"
-// item the shared hamburger menu adds (line 9136).
+// item the shared hamburger menu adds (line 7800).
 //
-// The nested private enum NodeColor (decompiled line 3192) is lifted to a top-level type of its
+// The nested private enum NodeColor (decompiled line 3191) is lifted to a top-level type of its
 // own and is mapped by the file that declares it, NodeColor.cs; it is not claimed here.
 //
 // Member mapping, with the decompiled line:
-//   m_AdvisorMapper             -> targetAnimator,                          line 3203
-//   _CallbackMapper             -> alwaysUseTargetAnimator,                 line 3205
-//   indexerMapper               -> selectedTab,                             line 3207
-//   m_IssuerMapper              -> tabLabels,                               line 3209
-//   _PrototypeMapper            -> selectedDefaultsTab,                     line 3211
-//   _RuleMapper                 -> defaultsTabLabels,                       line 3213
-//   m_SingletonMapper           -> emptyDropdownOptions,                    line 3215
-//   _FactoryMapper              -> stateObject,                             line 3217
-//   m_Name                      -> stateName,                               line 3219
-//   _AccountMapper              -> stateSpeed,                              line 3221
-//   m_RefMapper                 -> stateCycleOffset,                        line 3223
-//   m_StatusMapper              -> stateIkOnFeet,                           line 3225
-//   _TokenMapper                -> stateWriteDefaults,                      line 3227
-//   _CodeMapper                 -> stateMirror,                             line 3229
-//   _DicMapper                  -> stateSpeedParameterActive,               line 3231
-//   invocationMapper            -> stateMirrorParameterActive,              line 3233
-//   roleMapper                  -> stateCycleOffsetParameterActive,         line 3235
-//   paramMapper                 -> stateTimeParameterActive,                line 3237
-//   modelMapper                 -> stateMotion,                             line 3239
-//   tokenizerMapper             -> stateTag,                                line 3241
-//   _DecoratorMapper            -> stateSpeedParameter,                     line 3243
-//   _ComparatorMapper           -> stateMirrorParameter,                    line 3245
-//   m_ExceptionMapper           -> stateCycleOffsetParameter,               line 3247
-//   objectMapper                -> stateTimeParameter,                      line 3249
-//   _UtilsMapper                -> transitionObject,                        line 3251
-//   _ValMapper                  -> transitionSolo,                          line 3253
-//   valueMapper                 -> transitionMute,                          line 3255
-//   _MerchantMapper             -> transitionDuration,                      line 3257
-//   m_AuthenticationMapper      -> transitionOffset,                        line 3259
-//   reponseMapper               -> transitionExitTime,                      line 3261
-//   m_PoolMapper                -> transitionHasExitTime,                   line 3263
-//   _ParameterMapper            -> transitionHasFixedDuration,              line 3265
-//   _ComposerMapper             -> transitionInterruptionSource,            line 3267
-//   repositoryMapper            -> transitionOrderedInterruption,           line 3269
-//   _MappingMapper              -> transitionCanTransitionToSelf,           line 3271
-//   containerMapper             -> scrollPosition,                          line 3275
-//   _ClassMapper                -> animationWindowExpanded,                 line 3277
-//   mockMapper                  -> animatorWindowExpanded,                  line 3279
-//   instanceMapper              -> layersExpanded,                          line 3281
-//   m_FieldMapper               -> parametersExpanded,                      line 3283
-//   _AttributeMapper            -> typeIndicatorExpanded,                   line 3285
-//   _ClientMapper               -> nodesExpanded,                           line 3287
-//   configMapper                -> transitionsExpanded,                     line 3289
-//   m_DescriptorMapper          -> graphColorsExpanded,                     line 3291
-//   templateMapper              -> nodeColorsExpanded,                      line 3293
-//   m_MessageMapper             -> defaultLayerOptionsExpanded,             line 3295
-//   collectionMapper            -> colorsExpanded,                          line 3297
-//   _ParserMapper               -> transitionColorsExpanded,                line 3299
-//   [SpecialName] PushTests()   -> IsProSkin (property),                    line 3301
-//   CalcTests()                 -> ShowWindow,                              line 3307
-//   OnGUI                       -> OnGUI,                                   line 3313
-//   IncludeTests                -> DrawBehavioursAndCosmeticsTab, line 3340 (ControllerEditorWindow.Cosmetics.cs)
-//   RunTests                    -> DrawDefaultsTab,               line 3610 (ControllerEditorWindow.Defaults.cs)
-//   CloneTests                  -> DrawTransitionDefaults,        line 3628 (ControllerEditorWindow.Defaults.cs)
-//   LoginTests                  -> DrawStateDefaults,             line 3690 (ControllerEditorWindow.Defaults.cs)
-//   ReflectTests                -> DrawOtherDefaults,             line 3794 (ControllerEditorWindow.Defaults.cs)
-//   OnEnable                    -> OnEnable,                                line 3841
-//   DeleteTests                 -> RebuildTransitionSerializedObject, line 3853 (ControllerEditorWindow.SerializedDefaults.cs)
-//   CreateTests                 -> RebuildStateSerializedObject,      line 3875 (ControllerEditorWindow.SerializedDefaults.cs)
-//   NewTests                    -> DrawNodeColorField,            line 3909 (ControllerEditorWindow.Defaults.cs)
+//   targetAnimator                         -> targetAnimator, line 3202
+//   alwaysUseTargetAnimator                -> alwaysUseTargetAnimator, line 3204
+//   selectedTab                            -> selectedTab, line 3206
+//   tabLabels                              -> tabLabels, line 3208
+//   selectedDefaultsTab                    -> selectedDefaultsTab, line 3210
+//   defaultsTabLabels                      -> defaultsTabLabels, line 3212
+//   emptyDropdownOptions                   -> emptyDropdownOptions, line 3214
+//   stateObject                            -> stateObject, line 3216
+//   stateName                              -> stateName, line 3218
+//   stateSpeed                             -> stateSpeed, line 3220
+//   stateCycleOffset                       -> stateCycleOffset, line 3222
+//   stateIkOnFeet                          -> stateIkOnFeet, line 3224
+//   stateWriteDefaults                     -> stateWriteDefaults, line 3226
+//   stateMirror                            -> stateMirror, line 3228
+//   stateSpeedParameterActive              -> stateSpeedParameterActive, line 3230
+//   stateMirrorParameterActive             -> stateMirrorParameterActive, line 3232
+//   stateCycleOffsetParameterActive        -> stateCycleOffsetParameterActive, line 3234
+//   stateTimeParameterActive               -> stateTimeParameterActive, line 3236
+//   stateMotion                            -> stateMotion, line 3238
+//   stateTag                               -> stateTag, line 3240
+//   stateSpeedParameter                    -> stateSpeedParameter, line 3242
+//   stateMirrorParameter                   -> stateMirrorParameter, line 3244
+//   stateCycleOffsetParameter              -> stateCycleOffsetParameter, line 3246
+//   stateTimeParameter                     -> stateTimeParameter, line 3248
+//   transitionObject                       -> transitionObject, line 3250
+//   transitionSolo                         -> transitionSolo, line 3252
+//   transitionMute                         -> transitionMute, line 3254
+//   transitionDuration                     -> transitionDuration, line 3256
+//   transitionOffset                       -> transitionOffset, line 3258
+//   transitionExitTime                     -> transitionExitTime, line 3260
+//   transitionHasExitTime                  -> transitionHasExitTime, line 3262
+//   transitionHasFixedDuration             -> transitionHasFixedDuration, line 3264
+//   transitionInterruptionSource           -> transitionInterruptionSource, line 3266
+//   transitionOrderedInterruption          -> transitionOrderedInterruption, line 3268
+//   transitionCanTransitionToSelf          -> transitionCanTransitionToSelf, line 3270
+//   scrollPosition                         -> scrollPosition, line 3274
+//   animationWindowExpanded                -> animationWindowExpanded, line 3276
+//   animatorWindowExpanded                 -> animatorWindowExpanded, line 3278
+//   layersExpanded                         -> layersExpanded, line 3280
+//   parametersExpanded                     -> parametersExpanded, line 3282
+//   typeIndicatorExpanded                  -> typeIndicatorExpanded, line 3284
+//   nodesExpanded                          -> nodesExpanded, line 3286
+//   transitionsExpanded                    -> transitionsExpanded, line 3288
+//   graphColorsExpanded                    -> graphColorsExpanded, line 3290
+//   nodeColorsExpanded                     -> nodeColorsExpanded, line 3292
+//   defaultLayerOptionsExpanded            -> defaultLayerOptionsExpanded, line 3294
+//   colorsExpanded                         -> colorsExpanded, line 3296
+//   transitionColorsExpanded               -> transitionColorsExpanded, line 3298
+//   PushTests                              -> IsProSkin (property), line 3301
+//   ShowWindow                             -> ShowWindow, line 3307
+//   OnGUI                                  -> OnGUI, line 3312
+//   DrawBehavioursAndCosmeticsTab          -> DrawBehavioursAndCosmeticsTab, line 3335 (ControllerEditorWindow.Cosmetics.cs)
+//   DrawDefaultsTab                        -> DrawDefaultsTab, line 3605 (ControllerEditorWindow.Defaults.cs)
+//   DrawTransitionDefaults                 -> DrawTransitionDefaults, line 3623 (ControllerEditorWindow.Defaults.cs)
+//   DrawStateDefaults                      -> DrawStateDefaults, line 3685 (ControllerEditorWindow.Defaults.cs)
+//   DrawOtherDefaults                      -> DrawOtherDefaults, line 3789 (ControllerEditorWindow.Defaults.cs)
+//   OnEnable                               -> OnEnable, line 3836
+//   RebuildTransitionSerializedObject      -> RebuildTransitionSerializedObject, line 3846 (ControllerEditorWindow.SerializedDefaults.cs)
+//   RebuildStateSerializedObject           -> RebuildStateSerializedObject, line 3865 (ControllerEditorWindow.SerializedDefaults.cs)
+//   DrawNodeColorField                     -> DrawNodeColorField, line 3900 (ControllerEditorWindow.Defaults.cs)
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// ─── NOT PORTED: licence gates, phone-home and the remote banner ────────────────────────────────
-// The vendor's validation backend is permanently shut down, so every gate below can now only fail
-// and would lock out legitimate holders. Each is dropped and its guarded body runs unconditionally.
+// NOT PORTED
+// The license gate and everything behind it, because the vendor's server is gone (README.md, "No
+// licence check"):
+//   OrderVisitor(this) at 3314, defined at 9350. It hid the window body without a license, or while the
+//   feedback or bug report view was open. OnGUI always draws the settings here.
+//   RevertAnnotation() at 3328, defined at 9330. Replaced by Common.LicenseFooter.Draw with fixed text.
+//   DefineVisitor() at 3329, defined at 9802. Replaced by a boxed Common.LicenseFooter.DrawToolbar
+//   without the update button and the update panel (SelectVisitor, 9943). The menu (ReadVisitor, 9852)
+//   loses its update, feedback and verification items.
+// EditorUtils.dreadBanner.DrawFitted(this) at 3330 is replaced by Common.ToolBanner.Draw.
 //
-//   OrderVisitor(this) as the first statement of OnGUI            line 3315, defined at line 10527
-//       The licence gate. It returns false -- suppressing the entire window body -- unless the
-//       assembly-wide `listenerAnnotation` flag says a licence was validated, and otherwise draws
-//       the key-entry, "Check for License" and "Transfer License" screens, all of which post to the
-//       dead backend. It also routes to BugReporter.PostReg() (line 10584) and to the announcement
-//       view. Dropped whole; OnGUI now always draws the settings.
-//   RevertAnnotation()                                            line 3334, defined at line 10507
-//       The licence banner strip: `License: <tier or "Personal">` plus `Authorized For: <name>`,
-//       read from the validation response. Nothing but a readout of the dropped gate's state.
-//   DefineVisitor()                                               line 3335, defined at line 10978
-//       The footer: hamburger menu, update-available button, version label. The update check it
-//       drives (AwakeVisitor) queries
-//       us-central1-dreadscripts-c6b62.cloudfunctions.net, which no longer resolves. The menu it
-//       opens (ReadVisitor, line 11028) also carries the two "Verify/On Display" and
-//       "Verify/On Project Load" toggles -- whose backing settings EditorSettings deliberately does
-//       not port -- and the "Send Feedback" item that opens BugReporter (line 11038).
-//       *** The BugReporter entry point is deliberately NOT wired up. *** Common/BugReporter.cs is
-//       ported but intentionally has no UI, because submitting a report transmits a hardware id, a
-//       session id and the licence key. Restoring that button would restore the transmission.
-//   EditorUtils.setterProcessor.PopHelper(this)                   line 3336
-//       Draws the author's promotional banner, downloaded from raw.githubusercontent.com. The
-//       RemoteTextureView type is ported, but the `setterProcessor` instance itself lives on
-//       EditorUtils (decompiled EditorUtils.cs line 2226) and is not in the package; adding it
-//       would mean editing a shared file. Absent rather than stubbed.
+// DELIBERATE DEVIATION
+// OnEnable rebuilds both SerializedObjects every time. The original does so once per domain, guarded by
+// _BaseMapper (3272), which has no counterpart here. The result is the same. Both draw methods call
+// Update first and ApplyModifiedProperties last, so no edit is pending between frames. The one-time
+// rename clears its own flag, and nothing sets it again. Both restore buttons rebuild for themselves.
 //
-// Transition clipboard actions and Sample From Active StateMachine are implemented
-// in ControllerEditorWindow.Defaults.cs. Animation override teardown is in Cosmetics.cs.
+// NOTES
+// displayedVersion, footer and banner are additions that belong to the replaced footer.
+// PushTests carries [SpecialName] in the export, so it is a property again.
 //
-//   OnGUI      -- nothing further; see the licence section above.
-//
-// ─── CLOSED SINCE THE LAST PASS ─────────────────────────────────────────────────────────────────
-//   ReflectTests, the "Generated Assets Path" row            line 3834-3838
-//       Was blocked on EditorUtils.EnableRules (decompiled EditorUtils.cs line 4249). That has
-//       landed as EditorUtils.FolderField (EditorUtils.FolderField.cs) and is `internal`, so the
-//       row is restored at the end of DrawOtherDefaults with the shipped write-back guard intact.
-//       The note that "EditorUtils is a shared file this port may not extend" was the reason it
-//       waited; the extension was made by whoever owns that partial, not here.
-//
-// ─── DELIBERATE DEVIATION ───────────────────────────────────────────────────────────────────────
-// Six labels in the cosmetics tab are built by the string extension `CreateResolver`
-// (decompiled EditorUtils.cs line 2812), which fills in and returns one process-wide shared
-// GUIContent rather than allocating. That extension is not in the package and lives on EditorUtils,
-// a shared file. Those call sites use `new GUIContent(text, tooltip)` here instead. This changes
-// allocation, not behaviour: at every one of the six sites the content is handed straight to a
-// draw call and never retained, so nothing can observe the difference -- and the shared-instance
-// version carries an aliasing hazard that this does not.
-//
-// ─── DECOMPILER ARTIFACTS NOT PORTED ────────────────────────────────────────────────────────────
-//   DEOBF-BUG(guessed): the `while (true)` in OnEnable (line 3845) -- see the marker on OnEnable
-//       below for what export/ shows, what is written instead, and what would settle it.
-//   `[CompilerGenerated]` on NewTests (line 3909) -- NewTests is ordinary hand-written code that
-//       the obfuscator merely marked; the attribute is not carried over.
-//   `[SpecialName]` on PushTests -- it was a property getter, restored as IsProSkin.
-//
-// A shipped bug in RebuildTransitionSerializedObject is preserved verbatim; see that method.
-//
-// Audit status: VERIFIED -- every member this file declares was diffed against export
-// ControllerEditor.cs on 2026-08-05.
-//   * The whole field run at 3203-3298 was read in one pass and matches name for name, in order,
-//     in type and in modifier, including the three string[] initialisers element for element. The
-//     single field in that range NOT ported is _BaseMapper (3273), dropped deliberately: it is
-//     declared once and read once and assigned nowhere in the assembly, which was re-confirmed by
-//     grepping export for every occurrence of the name.
-//   * IsProSkin (3301), ShowWindow (3307) including its menu path/priority/title, OnGUI (3313) and
-//     OnEnable (3841) match statement for statement. OnGUI is written as a switch where the
-//     decompiler emitted if/else over a temporary; same dispatch, same order.
-//   * The NOT PORTED (licence) section was re-checked against OnGUI at 3313-3339: OrderVisitor,
-//     RevertAnnotation, DefineVisitor and the setterProcessor banner are the four calls dropped,
-//     and they are the four the shipped body makes. Nothing else in this file's range is omitted.
-// One deviation from export/ is deliberate and marked DEOBF-BUG(guessed); see OnEnable.
+// Audit status: VERIFIED -- compared again with export lines 3189-3333 and 3836-3844 on 2026-12-28. The
+// fields match in name, order, type and initializer except _BaseMapper. IsProSkin and ShowWindow match.
+// OnGUI matches through the separator, and its footer and banner calls keep the original order inside
+// the scroll view. The other partials, LicenseFooter.cs and ToolBanner.cs carry their own audits. The
+// banner's missing placeholder box is recorded in ToolBanner.cs. Compared from source only.
 
 using System;
 using UnityEditor;
@@ -332,35 +284,8 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <remarks>
-        /// <para>
-        /// Both rebuilds run on every enable, unconditionally. The shipped code guards them with a
-        /// <c>_BaseMapper</c> flag (line 3273) that nothing in the assembly ever assigns -- it is
-        /// declared once and read once, both verified against export/ -- so the guard is always
-        /// taken, and it is dropped here along with the dead field.
-        /// </para>
-        /// <para>
-        /// DEOBF-BUG(guessed). export/ shows the guarded body as a non-terminating loop:
-        /// <c>if (!_BaseMapper) { while (true) { RebuildTransitionSerializedObject();
-        /// RebuildStateSerializedObject(); } }</c>, whose body contains no break, return or throw.
-        /// What is written instead is the two calls, once, unguarded.
-        /// </para>
-        /// <para>
-        /// This matches the known de4dot fault exactly -- a Reactor-flattened <c>if</c> recovered as
-        /// a <c>while</c> -- which was itself established elsewhere by tracing the obfuscated IL.
-        /// Two things make the reconstruction safe: the loop body is carried over unchanged, so
-        /// nothing about its <em>shape</em> is being guessed, and the loop as written would hang the
-        /// editor thread the first time the settings window was opened, which the shipped tool
-        /// plainly did not do. What remains genuinely unestablished is only whether the body runs
-        /// once or not at all, and the never-assigned <c>_BaseMapper</c> settles that as "once".
-        /// </para>
-        /// <para>
-        /// It is marked (guessed) rather than (resolved) because neither form of evidence the
-        /// project accepts for (resolved) is available here: there is no IL trace of this specific
-        /// method, and ControllerEditor ships a single build, so there is no second decompilation of
-        /// it to diff against. An IL trace of this method is the only thing that would settle it.
-        /// export/ will keep showing the loop until de4dot's control-flow recovery changes -- do not
-        /// "fix" this back to match it.
-        /// </para>
+        /// The original sets <c>_BaseMapper</c> after both rebuilds and skips them on later enables
+        /// in the same domain. This port rebuilds on every enable. The effect on edits is untested.
         /// </remarks>
         private void OnEnable()
         {

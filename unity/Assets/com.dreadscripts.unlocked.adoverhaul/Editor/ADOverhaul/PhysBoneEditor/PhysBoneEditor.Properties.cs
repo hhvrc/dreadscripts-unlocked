@@ -1,61 +1,87 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: the SerializedProperty cache of PhysBoneEditor, lines 2996-3114 of the current
-// snapshot, and PrintSingleton, lines 4317-4412. Line numbers move with the snapshot; the member
-// names below are the durable reference.
+//   _ValueIdentifier -> version, line 2673
+//   _ErrorIdentifier -> integrationType, line 2675
+//   producerIdentifier -> rootTransform, line 2677
+//   m_TemplateIdentifier -> ignoreTransforms, line 2679
+//   _WriterIdentifier -> endpointPosition, line 2681
+//   classIdentifier -> multiChildType, line 2683
+//   _DicIdentifier -> pull, line 2685
+//   _ContainerIdentifier -> pullCurve, line 2687
+//   m_SchemaIdentifier -> spring, line 2689
+//   bridgeIdentifier -> springCurve, line 2691
+//   publisherIdentifier -> stiffness, line 2693
+//   _MerchantIdentifier -> stiffnessCurve, line 2695
+//   m_ProcIdentifier -> immobile, line 2697
+//   configurationAuthentication -> immobileType, line 2699
+//   _IdentifierAuthentication -> immobileCurve, line 2701
+//   m_AuthenticationAuthentication -> gravity, line 2703
+//   contextAuthentication -> gravityCurve, line 2705
+//   _SerializerAuthentication -> gravityFalloff, line 2707
+//   m_MethodAuthentication -> gravityFalloffCurve, line 2709
+//   consumerAuthentication -> allowCollision, line 2711
+//   m_UtilsAuthentication -> collisionFilter, line 2713
+//   _PageAuthentication -> radius, line 2715
+//   propertyAuthentication -> radiusCurve, line 2717
+//   m_SingletonAuthentication -> colliders, line 2719
+//   _AccountAuthentication -> limitType, line 2721
+//   m_ParamsAuthentication -> maxAngleX, line 2723
+//   importerAuthentication -> maxAngleXCurve, line 2725
+//   serverAuthentication -> maxAngleZ, line 2727
+//   m_WatcherAuthentication -> maxAngleZCurve, line 2729
+//   regAuthentication -> limitRotation, line 2731
+//   processAuthentication -> limitRotationX, line 2733
+//   statusAuthentication -> limitRotationY, line 2735
+//   m_ValAuthentication -> limitRotationZ, line 2737
+//   adapterAuthentication -> limitRotationXCurve, line 2739
+//   _ProxyAuthentication -> limitRotationYCurve, line 2741
+//   m_RefAuthentication -> limitRotationZCurve, line 2743
+//   comparatorAuthentication -> allowGrabbing, line 2745
+//   _ProductAuthentication -> grabFilter, line 2747
+//   iteratorAuthentication -> allowPosing, line 2749
+//   m_PredicateAuthentication -> poseFilter, line 2751
+//   _CollectionAuthentication -> grabMovement, line 2753
+//   interceptorAuthentication -> snapToHand, line 2755
+//   m_RegistryAuthentication -> stretchMotion, line 2757
+//   _ClientAuthentication -> stretchMotionCurve, line 2759
+//   m_ObserverAuthentication -> maxStretch, line 2761
+//   broadcasterAuthentication -> maxStretchCurve, line 2763
+//   m_EventAuthentication -> maxSquish, line 2765
+//   m_RecordAuthentication -> maxSquishCurve, line 2767
+//   resolverAuthentication -> isAnimated, line 2769
+//   tagAuthentication -> parameter, line 2771
+//   _FilterAuthentication -> resetWhenDisabled, line 2773
+//   m_FactoryAuthentication -> showGizmos, line 2775
+//   m_AttributeAuthentication -> boneOpacity, line 2777
+//   m_InstanceAuthentication -> limitOpacity, line 2779
+//   taskAuthentication -> bindings, line 2781
+//   m_CustomerAuthentication -> bindingLabels, line 2783
+//   m_DatabaseAuthentication -> bindingPopupValues, line 2785
+//   _HelperAuthentication -> popupValueToBindingIndex, line 2787
+//   _CandidateAuthentication -> bindingIndexToPopupValue, line 2789
+//   m_ReaderAuthentication -> bindingLabelsBuilt, line 2791
+//   PrintSingleton -> CacheProperties, line 4044
 //
-//   PrintSingleton()               -> CacheProperties(),  line 4317
-//   taskAuthentication             -> bindings,           line 3104
-//   m_CustomerAuthentication       -> bindingLabels,      line 3106
-//   m_DatabaseAuthentication       -> bindingPopupValues, line 3108
-//   _HelperAuthentication          -> popupValueToBindingIndex, line 3110
-//   _CandidateAuthentication       -> bindingIndexToPopupValue, line 3112
-//   m_ReaderAuthentication         -> bindingLabelsBuilt, line 3114
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
 //
-// The fifty-four SerializedProperty statics are renamed to the serialized field each one resolves,
-// so the mapping is read off the FindProperty call rather than listed here:
+// DELIBERATE DEVIATION
+// bindings is internal here and private in the export. The enclosing class is lifted out of
+// ADOverhaul, as PhysBoneEditor.cs records.
 //
-//   _ValueIdentifier -> version                m_UtilsAuthentication  -> collisionFilter
-//   _ErrorIdentifier -> integrationType        _PageAuthentication    -> radius
-//   producerIdentifier -> rootTransform        propertyAuthentication -> radiusCurve
-//   m_TemplateIdentifier -> ignoreTransforms   m_SingletonAuthentication -> colliders
-//   _WriterIdentifier -> endpointPosition      _AccountAuthentication -> limitType
-//   classIdentifier -> multiChildType          m_ParamsAuthentication -> maxAngleX
-//   _DicIdentifier -> pull                     importerAuthentication -> maxAngleXCurve
-//   _ContainerIdentifier -> pullCurve          serverAuthentication   -> maxAngleZ
-//   m_SchemaIdentifier -> spring               m_WatcherAuthentication -> maxAngleZCurve
-//   bridgeIdentifier -> springCurve            regAuthentication      -> limitRotation
-//   publisherIdentifier -> stiffness           processAuthentication  -> limitRotationX
-//   _MerchantIdentifier -> stiffnessCurve      statusAuthentication   -> limitRotationY
-//   m_ProcIdentifier -> immobile               m_ValAuthentication    -> limitRotationZ
-//   configurationAuthentication -> immobileType    adapterAuthentication -> limitRotationXCurve
-//   _IdentifierAuthentication -> immobileCurve     _ProxyAuthentication  -> limitRotationYCurve
-//   m_AuthenticationAuthentication -> gravity      m_RefAuthentication   -> limitRotationZCurve
-//   contextAuthentication -> gravityCurve          comparatorAuthentication -> allowGrabbing
-//   _SerializerAuthentication -> gravityFalloff    iteratorAuthentication   -> allowPosing
-//   m_MethodAuthentication -> gravityFalloffCurve  m_PredicateAuthentication -> poseFilter
-//   consumerAuthentication -> allowCollision       _ProductAuthentication   -> grabFilter
-//   _CollectionAuthentication -> grabMovement      interceptorAuthentication -> snapToHand
-//   m_RegistryAuthentication -> stretchMotion      _ClientAuthentication -> stretchMotionCurve
-//   m_ObserverAuthentication -> maxStretch         broadcasterAuthentication -> maxStretchCurve
-//   m_EventAuthentication -> maxSquish             m_RecordAuthentication -> maxSquishCurve
-//   resolverAuthentication -> isAnimated           tagAuthentication -> parameter
-//   _FilterAuthentication -> resetWhenDisabled     m_FactoryAuthentication -> showGizmos
-//   m_AttributeAuthentication -> boneOpacity       m_InstanceAuthentication -> limitOpacity
+// 2019 vs 2022
+// The property fields (2019 lines 2677-2783), the binding tables (2785-2795) and CacheProperties
+// (4051-4146) have the same contents in the same order.
 //
-// 2019 vs 2022: the same fifty-four properties resolved in the same order. No divergence.
+// NOTES
+// The declarations are grouped differently here: grabFilter follows poseFilter, where the export has
+// it before allowPosing. The order of the FindProperty calls is unchanged.
 //
-// Audit status: VERIFIED -- every declaration and every statement diffed against the 2022 snapshot.
-// All fifty-four decompiled-to-ported name pairs in the table above were checked mechanically against
-// the FindProperty call each one carries in the snapshot; all fifty-four agree, including the three
-// limitRotation axes, which come from FindPropertyRelative on limitRotation rather than from the
-// serialized object. The fifteen-entry bindings array was compared entry by entry (operand order,
-// the -1 lower bound on gravity, radius's infinite upper bound and handle mode 1, the two angle
-// ranges, the three explicit "Limit Rotation" labels, maxStretch's infinite bound) and the
-// label/index table build below it likewise. The 2019 snapshot was compared property for property in
-// order and matches. One correction: the count was stated as fifty-five in two places and is
-// fifty-four -- the snapshot's PhysBoneEditor declares exactly fifty-four SerializedProperty statics
-// and CacheProperties resolves exactly fifty-four. Line numbers not checked -- located by name.
+// Audit status: VERIFIED -- all 54 property names were checked against the export, and the 54 lookups
+// and 15 binding constructor calls match both builds in order, receiver and arguments. The three
+// limitRotation axes come from FindPropertyRelative. The label and index table build was compared
+// statement by statement.
 
 using System.Collections.Generic;
 using System.Linq;

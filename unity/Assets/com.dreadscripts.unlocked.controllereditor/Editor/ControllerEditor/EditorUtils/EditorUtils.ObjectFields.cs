@@ -1,15 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CountPredicate -> ObjectField, line 3139
+//
+//   static CountPredicate -> ObjectField, line 2946
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// One member, and it is one call. It is ported anyway because it is what makes an object field read
-// as an assignment at the call site -- `x = x.ObjectField(label)` rather than a four-argument call
-// with a typeof() and a cast -- and because ControllerEditorWindow.Defaults (DrawOtherDefaults)
-// currently inlines it with a note pointing here. That inlining can now be replaced by a call.
-// Audit status: VERIFIED -- the single body, its generic constraint and its four-argument forward to
-// EditorGUILayout.ObjectField diffed against export/. The DrawOtherDefaults inlining the note above
-// describes was re-checked and is still there.
+// NOTES
+// The method lets an object field read as an assignment, x = x.ObjectField(label), without a typeof
+// and a cast. Its one shipped caller is ControllerEditor.cs line 3793. The port of that caller,
+// DrawOtherDefaults in ControllerEditorWindow.Defaults.cs, inlines the same call, so nothing in the
+// package calls this method.
+//
+// Audit status: VERIFIED -- the body, the generic constraint, the defaults and the forward to
+// EditorGUILayout.ObjectField match the current export.
 
 using UnityEditor;
 using UnityEngine;

@@ -1,18 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static AddRules      -> CreateBaseLayerMask,      line 4596
-//   static InvokeRules   -> CreateCombinedMask,       line 4621
-//   static FindRules     -> CreateMaskForLayer,       line 4634
-//   static ExcludeRules  -> EnsureRootTransformPath,  line 4690
-//   static InitRules     -> EnsureTransformPaths,     line 4700
-//   static VisitRules    -> AddTransformPath(mask, string), line 4714
-//   static DefineRules   -> MergeFrom,                line 4721
-//   static StartRules    -> GetTransformPaths,        line 4744
-//   static ReadRules     -> GetTransformPathSet,      line 4755
-//   static SelectRules   -> TryGetBodyPart,           line 4766
-//   static RemoveRules   -> CreateEmptyMask,          line 4807
+//   static AddRules      -> CreateBaseLayerMask,      line 4372
+//   static InvokeRules   -> CreateCombinedMask,       line 4397
+//   static FindRules     -> CreateMaskForLayer,       line 4410
+//   static ExcludeRules  -> EnsureRootTransformPath,  line 4468
+//   static InitRules     -> EnsureTransformPaths,     line 4478
+//   static VisitRules    -> AddTransformPath(mask, string), line 4492
+//   static DefineRules   -> MergeFrom,                line 4499
+//   static StartRules    -> GetTransformPaths,        line 4522
+//   static ReadRules     -> GetTransformPathSet,      line 4533
+//   static SelectRules   -> TryGetBodyPart,           line 4544
+//   static RemoveRules   -> CreateEmptyMask,          line 4585
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
 // AvatarMask is a pair of independent lists: thirteen humanoid body-part toggles, and a list of
 // transform paths with an active flag each. Everything below manipulates one or both.
@@ -31,6 +30,27 @@
 // mask that would allow exactly that. Bindings with a path name a transform, so the path is added
 // to the transform list; bindings with an empty path and an Animator type are muscle curves, so
 // TryGetBodyPart guesses the body part from the property name. Generic masks keep the authored paths without hierarchy filtering.
+//
+// DELIBERATE DEVIATION
+// Paths are written as strings with SetTransformPath instead of through temporary objects, as recorded
+// in tests/PORT-AUDIT.md. The mask root is always the empty path and the rest are the clip's own paths.
+// CreateCombinedMask destroys each partial mask after merging. The export leaks them.
+// CreateMaskForLayer returns early for a null state machine, where the export throws.
+// Clips inside blend trees are visited. The export passes a null tree callback that its ForEachMotion
+// invokes unguarded, in IL as well, so its masks fail on the first blend tree.
+//
+// Audit status: PARTIAL -- all eleven members compared again with export lines 4372-4593 on 2026-12-28.
+// Everything outside the deviations above matches or is equivalent. EnsureTransformPaths omits only a
+// second destroy of an object already gone, and the path filter gives the same set.
+// Unity's AvatarMaskInspector.cs skips the first entry when it builds the tree, which confirms why a
+// one-entry list draws nothing. Its AvatarMaskUtility.cs uses the empty path for the root.
+// Open: the exact string Unity's native AddTransformPath(Transform) stores. For generic masks the
+// original only makes sense if the topmost object's name is left out: it prefixes "Dummy/" to a path
+// and MergeFrom repeats that on stored paths, so otherwise the prefix would pile up. That is an
+// inference. For an avatar nested under another object, the call receives no avatar root, so the
+// original may have stored the parent's path too. Such a path would not match the clip binding. The
+// port stores the binding path in both cases. Only the native output for a nested avatar can show
+// whether the original differed.
 
 using System.Collections.Generic;
 using System.Linq;

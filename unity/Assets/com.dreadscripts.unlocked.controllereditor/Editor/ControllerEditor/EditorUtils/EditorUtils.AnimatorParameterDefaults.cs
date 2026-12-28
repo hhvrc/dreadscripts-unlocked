@@ -1,12 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static MapPredicate       -> GetDefaultValue,     line 3462
-//   static ValidatePredicate  -> SetDefaultValue,     line 3473
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//   static MapPredicate -> GetDefaultValue, line 3268
+//   static ValidatePredicate -> SetDefaultValue, line 3279
 //
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// NOTES
 // A parameter stores its default in one of three separate typed fields; these two pick the right one.
 // CustomizePredicate (AddNewParameter) is in Common/AnimatorParameters.cs.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+// The export's SetDefaultValue also carries an empty case for the undefined enum value 2. It does
+// nothing there and falls out of the switch here, so it is not written out.
+// Neither member has a caller in the export: its template GetOrAddParameter overload (line 3317)
+// repeats the GetDefaultValue switch inline. Here that overload calls GetDefaultValue, and
+// AvatarTools.cs also reads it when it creates an expression parameter. SetDefaultValue has no
+// caller on either side.
+//
+// Audit status: VERIFIED -- both switches diffed arm by arm against lines 3268-3295. Bool reads as 1 or
+// 0 and writes value > 0, Int reads the field and writes Mathf.RoundToInt, Float passes through, and a
+// trigger reads 0 and is not written.
 
 using UnityEditor.Animations;
 using UnityEngine;

@@ -1,18 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
 //   the members declared directly on the type, after the nested types:
-//     FindNode(AnimatorState)                    -> FindNode,             line 809
-//     FindNode(AnimatorStateMachine)             -> FindNode,             line 814
-//     GetOwningStateMachine(AnimatorState)       -> GetOwningStateMachine, line 819
-//     GetOwningStateMachine(AnimatorStateMachine)-> GetOwningStateMachine, line 824
-//     GetOwningStateMachine(GraphNodeRef)        -> GetOwningStateMachine, line 829
+//     FindNode(AnimatorState)                    -> FindNode,             line 810
+//     FindNode(AnimatorStateMachine)             -> FindNode,             line 815
+//     GetOwningStateMachine(AnimatorState)       -> GetOwningStateMachine, line 820
+//     GetOwningStateMachine(AnimatorStateMachine)-> GetOwningStateMachine, line 825
+//     GetOwningStateMachine(GraphNodeRef)        -> GetOwningStateMachine, line 830
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // The nested types live in the sibling files of this folder: TypeResolvers, MemberRefs,
 // GraphAccessors, GraphNodeRef, GraphEdgeRef, GraphSlotRef and TransitionEditionInfo.
-// Audit status: VERIFIED against reverse-engineering/export/ member-by-member (2026-08-04). AnimatorGraphReflection is
-// COMPLETE: all seven nested types plus the five outer-body members are ported across the eight
-// files in this folder.
+// Audit status: VERIFIED -- rechecked 2026-12-27 against the current export, lines 810-840. Both
+// FindNode overloads and the two lookup overloads of GetOwningStateMachine match statement for
+// statement. GetOwningStateMachine(GraphNodeRef) is a switch statement here and a switch expression
+// in the export, with the same four arms and the same null default; the arms test distinct enum
+// constants, so their order does not matter. All five line numbers were one too low after the
+// dce177d re-snapshot (the file grew from 840 to 841 lines above this region) and now land on their
+// declarations. All seven nested types and these five outer members are claimed across the eight
+// files in this folder; the audit state of each nested type is recorded in its own file.
 
 using UnityEditor.Animations;
 using UnityEditor.Graphs;

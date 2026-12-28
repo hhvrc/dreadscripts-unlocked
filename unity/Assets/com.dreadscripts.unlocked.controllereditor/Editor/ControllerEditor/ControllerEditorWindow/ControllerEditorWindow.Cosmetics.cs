@@ -1,22 +1,26 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ControllerEditorWindow.IncludeTests -> DrawBehavioursAndCosmeticsTab, line 3340
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member name is
-// the durable reference. See ControllerEditorWindow.cs for the full member map and for what this
-// type deliberately leaves unported.
 //
-// IncludeTests is one 270-line method in the decompiled source. It is split here into one method
-// per box it draws -- DrawAnimationWindowSection, DrawAnimatorWindowSection and the five section
-// bodies beneath it. No control flow changes: each split point is a top-level box scope in the
-// original, and the foldout guards that read there as "if (expanded) { ... }" read as an early
-// return here only because the guarded body is now the whole method.
+//   IncludeTests -> DrawBehavioursAndCosmeticsTab, line 3335
 //
-// Both the master toggle and Overriding clear the proxy and alternate binding root.
-// See ControllerEditor.AnimationOverrides.cs for the Animation window hooks.
+// Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
+// the durable reference.
 //
-// The decompiled method ends in a chain of early `return`s inside nested `using` blocks (lines
-// 3390, 3486, 3599). Every one of them sits in the tail position of its enclosing scope, so they
-// are exits, not skips; they are written here as the ordinary nested conditionals they came from.
-// Audit status: UNAUDITED
+// DELIBERATE DEVIATION
+// * The single export method is split into one method per box, with DrawToggleHeader shared by the
+//   five headers that have an Enabled button. The export's returns at lines 3383-3386, 3479-3482 and
+//   3594 all end the method, so the early returns here skip nothing.
+// * Animation overrides are also cleared on every draw while the Animation Window section is
+//   disabled. The export clears them only when Overriding changes (lines 3356-3363).
+// * ClearAnimationOverrides also destroys the preview object and refreshes the overridden window.
+// * Toggling Graph Colors calls EditorSettings.onGraphBackgroundChanged, which requests a repaint. The
+//   export calls ApplyGraphBackground (line 15049).
+//
+// NOTES
+// DrawNodeColorField is in ControllerEditorWindow.Defaults.cs.
+//
+// Audit status: VERIFIED -- diffed statement by statement against lines 3335-3603 (2026-12-27): every
+// setting, label, tooltip, range, disabled group, foldout and their order. ClearAnimationOverrides and
+// the background hook were read. Source comparison only; not run in Unity.
 
 using DreadScripts.Common;
 using UnityEditor;

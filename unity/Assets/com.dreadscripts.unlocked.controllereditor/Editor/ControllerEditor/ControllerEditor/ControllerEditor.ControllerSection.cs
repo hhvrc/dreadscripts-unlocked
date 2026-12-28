@@ -1,5 +1,53 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-// Audit status: UNAUDITED
+//
+//   DrawControllerSection -> same, line 10646
+//   CustomizeVisitor -> DrawControllerInventory, line 10789
+//   RateVisitor -> dissolved into DrawControllerInventory, line 10893
+//   VerifyMapper -> InvalidateInventory, line 17501
+//   FillMapper -> dissolved into DrawControllerInventory, line 17510
+//   WriteMapper -> dissolved into DrawControllerInventory, line 17518
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// DELIBERATE DEVIATION
+// DrawControllerSection draws the layer browser first when a controller is loaded, and a
+// Controller Audit button after the inventory. Neither exists in the shipped method.
+// The Apply button is disabled on whitespace-only text. The shipped test is IsNullOrEmpty (10774).
+// The two identical text field and popup blocks at 10697-10709 and 10716-10726 are one helper,
+// ParameterNameField.
+// DrawControllerInventory is a rewrite of CustomizeVisitor. The button row uses the toolbar style.
+// Cleanup is disabled when the asset is not open for edit and goes to ControllerAudit.Cleanup; the
+// shipped button calls SearchVisitor then VerifyMapper (10805-10808). VerifyMapper also closes both panels and clears the tab (17501-17507).
+// InvalidateInventory only drops the cached list, so the open panel stays open.
+// If both panel flags were set the port would draw Write Defaults and the shipped code the sub-asset
+// list (10811). Each toggle clears the other flag in both, and nothing else writes them.
+// The inventory is rebuilt when the controller changes. The shipped code rebuilds on toggle, after
+// cleanup, and when the controller is null with Write Defaults open (10842-10845).
+// Sub-asset rows: the hide toggle and delete button of RateVisitor (10906-10916) are drawn by
+// ControllerAudit.DrawAssetActions and disabled for a main asset. IsSubAsset is not used because Unity
+// can report false for hidden sub-assets, which are the ones the hide toggle must reach. A destroyed entry is skipped;
+// the shipped code resets the tab to 0 and repaints (10921-10922).
+// Write Defaults columns: DrawCenteredTitle, the Space before it and DrawVerticalSeparator (10868)
+// are replaced by a bold label. Set All and the per-state buttons call ControllerAudit and then
+// ExitGUI. The per-state button is 22 wide; the shipped one does not expand (10861, 10881). The
+// state field is an ObjectField in place of CreateAnnotation.
+//
+// NOTES
+// Matching export 10646-10787 in DrawControllerSection: the editingController test, the disabled
+// scope on a null controller, the box, the four operand flags per action, every label, width and
+// tooltip, the order of the fields, the MoveMode and MoveDestination popups, the second row and the
+// four terms of the Apply disable test. Apply, Cleanup, the Write Defaults buttons and the sub-asset
+// name buttons use Common.EditorGuiUtils.Button, a false-valued toggle with a link cursor like the
+// shipped EditorUtils.Button (5523, 5554). The licence predicate at 10656-10663 is not ported.
+// ForgotMapper (export 17526) and StopMapper (17538) are replaced by ControllerAudit.SetWriteDefaults
+// and ApplyWriteDefaults. See ControllerAudit.cs for both mappings and the state name comparison.
+// DrawDefaultsColumn and the inventoryOwner field have no export counterpart.
+//
+// Audit status: PARTIAL -- DrawControllerSection was compared statement by statement with export
+// 10646-10787 and DrawControllerInventory and DrawDefaultsColumn with 10789-10923 and 17501-17523
+// (2026-12-28). ForTab matches the six cases at 10816-10833. Open: the whitespace test and the panels
+// left open after Cleanup, which have no recorded reason. ControllerAudit.cs and ControllerEditor.LayerBrowser.cs have their own reviews.
 
 using UnityEditor;
 using UnityEditor.Animations;
@@ -172,7 +220,7 @@ namespace DreadScripts.ControllerEditor
                             || (selectedAction == ControllerAction.Copy && copyDestination == MoveDestination.Controller
                                 && !actionTargetController);
                         using (new EditorGUI.DisabledScope(blocked))
-                            if (GUILayout.Button("Apply", EditorStyles.miniButton, GUILayout.Width(140))) ApplyControllerAction();
+                            if (Common.EditorGuiUtils.Button("Apply", EditorStyles.miniButton, GUILayout.Width(140))) ApplyControllerAction();
                     }
                     EditorGUILayout.Space();
                     Common.SharedEditorUtils.Separator();
@@ -229,7 +277,9 @@ namespace DreadScripts.ControllerEditor
                     InvalidateInventory();
                 }
                 using (new EditorGUI.DisabledScope(!editable))
-                    if (GUILayout.Button("Cleanup unused Sub-Assets", EditorStyles.toolbarButton))
+                    if (Common.EditorGuiUtils.Button(new GUIContent("Cleanup unused Sub-Assets",
+                        "Some Controllers have residue in their Sub-Assets that may be unused, may happen when using this tool. Use this button to clean it up."),
+                        EditorStyles.toolbarButton))
                         ControllerAudit.Cleanup(this, controller, InvalidateInventory);
             }
             if (!controller || !(writeDefaultsPanelOpen || subAssetPanelOpen)) return;
@@ -256,10 +306,10 @@ namespace DreadScripts.ControllerEditor
                 using var row = new GUILayout.HorizontalScope();
                 string label = string.IsNullOrEmpty(asset.name) ? asset.GetType().Name : asset.name;
                 bool selected = Selection.activeObject == asset;
-                if (GUILayout.Button("- " + label, selected ? EditorUtils.styles.linkLabel : GUI.skin.label))
+                if (Common.EditorGuiUtils.Button("- " + label, selected ? EditorUtils.styles.linkLabel : GUI.skin.label))
                     Selection.activeObject = selected ? null : asset;
                 GUILayout.FlexibleSpace();
-                using var disabled = new EditorGUI.DisabledScope(!editable || !AssetDatabase.IsSubAsset(asset));
+                using var disabled = new EditorGUI.DisabledScope(!editable || AssetDatabase.IsMainAsset(asset));
                 ControllerAudit.DrawAssetActions(this, controller, asset, label, InvalidateInventory, true);
             }
         }
@@ -267,7 +317,7 @@ namespace DreadScripts.ControllerEditor
         private static void DrawDefaultsColumn(AnimatorController controller, bool enabled)
         {
             using var column = new GUILayout.VerticalScope();
-            if (GUILayout.Button(enabled ? "Set All On" : "Set All Off"))
+            if (Common.EditorGuiUtils.Button(enabled ? "Set All On" : "Set All Off"))
             {
                 ControllerAudit.SetWriteDefaults(controller, new ControllerAssetInventory(controller).states, enabled);
                 GUIUtility.ExitGUI();
@@ -278,7 +328,7 @@ namespace DreadScripts.ControllerEditor
                 if (!state || state.writeDefaultValues != enabled) continue;
                 using var row = new GUILayout.HorizontalScope();
                 if (enabled) EditorGUILayout.ObjectField(state, typeof(AnimatorState), false);
-                if (GUILayout.Button(enabled ? ">" : "<", GUILayout.Width(22)))
+                if (Common.EditorGuiUtils.Button(enabled ? ">" : "<", null, GUILayout.Width(22)))
                 {
                     ControllerAudit.ApplyWriteDefaults(new[] { state }, !enabled);
                     GUIUtility.ExitGUI();

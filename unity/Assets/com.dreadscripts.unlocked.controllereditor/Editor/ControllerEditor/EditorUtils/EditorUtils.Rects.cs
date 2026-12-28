@@ -1,31 +1,41 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static PatchResolver     -> SliceRight(this ref Rect, float, bool, float, bool, bool), line 2982
-//   static RegisterResolver  -> SliceTop(this ref Rect, float, bool, float, bool, bool),   line 2959
-//   static ChangeResolver    -> SliceLeftIf,                                               line 2934
-//   static LogoutResolver    -> SliceRightIf,                                              line 2973
-//   static VerifyResolver    -> Expand(this Rect, float),                                  line 2873
-//   static AssetResolver     -> ExpandUp,                                                  line 2921
-//   static UpdateResolver    -> ExpandDown,                                                line 2928
-//   static InterruptResolver -> WithWidth,                                                 line 2995
-//   static ManageResolver    -> WithHeight,                                                line 3001
-//   static PrintResolver     -> FitAspect,                                                 line 3007
-//   static ViewResolver      -> CollapseToRightEdge,                                       line 2851
-//   static CollectResolver   -> Shrink,                                                    line 2858
-//   static ResolveResolver   -> ShrinkHorizontally,                                        line 2863
-//   static ListResolver      -> ShrinkVertically,                                          line 2868
-//   static FillResolver      -> ExpandHorizontally,                                        line 2882
-//   static WriteResolver     -> ExpandVertically,                                          line 2889
-//   static ForgotResolver    -> MoveRight,                                                 line 2896
-//   static StopResolver      -> MoveDown,                                                  line 2902
-//   static CheckResolver     -> InsetLeft,                                                 line 2908
-//   static PrepareResolver   -> Widen,                                                     line 2915
+//
+//   static PatchResolver     -> SliceRight(this ref Rect, float, bool, float, bool, bool), line 2789
+//   static RegisterResolver  -> SliceTop(this ref Rect, float, bool, float, bool, bool),   line 2766
+//   static ChangeResolver    -> SliceLeftIf,                                               line 2741
+//   static LogoutResolver    -> SliceRightIf,                                              line 2780
+//   static VerifyResolver    -> Expand(this Rect, float),                                  line 2680
+//   static AssetResolver     -> ExpandUp,                                                  line 2728
+//   static UpdateResolver    -> ExpandDown,                                                line 2735
+//   static InterruptResolver -> WithWidth,                                                 line 2802
+//   static ManageResolver    -> WithHeight,                                                line 2808
+//   static PrintResolver     -> FitAspect,                                                 line 2814
+//   static ViewResolver      -> CollapseToRightEdge,                                       line 2658
+//   static CollectResolver   -> Shrink,                                                    line 2665
+//   static ResolveResolver   -> ShrinkHorizontally,                                        line 2670
+//   static ListResolver      -> ShrinkVertically,                                          line 2675
+//   static FillResolver      -> ExpandHorizontally,                                        line 2689
+//   static WriteResolver     -> ExpandVertically,                                          line 2696
+//   static ForgotResolver    -> MoveRight,                                                 line 2703
+//   static StopResolver      -> MoveDown,                                                  line 2709
+//   static CheckResolver     -> InsetLeft,                                                 line 2715
+//   static PrepareResolver   -> Widen,                                                     line 2722
+//   static SortResolver      -> SliceLeft, line 2750, in EditorGuiUtils.cs
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// Complete: the whole Rect region (2851-3022) is now here. The three Shrink* methods are literally
-// the Expand* ones with a negated argument, which is how the vendor wrote them and is kept, so the
-// pair reads the same way at a call site whichever direction is wanted.
-// Audit status: VERIFIED against reverse-engineering/export/
+// NOTES
+// With SliceLeft in Common this covers the whole Rect region (2658-2828). The three Shrink* methods are
+// the Expand* ones with a negated argument, which is how the vendor wrote them.
+// FitAspect tests width / height <= aspect with the branches swapped, where the export tests > first.
+// They differ only when that comparison involves NaN. An empty rect with a positive finite aspect still
+// gives the same result. FitAspect and SliceLeftIf have no caller in the export or the package.
+//
+// Audit status: VERIFIED -- all twenty methods here and Common.EditorGuiUtils.SliceLeft diffed in full
+// against the current export, including defaults, the -1 offset sentinel and what each slice consumes.
+// The only code change since a81abe4 is moving SliceLeft to Common. That body keeps the shipped rule
+// that the gap moves the origin without reducing the remaining width, so SliceLeftIf is unchanged.
 
 using DreadScripts.Common;
 using UnityEngine;

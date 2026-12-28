@@ -1,22 +1,25 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static SetDontSave            -> same,                 line 2586
-//   static SetHidden             -> same,                 line 2601
-//   static SetDontSaveRecursively -> same,                line 2616
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and
-// member names are the durable reference.
+//   SetDontSave -> same, line 2393
+//   SetHidden -> same, line 2408
+//   SetDontSaveRecursively -> same, line 2423
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// The first three entries were written against the pre-561e9ec snapshot, where they were still
-// obfuscated as InitResolver (2586), VisitResolver (2601) and DefineResolver (2616). The
-// re-snapshot renamed them at the same lines; the names above are the current ones.
-//
+// Before the 561e9ec snapshot these three were obfuscated as InitResolver, VisitResolver and
+// DefineResolver.
 // HideFlags helpers on UnityEngine.Object. SetDontSave toggles the DontSaveInEditor|DontSaveInBuild
 // pair (the "temporary object" flags); SetHidden toggles HideInHierarchy|HideInInspector. Both are
 // null-tolerant no-ops, matching the original. SetDontSaveRecursively walks every child transform's
 // GameObject (including inactive ones) and applies SetDontSave to each.
-//
+// The export tests the SetHidden flag negated and has its two branches in the other order.
+// None of the three has a caller outside this group on either side: SetDontSaveRecursively calls
+// SetDontSave, and nothing calls SetHidden or SetDontSaveRecursively.
 // Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//
+// Audit status: VERIFIED -- all three bodies diffed statement by statement against lines 2393-2430.
+// The Unity null checks, both flag pairs, set and clear, and the inactive-inclusive child walk match.
 
 using UnityEngine;
 

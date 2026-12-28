@@ -1,60 +1,62 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-// Ported region: the `[Serializable] private class ADOSettings` nested in the static ADOverhaul
-// class, lines 751-1688. Lifted to a top-level type, as this package does with every type the
-// decompiled god-class carries as a nested member.
 //
-//   ADOSettings                       -> ADOSettings, line 751
-//   [SpecialName] Instance()          -> instance (property), line 1569
-//   private ADOSettings()             -> ADOSettings(), line 1578
-//   [SpecialName] StateColors()       -> StateColors (property), line 1679
-// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
-// are the durable reference.
+//   ADOSettings                       -> ADOSettings, line 746
+//   [SpecialName] Instance()          -> instance (property), line 1580
+//   private ADOSettings()             -> ADOSettings(), line 1589
+//   [SpecialName] StateColors()       -> StateColors (property), line 1690
 //
-// The settings *framework* this class is built on -- SettingBase, BoolSetting, FloatSetting,
-// EnumSetting, StringSetting, VectorSetting, ColorSetting, ObjectReferenceSetting,
-// NonSerializedSettingAttribute, SettingsChangeScope, SettingsDeferScope and the
-// deferral/pending-save plumbing (_ProxyIdentifier, savePending, deferred, IsDeferred, SetDeferred)
-// -- was ALREADY PORTED, to Editor/Common/Settings/. It was reconstructed from this very class and
-// ControllerEditor's EditorSettings together, which shipped the same code twice under different
-// obfuscated names. Nothing of it is duplicated here; this file and its siblings are only the
-// ADOverhaul half that Common deliberately left out: the settings fields, the EditorPrefs key, the
-// JSON envelope and the singleton.
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
-// Note that decompiled ADOSettings call sites read `GetValue()`/`SetValue(x)` where the Common port
-// exposes a `value` property -- those were [SpecialName] property accessors in the original, and the
-// port restored them. `ADOSettings.instance()` and `StateColors()` are the same artifact and are
-// properties here.
+// NOTES
+// The `[Serializable] private class ADOSettings` nested in the static ADOverhaul class spans
+// export lines 746-1694 and is lifted to a top-level type. This file holds the type declaration,
+// the singleton accessor, the constructor and StateColors. Its siblings hold the rest:
+// ADOSettings.Fields.cs the settings fields (export 1451-1560), ADOSettings.Persistence.cs the
+// EditorPrefs key, Save, Load, PromptClear and Clear (export 1596-1687), ADOSettings.ChangeHooks.cs
+// the gizmo change hook. The settings framework nested in the same class (SettingsChangeScope,
+// SettingsDeferScope, the seven setting types, NonSerializedSettingAttribute, export 748-1437, and
+// IsDeferred, SetDeferred and the deferral statics, export 1439-1443 and 1563-1577) lives in
+// Editor/Common/Settings/ and is not claimed here.
+// Decompiled call sites read GetValue() and SetValue(x) where the Common port exposes a value
+// property; AddSerializer() (export 8050) is the outer class's shorthand for Instance().
 //
-// This type is the twin of ControllerEditor's EditorSettings (Editor/ControllerEditor/EditorSettings/),
-// whose Save/Load/Clear/PromptClear are the same code differing only in the EditorPrefs key. They
-// stay separate types because the two products shipped separate assemblies persisting independent
-// blocks under different keys; merging them would merge two independent sets of user settings.
+// DELIBERATE DEVIATION
+// The private constructor is empty. The export's constructor fills nonSerializedFields by
+// reflecting over fields that carry NonSerializedSettingAttribute. No field of ADOSettings carries
+// that attribute in either build (the only uses are the attribute's declaration, export 1435, and
+// that reflection query, export 1592; 2019 lines 1434 and 1591), so the cache is always empty and
+// the Save, Load and Clear loops over it never run. ADOSettings.Persistence.cs drops the cache and
+// the loops accordingly.
+// The static constructor has no decompiled counterpart. It subscribes Serialize to
+// SettingsPersistence.onSave, which is how the Common framework reaches this product's EditorPrefs
+// write; the export's nested Save() wrote the key directly.
+// StateColors reads .value where the export relies on ColorSetting's implicit Color conversion
+// (export 1295-1298, which returns GetValue()). Same three colours in the same order.
+// The backing field is settingsInstance, declared in ADOSettings.Persistence.cs; the export names
+// it instance (export 1447) alongside the Instance() accessor.
 //
-// DELIBERATELY NOT PORTED -- licensing-gate remnants. Three BoolSettings existed solely to drive the
-// product's phone-home licence check against a vendor server that no longer exists:
-//   a_HasSucceededLastVerification line 1474, default false
-//   a_VerifyOnDisplay              line 1477, default true
-//   a_VerifyOnProjectLoad          line 1480, default false
-// Every reader was verified to sit inside the verification path: lines 4767, 4775, 4923-4930, 4988,
-// 5017, 5039, 5095 (the activate/deactivate/validate licence routines), 7067-7092
-// (DisableConfiguration, the [InitializeOnLoadMethod] startup hook, plus VisitConfiguration and the
-// AssetConfiguration guard), 7168, 7194, 7959-7967 (the "Verify/On Display" and
-// "Verify/On Project Load" GenericMenu items) and 8478. a_VerifyOnProjectLoad in particular is the
-// only thing gating the startup hook that spawns the hardware-fingerprint subprocesses and POSTs the
-// result. Omitting the three costs nothing at load time: JsonUtility ignores JSON keys with no
-// matching field, so a settings block written by the shipped build still reads back.
+// NOT PORTED
+// Three BoolSettings that only drive the licence check: a_HasSucceededLastVerification (export
+// 1485), a_VerifyOnDisplay (1488) and a_VerifyOnProjectLoad (1491). ADOSettings.Fields.cs carries
+// their MAP entries. Every reader in the 2022 export is in the licence path: the response handlers
+// StartServer 4700, RemoveServer 4708, EnableWatcher 4921, DisableWatcher 4950, VisitWatcher 4972
+// and RateWatcher 5023; the two menu callbacks DeleteWatcher 4856-4857 and DefineWatcher
+// 4862-4863; DisableConfiguration 6707 and 6712 (the [InitializeOnLoadMethod] hook);
+// VisitConfiguration 6723; AssetConfiguration 6732 and 6808; PopConfiguration 6831; the two
+// "Verify/..." items of ShowContextMenu 7783-7791; and LoginIdentifier 8305. JsonUtility ignores
+// keys with no matching field, so a block written by the shipped build still loads.
 //
-// The u_* update and announcement settings ARE ported -- they are the update banner's state, a
-// feature rather than a gate, and they are read only by the banner.
+// 2019 vs 2022
+// Same class in both builds (2019 lines 745-1693: Instance() 1579, constructor 1588, StateColors()
+// 1689). The members ported here are identical apart from parameter names. Save() has its two
+// arms in the opposite order in 2019 and names the suppression flag _ParamStruct where 2022 has
+// _ProxyIdentifier; neither is part of this file.
 //
-// The ADOverhaul2019 build declares the identical field list, in the identical order, with the
-// identical defaults and the identical EditorPrefs key (its lines 1438-1546, 1606-1619). The two
-// builds differ only in obfuscated local and parameter names.
-//
-// Audit status: PARTIAL -- the four MAP entries above were re-checked against reverse-engineering/export/ (the
-// accessor at 1569 is named `Instance()` in the current snapshot, not `instance()`, and the three
-// member line numbers were each one short of the declaration after the 561e9ec re-snapshot); the
-// settings field list and the not-ported claims below were not re-checked.
+// Audit status: VERIFIED -- re-diffed on 2026-12-27 against export lines 746-747, 1447, 1580-1594
+// and 1690-1693 of the current 2022 snapshot and against 2019 lines 745, 1579-1593 and 1689-1692.
+// Every member declared here matches except for the deviations listed above. The unported readers
+// were located by a search of both exports for the three field names.
 
 using System;
 using UnityEngine;
@@ -73,11 +75,8 @@ namespace DreadScripts.ADOverhaul
     /// that is kept affordable, and <see cref="Serialize"/> for where it lands.
     /// </para>
     /// <para>
-    /// Unlike ControllerEditor's twin, ADOverhaul declares no
-    /// <see cref="NonSerializedSettingAttribute"/> field at all: nothing it persists is a Unity
-    /// object reference. The reflection cache and the loops over it are therefore always empty. They
-    /// are ported anyway, both because they are what shipped and because they are the mechanism a
-    /// later object-valued setting would need.
+    /// No ADOverhaul field uses <see cref="NonSerializedSettingAttribute"/>. The port omits
+    /// the original reflection cache and the persistence loops that would traverse it.
     /// </para>
     /// </remarks>
     [Serializable]

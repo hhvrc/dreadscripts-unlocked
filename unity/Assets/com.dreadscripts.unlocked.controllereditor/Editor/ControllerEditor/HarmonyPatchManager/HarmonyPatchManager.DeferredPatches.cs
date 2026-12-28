@@ -1,29 +1,40 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   (nested type ControllerEditor.HarmonyPatchManager)
-//   PatchSwapEntry -> PatchSwapEntry,                      line 2404
-//   m_SchemaAlgo   -> deferredPatches,                     line 2559
-//   IncludeReg     -> DeferPatch(string, Type, ...),       line 2688
-//   RunReg         -> DeferPatch(string, MethodInfo, ...), line 2695
-//   CloneReg       -> ApplyDeferredPatch,                  line 2709
+//   PatchSwapEntry -> PatchSwapEntry,                      line 2403
+//   m_SchemaAlgo   -> deferredPatches,                     line 2558
+//   IncludeReg     -> DeferPatch(string, Type, ...),       line 2687
+//   RunReg         -> DeferPatch(string, MethodInfo, ...), line 2694
+//   CloneReg       -> ApplyDeferredPatch,                  line 2708
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference. See HarmonyPatchManager.cs for the type-level header.
 //
-// Not ported from PatchSwapEntry: the static field ConnectProduct (line 2418) and the method
-// ViewProduct (line 2430), which returns whether it is null. Nothing anywhere in the assembly
+// Not ported from PatchSwapEntry: the static field ConnectProduct (line 2417) and the method
+// ViewProduct (line 2429), which returns whether it is null. Nothing anywhere in the assembly
 // assigns ConnectProduct, so ViewProduct is a constant true. Obfuscator/licensing scaffolding
 // with no behaviour behind it.
 //
-// Audit status: VERIFIED -- every member this file declares was diffed statement by statement
-// against export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs: PatchSwapEntry
-// and its six fields and constructor (2404-2436), deferredPatches (2559), IncludeReg (2688),
-// RunReg (2695) and ApplyDeferredPatch (2709). All five cited line numbers still land on the named
-// member in the current snapshot. The unported-members note was checked too: ViewProduct is
-// `return ConnectProduct == null` and ConnectProduct has no assignment anywhere in the decompiled
-// assembly (grep: only its declaration at 2418 and that one read at 2432), so the constant-true
-// reading holds. Differences, all behaviour-preserving: `readonly` is added to the deferredPatches
-// field, which the shipped code declares as a plain `private static` but never reassigns; and
-// RunReg's local-then-store (`PatchSwapEntry value = ...; deferredPatches[reference] = value;`) is
-// written as a single indexer assignment here.
+// DELIBERATE DEVIATION
+// Two failure paths report differently from the shipped build. What gets patched is unchanged.
+//   * RunReg wraps the trigger patch in try/catch and calls Debug.LogException. The port passes it
+//     to TryInstallPatch (HarmonyPatchManager.cs), so a failure sets patchingFailed, appends to
+//     patchErrorLog and logs a warning, which puts it in the window's patch-failure banner.
+//   * ApplyDeferredPatch calls RateReg(target, prefix, postfix, transpiler). RateReg's catch sets
+//     patchingFailed and appends only ex.Message. The port inlines the same null-guarded
+//     HarmonyMethod construction against defaultHarmony and reports through ReportPatchFailure,
+//     which adds the key and the full exception text and also logs a warning.
+//
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against the current snapshot of
+// reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs,
+// after the two edits made since the a81abe4 stamp. PatchSwapEntry with its six fields and
+// constructor (2403-2427), deferredPatches (2558), IncludeReg (2687-2692) and the entry store in
+// RunReg (2696-2697) match statement for statement, as do the dictionary read and the Unpatch call
+// in ApplyDeferredPatch (2710-2711). The two edited failure paths are the deviations listed above
+// and were read on both sides: RateReg (2645-2659) passes an empty id to GetHarmony (2779-2795),
+// which returns defaultHarmony() for it, so the inlined defaultHarmony.Patch reaches the same
+// instance, and its three null guards match RateReg's. ConnectProduct (2417) is still read only by ViewProduct
+// (2431) and assigned nowhere in the export. `readonly` on deferredPatches remains the only other
+// difference. Not covered: whether a failed deferred patch actually shows in the banner at
+// runtime, which needs the editor.
 
 using System;
 using System.Collections.Generic;

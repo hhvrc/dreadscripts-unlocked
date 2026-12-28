@@ -1,27 +1,19 @@
-// Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this type.
-// Reconstructed from both:
-//   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs:
-//     ResizeHandle.DoResizeHandles -> ApplyDragDelta, line 794
-//   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs:
-//     ResizeHandle.HandleResize    -> ApplyDragDelta, line 243
-// Line numbers are relative to the decompiled snapshot at the time of the port; the type and member
-// names are the durable reference.
+// Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
+//   ResizeHandle.DoResizeHandles (drag switch) -> ApplyDragDelta, lines 763-890
+// Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//   ResizeHandle.HandleResize (drag switch) -> ApplyDragDelta, lines 275-402
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
 //
 // NOTES
-// Each cited line is the head of the drag-dispatch block inside that resize method -- the
-// `if (vector != Vector2.zero)` guard in ControllerEditor, the `if (position > PositionFlag.Bottom)`
-// switch in ADOverhaul2022. Both sources inline the block into the one resize method; it is lifted
-// into a private helper here without reordering anything.
+// No current caller enables a vertical grip. The only one, SceneViewPanel, requests horizontal edges as
+// the shipped one did.
 //
-// The six reachable grips (Left, Right and the four corners) are byte-for-byte identical across
-// ControllerEditor, ADOverhaul2022 and ADOverhaul2019 once the obfuscated names are resolved,
-// including the two quirks called out below. The unreachable vertical branch is the one place the
-// three snapshots disagree -- see the remarks on that branch.
+// 2019 vs 2022: the ADOverhaul copies match apart from parameter names. The 2019 switch starts at line 270.
 //
-// Audit status: PARTIAL -- both source methods and both line numbers were re-checked against
-// reverse-engineering/export/ on 2026-08-05 (DoResizeHandles at EditorUtils.cs 642, HandleResize at
-// ADOEditorUtility.cs 143); the three-way comparison of the branch bodies asserted below was taken
-// from the earlier port and not re-derived.
+// Audit status: VERIFIED -- 2026-12-28, all eight cases compared with all three exports. Every offset,
+// sign and uniform-mode branch matches. Not run in Unity.
 
 using UnityEngine;
 
@@ -65,7 +57,7 @@ namespace DreadScripts.Common
         {
             // Kept as the source's two-level test rather than one flat switch: the corner bits all sit
             // above Bottom, and a multi-bit value above Bottom must fall through doing nothing rather
-            // than landing in the vertical default below.
+            // than reaching the edge switch below.
             if (zone > PositionFlag.Bottom)
             {
                 switch (zone)
@@ -184,16 +176,23 @@ namespace DreadScripts.Common
                 case PositionFlag.Middle | PositionFlag.Right:
                     break;
 
-                default:
-                    // Unreachable in practice: the Top and Bottom grips are skipped during hit-testing
-                    // (see TryGetZoneCursor), so neither can ever become the active zone, and no other
-                    // value at or below Bottom is ever built into a zone. The three snapshots
-                    // decompile this dead branch three different ways -- ControllerEditor as the two
-                    // statements below, ADOverhaul2022 as nothing at all, ADOverhaul2019 as a bare
-                    // "bottomOffset -= delta.x" that is really the tail it shares with TopLeft's
-                    // uniform branch. ControllerEditor's is the only reading that makes sense as
-                    // source (grow downward from a vertical drag, mirroring horizontally in uniform
-                    // mode), so it is the one kept.
+                case PositionFlag.Top:
+                    topOffset -= delta.y;
+                    if (UniformResize)
+                    {
+                        if (anchor.HasFlag(PositionFlag.Left))
+                        {
+                            rightOffset -= delta.y;
+                        }
+                        else
+                        {
+                            leftOffset -= delta.y;
+                        }
+                    }
+
+                    break;
+
+                case PositionFlag.Bottom:
                     bottomOffset += delta.y;
                     if (UniformResize)
                     {

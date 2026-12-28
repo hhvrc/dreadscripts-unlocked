@@ -1,6 +1,43 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   AddToArray(SerializedProperty, T[]) -> NOT PORTED, line 2231 -- only forwards to the overload below
+//   AddToArray -> same, line 2236
+//   RemoveFromArray(SerializedProperty, T[]) -> NOT PORTED, line 2255 -- forwards to the overload below
+//   RemoveFromArray -> NOT PORTED, line 2260 -- PhysBoneEditor.SetMembership replaces it
+//   AddOrRemoveFromArray(bool, T[]) -> NOT PORTED, line 2280 -- PhysBoneEditor.SetMembership replaces it
+//   AddOrRemoveFromArray -> NOT PORTED, line 2285 -- PhysBoneEditor.SetMembership replaces it
+//   FindLastIndex -> same, line 2297
+//   ForEachTarget -> same, line 2317
+//   GetContent -> same, line 2493
+//   GetValue -> NOT PORTED, line 2498 -- no caller in either build
+//   SetValue -> NOT PORTED, line 2559 -- no caller in either build
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// AddToArray commits through ADOverhaul.CommitEdits instead of calling ApplyModifiedProperties
+// directly. CommitEdits makes that call, then marks changed preview components as unapplied. Outside
+// test mode the extra step does nothing.
+//
+// 2019 vs 2022
+// All four ported bodies agree (2019 lines 2319, 2380, 2400 and 2570), as do the array helpers left
+// out (2019 lines 2314-2378).
+//
+// NOTES
+// The shipped array removal had two callers, the collider and ignore-transform scene pickers
+// (ADOverhaul.cs lines 3249 and 3271). SetMembership in PhysBoneEditor.Scene.cs now serves both. It
+// also adds only when absent and removes one entry per click. It searches from the front, where the
+// shipped code searches from the back, so a list that already holds the same object twice keeps the
+// later copy instead of the earlier one. AddToArray never creates such duplicates. The smoke test for
+// SetMembership covers a single entry only.
+// Every other GetValue and SetValue call in the two exports is on a setting, a FieldInfo or a
+// ReflectionAccessor, not on a SerializedProperty.
+//
+// Audit status: VERIFIED -- the four ported methods and the AddToArray closures were diffed in full
+// against both builds and match apart from the commit call. The callers of every omitted helper were
+// traced. The duplicate-entry order above is a difference in PhysBoneEditor.Scene.cs, not in this file.
 
 using System;
 using System.Collections.Generic;

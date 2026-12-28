@@ -1,8 +1,33 @@
 // Reconstructed from: e19f263:unity/Assets/com.dreadscripts.unlocked.controllereditor/Editor/ControllerEditor/ClipFolderImport.cs
 //
 // NOTES
-// Folder import for clips and trigger transitions. Local implementation without a one-to-one export mapping.
-// Audit status: UNAUDITED
+// Folder import for clips and trigger transitions. Local implementation without a one-to-one export
+// mapping.
+// No export counterpart was found. Searched reverse-engineering/export/ControllerEditor on
+// 2026-12-27: no "Import" string, no window of this kind, and the only AssetDatabase.FindAssets
+// call (ControllerEditor.cs line 12250) looks up the Template label.
+// Callers: the "Import clips..." button in ControllerEditor.GraphActions.cs, also without an export
+// counterpart, and tests/ClipFolderProbe.cs, AvatarProjectProbe.cs and ControllerDefaultsSmoke.cs.
+// The file was added in dbfdbf6.
+// tests/COVERAGE.md lists folder import as an additional tool, not as restored behaviour.
+// What the code does, from reading it:
+// * Scan skips legacy and __preview__ clips and clips already used directly by a state of this
+//   machine. Clips used in nested machines or inside blend trees are offered again.
+// * Import drops repeated clips. It names each parameter after its state, made unique in the
+//   controller. One UndoGroup covers the whole import and reverts it on an exception.
+// * Any State triggers are limited to root machines by the window only. Import does not check.
+// * The trigger array is recorded after the new transitions. COVERAGE.md (RC19) gives the reason:
+//   without that order Redo restored one of two routes.
+//
+// * The 0.25 duration, 0.75 exit time, fixed duration and hidden flag are the values Unity's own
+//   AnimatorStateMachine.AddAnyStateTransition sets. Turning off self transitions is local.
+// * The window disables Create when the controller or machine is not open for edit. Import itself
+//   does not check.
+//
+// Audit status: PARTIAL -- local code with no export text to diff against. On 2026-12-28 the export
+// was searched again and the import was read against Unity's AddState, AddParameter and
+// AddAnyStateTransition source. No test covers rollback after an exception, or a clip already used in
+// a nested machine or blend tree. Nothing was run.
 
 using System;
 using System.Linq;
@@ -101,7 +126,9 @@ namespace DreadScripts.ControllerEditor
             foreach (var clip in clips)
                 if (clip) GUILayout.Label(new GUIContent(clip.name, AssetDatabase.GetAssetPath(clip)));
             EditorGUILayout.EndScrollView();
-            using (new EditorGUI.DisabledScope(clips.Length == 0))
+            bool editable = AssetDatabase.IsOpenForEdit(controller) && AssetDatabase.IsOpenForEdit(machine);
+            if (!editable) EditorGUILayout.HelpBox("This controller is not open for edit.", MessageType.Info);
+            using (new EditorGUI.DisabledScope(!editable || clips.Length == 0))
                 if (GUILayout.Button(clips.Length == 1 ? "Create 1 state" : $"Create {clips.Length} states"))
                 {
                     Import(controller, machine, clips, triggers && root);

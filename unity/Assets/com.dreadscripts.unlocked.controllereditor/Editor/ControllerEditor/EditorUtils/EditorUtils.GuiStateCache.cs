@@ -1,8 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static serviceProperty -> guiStateCache,        line 2162
-//   static RevertRules     -> GetGuiState(string),  line 5580
-//   static OrderQueue      -> GetGuiState<T>,       line 5593
-//   static CompareQueue    -> SetGuiStateOnEvent(key, value, eventType),        line 5603
+//   static serviceProperty -> guiStateCache,        line 2015
+//   static RevertRules     -> GetGuiState(string),  line 5371
+//   static OrderQueue      -> GetGuiState<T>,       line 5384
+//   static CompareQueue    -> SetGuiStateOnEvent(key, value, eventType),        line 5394
+//   static SetGuiState     -> folded into SetGuiStateOnEvent,  line 5362
+//   static SetQueue        -> folded into SetGuiStateOnEvent,  line 5399
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -18,7 +20,14 @@
 // lazily and null-check it on every read, because the field had no initialiser. It is a field
 // initialiser here instead, matching EditorUtils.Windows.cs; nothing can observe the difference
 // from a static class.
-// Audit status: VERIFIED against reverse-engineering/export/
+//
+// Audit status: VERIFIED -- guiStateCache, both GetGuiState overloads and SetGuiStateOnEvent compared again
+// with current export EditorUtils.cs lines 2015, 5371, 5384 and 5394 after the edits in e19f263. Missing
+// keys, the fallback, the cast on a stored value and the event test match. The exported lazy allocation
+// is covered by the field initializer described above.
+// SetGuiState and SetQueue, the four-argument SetGuiStateOnEvent, are no longer declared. Their
+// bodies are folded into the remaining SetGuiStateOnEvent, which still writes only when
+// Event.current.type equals eventType. Compared from source only.
 
 using System.Collections.Generic;
 using UnityEngine;

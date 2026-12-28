@@ -1,6 +1,36 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-// Historical port notes and mappings are archived at Git revision 306bc36.
-// Audit status: UNAUDITED -- recheck against the export before verifying.
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
+//
+//   CompareVal -> AddShape, line 3537
+//   VerifyVal -> AddShape, line 3550
+//   SetVal -> AddShape, line 3562
+//   SortVal -> AddShape, line 3575
+//   InvokeVal -> AddShape, line 3587
+//   CustomizeVal -> AddShape, line 3599
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
+//
+// DELIBERATE DEVIATION
+// One generic method replaces the six converters. CanReplaceShape rejects assets, unloaded scenes, test
+// mode and play mode. The shipped menu commands had only a license check. It also rejects shape value 2
+// between contacts and colliders, which the SDK defines as Box and Plane respectively. The shipped
+// converters cast that value across.
+// Contact conversions also copy size, localOnly and contentTypes. Collision tags are copied through
+// serialization, where the shipped code assigned the same list instance to both components.
+// ReplaceContact wraps the add and delete in UndoGroup. AddShape records prefab overrides.
+//
+// 2019 vs 2022
+// The six converters agree (2019 lines 3611, 3624, 3636, 3649, 3661 and 3673). ShapeSnapshot names its
+// typed copy method ApplyTo in 2019 and Apply in 2022, with the same bodies.
+//
+// Audit status: PARTIAL -- all six converters, their menu callers and ShapeSnapshot match both builds
+// apart from the deviations above. tests/PORT-AUDIT.md records the Box and Plane guard and the extra
+// contact fields. tests/COVERAGE.md ("Original DLL comparison") records an earlier run in which all six
+// conversions matched the original on output type, location, radius, collider reference count and Undo.
+// Open: no reason is recorded for refusing conversions in Play Mode, which the original allowed. Also
+// untested: rollback after a failed conversion, prefab instances, and collision tags after a
+// conversion. Those copies and Undo calls end in native Unity code.
 
 using System;
 using DreadScripts.Common;

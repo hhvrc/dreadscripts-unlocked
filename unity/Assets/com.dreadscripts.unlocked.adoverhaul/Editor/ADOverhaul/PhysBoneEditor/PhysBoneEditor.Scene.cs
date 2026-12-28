@@ -1,5 +1,123 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-// Audit status: UNAUDITED
+//
+//   _003C_003Ec__DisplayClass120_1 -> dissolved into ApplyScalar, lines 2639-2649
+//   activeEditor -> sceneEditor, line 2667
+//   toolSelectionDragControlId -> sceneClickControl, line 2669
+//   toolSelectionResizeHandle -> selectorResize, line 2671
+//   activeEndpointSlider -> same, line 2799
+//   endpointSliderDirection -> same, line 2801
+//   OnSceneGUI -> same, line 3210
+//   DuringSceneGUI -> DrawSceneOverlay, line 3233
+//   DrawToolSelectionOverlay -> DrawSceneTools, line 3343
+//   CheckGizmosEnabled -> dissolved into DrawSceneTools, line 3422
+//   DrawEditingOverlay -> dissolved into DrawSceneTools, line 3439
+//   DrawEndpointHandles -> same, line 3513
+//   ForEachWeightedNode -> GetNodeWeight, line 3616
+//   AdjustCurveAtNode -> EditCurveAtDepth, line 3630
+//   DrawPropertyHandles -> DrawNodePropertyHandles, line 3703
+//
+// Line numbers are relative to the decompiled snapshot at the time of the port;
+// the member names are the durable reference.
+//
+// PARTIAL PORT
+// This file is a restructuring, not a transcription. No method body matches the export line for
+// line. What was checked is listed under NOTES; what differs is listed below.
+//
+// DELIBERATE DEVIATION
+// No export counterpart in either build:
+// - DrawPropertyHandle. The root-anchored value slider, its label and the Slider2D curve-key editor
+//   do not exist in the export. Handles.Slider2D occurs nowhere in either ADOverhaul build. README.md
+//   documents the curve-key editor as a feature.
+// - The combined panel in DrawSceneTools, the detailsResize handle, the avoid-rectangle from
+//   ADOverhaul.TestPanelBounds, ScaleKeys, ApplyCurveDrag, NodeDragDelta, GetNodeDepth, HasActiveTool,
+//   UpdateToolVisibility and endpointSliderHash.
+// Structure:
+// - The four membership blocks of DuringSceneGUI (lines 3238-3333) are DrawMembershipHandles, called at
+//   the same point, after the overlay and before the scene click swallow. The port skips them while the
+//   view's gizmos are off. DuringSceneGUI is static in the export and an instance method here.
+// - DrawSceneTools fills the binding table itself when no PhysBone inspector has drawn since the last
+//   reload. The export reads the table only while a property is being edited.
+// - OnSceneGUI: the export returns on activeIndex below 0, sets Tools.hidden directly and draws the
+//   endpoint and property handles under two independent tests. The port tests activeIndex above 0,
+//   routes tool hiding through ADOverhaul.SetToolsHidden, skips drawing when the view's gizmos are
+//   off and treats the modes as exclusive.
+// - CheckGizmosEnabled and DrawEditingOverlay drew through ADOverhaul.DrawTitledOverlay and
+//   DrawOverlay (lines 8076 and 8093). Both are inlined as the Details local function.
+// Behaviour:
+// - Membership click. The export calls AddOrRemoveFromArray on the inspected editor's shared
+//   SerializedProperty with the result of ADOEditorUtility.CycleToggleState. The port edits each
+//   selected PhysBone through EditProperty and SetMembership. The add-or-remove decision agrees:
+//   State 1 removes, states 0 and 2 add. The export then shows a mixed entry as "in none" although it
+//   was just added; the port recomputes the states.
+// - Membership copy. The export assigns a copied List straight to the field with no Undo and offers
+//   every scene PhysBone. The port uses CopyFromSerializedProperty and CommitEdits, skips the source
+//   and hides a lone selected PhysBone from the candidates.
+// - Handle ids. The export uses handleControlIdBase plus the index; the port asks for a control id
+//   from the instance id. Positions and sizes agree (collider 0.05, transform and PhysBone 0.25,
+//   each times handleSizeMultiplier). The port skips destroyed candidates; the export does not.
+// - Scene click swallow. The test at line 3335 is reproduced term for term in ConsumeSceneClick. The
+//   release of hotControl on MouseUp is new.
+// - Shortcuts. The export calls HandleShortcuts on every event. The port calls it on KeyDown while
+//   no text field is being edited, then repaints and returns if the key was used.
+// - Endpoint slider. The export uses the default Handles.Slider and tracks the drag by comparing
+//   GUIUtility.hotControl. The port gives the slider its own control id, an arrow cap sized by
+//   GetHandleSize and a fallback axis for a zero-length direction. The offset passed on is the same
+//   quantity, written as a difference of two local points instead of InverseTransformVector. The
+//   default overload also passes snap -1, which moves in whole units while Ctrl is held; the port
+//   passes 0 and does not snap.
+// - Node weights. GetNormalizedDepth divides by maxDepth and yields NaN for a single joint; the port
+//   returns 0. GetMaxScale takes the largest signed lossyScale component; the port takes the largest
+//   absolute one and skips a node scaled below 0.0001.
+// - Value graph. The export divides by maxValue even when it is infinite and detects a drag by
+//   comparing vectors. The port substitutes 1 for an infinite range and uses a change check.
+// - Drag targets. The export spreads a drag over selectedPhysBones, which belongs to the editor enabled
+//   last. The port uses the targets of the editor that drew the handle. They differ when GameObjects
+//   carry several PhysBones: dragging the first one of each then edits the first ones. ApplyScalar edits
+//   only the dragged PhysBone when one or none is passed, as the export does, and otherwise also edits a
+//   dragged PhysBone missing from the array, which the export leaves alone.
+// - Drag dispatch. The export edits the curve on Alt with a single selection whatever the binding;
+//   the port does so only when the binding has a curve. EditProperty updates a running simulation.
+// - Overlay popup. Picking Property Edit while a property index is still remembered from an earlier
+//   edit of binding 0 switches the tool off in the export (3377, 3396). The port arms it.
+// - EditCurveAtDepth against AdjustCurveAtNode. Same weight formulas and the same sign flip. The
+//   export picks the first key within 0.01 of the depth, rescales the other keys from an array read
+//   before AddKey, rebuilds keys without tangents, and normalises by the largest signed value with
+//   no guard against zero. The port prefers an exact key, scales values and tangents together,
+//   normalises by the largest magnitude above 0.0001, and returns early on a zero scalar or a
+//   non-finite weight.
+// - Text. "Hold Alt to edit the curve" (line 3500) reads "Hold Alt on a node to edit the curve".
+//   Every other label, title fragment and button caption matches.
+// - The settings gear in the tool selector opens the window directly in the export (line 3403). The
+//   port calls ADOverhaul.DrawSettingsButton, which line 8118 shows does the same thing.
+//
+// 2019 vs 2022
+// 2019 lines 3217, 3240, 3350, 3429, 3446, 3520, 3626, 3640 and 3713. No difference found: the
+// IL of each method makes the same calls and field accesses in both builds.
+//
+// NOTES
+// Checked and matching the export:
+// - SetMembership removes the last match, as RemoveFromArray does through FindLastIndex (2270, 2297).
+// - Membership handles draw once per Scene view event, because only sceneEditor subscribes.
+// - Panel sizes: selector 250 by 34; details 200 by 80 for the gizmo warning, otherwise width 340 or
+//   240 and height 33, 60, 80 or 100 by the same conditions as line 3461.
+// - Details visibility (lines 3441-3450), the title composition at line 3468 mapped through the
+//   seven tool names at line 2797, and the three hint lines.
+// - Tool popup: label width plus 20, and the same outcomes per choice as lines 3378-3397 apart
+//   from the Property Edit case above.
+// - Endpoint handles: end bones that are not virtual, the showGizmos and 0.05 opacity test for the
+//   guide line, pivot-rotation choice, warning colour, parent fallback at magnitude below 0.01.
+// - Radius handles: size and the next-radius arithmetic reduce to lines 3779-3784. Value graph: dot
+//   size clamp, dotted line 5, "F2" labels, label offset 0.01, polyline width 3.
+// - Drag dispatch when the dragged PhysBone is in the passed array: for one PhysBone, and for
+//   several with neither key, with Shift and with Alt, against lines 3802-3846 and DisplayClass120_1.
+// ApplyEndpointOffset, OffsetEndpoint and EditProperty (lines 4232, 4275, 4287) are owned by
+// PhysBoneEditor.EndpointEditing.cs.
+// BoneChainTree, BoneNode, SphereHandle, DrawSphereHandle and RadiusHandle were compared with
+// ADOEditorUtility.cs 814-880, 1310-1510, 3153-3177 and 3256-3310 and behave the same.
+//
+// Audit status: PARTIAL -- all nine export methods and the five fields above were compared with the
+// 2022 build on 2026-12-28. Not compared here: the order in which cursor rectangles win, which the
+// export defers at lines 3235 and 3340. Not run in Unity.
 
 using System.Linq;
 using DreadScripts.Common;
@@ -43,6 +161,9 @@ namespace DreadScripts.ADOverhaul
                 }
             }
             DrawSceneTools(view);
+            // Only sceneEditor gets this callback, and OnSceneGUI runs before the panels. Drawing here
+            // shows each handle once and lets the panels claim a click first.
+            if (view.drawGizmos && toolModes.activeIndex is >= 2 and <= 5) DrawMembershipHandles();
             UpdateToolVisibility();
             ConsumeSceneClick();
         }
@@ -85,9 +206,11 @@ namespace DreadScripts.ADOverhaul
                 DrawPropertyHandle(bone, root, binding);
                 DrawNodePropertyHandles(bone, binding);
             }
-            else if (bone == selectedPhysBones.FirstOrDefault())
-                DrawMembershipHandles();
         }
+
+        // selectedPhysBones belongs to the editor enabled last. With several PhysBones on one
+        // GameObject, the handles of the other editors must edit their own targets.
+        private VRCPhysBone[] DragSelection => targets.Cast<VRCPhysBone>().ToArray();
 
         private static void SelectSceneTool(int mode)
         {
@@ -109,7 +232,13 @@ namespace DreadScripts.ADOverhaul
 
         private void DrawSceneTools(SceneView view)
         {
-            if (!view || bindings == null) return;
+            if (!view) return;
+            if (bindings == null)
+            {
+                // The inspector may not have drawn since the last reload.
+                serializedObject.Update();
+                CacheProperties();
+            }
             var settings = ADOSettings.instance;
             int mode = Mathf.Max(0, toolModes.activeIndex);
             bool selector = settings.onSceneToolSelection && (settings.onSceneToolSelectionAlwaysVisible || mode > 0);
@@ -215,7 +344,7 @@ namespace DreadScripts.ADOverhaul
         internal static ADOEditorUtility.BoneNode[] GetEndpointNodes(VRCPhysBone bone) =>
             new ADOEditorUtility.BoneChainTree(bone).nodes.Where(node => node.isEndBone && !node.isVirtual).ToArray();
 
-        private static void DrawEndpointHandles(VRCPhysBone bone)
+        private void DrawEndpointHandles(VRCPhysBone bone)
         {
             foreach (var node in GetEndpointNodes(bone))
             {
@@ -251,21 +380,24 @@ namespace DreadScripts.ADOverhaul
                 }
                 else if (activeEndpointSlider == slider) activeEndpointSlider = 0;
                 if (changed)
-                    ApplyEndpointOffset(tip.InverseTransformPoint(moved) - bone.endpointPosition, selectedPhysBones, bone);
+                    ApplyEndpointOffset(tip.InverseTransformPoint(moved) - bone.endpointPosition, DragSelection, bone);
             }
         }
+
+        // A lone selection always means the dragged PhysBone, whichever one the caller passed.
+        internal static VRCPhysBone[] DragTargets(VRCPhysBone[] bones, VRCPhysBone dragged, bool single) =>
+            single || bones.Length < 2 ? new[] { dragged }
+                : bones.Append(dragged).Where(bone => bone).Distinct().ToArray();
 
         internal static void ApplyScalar(VRCPhysBone[] bones, VRCPhysBone dragged, string path,
             float next, float min, float max, bool same, bool single)
         {
             using var source = new SerializedObject(dragged);
             float delta = next - source.FindProperty(path).floatValue;
-            foreach (var bone in bones)
+            foreach (var bone in DragTargets(bones, dragged, single))
             {
-                if (!bone || single && bone != dragged) continue;
                 EditProperty(bone, path, property =>
                     property.floatValue = Mathf.Clamp(same ? next : property.floatValue + delta, min, max));
-                bone.configHasUpdated = true;
             }
         }
 
@@ -344,7 +476,6 @@ namespace DreadScripts.ADOverhaul
                 curve.animationCurveValue = EditCurveAtDepth(curve.animationCurveValue, depth, delta, min, max, ref scalar);
                 value.floatValue = scalar;
             });
-            bone.configHasUpdated = true;
         }
 
         // The graph slider moves the scalar by the drag distance, reversing direction
@@ -384,7 +515,7 @@ namespace DreadScripts.ADOverhaul
 
             void Apply(ADOEditorUtility.BoneNode node, float weight, float movement)
             {
-                ApplyNodeDrag(selectedPhysBones, bone, binding, GetNodeDepth(node), value, weight, movement,
+                ApplyNodeDrag(DragSelection, bone, binding, GetNodeDepth(node), value, weight, movement,
                     Event.current.shift, Event.current.alt);
                 serializedObject.Update();
             }
@@ -452,7 +583,7 @@ namespace DreadScripts.ADOverhaul
                 float next = binding.minValue + Vector3.Dot(moved - root.position, root.right) * range / size;
                 if (EditorGUI.EndChangeCheck())
                 {
-                    ApplyScalar(selectedPhysBones, bone, binding.valuePropertyPath, next, binding.minValue,
+                    ApplyScalar(DragSelection, bone, binding.valuePropertyPath, next, binding.minValue,
                         binding.maxValue, Event.current.shift, Event.current.alt);
                     serializedObject.Update();
                 }
@@ -482,12 +613,8 @@ namespace DreadScripts.ADOverhaul
                 key.value = Mathf.Clamp(Vector3.Dot(moved - origin, root.up) / (.3f * size),
                     binding.minValue < 0f ? -1f : 0f, 1f);
                 curve.MoveKey(i, key);
-                foreach (var targetBone in selectedPhysBones)
-                {
-                    if (!targetBone || targetBone != bone && !Event.current.shift) continue;
+                foreach (var targetBone in DragTargets(DragSelection, bone, single: !Event.current.shift))
                     EditProperty(targetBone, binding.curvePropertyPath, property => property.animationCurveValue = curve);
-                    targetBone.configHasUpdated = true;
-                }
                 serializedObject.Update();
                 break;
             }
@@ -527,7 +654,8 @@ namespace DreadScripts.ADOverhaul
 
         internal static void SetMembership(SerializedProperty list, Component item, bool include)
         {
-            for (int i = 0; i < list.arraySize; i++)
+            // Backwards, so removing a repeated entry keeps the first one in place.
+            for (int i = list.arraySize - 1; i >= 0; i--)
             {
                 var element = list.GetArrayElementAtIndex(i);
                 if (element.objectReferenceValue != item) continue;

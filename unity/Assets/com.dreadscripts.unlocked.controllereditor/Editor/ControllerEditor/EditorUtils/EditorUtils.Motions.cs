@@ -1,27 +1,32 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static ListPredicate   -> ForEachClip(BlendTree),      line 3785
-//   static VerifyPredicate -> AnyClip(BlendTree),          line 3794
-//   static FillPredicate   -> ForEachBlendTree,            line 3824
-//   static WritePredicate  -> AnyBlendTree,                line 3833
-//   static ForgotPredicate -> ForEachMotion,               line 3853
-//   static StopPredicate   -> ForEachMotion(onTree, onClip), line 3866
-//   static CheckPredicate  -> AnyMotion,                   line 3879
+//
+//   static ListPredicate   -> ForEachClip(BlendTree),      line 3580
+//   static VerifyPredicate -> AnyClip(BlendTree),          line 3589
+//   static FillPredicate   -> ForEachBlendTree,            line 3614
+//   static WritePredicate  -> AnyBlendTree,                line 3623
+//   static ForgotPredicate -> ForEachMotion,               line 3632
+//   static StopPredicate   -> ForEachMotion(onTree, onClip), line 3645
+//   static CheckPredicate  -> AnyMotion,                   line 3658
+//
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
-// Audit status: VERIFIED against reverse-engineering/export/
 //
-// Motion-tree walkers. A Motion is either an AnimationClip (a leaf) or a BlendTree (which holds
-// further Motions), so anything that wants to reach the clips under a state has to recurse. Each
-// walker comes as a pair: an Any* form whose visitor returns bool and stops the walk on true, and
-// a ForEach* form implemented as the Any* form with a visitor that always returns false. The
-// vendor wrote them that way and it is kept, because the short-circuit is the part that is easy to
-// get wrong.
+// DELIBERATE DEVIATION
+// The two-callback ForEachMotion accepts null callbacks. The shipped wrapper calls them unguarded, yet
+// its avatar mask caller (line 4430) passes null for the tree callback and would throw on the first
+// blend tree. EditorUtils.AvatarMasks makes the same call here and skips the trees.
 //
-// The recursion flags differ between the two families and this is deliberate on the vendor's part:
-//   * AnyClip's includeNested controls whether nested blend trees are descended into at all.
-//   * AnyBlendTree has two: includeNested for the recursion, and includeSelf for whether the tree
-//     it was called on is itself visited. Direct children are visited whatever the flags say; the
-//     recursive call keeps includeSelf true so that it visits the child before descending.
+// NOTES
+// Each walker comes as a pair: an Any* form that stops when its visitor returns true, and a ForEach*
+// form built on it with a visitor that always returns false.
+// AnyClip's includeNested controls whether nested trees are entered. AnyBlendTree also has includeSelf
+// for the tree it was called on. Direct children are visited whatever the flags say.
+// The shipped AnyBlendTree tests a child and then recurses with includeSelf false. The port recurses
+// with includeSelf true instead. Both test each child once, before its descendants.
+//
+// Audit status: VERIFIED -- all seven methods and their closures diffed in full against the current
+// export, including defaults, null and type tests, visit order and early exit. The changes since a81abe4
+// are the equivalent AnyBlendTree recursion and the null callbacks described above.
 
 using System;
 using System.Linq;

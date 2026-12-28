@@ -1,9 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/RenameOverlayWrapper.cs
 //
-// The decompiled type held its bindings in a static field per member and bound them all in one
-// eager EnsureInitialized() pass built out of EditorUtils.FillRules / Type.RestartList. Here the
-// same bindings are expressed as TypeResolver + ReflectionMemberRef fields, which is what the rest
-// of the port uses for internal-API lookups; the mapping is one field to one field:
+// The decompiled type holds its bindings in static fields and fills them all in one eager
+// EnsureInitialized() pass. Here the same bindings are TypeResolver and ReflectionMemberRef fields,
+// which is what the rest of the port uses for internal-API lookups, mapped one to one:
 //   renameOverlayType        -> renameOverlayType     (TypeResolver)
 //   beginRenameMethod        -> beginRenameMethod
 //   endRenameMethod          -> endRenameMethod
@@ -17,28 +16,29 @@
 //   nameField                -> nameField
 //   userDataField            -> userDataField
 //   isWaitingForDelayField   -> isWaitingForDelayField
-// The [SpecialName] accessor pairs (Instance/EditFieldRect/UserAcceptedRename/IsRenaming/UserData/
+//
+// NOTES
+// The [SpecialName] accessors (Instance/EditFieldRect/UserAcceptedRename/IsRenaming/UserData/
 // IsWaitingForDelay/Name/OriginalName) were properties before the obfuscator split them into
 // get/set methods, and are properties again here.
 //
 // DELIBERATE DEVIATION
-// The rewrite above changes when binding happens and how it fails. Shipped: one eager
-// EnsureInitialized() guarded by a static `initialized` flag binds all thirteen members on the
-// first construction, and a failure is logged and rethrown as whatever reflection threw. Here:
-// EnsureInitialized() resolves only the type, each member binds lazily on first use, and a missing
-// type is logged identically but rethrown as a new Exception naming it. No call site inspects the
-// exception, and the log line is unchanged, so the observable difference is confined to which
-// exception type escapes a Unity version that has dropped UnityEditor.RenameOverlay.
+// EnsureInitialized() resolves only the type, and each member binds on first use. A missing type
+// logs the same error and throws the same message as the export. The export does so only once: its
+// `initialized` flag is already set, so later calls continue with null bindings. Here every call
+// to EnsureInitialized() reports it.
+// The export looks up methods with GetMethod(name), which finds public methods only and throws on
+// an ambiguous name. ReflectionMemberRef also finds non-public ones and takes the first overload,
+// except for OnGUI, which both versions select by its GUIStyle parameter. In both versions a
+// missing member resolves to null and fails when it is used.
+// With the Func<object> constructor, the export's field accessors read the static binding before
+// Instance() initialises it, so they throw if they are the first use. Lazy binding avoids that.
 //
-// Audit status: PARTIAL -- every member was matched one-to-one against export/ and checked for
-// behavioural equivalence: all thirteen bindings (same member names, same GUIStyle disambiguation
-// on OnGUI), the three constructors (including that the Func<object> one deliberately resolves
-// nothing), ResolveInstance, the eight accessor pairs, both BeginRename overloads -- with the rect
-// still written after BeginRename, not before -- EndRename, OnGUI, OnEvent and Clear. Not marked
-// VERIFIED because this file re-expresses rather than transcribes: the eager static-FieldInfo
-// binding was rewritten onto TypeResolver/ReflectionMemberRef, so no statement-level diff against
-// export/ is possible, and the rewrite inherits TypeResolver.ResolvedType, whose own body is
-// unverifiable (see TypeResolver.cs).
+// Audit status: VERIFIED -- all thirteen bindings, three constructors, ResolveInstance, eight
+// properties, both BeginRename overloads, EndRename, OnGUI, OnEvent and Clear were diffed against
+// export/ on 2026-12-27. Apart from the binding changes above they match, including the rect being
+// written after BeginRename and EndRename's callback running before Clear. ResolvedType returns
+// null for a missing type (see TypeResolver.cs), and EnsureInitialized checks for that.
 
 using System;
 using System.Reflection;

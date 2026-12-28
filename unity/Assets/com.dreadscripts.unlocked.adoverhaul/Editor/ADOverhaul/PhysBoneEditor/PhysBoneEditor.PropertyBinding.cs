@@ -1,45 +1,38 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
+//   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-// Ported region: the AlgoAuthentication class nested inside PhysBoneEditor, lines 2360-2402 of the
-// current snapshot. Line numbers move with the snapshot; the member names below are the durable
-// reference.
+//   AlgoAuthentication -> PropertyBinding, lines 2361-2401
+//   roleAuthentication -> label, line 2363
+//   m_VisitorAuthentication -> valueProperty, line 2365
+//   _InvocationAuthentication -> curveProperty, line 2367
+//   m_ListenerAuthentication -> valuePropertyPath, line 2369
+//   m_ParserAuthentication -> curvePropertyPath, line 2371
+//   printerAuthentication -> hasCurve, line 2373
+//   repositoryAuthentication -> minValue, line 2375
+//   _DescriptorAuthentication -> maxValue, line 2377
+//   m_StrategyAuthentication -> handleMode, line 2379
+//   _GlobalAuthentication -> hasValue, line 2381
+//   AlgoAuthentication(SerializedProperty, SerializedProperty) -> PropertyBinding(...), line 2383
+//   AlgoAuthentication(string, SerializedProperty, SerializedProperty) -> PropertyBinding(...), line 2388
 //
-//   AlgoAuthentication                 -> PropertyBinding,      lines 2360-2402
-//   roleAuthentication                 -> label,                line 2362
-//   m_VisitorAuthentication            -> valueProperty,        line 2364
-//   _InvocationAuthentication          -> curveProperty,        line 2366
-//   m_ListenerAuthentication           -> valuePropertyPath,    line 2368
-//   m_ParserAuthentication             -> curvePropertyPath,    line 2370
-//   printerAuthentication              -> hasCurve,             line 2372
-//   repositoryAuthentication           -> minValue,             line 2374
-//   _DescriptorAuthentication          -> maxValue,             line 2376
-//   m_StrategyAuthentication           -> handleMode,           line 2378
-//   _GlobalAuthentication              -> hasValue,             line 2380
-//   AlgoAuthentication(SerializedProperty, SerializedProperty, float, float, int)
-//                                      -> PropertyBinding(...), line 2382
-//   AlgoAuthentication(string, SerializedProperty, SerializedProperty, float, float, int)
-//                                      -> PropertyBinding(...), line 2387
+// Line numbers are relative to the decompiled snapshot at the time of the port; the member names
+// are the durable reference.
 //
-// The two constructors are kept as a pair rather than collapsed into one with an optional label,
-// because the label-less overload derives its label from the value property's displayName, which an
-// optional parameter cannot express.
+// DELIBERATE DEVIATION
+// The class is sealed here. The export has a plain internal class with no subclasses.
 //
-// NAME. "AlgoAuthentication" is obfuscator output and, unlike the similarly named remnants removed
-// from PhysBoneParameter and ObfuscationMarker, this type is live: PhysBoneEditor builds a
-// fifteen-entry table of it in PrintSingleton (line 4115) and every property row, the property-edit
-// scene tool and the property picker popup read it. It is ported in full.
+// 2019 vs 2022
+// The class is identical apart from parameter names (2019 lines 2365-2405).
 //
-// 2019 vs 2022: identical apart from obfuscated member names.
+// NOTES
+// Both constructors are kept because the first takes its label from the value property's
+// displayName, which an optional parameter cannot express.
+// CacheProperties builds the fifteen-entry table of this type (2022 lines 4100-4117). The fields are
+// grouped differently here from the export.
 //
-// Audit status: VERIFIED -- the type diffed member by member against AlgoAuthentication in the 2022
-// snapshot: all ten readonly fields with their types, both constructors including the `?.displayName`
-// chained call and the default parameter values (0f, 1f, 0), and the second constructor's
-// assignments, where hasValue/hasCurve are computed before the paths that depend on them, exactly as
-// here. Two shape changes, neither behavioural: the fields are grouped differently (the snapshot
-// interleaves the paths between the properties and the bounds; the MAP's line numbers reflect the
-// snapshot's order, not this file's), and the type is `sealed` here where the snapshot has a plain
-// `internal class` with no subclasses. The per-member line numbers were checked against the snapshot
-// and are all exact; the type's range ends at 2400, two lines short of the 2402 recorded above.
+// Audit status: VERIFIED -- all ten readonly fields, both constructors, their default arguments and
+// the null-conditional displayName call were compared with both builds. hasValue and hasCurve are
+// assigned before the paths that depend on them, as in the export.
 
 using UnityEditor;
 

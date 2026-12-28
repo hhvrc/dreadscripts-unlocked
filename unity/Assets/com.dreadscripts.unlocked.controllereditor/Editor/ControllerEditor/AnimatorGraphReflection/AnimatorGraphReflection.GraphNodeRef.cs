@@ -8,20 +8,26 @@
 //     cachedNode                       -> cachedNode,                  line 421
 //     OwningStateMachine()             -> OwningStateMachine,          line 424
 //     Node()                           -> Node,                        line 435
-//     Slots()                          -> Slots,                       line 466
-//     InputEdges() / OutputEdges()     -> InputEdges / OutputEdges,    lines 472, 478
-//     IncomingTransitions()            -> IncomingTransitions,         line 484
-//     OutgoingTransitions()            -> OutgoingTransitions,         line 491
-//     Color() / Color(Styles.Color)    -> Color { get; set; },         lines 498, 504
-//     Position() / Position(Rect)      -> Position { get; set; },      lines 510, 516
-//     the four constructors            -> unchanged,                   lines 521-578
-//     implicit operator Node           -> unchanged,                   line 580
+//     Slots()                          -> Slots,                       line 464
+//     InputEdges() / OutputEdges()     -> InputEdges / OutputEdges,    lines 470, 476
+//     IncomingTransitions()            -> IncomingTransitions,         line 482
+//     OutgoingTransitions()            -> OutgoingTransitions,         line 489
+//     Color() / Color(Styles.Color)    -> Color { get; set; },         lines 496, 502
+//     Position() / Position(Rect)      -> Position { get; set; },      lines 508, 514
+//     the four constructors            -> unchanged,                   lines 519-579
+//     implicit operator Node           -> unchanged,                   line 581
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // The [SpecialName] methods in the decompiled source are property accessors the deobfuscation pass
 // left as methods; they are restored to properties here.
-// Audit status: VERIFIED against reverse-engineering/export/ member-by-member (2026-08-04).
+//
+// Audit status: VERIFIED -- rechecked 2026-12-27 against the current export, lines 396-585. Compared
+// the enum values, all seven fields, four constructors, both cached lookups, slot, edge and transition
+// projections, color and position accessors, and the Node conversion. The constructor's exact runtime
+// type tests are flattened in the port with the same mapping. Since a81abe4, Node only calls
+// FindNode(stateMachine) for NodeType.machine. This matches the export. The previous default case also
+// searched for unknown nodes. Unknown and tree nodes now remain null unless supplied directly.
 
 using System;
 using System.Collections.Generic;
