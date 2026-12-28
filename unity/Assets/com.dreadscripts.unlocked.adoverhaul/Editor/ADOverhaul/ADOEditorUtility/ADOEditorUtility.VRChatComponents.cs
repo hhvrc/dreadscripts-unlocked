@@ -12,8 +12,8 @@
 // are the durable reference.
 //
 // DELIBERATE DEVIATION
-// One generic method replaces the six converters. CanReplaceShape rejects assets, unloaded scenes, test
-// mode and play mode. The shipped menu commands had only a license check. It also rejects shape value 2
+// One generic method replaces the six converters. CanReplaceShape rejects assets, unloaded scenes and
+// test mode, where the objects are temporary clones. The shipped menu commands had only a license check. It also rejects shape value 2
 // between contacts and colliders, which the SDK defines as Box and Plane respectively. The shipped
 // converters cast that value across.
 // Contact conversions also copy size, localOnly and contentTypes. Collision tags are copied through
@@ -24,12 +24,11 @@
 // The six converters agree (2019 lines 3611, 3624, 3636, 3649, 3661 and 3673). ShapeSnapshot names its
 // typed copy method ApplyTo in 2019 and Apply in 2022, with the same bodies.
 //
-// Audit status: PARTIAL -- all six converters, their menu callers and ShapeSnapshot match both builds
+// Audit status: VERIFIED -- all six converters, their menu callers and ShapeSnapshot match both builds
 // apart from the deviations above. tests/PORT-AUDIT.md records the Box and Plane guard and the extra
 // contact fields. tests/COVERAGE.md ("Original DLL comparison") records an earlier run in which all six
 // conversions matched the original on output type, location, radius, collider reference count and Undo.
-// Open: no reason is recorded for refusing conversions in Play Mode, which the original allowed. Also
-// untested: rollback after a failed conversion, prefab instances, and collision tags after a
+// Play Mode is allowed, as in the original. Untested: rollback after a failed conversion, prefab instances, and collision tags after a
 // conversion. Those copies and Undo calls end in native Unity code.
 
 using System;
@@ -46,7 +45,7 @@ namespace DreadScripts.ADOverhaul
         internal static bool CanReplaceShape(Component source, bool changeFamily)
         {
             if (!source || EditorUtility.IsPersistent(source) || !source.gameObject.scene.isLoaded ||
-                ADOverhaul.isTesting || EditorApplication.isPlayingOrWillChangePlaymode) return false;
+                ADOverhaul.isTesting) return false;
             if (!changeFamily) return true;
             // Only Sphere and Capsule are shared. Value 2 is Box on contacts and Plane on colliders.
             int shape = source is ContactBase contact ? (int)contact.shapeType : (int)((VRCPhysBoneCollider)source).shapeType;

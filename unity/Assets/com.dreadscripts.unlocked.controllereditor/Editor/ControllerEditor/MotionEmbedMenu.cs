@@ -12,7 +12,7 @@
 //   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2312
 //   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2323
 //   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2332
-//   static MarkScenesDirty()            -> NOT PORTED, line 2358 -- one-line wrapper; see PARTIAL PORT
+//   static MarkScenesDirty()            -> NOT PORTED, line 2358 -- one-line wrapper; see item 4
 //   static SanitizeFileName(string)     -> NOT PORTED, line 2363 -- duplicate of EditorUtils.SanitizeFileName; see NOT PORTED
 //   static IsEmbedded(Object)           -> IsEmbedded,                  line 2373
 //   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2387
@@ -58,23 +58,16 @@
 //    state's private child.
 // 4. Neither rewrite calls EditorSceneManager.MarkAllScenesDirty or AssetDatabase.Refresh, which
 //    the shipped bodies do at 2256 and 2292-2293. They save the owner with SaveAssetIfDirty. The
-//    edits are to the controller and motion assets, so no scene has to be saved to keep them.
+//    edits are to the controller and motion assets, so no scene has to be saved to keep them. For the
+//    same reason MotionRenamerWindow does not call MarkScenesDirty after a rename, as line 3976 does.
 // 5. EmbedMotion(AnimatorState) and ExtractMotion(AnimatorState) are internal, not private. The
 //    callers are tests/ControllerDefaultsSmoke.cs and tests/AvatarProjectProbe.cs.
 //
-// PARTIAL PORT
-// MarkScenesDirty only calls EditorSceneManager.MarkAllScenesDirty. Its one shipped caller is
-// MotionRenamerWindow at decompiled line 3976. The package never calls MarkAllScenesDirty.
-// tests/CLEANUP.md says the scene dirtying accessor was replaced with direct calls, but no such call
-// exists. The visible effect is that open scenes are not marked as changed after a rename, embed or
-// extract.
-//
-// Audit status: PARTIAL -- all members of decompiled 2217-2399 were compared on 2026-12-28.
+// Audit status: VERIFIED -- all members of decompiled 2217-2399 were compared on 2026-12-28.
 // Equivalent apart from NOTES: ValidateEmbed, EmbedMotion(MenuCommand), ValidateExtract,
 // ExtractMotion(MenuCommand), ValidateRename, both RenameMotion overloads, IsEmbedded and
 // GenerateUniqueName. The Embed and Extract rewrite has a recorded reason, and tests/COVERAGE.md
-// records a Unity run of it on 0.3.2-rc.12. Open: whether dropping MarkAllScenesDirty is intended,
-// since the only record of it contradicts the code. Not run in Unity for this audit.
+// records a Unity run of it on 0.3.2-rc.12. Not run in Unity for this audit.
 
 using System.IO;
 using System.Linq;

@@ -33,7 +33,7 @@
 // export. Nothing is gated here.
 // Conversions. The export body is obj.CompareVal(obj.gameObject) or obj.InvokeVal(obj.gameObject)
 // followed by Undo.DestroyObjectImmediate(obj), with no shape or state check. Here both go through
-// ADOEditorUtility.ReplaceContact, which refuses persistent objects, preview mode, play mode and a
+// ADOEditorUtility.ReplaceContact, which refuses persistent objects, preview mode and a
 // Box contact converting to a collider, wraps the pair in one Undo group, and also copies size,
 // localOnly and contentTypes. The export copies the shape snapshot, collisionTags and
 // rootTransform (cleared when it is the component's own transform) for To Sender, and the snapshot

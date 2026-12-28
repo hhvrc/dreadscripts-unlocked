@@ -15,8 +15,9 @@
 // names are the durable reference.
 //
 // DELIBERATE DEVIATION
-// ControllerEditor drew an empty 7:1 box until artwork was available. Nothing is drawn here, as in
-// ADOverhaul. Visibility changes only on Layout, while both originals could first draw on another
+// ControllerEditor drew an empty 7:1 box until artwork was available, and for good when the download
+// failed. ADOverhaul drew nothing. Both share this class, so one rule had to go, and an empty box shows
+// the user nothing. Visibility changes only on Layout, while both originals could first draw on another
 // event. The width is also clamped at zero for windows shorter than the 60-pixel reserve.
 // ADOverhaul added the link cursor even while the GUI was disabled. ControllerEditor did not, and
 // its rule is used here. ControllerEditor did not consume the click. ADOverhaul did, as here.
@@ -28,13 +29,12 @@
 // not retried before a domain reload, which also matches. The originals also drew the banner on
 // their license panels (ADOverhaul.cs 7363, ControllerEditor.cs 9372), which are not ported.
 //
-// Audit status: PARTIAL -- both original classes and their settings-window calls were diffed against
+// Audit status: VERIFIED -- both original classes and their settings-window calls were diffed against
 // Draw and Download. The calls sit at the same point in both windows (ADOverhaul.cs line 81,
 // ControllerEditor.cs line 3330). Fitted size and centering are arithmetically equal for windows
 // taller than 60 pixels. By reading, the hidden texture survives until a domain reload and is then
 // loaded from the session on the first Layout event. After a download only the requesting window
-// repaints. Open: ControllerEditor keeps an empty 7:1 box when artwork is missing or fails to
-// download. Leaving it out has no recorded reason and needs a decision.
+// repaints.
 
 using UnityEditor;
 using UnityEngine;

@@ -3,7 +3,7 @@
 //   DrawControllerSection -> same, line 10646
 //   CustomizeVisitor -> DrawControllerInventory, line 10789
 //   RateVisitor -> dissolved into DrawControllerInventory, line 10893
-//   VerifyMapper -> InvalidateInventory, line 17501
+//   VerifyMapper -> CloseInventory, line 17501
 //   FillMapper -> dissolved into DrawControllerInventory, line 17510
 //   WriteMapper -> dissolved into DrawControllerInventory, line 17518
 //
@@ -13,13 +13,14 @@
 // DELIBERATE DEVIATION
 // DrawControllerSection draws the layer browser first when a controller is loaded, and a
 // Controller Audit button after the inventory. Neither exists in the shipped method.
-// The Apply button is disabled on whitespace-only text. The shipped test is IsNullOrEmpty (10774).
 // The two identical text field and popup blocks at 10697-10709 and 10716-10726 are one helper,
 // ParameterNameField.
 // DrawControllerInventory is a rewrite of CustomizeVisitor. The button row uses the toolbar style.
 // Cleanup is disabled when the asset is not open for edit and goes to ControllerAudit.Cleanup; the
-// shipped button calls SearchVisitor then VerifyMapper (10805-10808). VerifyMapper also closes both panels and clears the tab (17501-17507).
-// InvalidateInventory only drops the cached list, so the open panel stays open.
+// shipped button calls SearchVisitor then VerifyMapper (10805-10808). CloseInventory closes both panels
+// and clears the tab as VerifyMapper does (17501-17507), but only after a cleanup that changed something.
+// The shipped button does it even when nothing was found. Undo and project changes call
+// InvalidateInventory, which only drops the cached list.
 // If both panel flags were set the port would draw Write Defaults and the shipped code the sub-asset
 // list (10811). Each toggle clears the other flag in both, and nothing else writes them.
 // The inventory is rebuilt when the controller changes. The shipped code rebuilds on toggle, after
@@ -44,10 +45,10 @@
 // and ApplyWriteDefaults. See ControllerAudit.cs for both mappings and the state name comparison.
 // DrawDefaultsColumn and the inventoryOwner field have no export counterpart.
 //
-// Audit status: PARTIAL -- DrawControllerSection was compared statement by statement with export
+// Audit status: VERIFIED -- DrawControllerSection was compared statement by statement with export
 // 10646-10787 and DrawControllerInventory and DrawDefaultsColumn with 10789-10923 and 17501-17523
-// (2026-12-28). ForTab matches the six cases at 10816-10833. Open: the whitespace test and the panels
-// left open after Cleanup, which have no recorded reason. ControllerAudit.cs and ControllerEditor.LayerBrowser.cs have their own reviews.
+// (2026-12-28). ForTab matches the six cases at 10816-10833. Not run in Unity.
+// ControllerAudit.cs and ControllerEditor.LayerBrowser.cs have their own reviews.
 
 using UnityEditor;
 using UnityEditor.Animations;
@@ -214,9 +215,9 @@ namespace DreadScripts.ControllerEditor
                             GUILayout.FlexibleSpace();
                         }
 
-                        bool blocked = (needsSourceName && string.IsNullOrWhiteSpace(actionSourceName))
-                            || (needsReplacementName && string.IsNullOrWhiteSpace(actionReplacementName))
-                            || (needsTagField && string.IsNullOrWhiteSpace(actionFilterText))
+                        bool blocked = (needsSourceName && string.IsNullOrEmpty(actionSourceName))
+                            || (needsReplacementName && string.IsNullOrEmpty(actionReplacementName))
+                            || (needsTagField && string.IsNullOrEmpty(actionFilterText))
                             || (selectedAction == ControllerAction.Copy && copyDestination == MoveDestination.Controller
                                 && !actionTargetController);
                         using (new EditorGUI.DisabledScope(blocked))
@@ -255,6 +256,13 @@ namespace DreadScripts.ControllerEditor
             assetInventory = default;
         }
 
+        private static void CloseInventory()
+        {
+            InvalidateInventory();
+            subAssetTabIndex = -1;
+            subAssetPanelOpen = writeDefaultsPanelOpen = false;
+        }
+
         private void DrawControllerInventory(AnimatorController controller)
         {
             bool editable = controller && AssetDatabase.IsOpenForEdit(controller);
@@ -280,7 +288,7 @@ namespace DreadScripts.ControllerEditor
                     if (Common.EditorGuiUtils.Button(new GUIContent("Cleanup unused Sub-Assets",
                         "Some Controllers have residue in their Sub-Assets that may be unused, may happen when using this tool. Use this button to clean it up."),
                         EditorStyles.toolbarButton))
-                        ControllerAudit.Cleanup(this, controller, InvalidateInventory);
+                        ControllerAudit.Cleanup(this, controller, CloseInventory);
             }
             if (!controller || !(writeDefaultsPanelOpen || subAssetPanelOpen)) return;
             if (inventoryOwner != controller)

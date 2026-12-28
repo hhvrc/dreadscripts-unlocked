@@ -18,7 +18,8 @@
 // * A blank layer gets a unique name, the default node positions and Undo. The export adds "New
 //   Layer" with only the default weight and mask. Unity's own AddLayer(string) makes the name unique.
 // * Import refuses a parameter whose type conflicts, where the export logs a warning and reuses the
-//   existing one. It rolls back on failure. The export has no Undo or rollback.
+//   existing one. The imported conditions are made for the template's type, so the layer would look
+//   imported and not work. Import rolls back on failure. The export has no Undo or rollback.
 // * Layer names are made unique again after placeholders are expanded. The export makes only the raw
 //   name unique, so importing "Toggle/%Toggle%" twice with shared names gives two "Toggle/Toggle"
 //   layers. The port names the second "Toggle/Toggle 1". Its state machine keeps the plain name. Unity
@@ -30,7 +31,7 @@
 //   standalone tree that the template shares.
 // * Generating viseme clips from an avatar has no counterpart in ImportTemplateLayers. The bundled
 //   Lipsync template has empty motions. The export imports it that way; the port refuses it without an
-//   avatar that has a viseme mesh. README.md describes the clip generation.
+//   avatar that has a viseme mesh, because a layer without motions does nothing. README.md describes the clip generation.
 // * The rename window also rejects whitespace-only names. Without a parent window it centres on the
 //   main editor window, not on the screen.
 //
@@ -45,11 +46,10 @@
 // registers partial clones in a finally block, so they are part of that group. A new, empty
 // "Animation Clips/<controller>" folder is left behind.
 //
-// Audit status: PARTIAL -- the mapped bodies, the unique-name path and the rollback path were compared
+// Audit status: VERIFIED -- the mapped bodies, the unique-name path and the rollback path were compared
 // with lines 3991-4142, 12244-12451, 12453-12566 and 15430-15459 (2026-12-28). tests/COVERAGE.md
 // records an earlier editor run of tests/TemplateImportProbe.cs that covers rollback, Undo, Redo and
-// viseme clips; it was not rerun. Refusing type conflicts and the Lipsync template are choices for the
-// owner. The native part of Undo and the shared rewriting in ControllerEditor.Actions.cs are outside
+// viseme clips; it was not rerun. The native part of Undo and the shared rewriting in ControllerEditor.Actions.cs are outside
 // this comparison.
 
 using System;

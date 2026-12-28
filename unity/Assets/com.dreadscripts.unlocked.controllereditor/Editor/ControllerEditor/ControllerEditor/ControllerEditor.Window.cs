@@ -15,10 +15,9 @@
 // * The licence check at the start of OnGUI (line 7247) is not ported.
 // * The feedback and update footer (DefineVisitor, line 7329) is not ported.
 // * HarmonyPatchManager.LoginReg (line 7330) is replaced by the patch failure message and retry button.
+//   The one automatic retry is kept. See HarmonyPatchManager.cs.
 //
 // DELIBERATE DEVIATION
-// * The manual button opens ManualUrl, the address the export uses at line 7792. The export's button
-//   opens a different address on the same site (line 7301).
 // * OnGUI also draws the graph actions and the parameter list.
 // * OnFocus calls OnSelectionChange, which calls SyncSelection. OnUndoRedo also clears the asset
 //   inventory.
@@ -29,13 +28,13 @@
 //
 // NOTES
 // CancelGraphEdit clears the same three mode flags as ResetTransitionModes, plus the captured graph
-// edit. The XML remarks about three of four sections, SyncSelection diffing the selection, and a play
+// edit. The manual button and the window menu open different addresses, as in the export (7301, 7792).
+// The XML remarks about three of four sections, SyncSelection diffing the selection, and a play
 // mode subscription that cannot be written describe an earlier version.
 //
-// Audit status: PARTIAL -- 2026-12-28: every member was compared with lines 7239-7336 and 7473-7546.
+// Audit status: VERIFIED -- 2026-12-28: every member was compared with lines 7239-7336 and 7473-7546.
 // Undo, play mode, focus and tab changes reach these handlers according to the decompiled Unity source.
-// Open: no reason is recorded for the manual button opening the address from line 7792 instead of the
-// one from line 7301. Not run in Unity.
+// Not run in Unity.
 
 using UnityEditor;
 using UnityEditor.Animations;
@@ -134,7 +133,7 @@ namespace DreadScripts.ControllerEditor
                         if (Common.EditorGuiUtils.Button(EditorUtils.contents.inspectorWindow, GUIStyle.none, GUILayout.Width(18f), GUILayout.Height(18f))
                             && EditorUtility.DisplayDialog("Instructions", "Open Controller Editor's Online Manual?", "Open", "Cancel"))
                         {
-                            Application.OpenURL(ManualUrl);
+                            Application.OpenURL("https://notes.sleightly.dev/ceditor");
                         }
 
                         if (Common.EditorGuiUtils.Button(EditorUtils.contents.settings, GUIStyle.none, GUILayout.Width(18f), GUILayout.Height(18f)))
@@ -174,6 +173,7 @@ namespace DreadScripts.ControllerEditor
                 if (HarmonyPatchManager.patchingFailed)
                 {
                     EditorGUILayout.HelpBox(HarmonyPatchManager.patchErrorLog, MessageType.Warning);
+                    if (HarmonyPatchManager.QueueAutomaticRetry()) GUILayout.Label("Retrying...");
                     if (GUILayout.Button("Retry Animator integration"))
                         EditorApplication.delayCall += HarmonyPatchManager.RetryPatching;
                 }

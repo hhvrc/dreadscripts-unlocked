@@ -22,9 +22,8 @@
 // LayerPanel resets it when the controller or view changes, and LayerTreeChanged rebuilds it on
 // layout when layer names, machines, tags or the category settings change. That covers the other
 // shipped callers (15424-15819). The compact view toggle (15409) does not affect the tree. The names
-// from RefreshCategoryNames (16048) are read when the layer menu opens. One result differs: a
-// controller change closes the open category here, while the shipped rebuild reopens the same path
-// if the new controller has it. No reason is recorded for that.
+// from RefreshCategoryNames (16048) are read when the layer menu opens. After a controller change the
+// same category path stays open if the new controller has it, as in the shipped rebuild.
 // The ActiveStateMachine getter pulls inline. SyncActiveStateMachine (8353-8356) is a one-statement
 // helper with no other caller. The write still goes through the setter, so RepaintContextViewers
 // still fires on a change.
@@ -48,10 +47,10 @@
 // Setting the root machine to null is safe here because the notifier reads the field. That
 // departure is recorded in ControllerEditor.LayerCategoryNotifications.cs.
 //
-// Audit status: PARTIAL -- the six accessors were compared with export 7174-7231 on 2026-12-28 and
+// Audit status: VERIFIED -- the six accessors were compared with export 7174-7231 on 2026-12-28 and
 // match except for the setter call above. SyncGraphContext was compared with 15110-15115, and
 // SetStateMachines and UpdateStateMachineSelection were read in the decompiled 2022.3.22f1
-// UnityEditor.Graphs. The closed category on a controller change is open. Not run in Unity.
+// UnityEditor.Graphs. Not run in Unity.
 
 using HarmonyLib;
 using UnityEditor;

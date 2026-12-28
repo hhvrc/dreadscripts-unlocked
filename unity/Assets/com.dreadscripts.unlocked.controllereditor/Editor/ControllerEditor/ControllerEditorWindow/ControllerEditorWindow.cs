@@ -97,9 +97,10 @@
 //
 // Audit status: VERIFIED -- compared again with export lines 3189-3333 and 3836-3844 on 2026-12-28. The
 // fields match in name, order, type and initializer except _BaseMapper. IsProSkin and ShowWindow match.
-// OnGUI matches through the separator, and its footer and banner calls keep the original order inside
+// OnGUI matches through the separator apart from the SettingBase.resetButton hook, which gives the rows
+// the shipped reset icon. Its footer and banner calls keep the original order inside
 // the scroll view. The other partials, LicenseFooter.cs and ToolBanner.cs carry their own audits. The
-// banner's missing placeholder box is recorded in ToolBanner.cs. Compared from source only.
+// banner's omitted placeholder box is recorded in ToolBanner.cs. Compared from source only.
 
 using System;
 using UnityEditor;
@@ -298,15 +299,22 @@ namespace DreadScripts.ControllerEditor
             scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
 
             selectedTab = GUILayout.Toolbar(selectedTab, tabLabels, "toolbarbutton");
-            switch (selectedTab)
+            // ADOverhaul's settings rows share this hook, so put it back even if a tab throws or exits.
+            var previousReset = Common.SettingBase.resetButton;
+            Common.SettingBase.resetButton = () => EditorUtils.styles.IconButton(EditorUtils.contents.reset);
+            try
             {
-                case 0:
-                    DrawBehavioursAndCosmeticsTab();
-                    break;
-                case 1:
-                    DrawDefaultsTab();
-                    break;
+                switch (selectedTab)
+                {
+                    case 0:
+                        DrawBehavioursAndCosmeticsTab();
+                        break;
+                    case 1:
+                        DrawDefaultsTab();
+                        break;
+                }
             }
+            finally { Common.SettingBase.resetButton = previousReset; }
 
             Common.SharedEditorUtils.Separator();
             footer.Draw();

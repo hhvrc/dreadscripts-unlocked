@@ -30,8 +30,8 @@
 // The parameter field and the export's EditorGUILayout.TextFieldDropDown end in the same internal
 // EditorGUI.TextFieldDropDown. An empty suggestion list shows "--empty--" in both.
 //
-// A Bool driver value other than 1 is shown as False. The export truncates and clamps it first, so 5
-// shows as True there and is written back as 1.
+// A Bool driver value of 1 or more is shown as True, as in the export, which truncates and clamps it.
+// The export then writes the 1 back. Here the stored value stays until the field is edited.
 //
 // DELIBERATE DEVIATION
 // * Driver matching also compares Copy settings and invalid operations, and pairs repeated entries by
@@ -52,8 +52,7 @@
 // Audit status: PARTIAL -- every mapped member, the driver add, remove and Local Only paths and the
 // text field were compared on 2026-12-28 with the lines above, ParameterDriverBinding and
 // RemoveBehaviourAt. Not covered: the replacement for the unported members under PARTIAL PORT has no
-// body to diff, and the Bool driver value display above is a choice for the owner. Not run in Unity for
-// this audit.
+// body to diff. Not run in Unity for this audit.
 
 using System;
 using System.Linq;
@@ -699,7 +698,7 @@ namespace DreadScripts.ControllerEditor
                         value = EditorGUI.Slider(rect, "Chance", current * 100, 0, 100) / 100;
                         GUI.Label(new Rect(rect.xMax, rect.y, 17, rect.height), "%", EditorStyles.boldLabel);
                     }
-                    else value = (BoolModes)EditorGUI.EnumPopup(rect, current == 1 ? BoolModes.True : BoolModes.False) == BoolModes.True ? 1 : 0;
+                    else value = (BoolModes)EditorGUI.EnumPopup(rect, (int)current >= 1 ? BoolModes.True : BoolModes.False) == BoolModes.True ? 1 : 0;
                     if (edit.changed)
                         foreach (var entry in entries) entry.FindPropertyRelative(field).floatValue = value;
                     return;
@@ -826,7 +825,7 @@ namespace DreadScripts.ControllerEditor
                 {
                     float value;
                     if (boolean)
-                        value = (BoolModes)EditorGUILayout.EnumPopup("Value", field.floatValue == 1f ? BoolModes.True : BoolModes.False) == BoolModes.True ? 1f : 0f;
+                        value = (BoolModes)EditorGUILayout.EnumPopup("Value", (int)field.floatValue >= 1 ? BoolModes.True : BoolModes.False) == BoolModes.True ? 1f : 0f;
                     else if (integer)
                         value = EditorGUILayout.IntSlider(field.displayName, (int)field.floatValue, mode == "Add" ? -255 : 0, 255);
                     else

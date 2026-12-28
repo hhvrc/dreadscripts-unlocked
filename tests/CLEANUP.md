@@ -49,7 +49,7 @@ Base 306bc36. Checked boxes track source work. Runtime checks are separate.
 - [x] Reviewed Common, Controller Editor and ADOverhaul for repeated behavior, unused implementations and forwarding methods. The shipped source went from 303 C# files at 306bc36 to 230.
 - [x] Removed both utility reflection partials. Shared type lookup lives in Common. Animator graph bindings stay with the feature that uses them.
 - [x] Consolidated button, toggle, dropdown, drag and Undo handling. Removed unused texture loaders and scene handle code.
-- [x] Replaced pass-through accessors for layer categories, Quick Toggle settings, cosmetics, clip switching, scene dirtying and serialized changes with direct calls.
+- [x] Replaced pass-through accessors for layer categories, Quick Toggle settings, cosmetics, clip switching and serialized changes with direct calls. Removed the scene dirtying accessor, because its callers only change assets.
 - [x] Kept deferred patch installation for animation overrides and removed unused patch overloads.
 - [x] Protected pending preview edits on restart, warned about temporary preview contact changes and corrected Base layer parameter choices.
 - [x] Checked two disposable Unity 2022.3.22f1 batch runs. ControllerDefaultsSmoke and SyncedLayerProbe passed in both. In the second run Bee initially referenced seven retired Common sources, regenerated its build graph and rebuilt all three assemblies successfully.

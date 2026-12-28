@@ -7,9 +7,6 @@
 // the member names are the durable reference.
 //
 // DELIBERATE DEVIATION
-// AddItemsToMenu: the shipped menu has a separator between Legacy Dropdown and Settings (export
-// 7799). The port has none there, so the two items share a group. Labels, order, the checked state
-// and the four callbacks otherwise match 7788-7810.
 // SetTabs: shipped as a static method that writes the ten settings inside one
 // EditorSettings.SettingsChangeScope (8482). The port is an instance method, writes the same ten
 // settings inside a SettingsDeferScope, also sets graphActionsExpanded, parametersExpanded and
@@ -27,9 +24,9 @@
 // OnSelectionChange only to a visible tab and sends OnFocus when a hidden tab is shown, so the window
 // resyncs before it is used.
 //
-// Audit status: PARTIAL -- 2026-12-28: AddItemsToMenu, SetTabs and AddHelpLinks were compared with
-// export 7788-7810, 8480-8513 and 9887-9927. Not run in Unity. Open:
-// * No reason is recorded for the missing separator before Settings (export 7799).
+// Audit status: VERIFIED -- 2026-12-28: AddItemsToMenu, SetTabs and AddHelpLinks were compared with
+// export 7788-7810, 8480-8513 and 9887-9927. The menu matches in labels, order, separators, checked
+// state and callbacks. Not run in Unity.
 
 using DreadScripts.Common;
 using UnityEditor;
@@ -56,6 +53,7 @@ namespace DreadScripts.ControllerEditor
             var settings = EditorSettings.Instance;
             menu.AddItem(new UnityEngine.GUIContent("Legacy Dropdown"), settings.useLegacyDropdown,
                 () => settings.useLegacyDropdown.value = !settings.useLegacyDropdown);
+            menu.AddSeparator("");
             menu.AddItem(new UnityEngine.GUIContent("Settings"), false, ControllerEditorWindow.ShowWindow);
             menu.AddSeparator("");
             menu.AddItem(new UnityEngine.GUIContent("Expand Tabs"), false, () => SetTabs(true));

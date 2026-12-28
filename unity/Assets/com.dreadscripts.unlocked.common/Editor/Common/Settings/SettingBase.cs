@@ -17,14 +17,16 @@
 //   and repeated the same sequence, callback first and then save.
 // - DrawResetButton replaces the reset control in each draw method, because Common cannot refer to
 //   either tool's icon table. The default is ADOverhaul's icon, tooltip, tightLabel style and 18 by 18
-//   size, plus a link cursor that ADOverhaul and the Vector2 rows did not have.
+//   size, plus a link cursor that ADOverhaul did not have. ControllerEditorWindow.OnGUI assigns
+//   resetButton while it draws, so its rows get IconButton and the trimmed icon as shipped (EditorUtils.cs
+//   lines 165, 329 and 5488). Its Vector2 rows used the tight style; they now match the rows beside them.
 //
-// Audit status: PARTIAL -- both type declarations and the lifted callback sequence match (2026-12-28).
-// ControllerEditor's float, slider, string and colour rows used IconButton (EditorUtils.cs lines 165,
-// 329 and 5488) with a trimmed icon, 1 pixel of padding and the label margin. The resetButton hook was
-// left for that and nothing has ever assigned it, so those rows draw ADOverhaul's icon. No reason is
-// recorded. The hook is one static for both tools, so an assignment that is not undone after
-// ControllerEditorWindow.OnGUI would change ADOverhaul's rows too.
+// NOTES
+// resetButton is one static for both tools. ControllerEditorWindow restores it in a finally block, or
+// ADOverhaul's rows would change too.
+//
+// Audit status: VERIFIED -- both type declarations, the lifted callback sequence and both reset buttons
+// were compared with the two exports (2026-12-28). Not run in Unity.
 
 using System;
 using UnityEditor;

@@ -7,17 +7,15 @@
 // PreviewAvatar is set only when the simulation has one source root. With several roots the motion
 // controls stay disabled and Tick stops playback.
 // Row.Read stores float, integer, enum, bool, Vector3 and curve fields. It leaves out the parameter
-// string, rootTransform, ignoreTransforms, colliders and the three PermissionFilter structs.
-// Gap: allowCollision, allowGrabbing and allowPosing are captured without their filters, so filter
-// edits made in Play Mode are lost. A captured Other then applies the edit-time filter. The README
-// lists the captured kinds of value and does not include nested settings.
+// string, rootTransform, ignoreTransforms and colliders. The three PermissionFilter structs are stored
+// field by field, because allowCollision, allowGrabbing and allowPosing read them when set to Other.
 // Cell, restore and bulk edits go through ADOverhaul.CommitEdits, which sets configHasUpdated so that the
 // running motion follows the stored value in Play Mode.
 //
 // Audit status: PARTIAL -- local feature with no body to diff. Neither ADOverhaul build contains its
 // strings, previewClone, MinMaxSlider or SampleAnimation, or an EditorWindow besides ADOverhaulWindow
-// and FloatingActionWindow. All eleven Columns are float fields on VRCPhysBoneBase. The gap was
-// confirmed in the decompiled VRC.Dynamics source and needs an owner decision.
+// and FloatingActionWindow. All eleven Columns are float fields on VRCPhysBoneBase. The filter
+// structs were checked in the decompiled VRC.Dynamics source.
 // Restore resolves every row before writing and rejects missing or duplicate targets, and UndoGroup
 // reverts a write that throws. tests/Dynamics/DynamicsPlayProbe.cs and tests/ControllerDefaultsSmoke.cs
 // cover capture, Restore, Undo, scene reload, playback isolation and ghosts. tests/COVERAGE.md records
@@ -101,7 +99,16 @@ namespace DreadScripts.ADOverhaul
                 var field = so.GetIterator();
                 for (bool enter = true; field.Next(enter); enter = false)
                 {
-                    if (field.name.StartsWith("m_") || !field.editable || b.GetType().GetField(field.name) == null) continue;
+                    var member = b.GetType().GetField(field.name);
+                    if (field.name.StartsWith("m_") || !field.editable || member == null) continue;
+                    if (member.FieldType.Name == "PermissionFilter")
+                    {
+                        using var child = field.Copy();
+                        using var end = field.GetEndProperty();
+                        while (child.Next(true) && !SerializedProperty.EqualContents(child, end))
+                            if (Value.Read(child) is Value nested) row.values.Add(nested);
+                        continue;
+                    }
                     var value = Value.Read(field);
                     if (value != null) row.values.Add(value);
                 }

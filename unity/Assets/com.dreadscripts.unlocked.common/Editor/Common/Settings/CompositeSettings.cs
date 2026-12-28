@@ -41,10 +41,9 @@
 // ADOverhaul2022 121-128). Each visible row asks for a save on every OnGUI event. The exports write
 // the block each time. SettingsPersistence.Write skips it when nothing changed.
 //
-// Audit status: PARTIAL -- on 2026-12-28 every constructor, accessor, draw method, reset, conversion and
+// Audit status: VERIFIED -- on 2026-12-28 every constructor, accessor, draw method, reset, conversion and
 // asset lookup was compared with both copies. All match apart from the revert button. The rows that
-// look different are parameterLabelColor (export line 3431), four transition colours (3502-3505), the
-// grid lines (3557-3563) and three Vector2 defaults (3807-3815). That change has no recorded reason.
+// look different from the export are ControllerEditor's three Vector2 defaults (3807-3815). See SettingBase.cs.
 
 using System;
 using UnityEditor;

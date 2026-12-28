@@ -83,8 +83,7 @@
 // original, where only the kept PhysBone reference differed. Nothing was run for this audit. Open:
 // CopySerialized here and CopyComponent with PasteComponentAsNew in the export are both native, so
 // source cannot show that they treat prefab instances alike. No test moves a collider that belongs to
-// a prefab instance or sits at the scene root. No reason is recorded for refusing the commands in Play
-// Mode, which the original allowed.
+// a prefab instance or sits at the scene root. The commands work in Play Mode, as in the original.
 
 using System;
 using UnityEditor;

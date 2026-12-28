@@ -37,7 +37,8 @@
 // HasMouseCapture (lines 8101-8102). UpdateOverlayAnchor picks against view.cameraViewport
 // instead of GetSceneViewGUIRect, repaints the view, and closes Handles.BeginGUI in a finally
 // block. CaptureTitle takes the left button only and releases on mouse up. HasMouseCapture takes any
-// button and never releases.
+// button and never releases. The left button is enough to move a panel, and the Scene view uses the other two
+// to look around and pan.
 // DrawToolHeader, DrawUpdateBanner, DrawAnnouncementBanner and ApplyCachedUpdateInfo are internal
 // instead of private.
 //
@@ -61,11 +62,10 @@
 // displayedVersion, DrawUpdateToggle, AnnouncementHidden and UpdateOverlayAnchor have no single
 // shipped counterpart.
 //
-// Audit status: PARTIAL -- all twelve members were diffed against export lines 7596-7620,
+// Audit status: VERIFIED -- all twelve members were diffed against export lines 7596-7620,
 // 7728-7918, 8007-8047 and 8055-8123 in the 2022 build, along with the helpers they call: FadeGroup,
 // ClickArea, IconSpacer, SliceLeft, the section title style, LicenseFooter and SceneViewPanel. The
-// remaining differences are listed above. No recorded reason was found for the
-// left button limit in CaptureTitle.
+// remaining differences are listed above. Not run in Unity.
 
 using System;
 using System.Globalization;

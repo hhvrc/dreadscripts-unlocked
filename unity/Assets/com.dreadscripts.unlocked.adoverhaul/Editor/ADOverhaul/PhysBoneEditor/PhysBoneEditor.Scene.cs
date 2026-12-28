@@ -64,7 +64,7 @@
 //   GetHandleSize and a fallback axis for a zero-length direction. The offset passed on is the same
 //   quantity, written as a difference of two local points instead of InverseTransformVector. The
 //   default overload also passes snap -1, which moves in whole units while Ctrl is held; the port
-//   passes 0 and does not snap.
+//   passes 0 and does not snap, because steps of a whole metre are useless on a bone.
 // - Node weights. GetNormalizedDepth divides by maxDepth and yields NaN for a single joint; the port
 //   returns 0. GetMaxScale takes the largest signed lossyScale component; the port takes the largest
 //   absolute one and skips a node scaled below 0.0001.

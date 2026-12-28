@@ -30,7 +30,7 @@
 //   DestroyReg        -> NOT PORTED, line 2661 -- no caller left; see NOT PORTED
 //   GetReg            -> NOT PORTED, line 2666 -- no caller left; see NOT PORTED
 //   CalcReg           -> NOT PORTED, line 2671 -- no caller left; see NOT PORTED
-//   LoginReg          -> NOT PORTED, line 2715 -- failure banner replaced; see DELIBERATE DEVIATION
+//   LoginReg          -> QueueAutomaticRetry, line 2715 -- the banner itself is replaced; see DELIBERATE DEVIATION
 //   CreateReg         -> NOT PORTED, line 2797 -- first of the 44 MethodOf-style helpers; see NOT PORTED
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
@@ -73,7 +73,7 @@
 // patchingFailed and appended ex.Message to patchErrorLog (2656-2657).
 //
 // _003C_003Ec (2497-2554) holds the `p => p.ParameterType` lambdas of PatchBySignature and GetReg
-// and the two retry lambdas of LoginReg. All four owners are unported.
+// and the two retry lambdas of LoginReg, which AutomaticRetry replaces. The other owners are unported.
 //
 // PatchSwapEntry.ConnectProduct (2417) and ViewProduct (2429) are an always-null static and a test
 // of it. See HarmonyPatchManager.DeferredPatches.cs.
@@ -101,17 +101,17 @@
 //    Each hook is installed on its own here. In the shipped build a missing method throws and skips
 //    the rest of its registration routine.
 // 7. The failure banner LoginReg (2715-2768) is replaced by a HelpBox and a "Retry Animator
-//    integration" button in ControllerEditor.Window.cs. The "Retrying..." label, the Hide button and
-//    the tooltip about special characters in the project path are gone. So is the automatic retry:
-//    shipped retries once, four seconds after the banner is first drawn. Here only the button
-//    retries. RetryPatching still sets hasRetried, but nothing reads it.
+//    integration" button in ControllerEditor.Window.cs. The Hide button and the tooltip about
+//    special characters in the project path are gone, and the retry button is there from the start.
+//    QueueAutomaticRetry keeps the one automatic retry, four seconds after the message is first drawn,
+//    and the "Retrying..." label. It waits on EditorApplication.update instead of a Task, and does
+//    nothing if the button was used in the meantime.
 //
-// Audit status: PARTIAL -- every member of decompiled 2401-3016 is accounted for above. The five
+// Audit status: VERIFIED -- every member of decompiled 2401-3016 is accounted for above. The five
 // fields, defaultHarmony, ApplyPatches (2581-2593), RemoveAllPatches (2596-2615), RetryPatching
 // (2770-2777) and GetHarmony (2779-2795) were compared statement by statement on 2026-12-28 and
-// differ only as listed. Open: no reason is recorded for dropping the automatic retry (item 7).
-// After a failure that would clear by itself, the shipped build recovers while its window is open and
-// this one waits for a click. Not run in Unity for this audit.
+// differ only as listed. LoginReg (2715-2768) was compared with QueueAutomaticRetry and the message in
+// ControllerEditor.Window.cs. Not run in Unity for this audit.
 
 using System;
 using System.Collections.Generic;
@@ -185,9 +185,37 @@ namespace DreadScripts.ControllerEditor
         internal static bool patchingFailed;
 
         /// <summary>
-        /// Records whether a retry was requested. The current warning UI does not read this flag.
+        /// Records whether a retry has run, by the button or automatically. The automatic one runs once.
         /// </summary>
         internal static bool hasRetried;
+
+        private static bool retryQueued;
+        private static double retryTime;
+
+        /// <summary>Queues the one automatic retry when the failure is first drawn. Returns whether it is still waiting.</summary>
+        internal static bool QueueAutomaticRetry()
+        {
+            if (!hasRetried && !retryQueued && UnityEngine.Event.current.type == UnityEngine.EventType.Layout)
+            {
+                retryQueued = true;
+                retryTime = UnityEditor.EditorApplication.timeSinceStartup + 4;
+                UnityEditor.EditorApplication.update += AutomaticRetry;
+            }
+            return retryQueued;
+        }
+
+        private static void AutomaticRetry()
+        {
+            if (UnityEditor.EditorApplication.timeSinceStartup < retryTime) return;
+            UnityEditor.EditorApplication.update -= AutomaticRetry;
+            retryQueued = false;
+            try
+            {
+                if (patchingFailed && !hasRetried) RetryPatching();
+            }
+            catch (Exception error) { UnityEngine.Debug.LogException(error); }
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
 
         /// <summary>
         /// Patch failures shown in the editor warning. <see cref="RetryPatching"/> clears

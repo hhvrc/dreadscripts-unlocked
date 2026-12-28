@@ -25,9 +25,10 @@
 // and the "Generated Masks/<controller>" destination match the export. Differences:
 // * The keyboard half of OrderMapper is HarmonyPatchManager.Graph.LayerShortcut.
 // * Category tags apply to the clicked layer. The export tags GetSelectedLayer, which can be another
-//   row, while its other commands use the clicked index.
+//   row, while its other commands use the clicked index. Here they all use the clicked row.
 // * Delete asks for confirmation and refuses the base layer and layers referenced by synced layers or
-//   loaded avatars. The export invokes Unity's OnRemoveLayer directly.
+//   loaded avatars. The export invokes Unity's OnRemoveLayer directly, which also deletes the synced
+//   layers after a prompt and knows nothing of avatars, whose layer numbers would then be wrong.
 // * Copy, Duplicate, tagging and per-layer masks are disabled without a state machine.
 // * Paste reads the copied layer again from its controller. It rejects a removed layer and a synced
 //   layer from another controller. Insertion renumbers synced layers and adds missing parameters.
@@ -45,11 +46,10 @@
 // Existing category entries toggle the stored name exactly, as in the export (lines 15747-15760).
 // Controllers edited with the export can hold names with outer spaces, or only spaces.
 //
-// Audit status: PARTIAL -- every menu entry, command and mask branch was compared with lines
+// Audit status: VERIFIED -- every menu entry, command and mask branch was compared with lines
 // 15725-15784, 15840-15968, 8440-8463 and 16048-16057 (2026-12-28). In Unity 2022.3 OnRemoveLayer
 // accepts the base layer and also deletes synced followers after a prompt, so refusing both is a real
-// restriction. The delete and menu order choices are listed above without a separately recorded reason.
-// The body of AvatarTools.RepairLoaded was not compared.
+// restriction. AvatarTools.RepairLoaded has no export counterpart. Not run in Unity.
 
 using System;
 using System.Linq;

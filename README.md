@@ -244,14 +244,14 @@ Select a single scene root for simulation. Pick a clip, set a range and speed, t
 or scrub. Save and recall one range per clip. **Capture ghost** draws the current skeleton
 in the Scene view. Sampling runs on the clone. The table edits the root shown in its field.
 In Play Mode, check the visible rows to keep and choose **Capture checked**. Exit Play Mode,
-then apply or discard the capture. This transfers supported top-level numeric values,
-booleans, enums, vectors and curves. Use the same saved scene, hierarchy order and component
+then apply or discard the capture. This transfers supported numeric values, booleans,
+enums, vectors, curves and the filters behind **Other** permissions. Use the same saved scene, hierarchy order and component
 order. The capture lasts for the editor session. Undo restores the previous values.
 
 On a PhysBone, collider, contact sender or receiver, choose **ADOverhaul → Use as settings source**
 from the component menu. On another component of the same type, choose **Copy values from source**.
-This reads the current source values, including curves and strings. Object references, lists
-and nested settings stay with the destination.
+This reads the current source values, including curves, strings and permission filters. Object references
+and lists stay with the destination.
 
 Use the collider component menu to move a collider to a new sibling or convert it
 to a contact sender or receiver. Moving repairs loaded PhysBone references. Conversion

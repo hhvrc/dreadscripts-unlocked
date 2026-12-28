@@ -88,11 +88,9 @@
 // Current exports render ControllerEditor's slider reset and string setter as plain if statements. The
 // body comments about loops there describe an older snapshot.
 //
-// Audit status: PARTIAL -- on 2026-12-28 every body was diffed against both copies. Values, guards, casts,
-// conversions, label widths, button content and tint restoration match. One difference has no recorded
-// reason:
-// * The reset icon on the arrowLerpRatio slider (export line 3457) and the categoryBaseName and
-//   categoryDelimiter strings (3393 and 3394). See SettingBase.cs.
+// Audit status: VERIFIED -- on 2026-12-28 every body was diffed against both copies. Values, guards, casts,
+// conversions, label widths, button content and tint restoration match. The reset icon
+// is chosen in SettingBase.cs.
 
 using System;
 using UnityEditor;

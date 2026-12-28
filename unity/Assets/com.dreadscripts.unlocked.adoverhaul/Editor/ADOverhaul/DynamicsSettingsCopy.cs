@@ -7,18 +7,15 @@
 // parameter and minVelocity on receivers. Colliders: shapeType, insideBounds, radius, height,
 // position, rotation, bonesAsSpheres and globalCollisionFlags. PhysBones: every public scalar, enum,
 // vector, curve and string, including version, parameter, the foldout flags and the gizmo settings.
-// Fields kept: rootTransform, ignoreTransforms, colliders, collisionTags and the three
-// PermissionFilter structs. All but rootTransform are Generic properties.
-// Gap: allowCollision, allowGrabbing and allowPosing are copied without collisionFilter, grabFilter
-// and poseFilter. PermissionFilter.IsAllowed reads the filter only when the setting is Other, so a
-// copied Other applies the destination's old filter. The README says nested settings stay with the
-// destination, so the omission is documented, but this effect is not.
+// Fields kept: rootTransform, ignoreTransforms, colliders and collisionTags.
+// The three PermissionFilter structs are copied with allowCollision, allowGrabbing and allowPosing.
+// The SDK reads them when one of those is set to Other. SDKs without the struct have nothing to copy.
 // ADOverhaul.CommitEdits passes the change on to a running simulation. Its header lists the collider and
 // contact settings that still need a restart.
 //
 // Audit status: PARTIAL -- local feature with no body to diff. Neither ADOverhaul build contains its
-// menu text or any call to CopyFromSerializedProperty. The gap was confirmed in the decompiled
-// VRC.Dynamics source and needs an owner decision.
+// menu text or any call to CopyFromSerializedProperty. The fields were checked in
+// the decompiled VRC.Dynamics source.
 // tests/ControllerDefaultsSmoke.cs checks that a collider copy moves the radius and keeps
 // rootTransform. It was not run in this pass, and contact and PhysBone copies have no test.
 
@@ -59,8 +56,8 @@ namespace DreadScripts.ADOverhaul
             using (var from = new SerializedObject(source))
             using (var to = new SerializedObject(command.context))
             {
-                // Keep the destination's hierarchy, collider lists and nested data.
-                // Only copy top-level values, including radius curves and shape vectors.
+                // Keep the destination's hierarchy and lists.
+                // Copy values, including radius curves, shape vectors and permission filters.
                 var property = from.GetIterator();
                 bool enter = true;
                 while (property.Next(enter))
@@ -71,7 +68,7 @@ namespace DreadScripts.ADOverhaul
                     if (field == null || field.IsNotSerialized) continue;
                     switch (property.propertyType)
                     {
-                        case SerializedPropertyType.Generic:
+                        case SerializedPropertyType.Generic when field.FieldType.Name != "PermissionFilter":
                         case SerializedPropertyType.ObjectReference:
                         case SerializedPropertyType.ExposedReference:
                         case SerializedPropertyType.ManagedReference:

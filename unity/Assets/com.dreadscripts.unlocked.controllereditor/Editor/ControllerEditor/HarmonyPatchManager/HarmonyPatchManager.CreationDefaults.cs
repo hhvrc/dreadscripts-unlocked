@@ -52,8 +52,9 @@
 //    AddTransition, AddExitTransition and AddAnyStateTransition call inside Connect and its lambdas,
 //    so there is one menu. canTransitionToSelf is forced true for the StateNode calls, as shipped
 //    (17080, 17089), and taken from the template for any-state transitions.
-//    Side effect: Unity opens no menu from Any State to the "(Up)" node. The shipped second menu did
-//    open there and could add an any-state transition into the parent machine. Here it cannot.
+//    Unity opens no menu from Any State to the "(Up)" node: AnyStateNode.Connect tests for the parent
+//    machine first. The shipped second menu skips that test and could add an any-state transition into
+//    the parent machine. That came from always opening a second menu, so Unity's rule is kept here.
 // 6. New layer. The shipped prefix replaces AnimatorControllerTool.AddNewLayer and returns false:
 //    it builds the name with the open category prefix, calls AddLayer(name, weight, mask), selects
 //    the new layer, scrolls to layers * 40, writes the three node positions, adds the
@@ -68,13 +69,12 @@
 // 8. InstallCreationDefaults subscribes RemoveAllPatches to beforeAssemblyReload. The shipped
 //    build has no such subscription.
 //
-// Audit status: PARTIAL -- every method was compared on 2026-12-28 with 13530-13543, 13868-13882,
+// Audit status: VERIFIED -- every method was compared on 2026-12-28 with 13530-13543, 13868-13882,
 // 15799-15821, 16394-16430 and 17054-17120. The injection points were checked in the IL of
 // UnityEditor.Graphs: AddStateEmptyCallback, both AddState(string, Vector3) calls in
 // HandleObjectDragging, the blend tree and selected-motion callbacks, and both Connect methods. The
 // lambdas there are named `<Connect>b__18_0` and `<Connect>b__7_0`, so the prefix match finds them,
-// and each replacement keeps the stack balanced. Open: nothing records whether losing the Any State
-// to "(Up)" menu (item 5) is intended. Not run in Unity for this audit.
+// and each replacement keeps the stack balanced. Not run in Unity for this audit.
 
 using System;
 using System.Collections.Generic;

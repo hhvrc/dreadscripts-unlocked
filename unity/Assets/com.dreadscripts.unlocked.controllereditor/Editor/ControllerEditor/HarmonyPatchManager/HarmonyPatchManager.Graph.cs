@@ -116,6 +116,10 @@
 //    LayerControllerView.OnGUI. Nothing is lost: styles are created earlier by OnToolbarGUI,
 //    LayerPanel refreshes the list and focus flag, LayerShortcut handles the keys, and what remains
 //    is an empty scroll view and a flexible space.
+//    A new controller keeps the open category if it has the same path, as shipped, but starts at the
+//    top of the list. The list takes keyboard focus when it is rebuilt (16045). Here that leaves out
+//    rebuilds caused only by a machine's dirty count, which graph edits also raise, and rebuilds during
+//    text editing, so neither loses its focus to the list.
 // 12. ResetUI. Shipped removes the three instructions that store m_LayerScroll (15823-15838).
 //    Here the field is saved in a prefix and restored in a postfix.
 // 13. Graph double-click. Same -100, -20 offset and modifier test (15165-15171). GraphContext also
@@ -129,7 +133,7 @@
 //    uses its own graph (tests/COVERAGE.md). The default colour goes to the node Unity's
 //    Graph.FindNode returns for the root machine's default state, as shipped (16387-16389). That is
 //    the state itself, or the sub-state machine or "(Up)" node that leads to it. Any other "(Up)"
-//    node gets the machine colour here, while shipped leaves it in Unity's colour.
+//    node keeps Unity's colour, as shipped.
 // 16. Add-curve drop area. Same rectangles (14762-14765 against AnimationDropRects) and the same
 //    two-key constant curve. Shipped records Undo before the loop and tests duplicates against a
 //    snapshot taken before the loop (14772-14788); AddActiveCurves registers Undo only when a
@@ -148,7 +152,7 @@
 // handlers mapped above were compared with export, as were ConnectMapper and CalculateMapper
 // (16432-16625), GraphGUINodeGUIPrefix and smethod_7 (16828-17052), RebuildNodeStyles (7612-7745),
 // OrderMapper (15648-15784), RestartMapper (16059-16118) and ApplyGraphBackground (15049-15085).
-// Open: the note under PARTIAL PORT and the "(Up)" colour in item 15. MaterialLabel, the "Edit Property" items, the DropMotions
+// Open: the note under PARTIAL PORT. MaterialLabel, the "Edit Property" items, the DropMotions
 // cycle check and the PendingDrag bookkeeping have no shipped counterpart and were not reviewed in
 // depth. The state paste itself is native code. Not run in Unity for this audit.
 
@@ -286,11 +290,15 @@ namespace DreadScripts.ControllerEditor
         private static (string name, AnimatorStateMachine machine, int revision)[] treeSources;
         private static (string delimiter, string bucket, bool sorted) treeOptions;
 
+        // Set when the category list changes for a reason other than an edit inside a state machine.
+        private static bool focusCategories;
+
         private static bool LayerTreeChanged(AnimatorControllerLayer[] layers, int mode)
         {
             var settings = EditorSettings.Instance;
             var options = (settings.categoryDelimiter.Value, settings.categoryBaseName.Value, settings.sortCategoryViewLayers.value);
             bool changed = tree == null || treeOptions != options || treeSources == null || treeSources.Length != layers.Length;
+            focusCategories |= changed;
             treeOptions = options;
             if (treeSources == null || treeSources.Length != layers.Length)
                 treeSources = new (string, AnimatorStateMachine, int)[layers.Length];
@@ -299,6 +307,7 @@ namespace DreadScripts.ControllerEditor
                 var machine = layers[i].stateMachine;
                 var source = (layers[i].name, machine, mode == 2 && machine ? EditorUtility.GetDirtyCount(machine) : 0);
                 changed |= treeSources[i] != source;
+                focusCategories |= treeSources[i].name != source.name || treeSources[i].machine != machine;
                 treeSources[i] = source;
             }
             return changed;
@@ -432,10 +441,11 @@ namespace DreadScripts.ControllerEditor
             var layers = controller.layers;
             if (categoryController != controller || categoryMode != mode)
             {
+                // A new controller opens the same category if it has one.
+                if (categoryMode != mode) openCategory = null;
                 categoryMode = mode;
                 categoryController = controller;
                 revealLayer = null;
-                openCategory = null;
                 renamedLayer = -1;
                 layerScroll = Vector2.zero;
                 tree = null;
@@ -522,6 +532,11 @@ namespace DreadScripts.ControllerEditor
             }
             categoryRows.list = current.layers;
             SetRowHeight(categoryRows, native.elementHeight);
+            if (focusCategories && !rename.IsRenaming)
+            {
+                focusCategories = false;
+                if (!EditorGUIUtility.editingTextField) categoryRows.GrabKeyboardFocus();
+            }
             int selected = current.layers.FindIndex(item => item.layerIndex == native.index);
             if (revealLayer && e.type == EventType.Layout)
             {
@@ -1557,7 +1572,7 @@ namespace DreadScripts.ControllerEditor
             {
                 if (!node) continue;
                 __state.nodes.Add((node, node.color, node.style));
-                StyleNode(node, node == defaultNode);
+                StyleNode(node, node == defaultNode, ___m_Graph);
             }
         }
 
@@ -1661,7 +1676,7 @@ namespace DreadScripts.ControllerEditor
                 .Invoke(graph, new object[] { state }) : null;
         }
 
-        private static void StyleNode(UnityEditor.Graphs.Node __0, bool isDefault)
+        private static void StyleNode(UnityEditor.Graphs.Node __0, bool isDefault, Graph graph)
         {
             var s = EditorSettings.Instance;
             if (!__0) return;
@@ -1672,7 +1687,13 @@ namespace DreadScripts.ControllerEditor
                 case "EntryNode": color = s.entryStateNodeColor; break;
                 case "ExitNode": color = s.exitStateNodeColor; break;
                 case "AnyStateNode": color = s.anyStateNodeColor; break;
-                case "StateMachineNode": color = isDefault ? s.defaultStateNodeColor : s.machineStateNodeColor; break;
+                case "StateMachineNode":
+                    // Unity's "(Up)" node keeps its own colour unless it leads to the default state.
+                    var parent = (AnimatorStateMachine)AnimatorGraphReflection.MemberRefs.parentStateMachine.Member.GetValue(graph);
+                    if (!isDefault && parent &&
+                        AccessTools.Field(__0.GetType(), "stateMachine").GetValue(__0) as AnimatorStateMachine == parent) return;
+                    color = isDefault ? s.defaultStateNodeColor : s.machineStateNodeColor;
+                    break;
                 case "StateNode":
                     var state = AccessTools.Field(__0.GetType(), "state").GetValue(__0) as AnimatorState;
                     color = !s.cosmeticNodesActive ? (int)__0.color :
