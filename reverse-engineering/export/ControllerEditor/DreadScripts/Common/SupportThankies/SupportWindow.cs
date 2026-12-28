@@ -10,47 +10,47 @@ namespace DreadScripts.Common.SupportThankies;
 
 internal class SupportWindow : EditorWindow
 {
-	private static bool m_Advisor;
+	private static bool isLoading;
 
-	private static bool _Callback;
+	private static bool isLoaded;
 
-	private static bool m_Indexer;
+	private static bool hasFailed;
 
-	private static string issuer;
+	private static string errorMessage;
 
-	private static GUIContent m_Prototype;
+	private static GUIContent headerContent;
 
-	private static SupporterEntry[] rule;
+	private static SupporterEntry[] supporters;
 
-	private static string m_Singleton;
+	private static string rawData;
 
-	private static Rect _Factory = Rect.zero;
+	private static Rect layoutRect = Rect.zero;
 
-	private static Rect _Account = Rect.zero;
+	private static Rect repaintRect = Rect.zero;
 
-	private static Vector2 _Ref;
+	private static Vector2 scrollPosition;
 
-	private static object m_Status = EditorLayoutUtils.CreateSplitterState(1f);
+	private static object columnSplitterState = EditorLayoutUtils.CreateSplitterState(1f);
 
-	private static object code = EditorLayoutUtils.CreateSplitterState(1f);
+	private static object rowSplitterState = EditorLayoutUtils.CreateSplitterState(1f);
 
-	private static int m_Dic = 1;
+	private static int columnCount = 1;
 
 	private static int rowCount = 1;
 
 	[SpecialName]
 	private static bool IsDone()
 	{
-		if (!_Callback)
+		if (!isLoaded)
 		{
-			return m_Indexer;
+			return hasFailed;
 		}
 		return true;
 	}
 
 	private static void InitHeaderContent()
 	{
-		m_Prototype = new GUIContent(SupporterStrings.HeaderTexts.RandomElement(), SupporterStrings.HeaderTooltips.RandomElement());
+		headerContent = new GUIContent(SupporterStrings.HeaderTexts.RandomElement(), SupporterStrings.HeaderTooltips.RandomElement());
 	}
 
 	public static void DrawButton()
@@ -71,31 +71,31 @@ internal class SupportWindow : EditorWindow
 
 	public void OnGUI()
 	{
-		if (!IsDone() && !m_Advisor)
+		if (!IsDone() && !isLoading)
 		{
 			FetchSupporters();
 		}
-		if (m_Advisor)
+		if (isLoading)
 		{
 			GUILayout.Label("Loading supporters...", SupportWindowAssets.GetStyles().Header);
 		}
-		if (m_Indexer)
+		if (hasFailed)
 		{
 			GUILayout.Label("Failed to load supporters.", SupportWindowAssets.GetStyles().Header);
-			if (!string.IsNullOrWhiteSpace(issuer))
+			if (!string.IsNullOrWhiteSpace(errorMessage))
 			{
-				EditorGUILayout.HelpBox(issuer, MessageType.Error);
+				EditorGUILayout.HelpBox(errorMessage, MessageType.Error);
 			}
 			if (EditorGuiUtils.Button("Retry", EditorStyles.toolbarButton))
 			{
 				ResetState();
 			}
 		}
-		if (_Callback)
+		if (isLoaded)
 		{
 			using (new GUILayout.HorizontalScope("in bigtitle"))
 			{
-				GUILayout.Label(m_Prototype, SupportWindowAssets.GetStyles().Header);
+				GUILayout.Label(headerContent, SupportWindowAssets.GetStyles().Header);
 			}
 			DrawSupporters();
 		}
@@ -109,50 +109,50 @@ internal class SupportWindow : EditorWindow
 		switch (current.type)
 		{
 		case EventType.Repaint:
-			_Account = controlRect;
+			repaintRect = controlRect;
 			break;
 		case EventType.Layout:
-			_Factory = _Account;
+			layoutRect = repaintRect;
 			break;
 		}
-		int num = rule.Length;
-		float f = _Factory.width / _Factory.height;
+		int num = supporters.Length;
+		float f = layoutRect.width / layoutRect.height;
 		float v = 25f;
-		int num2 = Mathf.Clamp(Mathf.Min(Mathf.RoundToInt(f), Mathf.CeilToInt(29f * (float)num / _Factory.height)), 1, num);
+		int num2 = Mathf.Clamp(Mathf.Min(Mathf.RoundToInt(f), Mathf.CeilToInt(29f * (float)num / layoutRect.height)), 1, num);
 		int num3 = Mathf.CeilToInt((float)num / (float)num2);
-		if (m_Dic != num2)
+		if (columnCount != num2)
 		{
-			m_Dic = num2;
-			m_Status = EditorLayoutUtils.CreateSplitterState(Enumerable.Repeat(1f, num2).ToArray());
+			columnCount = num2;
+			columnSplitterState = EditorLayoutUtils.CreateSplitterState(Enumerable.Repeat(1f, num2).ToArray());
 		}
 		if (rowCount != num3)
 		{
 			rowCount = num3;
-			code = EditorLayoutUtils.CreateSplitterState(Enumerable.Repeat(1f, num3).ToArray());
+			rowSplitterState = EditorLayoutUtils.CreateSplitterState(Enumerable.Repeat(1f, num3).ToArray());
 		}
-		GUILayout.BeginArea(_Factory);
-		_Ref = EditorGUILayout.BeginScrollView(_Ref);
+		GUILayout.BeginArea(layoutRect);
+		scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
 		int num4 = 0;
 		using (new GUILayout.HorizontalScope())
 		{
 			GUILayout.Space(4f);
-			EditorLayoutUtils.BeginSplit(m_Status, null, false);
+			EditorLayoutUtils.BeginSplit(columnSplitterState, null, false);
 			for (int i = 0; i < num2; i++)
 			{
 				using (new GUILayout.HorizontalScope())
 				{
 					using (new GUILayout.VerticalScope())
 					{
-						EditorLayoutUtils.BeginSplit(code, null, true);
+						EditorLayoutUtils.BeginSplit(rowSplitterState, null, true);
 						for (int j = 0; j < num3; j++)
 						{
-							if (num4 >= rule.Length)
+							if (num4 >= supporters.Length)
 							{
 								GUILayout.Label(GUIContent.none);
 							}
 							else
 							{
-								rule[num4++].DrawCard(v);
+								supporters[num4++].DrawCard(v);
 							}
 						}
 						EditorLayoutUtils.EndSplit();
@@ -188,11 +188,11 @@ internal class SupportWindow : EditorWindow
 
 	public async Task FetchSupporters()
 	{
-		if (IsDone() || m_Advisor)
+		if (IsDone() || isLoading)
 		{
 			return;
 		}
-		m_Advisor = true;
+		isLoading = true;
 		WebRequestJob awb = new WebRequestJob("https://storage.googleapis.com/dreadscripts-c6b62.appspot.com/Dreadscripts/Supporters.txt", "GET");
 		try
 		{
@@ -201,25 +201,25 @@ internal class SupportWindow : EditorWindow
 			request.downloadHandler = new DownloadHandlerBuffer();
 			request.timeout = 10;
 			await awb.Process();
-			m_Advisor = false;
+			isLoading = false;
 			if (!awb.IsError())
 			{
 				try
 				{
-					m_Singleton = request.downloadHandler.text;
+					rawData = request.downloadHandler.text;
 					ParseRawData();
-					_Callback = true;
+					isLoaded = true;
 				}
 				catch (Exception ex)
 				{
-					m_Indexer = true;
-					issuer = ex.ToString();
+					hasFailed = true;
+					errorMessage = ex.ToString();
 					throw;
 				}
 				return;
 			}
-			m_Indexer = true;
-			issuer = request.error;
+			hasFailed = true;
+			errorMessage = request.error;
 		}
 		finally
 		{
@@ -229,11 +229,11 @@ internal class SupportWindow : EditorWindow
 
 	public void ParseRawData()
 	{
-		string[] array = m_Singleton.Split(new string[3] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
-		rule = new SupporterEntry[array.Length];
+		string[] array = rawData.Split(new string[3] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+		supporters = new SupporterEntry[array.Length];
 		for (int i = 0; i < array.Length; i++)
 		{
-			rule[i] = new SupporterEntry(array[i]);
+			supporters[i] = new SupporterEntry(array[i]);
 		}
 		Repaint();
 	}
@@ -245,9 +245,9 @@ internal class SupportWindow : EditorWindow
 
 	public static void ResetState()
 	{
-		m_Indexer = false;
-		_Callback = false;
-		m_Advisor = false;
-		issuer = null;
+		hasFailed = false;
+		isLoaded = false;
+		isLoading = false;
+		errorMessage = null;
 	}
 }

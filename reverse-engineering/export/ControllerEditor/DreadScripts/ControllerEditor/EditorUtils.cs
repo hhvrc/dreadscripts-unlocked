@@ -703,58 +703,29 @@ internal static class EditorUtils
 				{
 					continue;
 				}
-				PositionFlag position = resizeZone.position;
-				if (position > PositionFlag.Bottom)
+				MouseCursor pred;
+				switch (resizeZone.position)
 				{
-					if (position <= PositionFlag.TopLeft)
-					{
-						if (position == PositionFlag.TopRight)
-						{
-							goto IL_0347;
-						}
-						if (position == PositionFlag.TopLeft)
-						{
-							goto IL_0339;
-						}
-					}
-					else
-					{
-						if (position == PositionFlag.BottomRight)
-						{
-							goto IL_0339;
-						}
-						if (position == PositionFlag.BottomLeft)
-						{
-							goto IL_0347;
-						}
-					}
+				case PositionFlag.TopLeft:
+				case PositionFlag.BottomRight:
+					pred = MouseCursor.ResizeUpLeft;
+					break;
+				case PositionFlag.TopRight:
+				case PositionFlag.BottomLeft:
+					pred = MouseCursor.ResizeUpRight;
+					break;
+				case PositionFlag.Top:
+				case PositionFlag.Bottom:
+					pred = MouseCursor.ResizeVertical;
+					break;
+				default:
+					pred = MouseCursor.Arrow;
+					break;
+				case PositionFlag.Right:
+				case PositionFlag.Left:
+					pred = MouseCursor.ResizeHorizontal;
+					break;
 				}
-				else
-				{
-					switch (position)
-					{
-					case PositionFlag.Middle:
-					case PositionFlag.Middle | PositionFlag.Right:
-						break;
-					case PositionFlag.Right:
-					case PositionFlag.Left:
-						goto IL_036f;
-					default:
-						continue;
-					}
-				}
-				MouseCursor pred = MouseCursor.Arrow;
-				goto IL_0372;
-				IL_0339:
-				pred = MouseCursor.ResizeUpLeft;
-				goto IL_0372;
-				IL_0347:
-				pred = MouseCursor.ResizeUpRight;
-				goto IL_0372;
-				IL_036f:
-				pred = MouseCursor.ResizeHorizontal;
-				goto IL_0372;
-				IL_0372:
 				AddCursorRect(resizeZone.rect, pred);
 				Rect rect = resizeZone.rect;
 				if (isUnity2022)
@@ -777,7 +748,7 @@ internal static class EditorUtils
 			{
 				return;
 			}
-			PositionFlag position2 = array[activeZoneIndex].position;
+			PositionFlag position = array[activeZoneIndex].position;
 			Vector2 vector = GUIUtility.GUIToScreenPoint(current.mousePosition) - lastMousePosition;
 			if (isDoubleClick)
 			{
@@ -789,68 +760,55 @@ internal static class EditorUtils
 			}
 			if (vector != Vector2.zero)
 			{
-				if (position2 <= PositionFlag.Bottom)
+				switch (position)
 				{
-					switch (position2)
+				case PositionFlag.Bottom:
+					bottom += vector.y;
+					if (ResolveError())
 					{
-					default:
-						bottom += vector.y;
-						if (ResolveError())
+						if (!comp.HasFlag(PositionFlag.Left))
 						{
-							if (!comp.HasFlag(PositionFlag.Left))
-							{
-								left += vector.y;
-							}
-							else
-							{
-								right += vector.y;
-							}
+							left += vector.y;
 						}
-						break;
-					case PositionFlag.Right:
-						right += vector.x;
-						if (ResolveError())
+						else
 						{
-							if (comp.HasFlag(PositionFlag.Bottom))
-							{
-								top += vector.x;
-							}
-							else
-							{
-								bottom += vector.x;
-							}
+							right += vector.y;
 						}
-						break;
-					case PositionFlag.Left:
-						left -= vector.x;
-						if (ResolveError())
-						{
-							if (comp.HasFlag(PositionFlag.Bottom))
-							{
-								top -= vector.x;
-							}
-							else
-							{
-								bottom -= vector.x;
-							}
-						}
-						break;
-					case PositionFlag.Middle:
-					case PositionFlag.Middle | PositionFlag.Right:
-						break;
 					}
-				}
-				else
-				{
-					switch (position2)
+					break;
+				case PositionFlag.Top:
+					top -= vector.y;
+					if (ResolveError())
 					{
-					case PositionFlag.TopLeft:
-						left -= vector.x;
-						if (!ResolveError())
+						if (!comp.HasFlag(PositionFlag.Left))
 						{
-							top -= vector.y;
+							left -= vector.y;
 						}
-						else if (comp.HasFlag(PositionFlag.Bottom))
+						else
+						{
+							right -= vector.y;
+						}
+					}
+					break;
+				case PositionFlag.Right:
+					right += vector.x;
+					if (ResolveError())
+					{
+						if (comp.HasFlag(PositionFlag.Bottom))
+						{
+							top += vector.x;
+						}
+						else
+						{
+							bottom += vector.x;
+						}
+					}
+					break;
+				case PositionFlag.Left:
+					left -= vector.x;
+					if (ResolveError())
+					{
+						if (comp.HasFlag(PositionFlag.Bottom))
 						{
 							top -= vector.x;
 						}
@@ -858,62 +816,77 @@ internal static class EditorUtils
 						{
 							bottom -= vector.x;
 						}
-						break;
-					case PositionFlag.TopRight:
-						right += vector.x;
-						if (ResolveError())
-						{
-							if (!comp.HasFlag(PositionFlag.Left))
-							{
-								left -= vector.y;
-							}
-							else
-							{
-								right -= vector.y;
-							}
-						}
-						else
-						{
-							top -= vector.y;
-						}
-						break;
-					case PositionFlag.BottomRight:
-						right += vector.x;
-						if (ResolveError())
-						{
-							if (comp.HasFlag(PositionFlag.Top))
-							{
-								bottom += vector.x;
-							}
-							else
-							{
-								top += vector.x;
-							}
-						}
-						else
-						{
-							bottom += vector.y;
-						}
-						break;
-					case PositionFlag.BottomLeft:
-						left -= vector.x;
-						if (ResolveError())
-						{
-							if (comp.HasFlag(PositionFlag.Bottom))
-							{
-								top += vector.x;
-							}
-							else
-							{
-								bottom += vector.x;
-							}
-						}
-						else
-						{
-							bottom += vector.y;
-						}
-						break;
 					}
+					break;
+				case PositionFlag.TopLeft:
+					left -= vector.x;
+					if (!ResolveError())
+					{
+						top -= vector.y;
+					}
+					else if (comp.HasFlag(PositionFlag.Bottom))
+					{
+						top -= vector.x;
+					}
+					else
+					{
+						bottom -= vector.x;
+					}
+					break;
+				case PositionFlag.TopRight:
+					right += vector.x;
+					if (ResolveError())
+					{
+						if (!comp.HasFlag(PositionFlag.Left))
+						{
+							left -= vector.y;
+						}
+						else
+						{
+							right -= vector.y;
+						}
+					}
+					else
+					{
+						top -= vector.y;
+					}
+					break;
+				case PositionFlag.BottomRight:
+					right += vector.x;
+					if (ResolveError())
+					{
+						if (comp.HasFlag(PositionFlag.Top))
+						{
+							bottom += vector.x;
+						}
+						else
+						{
+							top += vector.x;
+						}
+					}
+					else
+					{
+						bottom += vector.y;
+					}
+					break;
+				case PositionFlag.BottomLeft:
+					left -= vector.x;
+					if (ResolveError())
+					{
+						if (comp.HasFlag(PositionFlag.Bottom))
+						{
+							top += vector.x;
+						}
+						else
+						{
+							bottom += vector.x;
+						}
+					}
+					else
+					{
+						bottom += vector.y;
+					}
+					break;
 				}
 				onResize?.Invoke();
 			}
@@ -924,22 +897,22 @@ internal static class EditorUtils
 		{
 			if (evaluateivk)
 			{
-				if (res.PrintPage())
+				if (res.IncludesRight())
 				{
 					return 0f;
 				}
-				if (res.SearchPage())
+				if (res.IncludesLeft())
 				{
 					return 1f;
 				}
 			}
 			else
 			{
-				if (res.PrintPage())
+				if (res.IncludesRight())
 				{
 					return 1f;
 				}
-				if (res.SearchPage())
+				if (res.IncludesLeft())
 				{
 					return 0f;
 				}
@@ -949,8 +922,8 @@ internal static class EditorUtils
 
 		public static float GetVerticalPivot(PositionFlag i, bool forceattr = false)
 		{
-			bool flag = i.RevertPage();
-			bool flag2 = i.OrderResolver();
+			bool flag = i.IncludesTop();
+			bool flag2 = i.IncludesBottom();
 			if (forceattr)
 			{
 				if (flag)
@@ -995,21 +968,21 @@ internal static class EditorUtils
 		public SceneViewPanel(SceneView key, float map, float serv = 20f, PositionFlag config2 = PositionFlag.BottomRight, ResizeHandle ident3 = null)
 		{
 			Handles.BeginGUI();
-			Rect rect = key.SortQueue();
-			Rect field = new Rect(rect)
+			Rect viewportRect = key.GetViewportRect();
+			Rect field = new Rect(viewportRect)
 			{
-				x = rect.x + 4f,
-				y = rect.y + 4f,
-				width = rect.width - 8f,
-				height = rect.height - 8f
+				x = viewportRect.x + 4f,
+				y = viewportRect.y + 4f,
+				width = viewportRect.width - 8f,
+				height = viewportRect.height - 8f
 			};
-			Rect rect2 = GetAnchoredRect(rect, map, serv, config2, widthIsPercentage);
+			Rect rect = GetAnchoredRect(viewportRect, map, serv, config2, widthIsPercentage);
 			if (ident3 != null)
 			{
-				rect2 = ident3.Apply(rect2, config2, field);
-				ident3.DoResizeHandles(rect2, config2.CompareResolver(loadreg: true));
+				rect = ident3.Apply(rect, config2, field);
+				ident3.DoResizeHandles(rect, config2.GetResizableEdges(loadreg: true));
 			}
-			area = SetResolver(rect2);
+			area = DrawPanelBackground(rect);
 			if (isUnity2022)
 			{
 				area.y += 46f;
@@ -1038,10 +1011,10 @@ internal static class EditorUtils
 			info.x += 4f;
 			info.width -= 8f;
 			float num = (testreg3 ? (token * info.width / 100f) : token);
-			bool flag = ivk2.PrintPage();
-			bool num2 = ivk2.SearchPage();
-			bool flag2 = ivk2.RevertPage();
-			bool flag3 = ivk2.OrderResolver();
+			bool flag = ivk2.IncludesRight();
+			bool num2 = ivk2.IncludesLeft();
+			bool flag2 = ivk2.IncludesTop();
+			bool flag3 = ivk2.IncludesBottom();
 			float x = (num2 ? info.x : (flag ? (info.x + info.width - num) : (info.x + info.width / 2f - num / 2f)));
 			float y = (flag2 ? info.y : (flag3 ? (info.y + info.height - pool) : (info.y + info.height / 2f - pool / 2f)));
 			result.x = x;
@@ -1130,7 +1103,7 @@ internal static class EditorUtils
 			Handles.SphereHandleCap(config.controlId, config.position, Quaternion.identity, config.size, EventType.Repaint);
 			if (!string.IsNullOrWhiteSpace(config.label))
 			{
-				CreateQueue(config.label, config.position, config.size, config.labelStyle);
+				DrawWorldLabel(config.label, config.position, config.size, config.labelStyle);
 			}
 		}
 
@@ -1366,7 +1339,7 @@ internal static class EditorUtils
 			bool cfg;
 			string b = (controller.IsMissing(out cfg) ? (cfg ? (flag2 ? ("[Avatar's " + text + " Is Missing!]") : "Controller Is Missing!") : "No Controller Selected") : (flag2 ? ("[Avatar's " + text + "]") : controller.name));
 			ControllerPicker _FacadeObserver = this;
-			PopRules(ord, b, controller, delegate(UnityEditor.Animations.AnimatorController c)
+			AssetField(ord, b, controller, delegate(UnityEditor.Animations.AnimatorController c)
 			{
 				_FacadeObserver.OnControllerSelected(c, m_AdvisorObserver, last);
 			}, validation, null, OnControllerCreated, allowNull);
@@ -1512,7 +1485,7 @@ internal static class EditorUtils
 			bool cfg;
 			string b = (parameters.IsMissing(out cfg) ? (cfg ? (flag ? "[Avatar's Parameters Are Missing!]" : "Parameters Are Missing!") : "No Parameters Selected") : ((useAvatar && flag) ? "[Avatar's Parameters]" : parameters.name));
 			ParameterCostTracker objectObserver = this;
-			PopRules(connection, b, parameters, delegate(VRCExpressionParameters p)
+			AssetField(connection, b, parameters, delegate(VRCExpressionParameters p)
 			{
 				objectObserver.OnParametersSelected(p, spec);
 			}, validation, DrawCounter, OnParametersCreated, allowNull);
@@ -1715,7 +1688,7 @@ internal static class EditorUtils
 			bool flag = useAvatar && avatar != null && avatar.expressionsMenu == targetMenu;
 			bool cfg;
 			string b = (targetMenu.IsMissing(out cfg) ? (cfg ? (flag ? "[Avatar's Menu Is Missing!]" : "Menu Is Missing!") : "No Menu Selected") : (flag ? "[Avatar's Main Menu]" : targetMenu.name));
-			PopRules(filter, b, targetMenu, OnMenuSelected, validation, DrawCounter, OnMenuCreated, nocol);
+			AssetField(filter, b, targetMenu, OnMenuSelected, validation, DrawCounter, OnMenuCreated, nocol);
 		}
 
 		private void DrawCounter()
@@ -1903,72 +1876,6 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass164_0
-	{
-		public Dictionary<UnityEngine.Object, AnimatorTransitionRef> m_SerializerServer;
-
-		internal void InterruptSetter(AnimatorStateMachine m)
-		{
-			_003C_003Ec__DisplayClass164_1 _003C_003Ec__DisplayClass164_ = new _003C_003Ec__DisplayClass164_1
-			{
-				_ResolverServer = this,
-				_PageServer = m
-			};
-			if (_003C_003Ec__DisplayClass164_._PageServer == null)
-			{
-				return;
-			}
-			_003C_003Ec__DisplayClass164_._PageServer.ForEachTransition(_003C_003Ec__DisplayClass164_.ManageSetter, moveserv: false);
-			foreach (AnimatorState item in _003C_003Ec__DisplayClass164_._PageServer.states.Select(_003C_003Ec.m_ConfigObserver.RateSetter))
-			{
-				if (!m_SerializerServer.ContainsKey(item))
-				{
-					m_SerializerServer.Add(item, new AnimatorTransitionRef(item));
-				}
-			}
-			foreach (AnimatorStateMachine item2 in _003C_003Ec__DisplayClass164_._PageServer.stateMachines.Select(_003C_003Ec.m_ConfigObserver.DestroySetter))
-			{
-				if (!m_SerializerServer.ContainsKey(item2))
-				{
-					m_SerializerServer.Add(item2, new AnimatorTransitionRef(_003C_003Ec__DisplayClass164_._PageServer, item2));
-				}
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass164_1
-	{
-		public AnimatorStateMachine _PageServer;
-
-		public _003C_003Ec__DisplayClass164_0 _ResolverServer;
-
-		internal void ManageSetter(AnimatorStateTransitionSet et)
-		{
-			if (!et.transition)
-			{
-				return;
-			}
-			UnityEngine.Object obj = et.GetDestinationState();
-			bool flag;
-			if (!(flag = obj))
-			{
-				obj = et.GetDestinationStateMachine();
-			}
-			if ((bool)obj)
-			{
-				bool num = _ResolverServer.m_SerializerServer.ContainsKey(obj);
-				AnimatorTransitionRef value = (num ? _ResolverServer.m_SerializerServer[obj] : (flag ? new AnimatorTransitionRef(et.GetDestinationState()) : new AnimatorTransitionRef(_PageServer, et.GetDestinationStateMachine())));
-				if (!num)
-				{
-					_ResolverServer.m_SerializerServer.Add(obj, value);
-				}
-				value.incomingTransitions.Add(et.transition);
-			}
-		}
-	}
-
-	[CompilerGenerated]
 	private sealed class _003C_003Ec__DisplayClass210_1<T> where T : UnityEngine.Object
 	{
 		public T e;
@@ -2001,44 +1908,6 @@ internal static class EditorUtils
 		internal static bool PostAttribute()
 		{
 			return RateAttribute == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass402_0
-	{
-		public ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> _StubServer;
-
-		internal void InvokeConnection(ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> bag)
-		{
-			_003C_003Ec__DisplayClass402_1 _003C_003Ec__DisplayClass402_ = new _003C_003Ec__DisplayClass402_1
-			{
-				_BridgeServer = this,
-				m_ReaderServer = bag
-			};
-			Parallel.ForEach(_003C_003Ec__DisplayClass402_.m_ReaderServer.Keys, _003C_003Ec__DisplayClass402_.FindConnection);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass402_1
-	{
-		public ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> m_ReaderServer;
-
-		public _003C_003Ec__DisplayClass402_0 _BridgeServer;
-
-		internal void FindConnection(Transform t)
-		{
-			if (!_BridgeServer._StubServer.ContainsKey(t))
-			{
-				_BridgeServer._StubServer.TryAdd(t, m_ReaderServer[t]);
-				return;
-			}
-			_003C_003Ec__DisplayClass402_2 _003C_003Ec__DisplayClass402_ = new _003C_003Ec__DisplayClass402_2
-			{
-				strategyServer = _BridgeServer._StubServer[t]
-			};
-			Parallel.ForEach(m_ReaderServer[t], _003C_003Ec__DisplayClass402_.ExcludeConnection);
 		}
 	}
 
@@ -2099,9 +1968,9 @@ internal static class EditorUtils
 
 	internal static readonly GUIContent sharedContent = new GUIContent();
 
-	private static MethodInfo m_ParserProperty;
+	private static MethodInfo collectObjectsUsingParameterMethod;
 
-	private static bool managerProperty;
+	private static bool parameterUsageMethodResolved;
 
 	internal static string lastAssetFolder = "Assets";
 
@@ -2133,15 +2002,15 @@ internal static class EditorUtils
 		}
 	};
 
-	private static readonly Queue<Action> _MethodProperty = new Queue<Action>();
+	private static readonly Queue<Action> delayedActions = new Queue<Action>();
 
-	private static readonly Queue<Action> _SchemaProperty = new Queue<Action>();
+	private static readonly Queue<Action> hierarchyDelayedActions = new Queue<Action>();
 
 	internal static readonly string unityVersion = Application.unityVersion;
 
 	internal static readonly bool isUnity2022 = unityVersion.Contains("2022");
 
-	private static Dictionary<string, Type> structProperty;
+	private static Dictionary<string, Type> windowTypeCache;
 
 	private static Dictionary<string, object> guiStateCache;
 
@@ -2149,13 +2018,13 @@ internal static class EditorUtils
 
 	private static bool deferringCursorRects;
 
-	private static MethodInfo m_TaskProperty;
+	private static MethodInfo textFieldDropDownMethodInstance;
 
-	private static Quaternion processProperty;
+	private static Quaternion rotationHandleStartRotation;
 
-	private static bool m_ProducerProperty;
+	private static bool rotationHandleActive;
 
-	private static readonly int iteratorProperty = "RadiusHandleHash".GetHashCode();
+	private static readonly int radiusHandleHash = "RadiusHandleHash".GetHashCode();
 
 	internal static Color infoColor = new Color(0.5f, 0.8f, 1f);
 
@@ -2177,41 +2046,41 @@ internal static class EditorUtils
 
 	internal static Styles stylesInstance;
 
-	private static Mesh regProcessor;
+	private static Mesh arrowMesh;
 
-	private static Material testsProcessor;
+	private static Material arrowMaterial;
 
-	private static readonly int _PropertyProcessor = Shader.PropertyToID("_Color");
+	private static readonly int colorPropertyId = Shader.PropertyToID("_Color");
 
-	private static MethodInfo processorProcessor;
+	private static MethodInfo objectSelectorShowMethod;
 
-	private static Type observerProcessor;
+	private static Type objectSelectorType;
 
-	private static bool m_ServerProcessor;
+	private static bool objectSelectorTakesEditedObject;
 
-	private static bool threadProcessor;
+	private static bool customEditorReflectionResolved;
 
-	private static Type m_PolicyProcessor;
+	private static Type customEditorAttributesType;
 
-	private static Type m_SerializerProcessor;
+	private static Type monoEditorTypeType;
 
-	private static FieldInfo _PageProcessor;
+	private static FieldInfo customMultiEditorsField;
 
-	private static FieldInfo resolverProcessor;
+	private static FieldInfo inspectorTypeField;
 
-	internal static Type _PredicateProcessor;
+	internal static Type inspectorWindowType;
 
-	internal static MethodInfo _RulesProcessor;
+	internal static MethodInfo refreshInspectorsMethod;
 
-	private static FieldInfo queueProcessor;
+	private static FieldInfo genericMenuItemsField;
 
-	private static bool errorProcessor;
+	private static bool genericMenuItemsFieldResolved;
 
-	internal static readonly RemoteTextureView setterProcessor = new RemoteTextureView("https://raw.githubusercontent.com/Dreadrith/DreadScripts/main/Other/DreadBanner.png", checkselection: true, "DreadBanner.png");
+	internal static readonly RemoteTextureView dreadBanner = new RemoteTextureView("https://raw.githubusercontent.com/Dreadrith/DreadScripts/main/Other/DreadBanner.png", checkselection: true, "DreadBanner.png");
 
-	private static Texture2D connectionProcessor;
+	private static Texture2D sharedColorTexture;
 
-	private static Dictionary<GameObject, VRCAvatarDescriptor> m_ContextProcessor;
+	private static Dictionary<GameObject, VRCAvatarDescriptor> containingAvatarCache;
 
 	private static int cachedMaxParameterCost;
 
@@ -2233,7 +2102,7 @@ internal static class EditorUtils
 		"FingerMiddleR", "FingerRingR", "FingerLittleR"
 	};
 
-	internal static bool PrintPage(this PositionFlag ident)
+	internal static bool IncludesRight(this PositionFlag ident)
 	{
 		if (!ident.HasFlag(PositionFlag.Right) && !ident.HasFlag(PositionFlag.TopRight))
 		{
@@ -2242,7 +2111,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	internal static bool SearchPage(this PositionFlag item)
+	internal static bool IncludesLeft(this PositionFlag item)
 	{
 		if (!item.HasFlag(PositionFlag.Left) && !item.HasFlag(PositionFlag.TopLeft))
 		{
@@ -2251,7 +2120,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	internal static bool RevertPage(this PositionFlag var1)
+	internal static bool IncludesTop(this PositionFlag var1)
 	{
 		if (!var1.HasFlag(PositionFlag.Top) && !var1.HasFlag(PositionFlag.TopLeft))
 		{
@@ -2260,7 +2129,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	internal static bool OrderResolver(this PositionFlag init)
+	internal static bool IncludesBottom(this PositionFlag init)
 	{
 		if (!init.HasFlag(PositionFlag.Bottom) && !init.HasFlag(PositionFlag.BottomLeft))
 		{
@@ -2269,7 +2138,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	public static PositionFlag CompareResolver(this PositionFlag info, bool loadreg = false, bool isserv = false)
+	public static PositionFlag GetResizableEdges(this PositionFlag info, bool loadreg = false, bool isserv = false)
 	{
 		PositionFlag positionFlag = info switch
 		{
@@ -2294,7 +2163,7 @@ internal static class EditorUtils
 		return positionFlag;
 	}
 
-	internal static Rect SetResolver(Rect v, float col = 2f)
+	internal static Rect DrawPanelBackground(Rect v, float col = 2f)
 	{
 		return DrawRoundedRect(v, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), col);
 	}
@@ -2485,7 +2354,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static bool AddResolver<T>(this IEnumerable<T> config, Func<T, bool> attr)
+	internal static bool AnyMatch<T>(this IEnumerable<T> config, Func<T, bool> attr)
 	{
 		return config.Any(attr);
 	}
@@ -2696,23 +2565,23 @@ internal static class EditorUtils
 		return Mathf.RoundToInt((float)minfirst / (float)ivkhigh) * ivkhigh;
 	}
 
-	internal static string RunResolver(this string spec, Color reg)
+	internal static string Colorize(this string spec, Color reg)
 	{
 		return "<color=#" + ColorUtility.ToHtmlStringRGB(reg) + ">" + spec + "</color>";
 	}
 
-	internal static string CloneResolver(this string task, LogType caller)
+	internal static string Colorize(this string task, LogType caller)
 	{
 		switch (caller)
 		{
 		case LogType.Warning:
-			return task.RunResolver(warningColor);
+			return task.Colorize(warningColor);
 		default:
-			return task.RunResolver(validColor);
+			return task.Colorize(validColor);
 		case LogType.Error:
 		case LogType.Assert:
 		case LogType.Exception:
-			return task.RunResolver(errorColor);
+			return task.Colorize(errorColor);
 		}
 	}
 
@@ -2739,15 +2608,15 @@ internal static class EditorUtils
 
 	internal static void LogColored(this string item, LogType connection = LogType.Log)
 	{
-		item.CloneResolver(connection).Log(connection);
+		item.Colorize(connection).Log(connection);
 	}
 
-	internal static GUIContent DeleteResolver(this string param, bool tokenneeded)
+	internal static GUIContent ToContent(this string param, bool tokenneeded)
 	{
-		return param.CreateResolver("", tokenneeded);
+		return param.ToContent("", tokenneeded);
 	}
 
-	internal static GUIContent CreateResolver(this string var1, string cfg = "", bool wanthelper = false)
+	internal static GUIContent ToContent(this string var1, string cfg = "", bool wanthelper = false)
 	{
 		sharedContent.text = var1;
 		sharedContent.tooltip = cfg;
@@ -2777,13 +2646,13 @@ internal static class EditorUtils
 		return key;
 	}
 
-	internal static float PushResolver(this string param, GUIStyle visitor = null)
+	internal static float CalcTextWidth(this string param, GUIStyle visitor = null)
 	{
 		if (visitor == null)
 		{
 			visitor = GUI.skin.label;
 		}
-		return visitor.CalcSize(param.CreateResolver()).x;
+		return visitor.CalcSize(param.ToContent()).x;
 	}
 
 	internal static Rect CollapseToRightEdge(this Rect var1)
@@ -3005,12 +2874,12 @@ internal static class EditorUtils
 		JsonUtility.FromJsonOverwrite(isthird ? PlayerPrefs.GetString(cfg, defaultValue) : EditorPrefs.GetString(cfg, defaultValue), task);
 	}
 
-	internal static Vector3 SetPredicate(this Vector3 item, int selectionLow)
+	internal static Vector3 RoundToNearest(this Vector3 item, int selectionLow)
 	{
 		return new Vector3(item.x.RoundToNearest(selectionLow), item.y.RoundToNearest(selectionLow), item.z.RoundToNearest(selectionLow));
 	}
 
-	internal static Vector2 PostPredicate(this Vector2 task, int b_Z)
+	internal static Vector2 RoundToNearest(this Vector2 task, int b_Z)
 	{
 		return new Vector2(task.x.RoundToNearest(b_Z), task.y.RoundToNearest(b_Z));
 	}
@@ -3046,12 +2915,12 @@ internal static class EditorUtils
 		return new Vector3(x, y, z);
 	}
 
-	internal static Vector3 MovePredicate(this Vector3 item)
+	internal static Vector3 AddHalfTurn(this Vector3 item)
 	{
 		return new Vector3(item.x + 180f, item.y + 180f, item.z + 180f);
 	}
 
-	internal static Vector3 ConcatPredicate(this Vector3 v, Axis vis)
+	internal static Vector3 AddHalfTurn(this Vector3 v, Axis vis)
 	{
 		float x = v.x + (float)(((vis & Axis.X) != Axis.None) ? 180 : 0);
 		float y = v.y + (float)(((vis & Axis.Y) != Axis.None) ? 180 : 0);
@@ -3156,12 +3025,12 @@ internal static class EditorUtils
 		return (CatmullRom(reference, value, value2, result, control + 1E-05f) - num4) / 1E-05f;
 	}
 
-	private static AnimationCurve AddPredicate(AnimationUtility.TangentMode var1 = AnimationUtility.TangentMode.Free, params Keyframe[] keyFrames)
+	private static AnimationCurve CreateCurve(AnimationUtility.TangentMode var1 = AnimationUtility.TangentMode.Free, params Keyframe[] keyFrames)
 	{
-		return InvokePredicate(var1, keyFrames.Select((Keyframe k) => (k.time, k.value)).ToArray());
+		return CreateCurve(var1, keyFrames.Select((Keyframe k) => (k.time, k.value)).ToArray());
 	}
 
-	internal static AnimationCurve InvokePredicate(AnimationUtility.TangentMode setup = AnimationUtility.TangentMode.Free, params (float, float)[] timeValuePair)
+	internal static AnimationCurve CreateCurve(AnimationUtility.TangentMode setup = AnimationUtility.TangentMode.Free, params (float, float)[] timeValuePair)
 	{
 		AnimationCurve animationCurve = new AnimationCurve();
 		for (int i = 0; i < timeValuePair.Length; i++)
@@ -3190,12 +3059,12 @@ internal static class EditorUtils
 		return 1f / 60f;
 	}
 
-	internal static bool ExcludePredicate(this AnimationClip task, EditorCurveBinding cfg, out EditorCurveBinding filter)
+	internal static bool TryFindMatchingBinding(this AnimationClip task, EditorCurveBinding cfg, out EditorCurveBinding filter)
 	{
-		return (cfg.isDiscreteCurve ? AnimationUtility.GetCurveBindings(task) : AnimationUtility.GetObjectReferenceCurveBindings(task)).InitPredicate(cfg, out filter);
+		return (cfg.isDiscreteCurve ? AnimationUtility.GetCurveBindings(task) : AnimationUtility.GetObjectReferenceCurveBindings(task)).TryFindMatchingBinding(cfg, out filter);
 	}
 
-	internal static bool InitPredicate(this IEnumerable<EditorCurveBinding> i, EditorCurveBinding attr, out EditorCurveBinding tag)
+	internal static bool TryFindMatchingBinding(this IEnumerable<EditorCurveBinding> i, EditorCurveBinding attr, out EditorCurveBinding tag)
 	{
 		foreach (EditorCurveBinding item in i)
 		{
@@ -3326,8 +3195,8 @@ internal static class EditorUtils
 			{
 				EditorUtility.DisplayProgressBar("Copying Parameters", $"Copying parameter {j + 1} of {parameters.Length}", (float)j / (float)parameters.Length);
 				bool dir;
-				UnityEngine.AnimatorControllerParameter animatorControllerParameter = cont.DestroyPredicate(parameters[j], out dir);
-				config2[j] = ((dir || isreference3) ? animatorControllerParameter : null);
+				UnityEngine.AnimatorControllerParameter orAddParameter = cont.GetOrAddParameter(parameters[j], out dir);
+				config2[j] = ((dir || isreference3) ? orAddParameter : null);
 			}
 		}
 		finally
@@ -3344,8 +3213,8 @@ internal static class EditorUtils
 		{
 			EditorUtility.DisplayProgressBar("Copying Parameters", $"Copying parameter {i + 1} of {parameters.Length}", (float)i / (float)parameters.Length);
 			bool dir;
-			UnityEngine.AnimatorControllerParameter animatorControllerParameter = selection.DestroyPredicate(parameters[i], out dir);
-			array[i] = ((dir || updatedic) ? animatorControllerParameter : null);
+			UnityEngine.AnimatorControllerParameter orAddParameter = selection.GetOrAddParameter(parameters[i], out dir);
+			array[i] = ((dir || updatedic) ? orAddParameter : null);
 		}
 		EditorUtility.ClearProgressBar();
 		return array;
@@ -3439,13 +3308,13 @@ internal static class EditorUtils
 		return animatorControllerParameter;
 	}
 
-	internal static UnityEngine.AnimatorControllerParameter RatePredicate(this UnityEditor.Animations.AnimatorController asset, UnityEngine.AnimatorControllerParameter map)
+	internal static UnityEngine.AnimatorControllerParameter GetOrAddParameter(this UnityEditor.Animations.AnimatorController asset, UnityEngine.AnimatorControllerParameter map)
 	{
 		bool dir;
-		return asset.DestroyPredicate(map, out dir);
+		return asset.GetOrAddParameter(map, out dir);
 	}
 
-	internal static UnityEngine.AnimatorControllerParameter DestroyPredicate(this UnityEditor.Animations.AnimatorController var1, UnityEngine.AnimatorControllerParameter cust, out bool dir)
+	internal static UnityEngine.AnimatorControllerParameter GetOrAddParameter(this UnityEditor.Animations.AnimatorController var1, UnityEngine.AnimatorControllerParameter cust, out bool dir)
 	{
 		float attr = 0f;
 		switch (cust.type)
@@ -3460,10 +3329,10 @@ internal static class EditorUtils
 			attr = (cust.defaultBool ? 1 : 0);
 			break;
 		}
-		return var1.IncludePredicate(cust.name, cust.type, attr, out dir);
+		return var1.GetOrAddParameter(cust.name, cust.type, attr, out dir);
 	}
 
-	internal static UnityEngine.AnimatorControllerParameter GetPredicate(this UnityEngine.AnimatorControllerParameter instance)
+	internal static UnityEngine.AnimatorControllerParameter CloneParameter(this UnityEngine.AnimatorControllerParameter instance)
 	{
 		return new UnityEngine.AnimatorControllerParameter
 		{
@@ -3475,13 +3344,13 @@ internal static class EditorUtils
 		};
 	}
 
-	internal static UnityEngine.AnimatorControllerParameter CalcPredicate(this UnityEditor.Animations.AnimatorController i, string connection, UnityEngine.AnimatorControllerParameterType helper, float map2)
+	internal static UnityEngine.AnimatorControllerParameter GetOrAddParameter(this UnityEditor.Animations.AnimatorController i, string connection, UnityEngine.AnimatorControllerParameterType helper, float map2)
 	{
 		bool pred;
-		return i.IncludePredicate(connection, helper, map2, out pred);
+		return i.GetOrAddParameter(connection, helper, map2, out pred);
 	}
 
-	internal static UnityEngine.AnimatorControllerParameter IncludePredicate(this UnityEditor.Animations.AnimatorController task, string pol, UnityEngine.AnimatorControllerParameterType proc, float attr2, out bool pred3)
+	internal static UnityEngine.AnimatorControllerParameter GetOrAddParameter(this UnityEditor.Animations.AnimatorController task, string pol, UnityEngine.AnimatorControllerParameterType proc, float attr2, out bool pred3)
 	{
 		UnityEngine.AnimatorControllerParameter[] parameters = task.parameters;
 		foreach (UnityEngine.AnimatorControllerParameter animatorControllerParameter in parameters)
@@ -3509,23 +3378,23 @@ internal static class EditorUtils
 		return animatorControllerParameter2;
 	}
 
-	internal static bool RunPredicate(this UnityEditor.Animations.AnimatorController ident, string selection, out UnityEngine.Object[] filter)
+	internal static bool TryGetObjectsUsingParameter(this UnityEditor.Animations.AnimatorController ident, string selection, out UnityEngine.Object[] filter)
 	{
 		filter = null;
-		if (!managerProperty)
+		if (!parameterUsageMethodResolved)
 		{
-			managerProperty = true;
-			m_ParserProperty = typeof(UnityEditor.Animations.AnimatorController).GetMethod("CollectObjectsUsingParameter", BindingFlags.Instance | BindingFlags.NonPublic);
-			if (m_ParserProperty == null)
+			parameterUsageMethodResolved = true;
+			collectObjectsUsingParameterMethod = typeof(UnityEditor.Animations.AnimatorController).GetMethod("CollectObjectsUsingParameter", BindingFlags.Instance | BindingFlags.NonPublic);
+			if (collectObjectsUsingParameterMethod == null)
 			{
 				Debug.LogWarning("Parameter usage check method not found! Controller parameters may be deleted programmatically without getting checked for usage.");
 			}
 		}
-		if (m_ParserProperty == null)
+		if (collectObjectsUsingParameterMethod == null)
 		{
 			return false;
 		}
-		filter = (UnityEngine.Object[])m_ParserProperty.Invoke(ident, new object[1] { selection });
+		filter = (UnityEngine.Object[])collectObjectsUsingParameterMethod.Invoke(ident, new object[1] { selection });
 		return true;
 	}
 
@@ -3627,7 +3496,7 @@ internal static class EditorUtils
 		}
 		if (comp != null)
 		{
-			last.AssetPredicate(comp);
+			last.ForEachState(comp);
 		}
 		if (instance2 != null)
 		{
@@ -3760,7 +3629,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	internal static void ForgotPredicate(this Motion config, Action<Motion> ivk)
+	internal static void ForEachMotion(this Motion config, Action<Motion> ivk)
 	{
 		config.AnyMotion(delegate(UnityEditor.Animations.BlendTree t)
 		{
@@ -3773,7 +3642,7 @@ internal static class EditorUtils
 		});
 	}
 
-	internal static void StopPredicate(this Motion var1, Action<UnityEditor.Animations.BlendTree> vis, Action<AnimationClip> consumer)
+	internal static void ForEachMotion(this Motion var1, Action<UnityEditor.Animations.BlendTree> vis, Action<AnimationClip> consumer)
 	{
 		var1.AnyMotion(delegate(UnityEditor.Animations.BlendTree t)
 		{
@@ -3814,16 +3683,16 @@ internal static class EditorUtils
 		return false;
 	}
 
-	internal static void PreparePredicate(this UnityEditor.Animations.AnimatorController i, Action<AnimatorState> pol)
+	internal static void ForEachState(this UnityEditor.Animations.AnimatorController i, Action<AnimatorState> pol)
 	{
 		UnityEditor.Animations.AnimatorControllerLayer[] layers = i.layers;
 		for (int j = 0; j < layers.Length; j++)
 		{
-			layers[j].stateMachine.AssetPredicate(pol);
+			layers[j].stateMachine.ForEachState(pol);
 		}
 	}
 
-	internal static void AssetPredicate(this AnimatorStateMachine param, Action<AnimatorState> second, bool requiresc = true)
+	internal static void ForEachState(this AnimatorStateMachine param, Action<AnimatorState> second, bool requiresc = true)
 	{
 		ChildAnimatorState[] states = param.states;
 		foreach (ChildAnimatorState childAnimatorState in states)
@@ -3840,17 +3709,17 @@ internal static class EditorUtils
 			ChildAnimatorStateMachine childAnimatorStateMachine = stateMachines[i];
 			if (childAnimatorStateMachine.stateMachine != param)
 			{
-				childAnimatorStateMachine.stateMachine.AssetPredicate(second);
+				childAnimatorStateMachine.stateMachine.ForEachState(second);
 			}
 		}
 	}
 
-	internal static bool UpdatePredicate(this UnityEditor.Animations.AnimatorController ident, Func<AnimatorState, bool> ord)
+	internal static bool AnyState(this UnityEditor.Animations.AnimatorController ident, Func<AnimatorState, bool> ord)
 	{
 		UnityEditor.Animations.AnimatorControllerLayer[] layers = ident.layers;
 		for (int i = 0; i < layers.Length; i++)
 		{
-			if (layers[i].stateMachine.ChangePredicate(ord))
+			if (layers[i].stateMachine.AnyState(ord))
 			{
 				return true;
 			}
@@ -3858,7 +3727,7 @@ internal static class EditorUtils
 		return false;
 	}
 
-	internal static bool ChangePredicate(this AnimatorStateMachine last, Func<AnimatorState, bool> second, bool containsdir = true)
+	internal static bool AnyState(this AnimatorStateMachine last, Func<AnimatorState, bool> second, bool containsdir = true)
 	{
 		if (last.states.Any((ChildAnimatorState cs) => second(cs.state)))
 		{
@@ -3868,7 +3737,7 @@ internal static class EditorUtils
 		{
 			return false;
 		}
-		return last.stateMachines.Where((ChildAnimatorStateMachine cm) => cm.stateMachine != last).Any((ChildAnimatorStateMachine cm) => cm.stateMachine.ChangePredicate(second));
+		return last.stateMachines.Where((ChildAnimatorStateMachine cm) => cm.stateMachine != last).Any((ChildAnimatorStateMachine cm) => cm.stateMachine.AnyState(second));
 	}
 
 	internal static int GetWriteDefaultsMode(UnityEditor.Animations.AnimatorController i, bool extractselection = true)
@@ -3883,7 +3752,7 @@ internal static class EditorUtils
 		}
 		bool _ThreadServer = true;
 		int policyServer = 2;
-		i.UpdatePredicate(delegate(AnimatorState s)
+		i.AnyState(delegate(AnimatorState s)
 		{
 			_ThreadServer = false;
 			if (!s.writeDefaultValues)
@@ -3926,27 +3795,44 @@ internal static class EditorUtils
 		{
 			cust = new Dictionary<UnityEngine.Object, AnimatorTransitionRef>();
 		}
-		_003C_003Ec__DisplayClass164_0 CS_0024_003C_003E8__locals0 = new _003C_003Ec__DisplayClass164_0 { m_SerializerServer = cust };
 		def.ForEachStateMachine(delegate(AnimatorStateMachine m)
 		{
-			_003C_003Ec__DisplayClass164_1 _003C_003Ec__DisplayClass164_ = new _003C_003Ec__DisplayClass164_1();
-			_003C_003Ec__DisplayClass164_._ResolverServer = CS_0024_003C_003E8__locals0;
-			_003C_003Ec__DisplayClass164_._PageServer = m;
-			if (!(_003C_003Ec__DisplayClass164_._PageServer == null))
+			if (!(m == null))
 			{
-				_003C_003Ec__DisplayClass164_._PageServer.ForEachTransition(_003C_003Ec__DisplayClass164_.ManageSetter, moveserv: false);
-				foreach (AnimatorState item in _003C_003Ec__DisplayClass164_._PageServer.states.Select(_003C_003Ec.m_ConfigObserver.RateSetter))
+				m.ForEachTransition(delegate(AnimatorStateTransitionSet et)
+				{
+					if ((bool)et.transition)
+					{
+						UnityEngine.Object obj = et.GetDestinationState();
+						bool flag = obj;
+						if (!flag)
+						{
+							obj = et.GetDestinationStateMachine();
+						}
+						if ((bool)obj)
+						{
+							bool num = cust.ContainsKey(obj);
+							AnimatorTransitionRef value = (num ? cust[obj] : (flag ? new AnimatorTransitionRef(et.GetDestinationState()) : new AnimatorTransitionRef(m, et.GetDestinationStateMachine())));
+							if (!num)
+							{
+								cust.Add(obj, value);
+							}
+							value.incomingTransitions.Add(et.transition);
+						}
+					}
+				}, moveserv: false);
+				foreach (AnimatorState item in m.states.Select(_003C_003Ec.m_ConfigObserver.RateSetter))
 				{
 					if (!cust.ContainsKey(item))
 					{
 						cust.Add(item, new AnimatorTransitionRef(item));
 					}
 				}
-				foreach (AnimatorStateMachine item2 in _003C_003Ec__DisplayClass164_._PageServer.stateMachines.Select(_003C_003Ec.m_ConfigObserver.DestroySetter))
+				foreach (AnimatorStateMachine item2 in m.stateMachines.Select(_003C_003Ec.m_ConfigObserver.DestroySetter))
 				{
 					if (!cust.ContainsKey(item2))
 					{
-						cust.Add(item2, new AnimatorTransitionRef(_003C_003Ec__DisplayClass164_._PageServer, item2));
+						cust.Add(item2, new AnimatorTransitionRef(m, item2));
 					}
 				}
 			}
@@ -4031,7 +3917,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static T SearchPredicate<T>(string asset, long versioncaller) where T : UnityEngine.Object
+	internal static T LoadAssetByGuid<T>(string asset, long versioncaller) where T : UnityEngine.Object
 	{
 		T val = AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(asset));
 		string guid;
@@ -4059,12 +3945,12 @@ internal static class EditorUtils
 		return null;
 	}
 
-	internal static T RevertPredicate<T>(string item, string result) where T : UnityEngine.Object
+	internal static T LoadAssetByGuid<T>(string item, string result) where T : UnityEngine.Object
 	{
-		return SearchPredicate<T>(item, string.IsNullOrWhiteSpace(result) ? 0L : long.Parse(result));
+		return LoadAssetByGuid<T>(item, string.IsNullOrWhiteSpace(result) ? 0L : long.Parse(result));
 	}
 
-	internal static T OrderRules<T>(T setup, string pol) where T : UnityEngine.Object
+	internal static T CopyAssetToPath<T>(T setup, string pol) where T : UnityEngine.Object
 	{
 		string assetPath = AssetDatabase.GetAssetPath(setup);
 		UnityEngine.Object obj = AssetDatabase.LoadMainAssetAtPath(assetPath);
@@ -4125,7 +4011,7 @@ internal static class EditorUtils
 			text = FileUtil.GetProjectRelativePath(text);
 			if (!text.StartsWith("Assets"))
 			{
-				"Path must be in the Assets folder!".CloneResolver(LogType.Warning).Log(LogType.Warning);
+				"Path must be in the Assets folder!".Colorize(LogType.Warning).Log(LogType.Warning);
 				return;
 			}
 			lastAssetFolder = Path.GetDirectoryName(text);
@@ -4189,12 +4075,12 @@ internal static class EditorUtils
 		}, last);
 	}
 
-	internal static void PopRules<T>(string asset, string b, T util, Action<T> param2, ValidationResult config3, Action counter4, Action<T> ivk5 = null, bool isord6 = true, string cust7 = null) where T : UnityEngine.Object
+	internal static void AssetField<T>(string asset, string b, T util, Action<T> param2, ValidationResult config3, Action counter4, Action<T> ivk5 = null, bool isord6 = true, string cust7 = null) where T : UnityEngine.Object
 	{
-		ComputeRules(new GUIContent(asset), b, util, param2, config3, counter4, ivk5, isord6, cust7);
+		AssetField(new GUIContent(asset), b, util, param2, config3, counter4, ivk5, isord6, cust7);
 	}
 
-	internal static void ComputeRules<T>(GUIContent i, string attr, T state, Action<T> selection2, ValidationResult pol3, Action visitor4, Action<T> second5 = null, bool containstask6 = true, string asset7 = null) where T : UnityEngine.Object
+	internal static void AssetField<T>(GUIContent i, string attr, T state, Action<T> selection2, ValidationResult pol3, Action visitor4, Action<T> second5 = null, bool containstask6 = true, string asset7 = null) where T : UnityEngine.Object
 	{
 		if (asset7 == null)
 		{
@@ -4333,8 +4219,8 @@ internal static class EditorUtils
 
 	internal static void DelayCall(Action spec)
 	{
-		bool num = _MethodProperty.Count == 0;
-		_MethodProperty.Enqueue(spec);
+		bool num = delayedActions.Count == 0;
+		delayedActions.Enqueue(spec);
 		if (num)
 		{
 			EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedActions));
@@ -4344,8 +4230,8 @@ internal static class EditorUtils
 
 	internal static void DelayCallOnHierarchyGui(Action config, bool isb = true)
 	{
-		bool num = _SchemaProperty.Count == 0;
-		_SchemaProperty.Enqueue(config);
+		bool num = hierarchyDelayedActions.Count == 0;
+		hierarchyDelayedActions.Enqueue(config);
 		if (num)
 		{
 			EditorApplication.hierarchyWindowItemOnGUI = (EditorApplication.HierarchyWindowItemCallback)Delegate.Remove(EditorApplication.hierarchyWindowItemOnGUI, new EditorApplication.HierarchyWindowItemCallback(RunHierarchyDelayedCalls));
@@ -4359,9 +4245,9 @@ internal static class EditorUtils
 
 	private static void RunDelayedActions()
 	{
-		while (_MethodProperty.Count != 0)
+		while (delayedActions.Count != 0)
 		{
-			Action action = _MethodProperty.Dequeue();
+			Action action = delayedActions.Dequeue();
 			try
 			{
 				action();
@@ -4376,9 +4262,9 @@ internal static class EditorUtils
 
 	private static void RunHierarchyDelayedCalls(int end_init, Rect connection)
 	{
-		while (_SchemaProperty.Count != 0)
+		while (hierarchyDelayedActions.Count != 0)
 		{
-			Action action = _SchemaProperty.Dequeue();
+			Action action = hierarchyDelayedActions.Dequeue();
 			try
 			{
 				action();
@@ -4391,7 +4277,7 @@ internal static class EditorUtils
 		EditorApplication.hierarchyWindowItemOnGUI = (EditorApplication.HierarchyWindowItemCallback)Delegate.Remove(EditorApplication.hierarchyWindowItemOnGUI, new EditorApplication.HierarchyWindowItemCallback(RunHierarchyDelayedCalls));
 	}
 
-	internal static async Task<T> QueryRules<T>(this Task<T> config, Action<T> token, Action<Exception> c = null, Action last2 = null, Action connection3 = null, Action ident4 = null)
+	internal static async Task<T> HandleTask<T>(this Task<T> config, Action<T> token, Action<Exception> c = null, Action last2 = null, Action connection3 = null, Action ident4 = null)
 	{
 		object obj;
 		try
@@ -4485,8 +4371,8 @@ internal static class EditorUtils
 
 	internal static AvatarMask CreateBaseLayerMask(UnityEditor.Animations.AnimatorController setup)
 	{
-		bool flag;
-		if ((flag = setup.layers[0].avatarMask != null) && EditorUtility.DisplayDialog("Existing Mask!", "The Base Layer already uses a mask! Continue Anyway?", "Continue", "Cancel"))
+		bool flag = setup.layers[0].avatarMask != null;
+		if (flag && EditorUtility.DisplayDialog("Existing Mask!", "The Base Layer already uses a mask! Continue Anyway?", "Continue", "Cancel"))
 		{
 			flag = false;
 		}
@@ -4539,9 +4425,9 @@ internal static class EditorUtils
 			m_PredicateServer.SetHumanoidBodyPartActive((AvatarMaskBodyPart)i, value: false);
 		}
 		HashSet<string> m_QueueServer = new HashSet<string>();
-		var1.stateMachine.AssetPredicate(delegate(AnimatorState s)
+		var1.stateMachine.ForEachState(delegate(AnimatorState s)
 		{
-			s.motion.StopPredicate(null, delegate(AnimationClip c)
+			s.motion.ForEachMotion(null, delegate(AnimationClip c)
 			{
 				foreach (EditorCurveBinding item in AnimationUtility.GetCurveBindings(c).Concat(AnimationUtility.GetObjectReferenceCurveBindings(c)))
 				{
@@ -4716,8 +4602,8 @@ internal static class EditorUtils
 				GameObject obj = o as GameObject;
 				return ((object)obj == null) ? null : obj.GetComponent<T>();
 			}).FirstOrDefault((T c) => c != null && (control?.Invoke(c) ?? true)) : DragAndDrop.objectReferences.OfType<T>().FirstOrDefault((T el) => control?.Invoke(el) ?? true));
-			bool flag;
-			if (flag = val != null)
+			bool flag = val != null;
+			if (flag)
 			{
 				ident2?.Invoke();
 				DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
@@ -4772,9 +4658,9 @@ internal static class EditorUtils
 				continue;
 			}
 			Rect rect = vis;
-			if (!flag.PrintPage())
+			if (!flag.IncludesRight())
 			{
-				if (!flag.SearchPage())
+				if (!flag.IncludesLeft())
 				{
 					rect.x += num;
 				}
@@ -4783,11 +4669,11 @@ internal static class EditorUtils
 			{
 				rect.x += num * 2f;
 			}
-			if (flag.OrderResolver())
+			if (flag.IncludesBottom())
 			{
 				rect.y += num2 * 2f;
 			}
-			else if (!flag.RevertPage())
+			else if (!flag.IncludesTop())
 			{
 				rect.y += num2;
 			}
@@ -4824,10 +4710,10 @@ internal static class EditorUtils
 		return key;
 	}
 
-	internal static void FlushRules<T>(SerializedProperty init) where T : UnityEngine.Object
+	internal static void ObjectListField<T>(SerializedProperty init) where T : UnityEngine.Object
 	{
-		bool hasMultipleDifferentValues;
-		if (!(hasMultipleDifferentValues = init.hasMultipleDifferentValues))
+		bool hasMultipleDifferentValues = init.hasMultipleDifferentValues;
+		if (!hasMultipleDifferentValues)
 		{
 			for (int i = 0; i < init.arraySize; i++)
 			{
@@ -4864,12 +4750,12 @@ internal static class EditorUtils
 		{
 			ShowObjectPicker(null, typeof(T), null, null, loaddef3: true, null, delegate(UnityEngine.Object o)
 			{
-				init.ConnectRules<T>(o.AsComponentOrAsset<T>());
+				init.AddItemsToArray<T>(o.AsComponentOrAsset<T>());
 			});
 		}
 	}
 
-	internal static void ConnectRules<T>(this SerializedProperty last, params T[] elements) where T : UnityEngine.Object
+	internal static void AddItemsToArray<T>(this SerializedProperty last, params T[] elements) where T : UnityEngine.Object
 	{
 		last.AddToArray(elements);
 	}
@@ -4893,7 +4779,7 @@ internal static class EditorUtils
 		});
 	}
 
-	internal static void TestRules<T>(this SerializedProperty reference, params T[] elements) where T : UnityEngine.Object
+	internal static void RemoveItemsFromArray<T>(this SerializedProperty reference, params T[] elements) where T : UnityEngine.Object
 	{
 		reference.RemoveFromArray(elements);
 	}
@@ -4918,12 +4804,12 @@ internal static class EditorUtils
 		});
 	}
 
-	internal static void ValidateRules<T>(this SerializedProperty config, bool countsecond, params T[] elements) where T : UnityEngine.Object
+	internal static void SetArrayMembership<T>(this SerializedProperty config, bool countsecond, params T[] elements) where T : UnityEngine.Object
 	{
-		config.CustomizeRules(elements, countsecond);
+		config.SetArrayMembership(elements, countsecond);
 	}
 
-	internal static void CustomizeRules<T>(this SerializedProperty first, IEnumerable<T> result, bool extractfilter) where T : UnityEngine.Object
+	internal static void SetArrayMembership<T>(this SerializedProperty first, IEnumerable<T> result, bool extractfilter) where T : UnityEngine.Object
 	{
 		if (extractfilter)
 		{
@@ -4969,7 +4855,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static bool GetRules<T>(this T[] key, bool requiresord = false)
+	internal static bool IsNullOrEmpty<T>(this T[] key, bool requiresord = false)
 	{
 		if (key != null && key.Length != 0)
 		{
@@ -4982,7 +4868,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	internal static bool CalcRules(this IList last, bool dosecond = false)
+	internal static bool IsNullOrEmpty(this IList last, bool dosecond = false)
 	{
 		if (last != null && last.Count != 0)
 		{
@@ -5041,7 +4927,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static IEnumerable<T> DeleteRules<T>(this IEnumerable key)
+	internal static IEnumerable<T> CastAll<T>(this IEnumerable key)
 	{
 		return key.Cast<T>();
 	}
@@ -5157,7 +5043,7 @@ internal static class EditorUtils
 		return component;
 	}
 
-	internal static T VerifyRules<T>(this GameObject v) where T : Component
+	internal static T GetOrAddComponent<T>(this GameObject v) where T : Component
 	{
 		T val = v.GetComponent<T>();
 		if (val == null)
@@ -5372,17 +5258,17 @@ internal static class EditorUtils
 
 	internal static bool TryMakeNameUnique(string last, Func<string, bool> ivk, out string rule)
 	{
-		rule = SortRules(last, ivk);
+		rule = MakeNameUnique(last, ivk);
 		return rule != last;
 	}
 
-	internal static string ChangeRules(string setup, IEnumerable<string> ord)
+	internal static string MakeNameUnique(string setup, IEnumerable<string> ord)
 	{
 		HashSet<string> m_ConsumerServer = (ord as HashSet<string>) ?? new HashSet<string>(ord);
-		return SortRules(setup, (string s) => !m_ConsumerServer.Contains(s));
+		return MakeNameUnique(setup, (string s) => !m_ConsumerServer.Contains(s));
 	}
 
-	internal static string SortRules(string instance, Func<string, bool> cfg)
+	internal static string MakeNameUnique(string instance, Func<string, bool> cfg)
 	{
 		if (cfg(instance))
 		{
@@ -5434,20 +5320,20 @@ internal static class EditorUtils
 
 	internal static EditorWindow FindWindow(string v)
 	{
-		if (structProperty == null)
+		if (windowTypeCache == null)
 		{
-			structProperty = new Dictionary<string, Type>();
+			windowTypeCache = new Dictionary<string, Type>();
 		}
-		if (!structProperty.ContainsKey(v))
+		if (!windowTypeCache.ContainsKey(v))
 		{
 			Type type = FindType(v);
 			if (type == null)
 			{
 				return null;
 			}
-			structProperty.Add(v, type);
+			windowTypeCache.Add(v, type);
 		}
-		return Resources.FindObjectsOfTypeAll(structProperty[v]).FirstOrDefault() as EditorWindow;
+		return Resources.FindObjectsOfTypeAll(windowTypeCache[v]).FirstOrDefault() as EditorWindow;
 	}
 
 	internal static bool TryFindWindow(string i, out EditorWindow pol)
@@ -5495,7 +5381,7 @@ internal static class EditorUtils
 		return value;
 	}
 
-	internal static T OrderQueue<T>(string last, T attr)
+	internal static T GetGuiState<T>(string last, T attr)
 	{
 		if (guiStateCache == null)
 		{
@@ -5505,12 +5391,12 @@ internal static class EditorUtils
 		return (T)(guiStateCache.TryGetValue(last, out value) ? value : ((object)attr));
 	}
 
-	internal static void CompareQueue(string v, object vis, EventType dic)
+	internal static void SetGuiStateOnEvent(string v, object vis, EventType dic)
 	{
-		SetQueue(v, vis, dic, Event.current.type);
+		SetGuiStateOnEvent(v, vis, dic, Event.current.type);
 	}
 
-	internal static void SetQueue(string init, object attr, EventType proc, EventType var12)
+	internal static void SetGuiStateOnEvent(string init, object attr, EventType proc, EventType var12)
 	{
 		if (var12 == proc)
 		{
@@ -5518,18 +5404,18 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static float PostQueue(Enum key, GUIStyle second = null)
+	internal static float GetTextWidth(Enum key, GUIStyle second = null)
 	{
-		return SetupQueue(key.ToString(), second);
+		return GetTextWidth(key.ToString(), second);
 	}
 
-	internal static float SetupQueue(string res, GUIStyle cust = null)
+	internal static float GetTextWidth(string res, GUIStyle cust = null)
 	{
 		if (cust == null)
 		{
 			cust = GUI.skin.label;
 		}
-		return cust.CalcSize(res.CreateResolver()).x;
+		return cust.CalcSize(res.ToContent()).x;
 	}
 
 	internal static void BeginDeferredCursorRects()
@@ -5559,12 +5445,12 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static bool ComputeQueue(string first, Color? cust = null)
+	internal static bool LinkButton(string first, Color? cust = null)
 	{
-		return MoveQueue(new GUIContent(first), cust);
+		return LinkButton(new GUIContent(first), cust);
 	}
 
-	internal static bool MoveQueue(GUIContent item, Color? cont = null)
+	internal static bool LinkButton(GUIContent item, Color? cont = null)
 	{
 		if (!cont.HasValue)
 		{
@@ -5614,9 +5500,9 @@ internal static class EditorUtils
 		return result;
 	}
 
-	internal static bool CancelQueue(Rect var1, string counter, GUIStyle control = null)
+	internal static bool Button(Rect var1, string counter, GUIStyle control = null)
 	{
-		return QueryQueue(var1, new GUIContent(counter), control);
+		return Button(var1, new GUIContent(counter), control);
 	}
 
 	internal static bool Button(string info, GUIStyle result = null, params GUILayoutOption[] options)
@@ -5639,7 +5525,7 @@ internal static class EditorUtils
 		return ToggleButton(isfirst: false, item, selection, options);
 	}
 
-	internal static bool QueryQueue(Rect item, GUIContent second, GUIStyle helper = null)
+	internal static bool Button(Rect item, GUIContent second, GUIStyle helper = null)
 	{
 		if (helper == null)
 		{
@@ -5676,12 +5562,12 @@ internal static class EditorUtils
 		return result;
 	}
 
-	internal static bool InitQueue(bool valuereguired, string ord, GUIStyle state = null, params GUILayoutOption[] options)
+	internal static bool ToggleButtonChanged(bool valuereguired, string ord, GUIStyle state = null, params GUILayoutOption[] options)
 	{
-		return VisitQueue(valuereguired, new GUIContent(ord), state, options);
+		return ToggleButtonChanged(valuereguired, new GUIContent(ord), state, options);
 	}
 
-	internal static bool VisitQueue(bool writevalue, GUIContent cust, GUIStyle tag = null, params GUILayoutOption[] options)
+	internal static bool ToggleButtonChanged(bool writevalue, GUIContent cust, GUIStyle tag = null, params GUILayoutOption[] options)
 	{
 		if (tag == null)
 		{
@@ -5719,18 +5605,18 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static bool ReadQueue(Rect param = default(Rect))
+	internal static bool ConsumeLeftClick(Rect param = default(Rect))
 	{
 		bool selection;
-		return RemoveQueue(param, out selection);
+		return ConsumeLeftClick(param, out selection);
 	}
 
-	internal static bool SelectQueue(out bool init)
+	internal static bool ConsumeLeftClick(out bool init)
 	{
-		return RemoveQueue(default(Rect), out init);
+		return ConsumeLeftClick(default(Rect), out init);
 	}
 
-	internal static bool RemoveQueue(Rect res, out bool selection)
+	internal static bool ConsumeLeftClick(Rect res, out bool selection)
 	{
 		Event current = Event.current;
 		selection = false;
@@ -5805,12 +5691,12 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static void FlushQueue(Rect res, string cfg, float dic = 0f, float pol2 = 0f, bool stripresult3 = true, GUIStyle cust4 = null)
+	internal static void OverlayLabel(Rect res, string cfg, float dic = 0f, float pol2 = 0f, bool stripresult3 = true, GUIStyle cust4 = null)
 	{
-		ConnectQueue(res, cfg, overridethird: true, dic, pol2, stripresult3, cust4);
+		OverlayLabel(res, cfg, overridethird: true, dic, pol2, stripresult3, cust4);
 	}
 
-	internal static void ConnectQueue(Rect key, string caller, bool overridethird = true, float second2 = 0f, float pred3 = 0f, bool isparam4 = true, GUIStyle pol5 = null)
+	internal static void OverlayLabel(Rect key, string caller, bool overridethird = true, float second2 = 0f, float pred3 = 0f, bool isparam4 = true, GUIStyle pol5 = null)
 	{
 		if (overridethird && key.width > second2 + pred3)
 		{
@@ -5826,14 +5712,14 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static void CalculateQueue(string ident, float col = 0f, float template = 0f, bool isreg2 = true)
+	internal static void OverlayLabel(string ident, float col = 0f, float template = 0f, bool isreg2 = true)
 	{
-		ConnectQueue(GUILayoutUtility.GetLastRect(), ident, overridethird: true, col, template, isreg2);
+		OverlayLabel(GUILayoutUtility.GetLastRect(), ident, overridethird: true, col, template, isreg2);
 	}
 
-	internal static void TestQueue(string res, bool iscfg = true, float tag = 0f, float def2 = 0f, bool isivk3 = true)
+	internal static void OverlayLabel(string res, bool iscfg = true, float tag = 0f, float def2 = 0f, bool isivk3 = true)
 	{
-		ConnectQueue(GUILayoutUtility.GetLastRect(), res, iscfg, tag, def2, isivk3);
+		OverlayLabel(GUILayoutUtility.GetLastRect(), res, iscfg, tag, def2, isivk3);
 	}
 
 	internal static void Separator(int idx_var1 = 2, int contHigh = 10, int state_start = 0)
@@ -5890,9 +5776,9 @@ internal static class EditorUtils
 	}
 
 	[SpecialName]
-	private static MethodInfo CustomizeError()
+	private static MethodInfo textFieldDropDownMethod()
 	{
-		return m_TaskProperty ?? (m_TaskProperty = typeof(EditorGUI).GetMethod("TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, null, new Type[4]
+		return textFieldDropDownMethodInstance ?? (textFieldDropDownMethodInstance = typeof(EditorGUI).GetMethod("TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, null, new Type[4]
 		{
 			typeof(Rect),
 			typeof(GUIContent),
@@ -5901,28 +5787,28 @@ internal static class EditorUtils
 		}, null));
 	}
 
-	internal static string DestroyQueue(string res, string second, string[] dir, params GUILayoutOption[] layoutOptions)
+	internal static string TextFieldDropDown(string res, string second, string[] dir, params GUILayoutOption[] layoutOptions)
 	{
-		return GetQueue(new GUIContent(res), second, dir, layoutOptions);
+		return TextFieldDropDown(new GUIContent(res), second, dir, layoutOptions);
 	}
 
-	internal static string GetQueue(GUIContent v, string b, string[] template, params GUILayoutOption[] layoutOptins)
+	internal static string TextFieldDropDown(GUIContent v, string b, string[] template, params GUILayoutOption[] layoutOptins)
 	{
-		if (!(CustomizeError() != null))
+		if (!(textFieldDropDownMethod() != null))
 		{
 			return b;
 		}
 		Rect rect = GUILayoutUtility.GetRect(GUIContent.none, EditorStyles.textField, layoutOptins);
-		return (string)CustomizeError().Invoke(null, new object[4] { rect, v, b, template });
+		return (string)textFieldDropDownMethod().Invoke(null, new object[4] { rect, v, b, template });
 	}
 
-	internal static string CalcQueue(Rect value, string map, string dic, string[] asset2)
+	internal static string TextFieldDropDown(Rect value, string map, string dic, string[] asset2)
 	{
-		if (!(CustomizeError() != null))
+		if (!(textFieldDropDownMethod() != null))
 		{
 			return dic;
 		}
-		return (string)CustomizeError().Invoke(null, new object[4]
+		return (string)textFieldDropDownMethod().Invoke(null, new object[4]
 		{
 			value,
 			new GUIContent(map),
@@ -6004,18 +5890,18 @@ internal static class EditorUtils
 				{
 					if (hotControl == 0)
 					{
-						m_ProducerProperty = false;
+						rotationHandleActive = false;
 					}
 				}
 				else
 				{
-					processProperty = param.rotation;
-					m_ProducerProperty = true;
+					rotationHandleStartRotation = param.rotation;
+					rotationHandleActive = true;
 				}
-				if (EditorGUI.EndChangeCheck() && m_ProducerProperty && flag)
+				if (EditorGUI.EndChangeCheck() && rotationHandleActive && flag)
 				{
 					Undo.RecordObject(param, "Custom Tool Control");
-					param.rotation = quaternion * processProperty;
+					param.rotation = quaternion * rotationHandleStartRotation;
 				}
 			}
 			else
@@ -6067,7 +5953,7 @@ internal static class EditorUtils
 		return Handles.Disc(ord, instance, c, HandleUtility.GetHandleSize(instance), cutoffPlane: false, 0f);
 	}
 
-	internal static void CreateQueue(string setup, Vector3 map, float comp = 0f, GUIStyle config2 = null)
+	internal static void DrawWorldLabel(string setup, Vector3 map, float comp = 0f, GUIStyle config2 = null)
 	{
 		if (config2 == null)
 		{
@@ -6111,7 +5997,7 @@ internal static class EditorUtils
 		Color color = Handles.color;
 		for (int i = 0; i < 4; i++)
 		{
-			int controlID = GUIUtility.GetControlID(iteratorProperty, FocusType.Passive);
+			int controlID = GUIUtility.GetControlID(radiusHandleHash, FocusType.Passive);
 			float num4 = Vector3.Angle(array[i], -vector);
 			if (((double)num4 > 5.0 && (double)num4 < 175.0) || GUIUtility.hotControl == controlID)
 			{
@@ -6239,7 +6125,7 @@ internal static class EditorUtils
 		return true;
 	}
 
-	private static void ForgotQueue(Vector3 last, Vector3 pred, Vector3 c, int columnvis2 = -1, Color? selection3 = null)
+	private static void DrawArrow(Vector3 last, Vector3 pred, Vector3 c, int columnvis2 = -1, Color? selection3 = null)
 	{
 		if (!selection3.HasValue)
 		{
@@ -6249,29 +6135,29 @@ internal static class EditorUtils
 		{
 			selection3 = Color.yellow;
 		}
-		if (regProcessor == null)
+		if (arrowMesh == null)
 		{
-			regProcessor = CreateArrowMesh();
+			arrowMesh = CreateArrowMesh();
 		}
-		if (testsProcessor == null)
+		if (arrowMaterial == null)
 		{
-			testsProcessor = CreateArrowMaterial();
+			arrowMaterial = CreateArrowMaterial();
 		}
-		ConfigureArrowMaterial(testsProcessor);
+		ConfigureArrowMaterial(arrowMaterial);
 		float num = Vector3.Distance(last, pred);
 		Vector3 normalized = (pred - last).normalized;
 		Matrix4x4 matrix = Matrix4x4.TRS(last, Quaternion.LookRotation(normalized, c), new Vector3(num, num, num));
-		testsProcessor.SetColor(_PropertyProcessor, selection3.Value);
-		testsProcessor.SetPass(0);
-		Graphics.DrawMeshNow(regProcessor, matrix);
+		arrowMaterial.SetColor(colorPropertyId, selection3.Value);
+		arrowMaterial.SetPass(0);
+		Graphics.DrawMeshNow(arrowMesh, matrix);
 	}
 
-	private static void StopQueue(Vector3 config, Quaternion cfg, float temp, int length_map2 = -1, Color? ident3 = null)
+	private static void DrawArrow(Vector3 config, Quaternion cfg, float temp, int length_map2 = -1, Color? ident3 = null)
 	{
-		CheckQueue(Matrix4x4.TRS(config, cfg, new Vector3(temp, temp, temp)), length_map2, ident3);
+		DrawArrow(Matrix4x4.TRS(config, cfg, new Vector3(temp, temp, temp)), length_map2, ident3);
 	}
 
-	private static void CheckQueue(Matrix4x4 config, int visitor = -1, Color? dic = null)
+	private static void DrawArrow(Matrix4x4 config, int visitor = -1, Color? dic = null)
 	{
 		if (!dic.HasValue)
 		{
@@ -6281,18 +6167,18 @@ internal static class EditorUtils
 		{
 			dic = Color.yellow;
 		}
-		if (regProcessor == null)
+		if (arrowMesh == null)
 		{
-			regProcessor = CreateArrowMesh();
+			arrowMesh = CreateArrowMesh();
 		}
-		if (testsProcessor == null)
+		if (arrowMaterial == null)
 		{
-			testsProcessor = CreateArrowMaterial();
+			arrowMaterial = CreateArrowMaterial();
 		}
-		ConfigureArrowMaterial(testsProcessor);
-		testsProcessor.SetColor(_PropertyProcessor, dic.Value);
-		testsProcessor.SetPass(0);
-		Graphics.DrawMeshNow(regProcessor, config);
+		ConfigureArrowMaterial(arrowMaterial);
+		arrowMaterial.SetColor(colorPropertyId, dic.Value);
+		arrowMaterial.SetPass(0);
+		Graphics.DrawMeshNow(arrowMesh, config);
 	}
 
 	private static Mesh CreateArrowMesh()
@@ -6381,12 +6267,12 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static Rect SortQueue(this SceneView ident)
+	internal static Rect GetViewportRect(this SceneView ident)
 	{
-		return RegisterQueue(GUIUtility.ScreenToGUIRect(ident.position));
+		return AdjustForSceneViewToolbar(GUIUtility.ScreenToGUIRect(ident.position));
 	}
 
-	internal static Rect RegisterQueue(Rect ident)
+	internal static Rect AdjustForSceneViewToolbar(Rect ident)
 	{
 		if (!isUnity2022)
 		{
@@ -6396,12 +6282,12 @@ internal static class EditorUtils
 		return ident;
 	}
 
-	internal static void LogoutQueue(VRCAvatarDescriptor ident, IEnumerable<Vector3> cfg, bool calcserv, out Vector3 ivk2, out Quaternion last3, Vector3? counter4 = null, Vector3? item5 = null)
+	internal static void GetHandAlignedPose(VRCAvatarDescriptor ident, IEnumerable<Vector3> cfg, bool calcserv, out Vector3 ivk2, out Quaternion last3, Vector3? counter4 = null, Vector3? item5 = null)
 	{
-		PatchQueue(ident, cfg.Aggregate(Vector3.zero, (Vector3 current, Vector3 vec) => current + vec) / cfg.Count(), calcserv, out ivk2, out last3, counter4, item5);
+		GetHandAlignedPose(ident, cfg.Aggregate(Vector3.zero, (Vector3 current, Vector3 vec) => current + vec) / cfg.Count(), calcserv, out ivk2, out last3, counter4, item5);
 	}
 
-	internal static void PatchQueue(VRCAvatarDescriptor setup, Vector3 visitor, bool isdir, out Vector3 caller2, out Quaternion visitor3, Vector3? x4 = null, Vector3? t5 = null)
+	internal static void GetHandAlignedPose(VRCAvatarDescriptor setup, Vector3 visitor, bool isdir, out Vector3 caller2, out Quaternion visitor3, Vector3? x4 = null, Vector3? t5 = null)
 	{
 		setup.GetComponent<Animator>().GetHandRotation(out var b, isdir);
 		Vector3 vector = b * Vector3.up;
@@ -6451,19 +6337,19 @@ internal static class EditorUtils
 		return false;
 	}
 
-	internal static bool ManageQueue(this Animator init, out Dictionary<HumanBodyBones, Transform> pol, params HumanBodyBones[] bones)
+	internal static bool TryGetBones(this Animator init, out Dictionary<HumanBodyBones, Transform> pol, params HumanBodyBones[] bones)
 	{
 		bool v;
-		return init.SearchQueue(iscfg: true, usecomp: false, null, out v, out pol, bones);
+		return init.TryGetBones(iscfg: true, usecomp: false, null, out v, out pol, bones);
 	}
 
-	internal static bool PrintQueue(this Animator ident, bool removeconnection, out Dictionary<HumanBodyBones, Transform> temp, params HumanBodyBones[] bones)
+	internal static bool TryGetBones(this Animator ident, bool removeconnection, out Dictionary<HumanBodyBones, Transform> temp, params HumanBodyBones[] bones)
 	{
 		bool v;
-		return ident.SearchQueue(removeconnection, usecomp: false, null, out v, out temp, bones);
+		return ident.TryGetBones(removeconnection, usecomp: false, null, out v, out temp, bones);
 	}
 
-	internal static bool SearchQueue(this Animator key, bool iscfg, bool usecomp, string spec2, out bool v3, out Dictionary<HumanBodyBones, Transform> info4, params HumanBodyBones[] bones)
+	internal static bool TryGetBones(this Animator key, bool iscfg, bool usecomp, string spec2, out bool v3, out Dictionary<HumanBodyBones, Transform> info4, params HumanBodyBones[] bones)
 	{
 		v3 = false;
 		info4 = new Dictionary<HumanBodyBones, Transform>();
@@ -6596,11 +6482,11 @@ internal static class EditorUtils
 
 	internal static void ShowObjectPicker(UnityEngine.Object info, Type pol, UnityEngine.Object role = null, SerializedProperty pol2 = null, bool loaddef3 = true, List<int> task4 = null, Action<UnityEngine.Object> result5 = null, Action<UnityEngine.Object> config6 = null, bool rejectresult7 = true)
 	{
-		if (observerProcessor == null)
+		if (objectSelectorType == null)
 		{
-			observerProcessor = Type.GetType("UnityEditor.ObjectSelector, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			objectSelectorType = Type.GetType("UnityEditor.ObjectSelector, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		}
-		if (processorProcessor == null)
+		if (objectSelectorShowMethod == null)
 		{
 			Type[] second = new Type[4]
 			{
@@ -6615,9 +6501,9 @@ internal static class EditorUtils
 				typeof(Type),
 				typeof(UnityEngine.Object)
 			}.Concat(second).Concat(new Type[1] { typeof(bool) }).ToArray();
-			processorProcessor = observerProcessor.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types, null);
-			m_ServerProcessor = processorProcessor != null;
-			if (!m_ServerProcessor)
+			objectSelectorShowMethod = objectSelectorType.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types, null);
+			objectSelectorTakesEditedObject = objectSelectorShowMethod != null;
+			if (!objectSelectorTakesEditedObject)
 			{
 				Type[] types2 = new Type[3]
 				{
@@ -6625,64 +6511,64 @@ internal static class EditorUtils
 					typeof(Type),
 					typeof(SerializedProperty)
 				}.Concat(second).ToArray();
-				processorProcessor = observerProcessor.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types2, null);
+				objectSelectorShowMethod = objectSelectorType.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types2, null);
 			}
 		}
-		EditorWindow window = EditorWindow.GetWindow(observerProcessor);
+		EditorWindow window = EditorWindow.GetWindow(objectSelectorType);
 		object[] second2 = new object[4] { loaddef3, task4, result5, config6 };
-		second2 = (m_ServerProcessor ? new object[3] { info, pol, role }.Concat(second2).Concat(new object[1] { rejectresult7 }).ToArray() : new object[3] { info, pol, pol2 }.Concat(second2).ToArray());
-		processorProcessor.Invoke(window, second2);
+		second2 = (objectSelectorTakesEditedObject ? new object[3] { info, pol, role }.Concat(second2).Concat(new object[1] { rejectresult7 }).ToArray() : new object[3] { info, pol, pol2 }.Concat(second2).ToArray());
+		objectSelectorShowMethod.Invoke(window, second2);
 	}
 
 	internal static void OverrideCustomEditor(Type asset, Type visitor)
 	{
-		if (!threadProcessor)
+		if (!customEditorReflectionResolved)
 		{
-			threadProcessor = true;
-			m_PolicyProcessor = RequireQualifiedType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			m_SerializerProcessor = RequireQualifiedType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			_PageProcessor = m_PolicyProcessor.GetAnyField("kSCustomMultiEditors");
-			resolverProcessor = m_SerializerProcessor.GetAnyField("m_InspectorType");
+			customEditorReflectionResolved = true;
+			customEditorAttributesType = RequireQualifiedType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			monoEditorTypeType = RequireQualifiedType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			customMultiEditorsField = customEditorAttributesType.GetAnyField("kSCustomMultiEditors");
+			inspectorTypeField = monoEditorTypeType.GetAnyField("m_InspectorType");
 		}
-		IList list = (IList)((IDictionary)_PageProcessor.GetValue(null))[asset];
-		resolverProcessor.SetValue(list[0], visitor);
+		IList list = (IList)((IDictionary)customMultiEditorsField.GetValue(null))[asset];
+		inspectorTypeField.SetValue(list[0], visitor);
 		RefreshInspectors();
 	}
 
 	internal static void RefreshInspectors()
 	{
-		if (_PredicateProcessor == null)
+		if (inspectorWindowType == null)
 		{
-			_PredicateProcessor = Type.GetType("UnityEditor.InspectorWindow, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			_RulesProcessor = _PredicateProcessor.GetMethod("RefreshInspectors", BindingFlags.Static | BindingFlags.NonPublic);
+			inspectorWindowType = Type.GetType("UnityEditor.InspectorWindow, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			refreshInspectorsMethod = inspectorWindowType.GetMethod("RefreshInspectors", BindingFlags.Static | BindingFlags.NonPublic);
 		}
-		_RulesProcessor.Invoke(null, null);
+		refreshInspectorsMethod.Invoke(null, null);
 	}
 
 	internal static IList GetMenuItems(this GenericMenu init)
 	{
-		if (!errorProcessor)
+		if (!genericMenuItemsFieldResolved)
 		{
-			errorProcessor = true;
-			queueProcessor = typeof(GenericMenu).GetAnyField("menuItems");
-			if (queueProcessor == null)
+			genericMenuItemsFieldResolved = true;
+			genericMenuItemsField = typeof(GenericMenu).GetAnyField("menuItems");
+			if (genericMenuItemsField == null)
 			{
-				queueProcessor = typeof(GenericMenu).GetAnyField("m_MenuItems");
+				genericMenuItemsField = typeof(GenericMenu).GetAnyField("m_MenuItems");
 			}
 		}
-		if (queueProcessor == null)
+		if (genericMenuItemsField == null)
 		{
 			return null;
 		}
-		return (IList)queueProcessor.GetValue(init);
+		return (IList)genericMenuItemsField.GetValue(init);
 	}
 
-	internal static MethodInfo DisableList(this Type i, string counter)
+	internal static MethodInfo GetAnyMethod(this Type i, string counter)
 	{
 		return i.GetMethod(counter, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 	}
 
-	internal static MethodInfo InsertList(this Type init, string result, Type[] template)
+	internal static MethodInfo GetAnyMethod(this Type init, string result, Type[] template)
 	{
 		return init.GetMethod(result, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, template, null);
 	}
@@ -6702,7 +6588,7 @@ internal static class EditorUtils
 		return param.GetConstructor(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, selection, null);
 	}
 
-	internal static string InvokeList(IEnumerable<(string, string)> config)
+	internal static string BuildJsonObject(IEnumerable<(string, string)> config)
 	{
 		StringBuilder stringBuilder = new StringBuilder("{");
 		bool flag = true;
@@ -6719,19 +6605,19 @@ internal static class EditorUtils
 		return stringBuilder.ToString();
 	}
 
-	internal static void FindList(Transform task, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> cont)
+	internal static void GatherVerticesByTransform(Transform task, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> cont)
 	{
-		ExcludeList(task, out var cfg, out var serv);
-		cont = ReadList(new ConcurrentBag<ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>> { cfg, serv });
+		GatherVerticesByTransform(task, out var cfg, out var serv);
+		cont = MergeVertexMaps(new ConcurrentBag<ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>> { cfg, serv });
 	}
 
-	internal static void ExcludeList(Transform v, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> cfg, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> serv)
+	internal static void GatherVerticesByTransform(Transform v, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> cfg, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> serv)
 	{
-		InitList(v, out cfg);
-		VisitList(v, out serv);
+		GatherSkinnedVertices(v, out cfg);
+		GatherMeshFilterVertices(v, out serv);
 	}
 
-	internal static void InitList(Transform v, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> reg)
+	internal static void GatherSkinnedVertices(Transform v, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> reg)
 	{
 		try
 		{
@@ -6743,11 +6629,11 @@ internal static class EditorUtils
 				if ((bool)skinnedMeshRenderer.sharedMesh)
 				{
 					EditorUtility.DisplayProgressBar("Gathering Mesh Vertices", skinnedMeshRenderer.name + " (" + (i + 1) + "/" + componentsInChildren.Length + ")", (float)(i + 1) / (float)componentsInChildren.Length);
-					skinnedMeshRenderer.DefineList(out var map);
+					skinnedMeshRenderer.GetVerticesByTransform(out var map);
 					concurrentBag.Add(map);
 				}
 			}
-			reg = ReadList(concurrentBag);
+			reg = MergeVertexMaps(concurrentBag);
 		}
 		finally
 		{
@@ -6755,7 +6641,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static void VisitList(Transform info, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> selection)
+	internal static void GatherMeshFilterVertices(Transform info, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> selection)
 	{
 		try
 		{
@@ -6767,11 +6653,11 @@ internal static class EditorUtils
 				if ((bool)meshFilter.sharedMesh)
 				{
 					EditorUtility.DisplayProgressBar("Gathering Mesh Vertices", meshFilter.name + " (" + (i + 1) + "/" + componentsInChildren.Length + ")", (float)(i + 1) / (float)componentsInChildren.Length);
-					meshFilter.StartList(out var ivk);
+					meshFilter.GetVerticesByTransform(out var ivk);
 					concurrentBag.Add(ivk);
 				}
 			}
-			selection = ReadList(concurrentBag);
+			selection = MergeVertexMaps(concurrentBag);
 		}
 		finally
 		{
@@ -6779,7 +6665,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static void DefineList(this SkinnedMeshRenderer var1, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> map)
+	internal static void GetVerticesByTransform(this SkinnedMeshRenderer var1, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> map)
 	{
 		Transform[] _ExpressionServer = var1.bones;
 		Matrix4x4[] m_WatcherServer = new Matrix4x4[var1.bones.Length];
@@ -6839,7 +6725,7 @@ internal static class EditorUtils
 				matrix4x.m22 = matrix4x2.m22 * weight + matrix4x3.m22 * weight2 + matrix4x4.m22 * weight3 + matrix4x5.m22 * weight4;
 				matrix4x.m23 = matrix4x2.m23 * weight + matrix4x3.m23 * weight2 + matrix4x4.m23 * weight3 + matrix4x5.m23 * weight4;
 				m_CandidateServer[i] = matrix4x.MultiplyPoint3x4(_AdapterServer[i]);
-				int num2 = SelectList(weight, weight2, weight3, weight4) switch
+				int num2 = IndexOfMax(weight, weight2, weight3, weight4) switch
 				{
 					0 => boneWeight.boneIndex0,
 					1 => boneWeight.boneIndex1,
@@ -6852,7 +6738,7 @@ internal static class EditorUtils
 		map = m_ProductServer;
 	}
 
-	internal static void StartList(this MeshFilter key, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> ivk)
+	internal static void GetVerticesByTransform(this MeshFilter key, out ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> ivk)
 	{
 		ivk = new ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>();
 		Mesh sharedMesh = key.sharedMesh;
@@ -6864,21 +6750,29 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> ReadList(ConcurrentBag<ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>> setup)
+	internal static ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> MergeVertexMaps(ConcurrentBag<ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>> setup)
 	{
 		ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> _StubServer = new ConcurrentDictionary<Transform, ConcurrentBag<Vector3>>();
-		_003C_003Ec__DisplayClass402_0 CS_0024_003C_003E8__locals0 = new _003C_003Ec__DisplayClass402_0 { _StubServer = _StubServer };
 		Parallel.ForEach(setup, delegate(ConcurrentDictionary<Transform, ConcurrentBag<Vector3>> bag)
 		{
-			_003C_003Ec__DisplayClass402_1 _003C_003Ec__DisplayClass402_ = new _003C_003Ec__DisplayClass402_1();
-			_003C_003Ec__DisplayClass402_._BridgeServer = CS_0024_003C_003E8__locals0;
-			_003C_003Ec__DisplayClass402_.m_ReaderServer = bag;
-			Parallel.ForEach(_003C_003Ec__DisplayClass402_.m_ReaderServer.Keys, _003C_003Ec__DisplayClass402_.FindConnection);
+			Parallel.ForEach(bag.Keys, delegate(Transform t)
+			{
+				if (!_StubServer.ContainsKey(t))
+				{
+					_StubServer.TryAdd(t, bag[t]);
+				}
+				else
+				{
+					_003C_003Ec__DisplayClass402_2 _003C_003Ec__DisplayClass402_ = new _003C_003Ec__DisplayClass402_2();
+					_003C_003Ec__DisplayClass402_.strategyServer = _StubServer[t];
+					Parallel.ForEach(bag[t], _003C_003Ec__DisplayClass402_.ExcludeConnection);
+				}
+			});
 		});
 		return _StubServer;
 	}
 
-	internal static int SelectList(params float[] values)
+	internal static int IndexOfMax(params float[] values)
 	{
 		int result = 0;
 		float num = values[0];
@@ -6901,7 +6795,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static string InstantiateList(string var1, bool overridecust = false, PathOption filter = PathOption.Normal)
+	internal static string PrepareAssetPath(string var1, bool overridecust = false, PathOption filter = PathOption.Normal)
 	{
 		bool flag = filter == PathOption.ForceFolder;
 		bool flag2;
@@ -6952,17 +6846,17 @@ internal static class EditorUtils
 		return var1;
 	}
 
-	internal static string AwakeList(string i, string reg, bool writestate = false)
+	internal static string PrepareAssetPath(string i, string reg, bool writestate = false)
 	{
 		if (string.IsNullOrEmpty(reg))
 		{
-			return InstantiateList(SanitizeFolderPath(i), writestate, PathOption.ForceFolder);
+			return PrepareAssetPath(SanitizeFolderPath(i), writestate, PathOption.ForceFolder);
 		}
 		if (string.IsNullOrEmpty(i))
 		{
-			return InstantiateList(SanitizeFileName(reg), writestate, PathOption.ForceFile);
+			return PrepareAssetPath(SanitizeFileName(reg), writestate, PathOption.ForceFile);
 		}
-		return InstantiateList(SanitizeFolderPath(i) + "/" + SanitizeFileName(reg), writestate);
+		return PrepareAssetPath(SanitizeFolderPath(i) + "/" + SanitizeFileName(reg), writestate);
 	}
 
 	internal static string PrepareSiblingAssetPath(UnityEngine.Object instance, string b = "", bool forcecomp = true)
@@ -6977,7 +6871,7 @@ internal static class EditorUtils
 		{
 			b = (string.IsNullOrEmpty(instance.name) ? "SomeAsset" : instance.name) + b;
 		}
-		return AwakeList(directoryName, b, forcecomp);
+		return PrepareAssetPath(directoryName, b, forcecomp);
 	}
 
 	internal static string SanitizePath(string param)
@@ -7024,7 +6918,7 @@ internal static class EditorUtils
 		return "Unnamed";
 	}
 
-	internal static MethodInfo TestList(this Type info, string cust)
+	internal static MethodInfo FindSingleMethod(this Type info, string cust)
 	{
 		MethodInfo[] array = (from m in info.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == cust
@@ -7042,7 +6936,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static MethodInfo MapList(this Type ident, string pred, Type dic)
+	internal static MethodInfo FindSingleMethod(this Type ident, string pred, Type dic)
 	{
 		MethodInfo[] array = (from m in ident.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == pred && m.GetParameters().Any((ParameterInfo p) => p.ParameterType == dic)
@@ -7060,7 +6954,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static MethodInfo ValidateList(this Type setup, string ivk, Type[] temp)
+	internal static MethodInfo FindSingleMethod(this Type setup, string ivk, Type[] temp)
 	{
 		MethodInfo[] array = (from m in setup.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == ivk && !temp.Except(m.GetParameters().Select(_003C_003Ec.m_ConfigObserver.IncludeSetter)).Any()
@@ -7078,7 +6972,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static MethodInfo CustomizeList(this Type res, string visitor, int serv_Low)
+	internal static MethodInfo FindSingleMethod(this Type res, string visitor, int serv_Low)
 	{
 		MethodInfo[] array = (from m in res.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == visitor && m.GetParameters().Length == serv_Low
@@ -7096,19 +6990,19 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static void RateList(Vector3 value, Vector3 pred, float res = 1.4f, bool stripres2 = false, bool isinstance3 = false)
+	internal static void FrameSceneView(Vector3 value, Vector3 pred, float res = 1.4f, bool stripres2 = false, bool isinstance3 = false)
 	{
 		Vector3 forward = value - (value + pred);
-		GetList(value, res, Quaternion.LookRotation(forward), stripres2, isinstance3);
+		FrameSceneView(value, res, Quaternion.LookRotation(forward), stripres2, isinstance3);
 	}
 
-	internal static void DestroyList(Vector3 instance, Vector3 b, bool loadrule = false, bool containssecond2 = false)
+	internal static void FrameSceneView(Vector3 instance, Vector3 b, bool loadrule = false, bool containssecond2 = false)
 	{
 		Vector3 forward = instance - (instance + b);
-		GetList(instance, b.magnitude, Quaternion.LookRotation(forward), loadrule, containssecond2);
+		FrameSceneView(instance, b.magnitude, Quaternion.LookRotation(forward), loadrule, containssecond2);
 	}
 
-	internal static void GetList(Vector3 value, float counter, Quaternion? dic = null, bool evaluatevis2 = true, bool issecond3 = false)
+	internal static void FrameSceneView(Vector3 value, float counter, Quaternion? dic = null, bool evaluatevis2 = true, bool issecond3 = false)
 	{
 		SceneView lastActiveSceneView = SceneView.lastActiveSceneView;
 		if ((bool)lastActiveSceneView)
@@ -7129,7 +7023,7 @@ internal static class EditorUtils
 		Transform transform = item.transform;
 		Vector3 position = transform.position;
 		Vector3 vector = position + Vector3.up * avatarHeight;
-		RateList((position + vector * 5f) / 6f, transform.forward, avatarHeight * 0.66f, iscfg);
+		FrameSceneView((position + vector * 5f) / 6f, transform.forward, avatarHeight * 0.66f, iscfg);
 	}
 
 	internal static float GetAvatarHeight(this VRCAvatarDescriptor first)
@@ -7223,17 +7117,17 @@ internal static class EditorUtils
 
 	internal static Texture2D SharedColorTexture(Color res)
 	{
-		if (connectionProcessor == null)
+		if (sharedColorTexture == null)
 		{
-			connectionProcessor = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
+			sharedColorTexture = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
 			{
 				filterMode = FilterMode.Point,
 				anisoLevel = 0
 			};
 		}
-		connectionProcessor.SetPixel(0, 0, res);
-		connectionProcessor.Apply();
-		return connectionProcessor;
+		sharedColorTexture.SetPixel(0, 0, res);
+		sharedColorTexture.Apply();
+		return sharedColorTexture;
 	}
 
 	internal static Texture2D ColorTexture(Color instance)
@@ -7246,12 +7140,12 @@ internal static class EditorUtils
 		return texture2D;
 	}
 
-	internal static Texture2D DeleteList(Color v, int start_ivk)
+	internal static Texture2D CircleTexture(Color v, int start_ivk)
 	{
-		return CreateList(v, start_ivk, Color.clear);
+		return CircleTexture(v, start_ivk, Color.clear);
 	}
 
-	internal static Texture2D CreateList(Color first, int vis_Position, Color dic)
+	internal static Texture2D CircleTexture(Color first, int vis_Position, Color dic)
 	{
 		Texture2D texture2D = new Texture2D(vis_Position, vis_Position, TextureFormat.RGBA32, mipChain: false)
 		{
@@ -7377,7 +7271,7 @@ internal static class EditorUtils
 		}
 		if (reference5 != PlaneAxis.None)
 		{
-			ivk.rotation = ListList(asset.rotation, reference5);
+			ivk.rotation = MirrorRotation(asset.rotation, reference5);
 			if (vis6 != Axis.None)
 			{
 				ivk.Rotate(vis6.HasFlag(Axis.X) ? 180 : 0, vis6.HasFlag(Axis.Y) ? 180 : 0, vis6.HasFlag(Axis.Z) ? 180 : 0, Space.Self);
@@ -7385,14 +7279,14 @@ internal static class EditorUtils
 		}
 	}
 
-	private static Quaternion ResolveList(Quaternion value, Vector3 ivk)
+	private static Quaternion MirrorRotation(Quaternion value, Vector3 ivk)
 	{
 		return Quaternion.LookRotation(Vector3.Reflect(value * Vector3.forward, ivk), Vector3.Reflect(value * Vector3.up, ivk));
 	}
 
-	private static Quaternion ListList(Quaternion def, PlaneAxis vis)
+	private static Quaternion MirrorRotation(Quaternion def, PlaneAxis vis)
 	{
-		return ResolveList(def, vis switch
+		return MirrorRotation(def, vis switch
 		{
 			PlaneAxis.XZ => Vector3.up,
 			PlaneAxis.XY => Vector3.forward,
@@ -7433,7 +7327,7 @@ internal static class EditorUtils
 		}
 	}
 
-	internal static VRCContactSender FillList(this VRCContactReceiver res, GameObject cfg)
+	internal static VRCContactSender CopyToContactSender(this VRCContactReceiver res, GameObject cfg)
 	{
 		VRCContactSender vRCContactSender = Undo.AddComponent<VRCContactSender>(cfg);
 		new PhysBoneColliderSnapshot(res).Apply(vRCContactSender);
@@ -7446,7 +7340,7 @@ internal static class EditorUtils
 		return vRCContactSender;
 	}
 
-	internal static VRCContactSender WriteList(this VRCPhysBoneCollider asset, GameObject selection)
+	internal static VRCContactSender CopyToContactSender(this VRCPhysBoneCollider asset, GameObject selection)
 	{
 		VRCContactSender vRCContactSender = Undo.AddComponent<VRCContactSender>(selection);
 		new PhysBoneColliderSnapshot(asset).Apply(vRCContactSender);
@@ -7458,7 +7352,7 @@ internal static class EditorUtils
 		return vRCContactSender;
 	}
 
-	internal static VRCContactReceiver ForgotList(this VRCContactSender init, GameObject result)
+	internal static VRCContactReceiver CopyToContactReceiver(this VRCContactSender init, GameObject result)
 	{
 		VRCContactReceiver vRCContactReceiver = Undo.AddComponent<VRCContactReceiver>(result);
 		new PhysBoneColliderSnapshot(init).Apply(vRCContactReceiver);
@@ -7471,7 +7365,7 @@ internal static class EditorUtils
 		return vRCContactReceiver;
 	}
 
-	internal static VRCContactReceiver StopList(this VRCPhysBoneCollider param, GameObject cfg)
+	internal static VRCContactReceiver CopyToContactReceiver(this VRCPhysBoneCollider param, GameObject cfg)
 	{
 		VRCContactReceiver vRCContactReceiver = Undo.AddComponent<VRCContactReceiver>(cfg);
 		new PhysBoneColliderSnapshot(param).Apply(vRCContactReceiver);
@@ -7483,7 +7377,7 @@ internal static class EditorUtils
 		return vRCContactReceiver;
 	}
 
-	internal static VRCPhysBoneCollider CheckList(this VRCContactReceiver task, GameObject cont)
+	internal static VRCPhysBoneCollider CopyToPhysBoneCollider(this VRCContactReceiver task, GameObject cont)
 	{
 		VRCPhysBoneCollider vRCPhysBoneCollider = Undo.AddComponent<VRCPhysBoneCollider>(cont);
 		new PhysBoneColliderSnapshot(task).Apply(vRCPhysBoneCollider);
@@ -7495,7 +7389,7 @@ internal static class EditorUtils
 		return vRCPhysBoneCollider;
 	}
 
-	internal static VRCPhysBoneCollider PrepareList(this VRCContactSender reference, GameObject selection)
+	internal static VRCPhysBoneCollider CopyToPhysBoneCollider(this VRCContactSender reference, GameObject selection)
 	{
 		VRCPhysBoneCollider vRCPhysBoneCollider = Undo.AddComponent<VRCPhysBoneCollider>(selection);
 		new PhysBoneColliderSnapshot(reference).Apply(vRCPhysBoneCollider);
@@ -7507,7 +7401,7 @@ internal static class EditorUtils
 		return vRCPhysBoneCollider;
 	}
 
-	internal static void AssetList(VRCAvatarDescriptor spec, ref string[] caller, ref int[] res)
+	internal static void GetPopulatedPlayableLayers(VRCAvatarDescriptor spec, ref string[] caller, ref int[] res)
 	{
 		string[] array = new string[8] { "Base", "Additive", "Gesture", "Action", "FX", "Sitting", "TPose", "IKPose" };
 		if (!spec)
@@ -7564,22 +7458,22 @@ internal static class EditorUtils
 		return true;
 	}
 
-	internal static int RegisterList(this VRCAvatarDescriptor instance, VRCAvatarDescriptor.AnimLayerType second)
+	internal static int GetWriteDefaultsMode(this VRCAvatarDescriptor instance, VRCAvatarDescriptor.AnimLayerType second)
 	{
 		return GetWriteDefaultsMode(instance.GetPlayableLayerController(second));
 	}
 
-	internal static VRCAvatarDescriptor LogoutList(GameObject item, Action pol = null)
+	internal static VRCAvatarDescriptor GetContainingAvatar(GameObject item, Action pol = null)
 	{
-		if (m_ContextProcessor == null)
+		if (containingAvatarCache == null)
 		{
-			m_ContextProcessor = new Dictionary<GameObject, VRCAvatarDescriptor>();
+			containingAvatarCache = new Dictionary<GameObject, VRCAvatarDescriptor>();
 		}
-		m_ContextProcessor.TryGetValue(item, out var value);
+		containingAvatarCache.TryGetValue(item, out var value);
 		VRCAvatarDescriptor vRCAvatarDescriptor = item.transform.root.GetComponentsInChildren<VRCAvatarDescriptor>().FirstOrDefault((VRCAvatarDescriptor a) => item.transform.IsChildOf(a.transform));
 		if (vRCAvatarDescriptor != value)
 		{
-			m_ContextProcessor[item] = vRCAvatarDescriptor;
+			containingAvatarCache[item] = vRCAvatarDescriptor;
 			pol?.Invoke();
 		}
 		return vRCAvatarDescriptor;
@@ -7657,12 +7551,12 @@ internal static class EditorUtils
 		EditorUtility.SetDirty(info);
 	}
 
-	internal static ValidationResult PrintList(this VRCAvatarDescriptor init, VRCExpressionParameters selection, bool validatedic = true, bool isparam2 = true)
+	internal static ValidationResult CanAddParameters(this VRCAvatarDescriptor init, VRCExpressionParameters selection, bool validatedic = true, bool isparam2 = true)
 	{
-		return init.SearchList((selection == null) ? null : selection.parameters.ToList(), validatedic, isparam2);
+		return init.CanAddParameters((selection == null) ? null : selection.parameters.ToList(), validatedic, isparam2);
 	}
 
-	internal static ValidationResult SearchList(this VRCAvatarDescriptor asset, IEnumerable<VRCExpressionParameters.Parameter> ivk, bool isproc = true, bool explicitx2 = true, bool iscol3 = false)
+	internal static ValidationResult CanAddParameters(this VRCAvatarDescriptor asset, IEnumerable<VRCExpressionParameters.Parameter> ivk, bool isproc = true, bool explicitx2 = true, bool iscol3 = false)
 	{
 		if (asset == null)
 		{
@@ -7674,22 +7568,22 @@ internal static class EditorUtils
 			result.errorCode = 1;
 			return result;
 		}
-		return asset.expressionParameters.CompareError(ivk, isproc, explicitx2, iscol3);
+		return asset.expressionParameters.CanAddParameters(ivk, isproc, explicitx2, iscol3);
 	}
 
-	internal static ValidationResult RevertList(this VRCExpressionParameters init, VRCExpressionParameters pred, bool extractres = true, bool isident2 = true)
+	internal static ValidationResult CanAddParameters(this VRCExpressionParameters init, VRCExpressionParameters pred, bool extractres = true, bool isident2 = true)
 	{
-		return init.CompareError(pred?.parameters.ToList(), extractres, isident2);
+		return init.CanAddParameters(pred?.parameters.ToList(), extractres, isident2);
 	}
 
-	internal static ValidationResult OrderError(this VRCExpressionParameters spec, IEnumerable<VRCExpressionParameters> token, bool isrule = true, bool overridesetup2 = true)
+	internal static ValidationResult CanAddParameters(this VRCExpressionParameters spec, IEnumerable<VRCExpressionParameters> token, bool isrule = true, bool overridesetup2 = true)
 	{
-		return spec.CompareError((from p in token?.Where((VRCExpressionParameters p) => p != null).SelectMany((VRCExpressionParameters p) => p.parameters)
+		return spec.CanAddParameters((from p in token?.Where((VRCExpressionParameters p) => p != null).SelectMany((VRCExpressionParameters p) => p.parameters)
 			where p != null
 			select p), isrule, overridesetup2);
 	}
 
-	internal static ValidationResult CompareError(this VRCExpressionParameters var1, IEnumerable<VRCExpressionParameters.Parameter> map, bool isproc = true, bool moveresult2 = true, bool setconfig3 = false)
+	internal static ValidationResult CanAddParameters(this VRCExpressionParameters var1, IEnumerable<VRCExpressionParameters.Parameter> map, bool isproc = true, bool moveresult2 = true, bool setconfig3 = false)
 	{
 		if (map == null)
 		{
@@ -7721,12 +7615,12 @@ internal static class EditorUtils
 		return result;
 	}
 
-	internal static VRCExpressionParameters.Parameter[] SetError(this VRCAvatarDescriptor i, VRCExpressionParameters pred, bool istag = true, bool applyinstance2 = true)
+	internal static VRCExpressionParameters.Parameter[] AddParameters(this VRCAvatarDescriptor i, VRCExpressionParameters pred, bool istag = true, bool applyinstance2 = true)
 	{
-		return i.PostError((pred == null) ? null : pred.parameters, istag, applyinstance2);
+		return i.AddParameters((pred == null) ? null : pred.parameters, istag, applyinstance2);
 	}
 
-	internal static VRCExpressionParameters.Parameter[] PostError(this VRCAvatarDescriptor spec, IEnumerable<VRCExpressionParameters.Parameter> vis, bool isstate = true, bool usekey2 = true)
+	internal static VRCExpressionParameters.Parameter[] AddParameters(this VRCAvatarDescriptor spec, IEnumerable<VRCExpressionParameters.Parameter> vis, bool isstate = true, bool usekey2 = true)
 	{
 		if (spec == null)
 		{
@@ -7736,15 +7630,15 @@ internal static class EditorUtils
 		{
 			throw new NullReferenceException("Avatar Expression Parameters are not set (Null)");
 		}
-		return spec.expressionParameters.EnableError(vis, isstate, usekey2);
+		return spec.expressionParameters.AddParameters(vis, isstate, usekey2);
 	}
 
-	internal static VRCExpressionParameters.Parameter[] SetupError(this VRCExpressionParameters def, VRCExpressionParameters attr, bool procstop = true, bool istask2 = true)
+	internal static VRCExpressionParameters.Parameter[] AddParameters(this VRCExpressionParameters def, VRCExpressionParameters attr, bool procstop = true, bool istask2 = true)
 	{
-		return def.EnableError((attr == null) ? null : attr.parameters, procstop, istask2);
+		return def.AddParameters((attr == null) ? null : attr.parameters, procstop, istask2);
 	}
 
-	internal static VRCExpressionParameters.Parameter[] EnableError(this VRCExpressionParameters def, IEnumerable<VRCExpressionParameters.Parameter> b, bool ignorefield = true, bool useresult2 = true, string map3 = "", string connection4 = "")
+	internal static VRCExpressionParameters.Parameter[] AddParameters(this VRCExpressionParameters def, IEnumerable<VRCExpressionParameters.Parameter> b, bool ignorefield = true, bool useresult2 = true, string map3 = "", string connection4 = "")
 	{
 		if (b == null)
 		{
@@ -7765,39 +7659,36 @@ internal static class EditorUtils
 			VRCExpressionParameters.Parameter[] array2;
 			if (!useresult2)
 			{
-				while (true)
+				array2 = array;
+				int num = 0;
+				while (num < array2.Length)
 				{
-					array2 = array;
-					int num = 0;
-					string text2;
-					while (num < array2.Length)
+					VRCExpressionParameters.Parameter parameter = array2[num];
+					string text = map3 + parameter.name + connection4 + m_EventServer;
+					string text2 = MakeNameUnique(text, delegate(string s)
 					{
-						VRCExpressionParameters.Parameter parameter = array2[num];
-						string text = map3 + parameter.name + connection4 + m_EventServer;
-						text2 = SortRules(text, delegate(string s)
-						{
-							_003C_003Ec__DisplayClass465_1 _003C_003Ec__DisplayClass465_ = new _003C_003Ec__DisplayClass465_1();
-							_003C_003Ec__DisplayClass465_._FacadeServer = s;
-							return !def.parameters.Any(_003C_003Ec__DisplayClass465_.FlushConnection);
-						});
-						if (!(text2 != text))
-						{
-							num++;
-							continue;
-						}
-						goto IL_00e4;
+						_003C_003Ec__DisplayClass465_1 _003C_003Ec__DisplayClass465_ = new _003C_003Ec__DisplayClass465_1();
+						_003C_003Ec__DisplayClass465_._FacadeServer = s;
+						return !def.parameters.Any(_003C_003Ec__DisplayClass465_.FlushConnection);
+					});
+					if (text2 != text)
+					{
+						TryGetTrailingNumber(text2, out var b2);
+						m_EventServer = $" {b2}";
+						array2 = array;
+						num = 0;
 					}
-					break;
-					IL_00e4:
-					TryGetTrailingNumber(text2, out var b2);
-					m_EventServer = $" {b2}";
+					else
+					{
+						num++;
+					}
 				}
 			}
 			if (map3 != connection4 || map3 != m_EventServer || map3 != string.Empty)
 			{
 				array = array.Select(delegate(VRCExpressionParameters.Parameter p)
 				{
-					VRCExpressionParameters.Parameter parameter2 = p.PublishError();
+					VRCExpressionParameters.Parameter parameter2 = p.CloneParameter();
 					parameter2.name = map3 + p.name + connection4 + m_EventServer;
 					return parameter2;
 				}).ToArray();
@@ -7808,7 +7699,7 @@ internal static class EditorUtils
 			{
 				if (!def.parameters.Any((VRCExpressionParameters.Parameter p2) => p2.name == _AdvisorServer.name))
 				{
-					VRCExpressionParameters.Parameter item = _AdvisorServer.PublishError();
+					VRCExpressionParameters.Parameter item = _AdvisorServer.CloneParameter();
 					list.Add(item);
 				}
 			}
@@ -7823,7 +7714,7 @@ internal static class EditorUtils
 		throw new NullReferenceException("Target Expression Parameters are not set (Null)");
 	}
 
-	internal static VRCExpressionParameters.Parameter PublishError(this VRCExpressionParameters.Parameter asset)
+	internal static VRCExpressionParameters.Parameter CloneParameter(this VRCExpressionParameters.Parameter asset)
 	{
 		VRCExpressionParameters.Parameter parameter = new VRCExpressionParameters.Parameter();
 		asset.CopyTo(parameter);
@@ -7880,11 +7771,11 @@ internal static class EditorUtils
 		{
 			vRCExpressionParameters = ScriptableObject.CreateInstance<VRCExpressionParameters>();
 			vRCExpressionParameters.parameters = Array.Empty<VRCExpressionParameters.Parameter>();
-			AssetDatabase.CreateAsset(vRCExpressionParameters, AwakeList(pol, value.name + " Parameters.asset"));
+			AssetDatabase.CreateAsset(vRCExpressionParameters, PrepareAssetPath(pol, value.name + " Parameters.asset"));
 		}
 		else if (stripproc)
 		{
-			vRCExpressionParameters = OrderRules(vRCExpressionParameters, AwakeList(pol, vRCExpressionParameters.name + ".asset"));
+			vRCExpressionParameters = CopyAssetToPath(vRCExpressionParameters, PrepareAssetPath(pol, vRCExpressionParameters.name + ".asset"));
 		}
 		value.customExpressions = true;
 		value.expressionParameters = vRCExpressionParameters;
@@ -7906,7 +7797,7 @@ internal static class EditorUtils
 		EditorUtility.SetDirty(instance);
 	}
 
-	internal static ValidationResult CancelError(this VRCExpressionParameters.Parameter ident, VRCExpressionParameters.Parameter second, bool countcomp = true)
+	internal static ValidationResult CheckMatch(this VRCExpressionParameters.Parameter ident, VRCExpressionParameters.Parameter second, bool countcomp = true)
 	{
 		if (ident == second)
 		{
@@ -7931,7 +7822,7 @@ internal static class EditorUtils
 		return new ValidationResult(isparam: false, "One of the parameters is null");
 	}
 
-	internal static ValidationResult CountError(this VRCAvatarDescriptor i, VRCExpressionsMenu reg)
+	internal static ValidationResult CanAddControls(this VRCAvatarDescriptor i, VRCExpressionsMenu reg)
 	{
 		if (!(i == null))
 		{
@@ -7941,12 +7832,12 @@ internal static class EditorUtils
 				result.errorCode = 1;
 				return result;
 			}
-			return i.expressionsMenu.DisableError(reg);
+			return i.expressionsMenu.CanAddControls(reg);
 		}
 		return (false, "Avatar is not set (Null)");
 	}
 
-	internal static ValidationResult DisableError(this VRCExpressionsMenu ident, VRCExpressionsMenu b)
+	internal static ValidationResult CanAddControls(this VRCExpressionsMenu ident, VRCExpressionsMenu b)
 	{
 		if (!(b == null))
 		{
@@ -7954,34 +7845,34 @@ internal static class EditorUtils
 			{
 				return new ValidationResult(isparam: false, "Target Expression Menu is not set (Null)");
 			}
-			return ident.QueryError(b.controls.Count);
+			return ident.CanAddControls(b.controls.Count);
 		}
 		return new ValidationResult(isparam: false, "Expression Menu is not set (Null)");
 	}
 
-	internal static ValidationResult InsertError(this VRCExpressionsMenu.Control i, VRCExpressionsMenu selection)
+	internal static ValidationResult CanAddControls(this VRCExpressionsMenu.Control i, VRCExpressionsMenu selection)
 	{
 		if (!(selection == null))
 		{
-			return i.RestartError(selection.controls.Count);
+			return i.CanAddControls(selection.controls.Count);
 		}
 		return (false, "Expression Menu is not set (Null)");
 	}
 
-	internal static ValidationResult RestartError(this VRCExpressionsMenu.Control ident, int startmap)
+	internal static ValidationResult CanAddControls(this VRCExpressionsMenu.Control ident, int startmap)
 	{
 		if (ident != null)
 		{
 			if (ident.type == VRCExpressionsMenu.Control.ControlType.SubMenu)
 			{
-				return ident.subMenu.QueryError(startmap);
+				return ident.subMenu.CanAddControls(startmap);
 			}
 			return (false, "Control is not a SubMenu");
 		}
 		return (false, "Control is Null");
 	}
 
-	internal static ValidationResult QueryError(this VRCExpressionsMenu first, int remove_VISITORAt)
+	internal static ValidationResult CanAddControls(this VRCExpressionsMenu first, int remove_VISITORAt)
 	{
 		ValidationResult result;
 		if (!(first == null))
@@ -7999,7 +7890,7 @@ internal static class EditorUtils
 		return result;
 	}
 
-	internal static VRCExpressionsMenu.Control[] AddError(this VRCAvatarDescriptor config, VRCExpressionsMenu result)
+	internal static VRCExpressionsMenu.Control[] AddControls(this VRCAvatarDescriptor config, VRCExpressionsMenu result)
 	{
 		if (config == null)
 		{
@@ -8009,10 +7900,10 @@ internal static class EditorUtils
 		{
 			throw new NullReferenceException("Avatar Expressions Menu is not set (Null)");
 		}
-		return config.expressionsMenu.InvokeError(result);
+		return config.expressionsMenu.AddControls(result);
 	}
 
-	internal static VRCExpressionsMenu.Control[] InvokeError(this VRCExpressionsMenu var1, VRCExpressionsMenu reg)
+	internal static VRCExpressionsMenu.Control[] AddControls(this VRCExpressionsMenu var1, VRCExpressionsMenu reg)
 	{
 		if (!(var1 == null))
 		{
@@ -8020,12 +7911,12 @@ internal static class EditorUtils
 			{
 				throw new NullReferenceException("Source Expression Menu is not set (Null)");
 			}
-			return var1.ExcludeError(reg.controls);
+			return var1.AddControls(reg.controls);
 		}
 		throw new NullReferenceException("Target Expression Menu is not set (Null)");
 	}
 
-	internal static VRCExpressionsMenu.Control[] FindError(this VRCExpressionsMenu.Control res, VRCExpressionsMenu ord)
+	internal static VRCExpressionsMenu.Control[] AddControls(this VRCExpressionsMenu.Control res, VRCExpressionsMenu ord)
 	{
 		if (res == null)
 		{
@@ -8035,10 +7926,10 @@ internal static class EditorUtils
 		{
 			throw new ArgumentException("Control is not a SubMenu");
 		}
-		return res.subMenu.InvokeError(ord);
+		return res.subMenu.AddControls(ord);
 	}
 
-	internal static VRCExpressionsMenu.Control[] ExcludeError(this VRCExpressionsMenu reference, IEnumerable<VRCExpressionsMenu.Control> col)
+	internal static VRCExpressionsMenu.Control[] AddControls(this VRCExpressionsMenu reference, IEnumerable<VRCExpressionsMenu.Control> col)
 	{
 		if (reference == null)
 		{
@@ -8055,7 +7946,7 @@ internal static class EditorUtils
 		VRCExpressionsMenu.Control[] array = (col as VRCExpressionsMenu.Control[]) ?? col.ToArray();
 		if (reference.controls.Count + array.Length <= 8)
 		{
-			VRCExpressionsMenu.Control[] array2 = array.Select(InitError).ToArray();
+			VRCExpressionsMenu.Control[] array2 = array.Select(CloneControl).ToArray();
 			VRCExpressionsMenu.Control[] array3 = array2;
 			foreach (VRCExpressionsMenu.Control item in array3)
 			{
@@ -8067,7 +7958,7 @@ internal static class EditorUtils
 		throw new Exception($"Adding {array.Length} controls to {reference.name} would exceed the 8 controls limit");
 	}
 
-	internal static VRCExpressionsMenu.Control InitError(VRCExpressionsMenu.Control reference)
+	internal static VRCExpressionsMenu.Control CloneControl(VRCExpressionsMenu.Control reference)
 	{
 		VRCExpressionsMenu.Control control = new VRCExpressionsMenu.Control
 		{
@@ -8076,7 +7967,7 @@ internal static class EditorUtils
 			icon = reference.icon,
 			name = reference.name,
 			subMenu = reference.subMenu,
-			parameter = VisitError(reference.parameter)
+			parameter = CloneControlParameter(reference.parameter)
 		};
 		if (reference.subParameters == null)
 		{
@@ -8088,13 +7979,13 @@ internal static class EditorUtils
 			control.subParameters = new VRCExpressionsMenu.Control.Parameter[num];
 			for (int i = 0; i < num; i++)
 			{
-				control.subParameters[i] = VisitError(reference.subParameters[i]);
+				control.subParameters[i] = CloneControlParameter(reference.subParameters[i]);
 			}
 		}
 		return control;
 	}
 
-	internal static VRCExpressionsMenu.Control.Parameter VisitError(VRCExpressionsMenu.Control.Parameter def)
+	internal static VRCExpressionsMenu.Control.Parameter CloneControlParameter(VRCExpressionsMenu.Control.Parameter def)
 	{
 		return new VRCExpressionsMenu.Control.Parameter
 		{
@@ -8138,11 +8029,11 @@ internal static class EditorUtils
 		{
 			vRCExpressionsMenu = ScriptableObject.CreateInstance<VRCExpressionsMenu>();
 			vRCExpressionsMenu.controls = new List<VRCExpressionsMenu.Control>();
-			AssetDatabase.CreateAsset(vRCExpressionsMenu, AwakeList(cfg, asset.name + " Menu.asset"));
+			AssetDatabase.CreateAsset(vRCExpressionsMenu, PrepareAssetPath(cfg, asset.name + " Menu.asset"));
 		}
 		else if (isdic)
 		{
-			vRCExpressionsMenu = OrderRules(vRCExpressionsMenu, AwakeList(cfg, vRCExpressionsMenu.name + ".asset"));
+			vRCExpressionsMenu = CopyAssetToPath(vRCExpressionsMenu, PrepareAssetPath(cfg, vRCExpressionsMenu.name + ".asset"));
 		}
 		asset.customExpressions = true;
 		asset.expressionsMenu = vRCExpressionsMenu;
@@ -8164,7 +8055,7 @@ internal static class EditorUtils
 		EditorUtility.SetDirty(task);
 	}
 
-	internal static ValidationResult SelectError(this VRCExpressionsMenu.Control key, VRCExpressionsMenu.Control visitor)
+	internal static ValidationResult CheckMatch(this VRCExpressionsMenu.Control key, VRCExpressionsMenu.Control visitor)
 	{
 		if (key == visitor)
 		{
@@ -8186,7 +8077,7 @@ internal static class EditorUtils
 						goto default;
 					case VRCExpressionsMenu.Control.ControlType.TwoAxisPuppet:
 					case VRCExpressionsMenu.Control.ControlType.FourAxisPuppet:
-						if (!key.subParameters.GetRules() || !visitor.subParameters.GetRules() || key.subParameters?.Length != visitor.subParameters?.Length)
+						if (!key.subParameters.IsNullOrEmpty() || !visitor.subParameters.IsNullOrEmpty() || key.subParameters?.Length != visitor.subParameters?.Length)
 						{
 							break;
 						}

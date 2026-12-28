@@ -110,31 +110,14 @@ internal class MenuExpressionTreeView : TreeView
 			string text = (num ? "[Missing]" : control.name);
 			string tooltip = (num ? "Null" : control.type.ToString());
 			bool disabled = false;
-			int num2;
-			int num3;
-			if (num)
+			bool flag = !num && control.type == VRCExpressionsMenu.Control.ControlType.SubMenu;
+			bool flag2 = flag && control.subMenu != null;
+			if (flag)
 			{
-				num2 = 0;
-			}
-			else
-			{
-				num2 = ((control.type == VRCExpressionsMenu.Control.ControlType.SubMenu) ? 1 : 0);
-				if (num2 != 0)
-				{
-					num3 = ((control.subMenu != null) ? 1 : 0);
-					goto IL_00de;
-				}
-			}
-			num3 = 0;
-			goto IL_00de;
-			IL_00de:
-			bool flag = (byte)num3 != 0;
-			if (num2 != 0)
-			{
-				int num4 = (flag ? control.subMenu.controls.Count : 0);
-				int num5 = (flag ? 8 : 0);
-				text += $" ({num4}/{num5})";
-				disabled = num4 >= 8;
+				int num2 = (flag2 ? control.subMenu.controls.Count : 0);
+				int num3 = (flag2 ? 8 : 0);
+				text += $" ({num2}/{num3})";
+				disabled = num2 >= 8;
 			}
 			GUIContent content = new GUIContent(text, tooltip);
 			Vector2 vector = GUI.skin.label.CalcSize(content);
@@ -142,23 +125,23 @@ internal class MenuExpressionTreeView : TreeView
 			Rect position2 = new Rect(rowRect.x + vector.x + 4f, rowRect.y, rowRect.height, rowRect.height);
 			using (new EditorGUI.DisabledScope(disabled))
 			{
-				Texture2D texture2D = (flag ? control.icon : null);
+				Texture2D texture2D = (flag2 ? control.icon : null);
 				if (texture2D != null)
 				{
 					GUI.DrawTexture(position2, texture2D, ScaleMode.ScaleToFit);
 				}
 				GUI.Label(position, content);
 			}
-			if (!flag)
+			if (!flag2)
 			{
 				return;
 			}
 			string text2 = control.subMenu.name;
 			Vector2 vector2 = GUI.skin.label.CalcSize(new GUIContent("[" + text2 + "]"));
-			int num6 = 0;
+			int num4 = 0;
 			do
 			{
-				num6++;
+				num4++;
 				if (!(vector2.x + vector.x + rowRect.height < rowRect.width))
 				{
 					text2 = text2.Substring(0, Mathf.FloorToInt((float)text2.Length / 2f)) ?? "";
@@ -169,10 +152,10 @@ internal class MenuExpressionTreeView : TreeView
 				rect.width = vector2.x;
 				Rect rect2 = rect;
 				rect2.x = rowRect.x + rowRect.width - vector2.x;
-				GUI.Label(rowRect, "[" + ((num6 > 1) ? (text2 + "...") : text2) + "]", EditorUtils.styles().noteRight);
+				GUI.Label(rowRect, "[" + ((num4 > 1) ? (text2 + "...") : text2) + "]", EditorUtils.styles().noteRight);
 				break;
 			}
-			while (num6 < 30 && text2.Length > 1);
+			while (num4 < 30 && text2.Length > 1);
 		}
 	}
 

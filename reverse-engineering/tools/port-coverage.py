@@ -24,8 +24,8 @@ Usage:
     python reverse-engineering/tools/port-coverage.py --file ADOverhaul.cs   restrict to one export file
     python reverse-engineering/tools/port-coverage.py --json          machine-readable
 
-Exit status is 0 unless --min-coverage is given and some file falls under it, so this can gate a
-hook once the numbers are where you want them.
+Use --check-stale to list the owning headers and fail on stale single-line claims.
+--min-coverage independently fails when a file falls below its threshold.
 
 CAVEATS, so the number is read correctly:
 
@@ -171,8 +171,17 @@ def member_extent(lines, start, limit=4000):
     # A claim may point at an attribute that sits on its own line above the declaration.
     while idx < len(lines) - 1 and ATTRIBUTE_ONLY.match(lines[idx]):
         idx += 1
-    if not DECL.match(lines[idx]):
+    if re.match(r'^\s*(?:if|else|for|foreach|while|switch|catch|lock|using|return|throw)\b', lines[idx]):
         return None
+    if not DECL.match(lines[idx]):
+        # ILSpy puts the property's opening brace on the next line. Require an
+        # accessor as well so arbitrary lines before blocks stay stale.
+        if (idx + 2 >= len(lines)
+                or not re.fullmatch(r'\s*(?:\w+\s+)*[\w.<>?,\[\]]+\s+@?\w+\s*', lines[idx])
+                or lines[idx + 1].strip() != '{'
+                or not re.match(r'^\s*(?:(?:private|protected|internal)\s+)*(?:get|set|init)\b',
+                                lines[idx + 2])):
+            return None
 
     depth, seen_brace = 0, False
     for i in range(idx, min(len(lines), idx + limit)):
@@ -213,12 +222,15 @@ def main():
     ap.add_argument('--gaps', action='store_true', help='list the largest unaccounted runs')
     ap.add_argument('-n', type=int, default=10, help='how many runs to list per file')
     ap.add_argument('--file', help='restrict to export files whose path contains this')
+    ap.add_argument('--check-stale', action='store_true',
+                    help='report stale single-line references with their owners and exit 1 if any remain')
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--min-coverage', type=float, help='exit 1 if any file is under this %%')
     args = ap.parse_args()
 
     by_source = collections.defaultdict(list)
     ambiguous, unresolved = [], set()
+    stale_refs = []
 
     for dirpath, _, names in os.walk(PKG):
         for name in sorted(names):
@@ -230,7 +242,7 @@ def main():
                     continue
                 if len(sources) > 1:
                     ambiguous.append((str(path.relative_to(PKG)), len(sources)))
-                by_source[sources[0]].extend(claims)
+                by_source[sources[0]].extend((claim, kind, path) for claim, kind in claims)
 
     report = {}
     for source, claims in sorted(by_source.items()):
@@ -248,13 +260,16 @@ def main():
         code_lines = {i for i in range(1, total + 1) if is_code(lines[i - 1])}
 
         covered, excluded, stale = set(), set(), 0
-        for claim, kind in claims:
+        for claim, kind, owner in claims:
             if isinstance(claim, tuple):
                 span = (claim[0], claim[1])
             else:
                 span = member_extent(lines, claim)
                 if span is None:
                     stale += 1
+                    if args.check_stale:
+                        stale_refs.append(dict(header=owner.relative_to(ROOT).as_posix(),
+                                               source=source, line=claim, kind=kind))
                     continue
             target = covered if kind == 'ported' else excluded
             target.update(range(span[0], span[1] + 1))
@@ -303,8 +318,11 @@ def main():
         for m, t in sorted(modules.items()):
             port_pct, acct_pct = pcts(t)
             mod_out[m] = dict(t, coveragePct=port_pct, accountedPct=acct_pct)
-        print(json.dumps({'modules': mod_out, 'files': report, 'ambiguous': ambiguous,
-                          'unresolvedSources': sorted(unresolved)}, indent=2))
+        result = dict(modules=mod_out, files=report, ambiguous=ambiguous,
+                      unresolvedSources=sorted(unresolved))
+        if args.check_stale:
+            result['staleReferences'] = stale_refs
+        print(json.dumps(result, indent=2))
     else:
         name_w = max([len(Path(s).name) + 2 for s in report] + [len(m) for m in modules] + [20])
         rule = '-' * (name_w + 50)
@@ -345,6 +363,12 @@ def main():
             print(f'\n{len(unresolved)} header source path(s) did not resolve:')
             for s in sorted(unresolved):
                 print(f'    {s}')
+
+    if stale_refs:
+        if not args.json:
+            for ref in stale_refs:
+                print(f"{ref['header']} -> {ref['source']}:{ref['line']} ({ref['kind']})")
+        return 1
 
     if args.min_coverage is not None:
         under = [s for s, r in report.items() if r['coveragePct'] < args.min_coverage]

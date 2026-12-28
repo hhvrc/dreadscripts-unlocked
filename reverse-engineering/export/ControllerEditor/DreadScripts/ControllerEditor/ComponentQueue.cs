@@ -8,74 +8,6 @@ namespace DreadScripts.ControllerEditor;
 
 internal class ComponentQueue
 {
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec m_WatcherProperty = new _003C_003Ec();
-
-		public static Func<EditorCurveBinding, string> candidateProperty;
-
-		public static Func<string, string> productProperty;
-
-		internal string PublishPage(EditorCurveBinding b)
-		{
-			return b.propertyName;
-		}
-
-		internal string PopPage(string s)
-		{
-			return s;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass27_0
-	{
-		public ComponentQueue expressionProperty;
-
-		public string m_SystemProperty;
-
-		internal void ComputePage()
-		{
-			if (expressionProperty.ComponentIndex() == -1)
-			{
-				expressionProperty.propertyNames = new string[1] { "m_IsActive" };
-			}
-			else
-			{
-				expressionProperty.propertyNames = (from b in AnimationUtility.GetAnimatableBindings(expressionProperty.GameObject(), expressionProperty.GameObject())
-					where b.type == expressionProperty.targetType
-					select b).Select(_003C_003Ec.m_WatcherProperty.PublishPage).OrderBy(_003C_003Ec.m_WatcherProperty.PopPage).ToArray();
-			}
-			if (expressionProperty.propertyIndex >= expressionProperty.propertyNames.Length)
-			{
-				expressionProperty.propertyIndex = Mathf.Max(0, expressionProperty.propertyNames.Length - 1);
-			}
-		}
-
-		internal bool MovePage(EditorCurveBinding b)
-		{
-			return b.type == expressionProperty.targetType;
-		}
-
-		internal bool ConcatPage()
-		{
-			int num = expressionProperty.propertyNames.FindIndex((string s) => s == m_SystemProperty);
-			if (num >= 0)
-			{
-				expressionProperty.propertyIndex = num;
-				return true;
-			}
-			return false;
-		}
-
-		internal bool CallPage(string s)
-		{
-			return s == m_SystemProperty;
-		}
-	}
-
 	private GameObject gameObject;
 
 	public Component[] components;
@@ -246,8 +178,6 @@ internal class ComponentQueue
 
 	private void UpdateTarget()
 	{
-		_003C_003Ec__DisplayClass27_0 _003C_003Ec__DisplayClass27_ = new _003C_003Ec__DisplayClass27_0();
-		_003C_003Ec__DisplayClass27_.expressionProperty = this;
 		target = ((!GameObject()) ? null : ((ComponentIndex() == -1) ? ((UnityEngine.Object)GameObject()) : ((UnityEngine.Object)components[ComponentIndex()])));
 		Type type = targetType;
 		targetType = ((!target) ? null : target.GetType());
@@ -255,14 +185,15 @@ internal class ComponentQueue
 		{
 			return;
 		}
+		string m_SystemProperty;
 		if (propertyNames != null && propertyIndex < propertyNames.Length && ComponentIndex() != -1)
 		{
-			_003C_003Ec__DisplayClass27_.m_SystemProperty = propertyNames[propertyIndex];
-			_003C_003Ec__DisplayClass27_.ComputePage();
-			if (propertyNames.Length != 0 && !_003C_003Ec__DisplayClass27_.ConcatPage())
+			m_SystemProperty = propertyNames[propertyIndex];
+			ComputePage();
+			if (propertyNames.Length != 0 && !ConcatPage())
 			{
-				_003C_003Ec__DisplayClass27_.m_SystemProperty = ((_003C_003Ec__DisplayClass27_.m_SystemProperty == "m_IsActive") ? "m_Enabled" : ((_003C_003Ec__DisplayClass27_.m_SystemProperty == "m_Enabled") ? "m_IsActive" : string.Empty));
-				if (!_003C_003Ec__DisplayClass27_.ConcatPage())
+				m_SystemProperty = ((m_SystemProperty == "m_IsActive") ? "m_Enabled" : ((m_SystemProperty == "m_Enabled") ? "m_IsActive" : string.Empty));
+				if (!ConcatPage())
 				{
 					propertyIndex = 0;
 				}
@@ -270,7 +201,36 @@ internal class ComponentQueue
 		}
 		else
 		{
-			_003C_003Ec__DisplayClass27_.ComputePage();
+			ComputePage();
+		}
+		void ComputePage()
+		{
+			if (ComponentIndex() == -1)
+			{
+				propertyNames = new string[1] { "m_IsActive" };
+			}
+			else
+			{
+				propertyNames = (from b in AnimationUtility.GetAnimatableBindings(GameObject(), GameObject())
+					where b.type == targetType
+					select b.propertyName into s
+					orderby s
+					select s).ToArray();
+			}
+			if (propertyIndex >= propertyNames.Length)
+			{
+				propertyIndex = Mathf.Max(0, propertyNames.Length - 1);
+			}
+		}
+		bool ConcatPage()
+		{
+			int num = propertyNames.FindIndex((string s) => s == m_SystemProperty);
+			if (num >= 0)
+			{
+				propertyIndex = num;
+				return true;
+			}
+			return false;
 		}
 	}
 

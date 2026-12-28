@@ -283,7 +283,7 @@ internal class EditorPrefsConfig
 			object value = value3.Value;
 			list.Add((key, value.ToString()));
 		}
-		string value2 = EditorUtils.InvokeList(list);
+		string value2 = EditorUtils.BuildJsonObject(list);
 		EditorPrefs.SetString(prefsKey, value2);
 		isDirty = false;
 	}

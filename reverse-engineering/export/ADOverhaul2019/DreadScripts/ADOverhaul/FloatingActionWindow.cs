@@ -6,19 +6,19 @@ namespace DreadScripts.ADOverhaul;
 
 internal class FloatingActionWindow : EditorWindow
 {
-	private float _ErrorTemplate;
+	private float measuredWidth;
 
-	private float taskTemplate;
+	private float measuredHeight;
 
-	private int _ProducerTemplate;
+	private int passIndex;
 
-	private Vector2 methodTemplate;
+	private Vector2 scrollPosition;
 
-	private bool resolverTemplate;
+	private bool isInitialized;
 
-	private Action _IteratorTemplate;
+	private Action drawAction;
 
-	private Action _RulesTemplate;
+	private Action measureAction;
 
 	private float _TokenizerTemplate;
 
@@ -32,31 +32,31 @@ internal class FloatingActionWindow : EditorWindow
 
 	public bool m_EventTemplate = true;
 
-	private static FloatingActionWindow _TestsTemplate;
+	private static FloatingActionWindow instance;
 
-	private void VisitAccount(Action key, Action vis, float field = 100f, float selection2 = 100f, bool ignorepol3 = true, bool moveconfig4 = true, bool issecond5 = true)
+	private void Initialize(Action key, Action vis, float field = 100f, float selection2 = 100f, bool ignorepol3 = true, bool moveconfig4 = true, bool issecond5 = true)
 	{
-		_IteratorTemplate = key;
-		_RulesTemplate = vis;
+		drawAction = key;
+		measureAction = vis;
 		_TokenizerTemplate = field;
 		specificationTemplate = selection2;
 		accountTemplate = ignorepol3;
 		managerTemplate = moveconfig4;
 		_ParamTemplate = issecond5;
-		resolverTemplate = true;
+		isInitialized = true;
 	}
 
 	public void OnGUI()
 	{
-		if (resolverTemplate)
+		if (isInitialized)
 		{
 			Event current = Event.current;
-			using (new ScrollViewScope(ref methodTemplate))
+			using (new ScrollViewScope(ref scrollPosition))
 			{
 				EventType type = current.type;
 				bool flag;
 				bool flag2;
-				switch (_ProducerTemplate)
+				switch (passIndex)
 				{
 				case 0:
 					flag = true;
@@ -71,7 +71,7 @@ internal class FloatingActionWindow : EditorWindow
 					flag2 = true;
 					break;
 				}
-				_ProducerTemplate++;
+				passIndex++;
 				using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
 				{
 					if (flag)
@@ -82,13 +82,13 @@ internal class FloatingActionWindow : EditorWindow
 						try
 						{
 							GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
-							if (_RulesTemplate != null)
+							if (measureAction != null)
 							{
-								_RulesTemplate();
+								measureAction();
 							}
 							else
 							{
-								_IteratorTemplate();
+								drawAction();
 							}
 						}
 						finally
@@ -100,7 +100,7 @@ internal class FloatingActionWindow : EditorWindow
 					}
 					else
 					{
-						_IteratorTemplate();
+						drawAction();
 					}
 				}
 				if (type != EventType.Repaint)
@@ -111,14 +111,14 @@ internal class FloatingActionWindow : EditorWindow
 				{
 					if (flag2)
 					{
-						base.position = new Rect(base.position.x, base.position.y, _ErrorTemplate, taskTemplate);
+						base.position = new Rect(base.position.x, base.position.y, measuredWidth, measuredHeight);
 					}
 				}
 				else
 				{
 					Rect lastRect = GUILayoutUtility.GetLastRect();
-					_ErrorTemplate = lastRect.width;
-					taskTemplate = lastRect.height;
+					measuredWidth = lastRect.width;
+					measuredHeight = lastRect.height;
 				}
 				return;
 			}
@@ -131,31 +131,31 @@ internal class FloatingActionWindow : EditorWindow
 		Close();
 	}
 
-	internal static void AwakeAccount(Rect init, Action ord, Action res, float caller2 = 100f, float map3 = 100f, bool isresult4 = true, bool outputcont5 = true, bool isvisitor6 = true)
+	internal static void Open(Rect init, Action ord, Action res, float caller2 = 100f, float map3 = 100f, bool isresult4 = true, bool outputcont5 = true, bool isvisitor6 = true)
 	{
-		if (_TestsTemplate != null)
+		if (instance != null)
 		{
 			try
 			{
-				_TestsTemplate.Close();
+				instance.Close();
 			}
 			catch
 			{
 				Debug.Log("Failed close");
 				try
 				{
-					UnityEngine.Object.DestroyImmediate(_TestsTemplate);
+					UnityEngine.Object.DestroyImmediate(instance);
 				}
 				catch
 				{
 					Debug.Log("Failed destroy??");
 				}
 			}
-			_TestsTemplate = null;
+			instance = null;
 		}
-		_TestsTemplate = ScriptableObject.CreateInstance<FloatingActionWindow>();
-		_TestsTemplate.VisitAccount(ord, res, caller2, map3, isresult4, outputcont5, isvisitor6);
-		_TestsTemplate.ShowUtility();
-		_TestsTemplate.position = init;
+		instance = ScriptableObject.CreateInstance<FloatingActionWindow>();
+		instance.Initialize(ord, res, caller2, map3, isresult4, outputcont5, isvisitor6);
+		instance.ShowUtility();
+		instance.position = init;
 	}
 }

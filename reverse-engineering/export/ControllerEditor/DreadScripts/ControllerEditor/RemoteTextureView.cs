@@ -137,11 +137,11 @@ internal sealed class RemoteTextureView
 		}
 	}
 
-	internal void PopHelper(EditorWindow res, float result = 0f, float serv = 60f, float first2 = 7f)
+	internal void DrawFitted(EditorWindow res, float result = 0f, float serv = 60f, float first2 = 7f)
 	{
 		if (!(res == null))
 		{
-			ComputeHelper(res.position.width, res.position.height, result, serv, first2);
+			DrawFitted(res.position.width, res.position.height, result, serv, first2);
 		}
 		else
 		{
@@ -149,7 +149,7 @@ internal sealed class RemoteTextureView
 		}
 	}
 
-	internal void ComputeHelper(float key, float ivk, float dir = 0f, float col2 = 60f, float x3 = 7f)
+	internal void DrawFitted(float key, float ivk, float dir = 0f, float col2 = 60f, float x3 = 7f)
 	{
 		if (IsReady())
 		{

@@ -47,7 +47,7 @@ internal class MenuSelector : EditorWindow
 
 	private void TrySelect(VRCExpressionsMenu info)
 	{
-		if (!(info == null) && (bool)info.QueryError(controlsToAdd))
+		if (!(info == null) && (bool)info.CanAddControls(controlsToAdd))
 		{
 			onMenuSelected?.Invoke(info);
 			Close();
@@ -79,11 +79,11 @@ internal class MenuSelector : EditorWindow
 				MenuExpressionTreeView.showAllControls = showAllControls;
 				treeView.Reload();
 			}
-			using (new EditorGUI.DisabledScope(!treeView.HasSelection() || treeView.GetSelection().All((int ident) => !treeView.controlMap.ContainsKey(ident) || !treeView.controlMap[ident].RestartError(1))))
+			using (new EditorGUI.DisabledScope(!treeView.HasSelection() || treeView.GetSelection().All((int ident) => !treeView.controlMap.ContainsKey(ident) || !treeView.controlMap[ident].CanAddControls(1))))
 			{
 				if (GUI.Button(rect5, "Select"))
 				{
-					int key = treeView.GetSelection().FirstOrDefault((int last_max) => treeView.controlMap.ContainsKey(last_max) && (bool)treeView.controlMap[last_max].RestartError(1));
+					int key = treeView.GetSelection().FirstOrDefault((int last_max) => treeView.controlMap.ContainsKey(last_max) && (bool)treeView.controlMap[last_max].CanAddControls(1));
 					VRCExpressionsMenu.Control control = treeView.controlMap[key];
 					TrySelect(control.subMenu);
 				}
@@ -114,7 +114,7 @@ internal class MenuSelector : EditorWindow
 		{
 			return true;
 		}
-		return !treeView.controlMap[ident].RestartError(1);
+		return !treeView.controlMap[ident].CanAddControls(1);
 	}
 
 	[CompilerGenerated]
@@ -122,7 +122,7 @@ internal class MenuSelector : EditorWindow
 	{
 		if (treeView.controlMap.ContainsKey(last_max))
 		{
-			return treeView.controlMap[last_max].RestartError(1);
+			return treeView.controlMap[last_max].CanAddControls(1);
 		}
 		return false;
 	}

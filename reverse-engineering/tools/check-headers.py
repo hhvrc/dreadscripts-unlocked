@@ -80,7 +80,12 @@ def declares(body, ported, decompiled):
     base = re.match(r'([A-Za-z_]\w*)', name.strip())
     if not base:
         return True
-    return re.search(DECL_TMPL.format(re.escape(base.group(1))), body, re.M) is not None
+    identifier = re.escape(base.group(1))
+    # Strip inheritance lists so the declaration matches the type, not its base.
+    body = re.sub(r'^(\s*(?:internal|public|private|protected)\s+(?:(?:sealed|abstract|partial|readonly)\s+)*'
+                  r'(?:class|struct|interface|enum)\s+\w+\s*(?:<[^>()]*>)?)\s*:[^{\n]*',
+                  r'\1', body, flags=re.M)
+    return re.search(DECL_TMPL.format(identifier), body, re.M) is not None
 
 
 def check(root):

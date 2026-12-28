@@ -8,84 +8,84 @@ namespace DreadScripts.ADOverhaul;
 
 internal static class GUILayoutUtils
 {
-	private static readonly Color m_FacadeDic = new Color(0.33f, 0.33f, 0.33f);
+	private static readonly Color defaultLineColor = new Color(0.33f, 0.33f, 0.33f);
 
-	public static Type _ProcessDic;
+	public static Type splitterGUILayoutType;
 
-	private static Type _ConnectionDic;
+	private static Type splitterStateType;
 
-	private static ConstructorInfo _CustomerDic;
+	private static ConstructorInfo splitterStateConstructor;
 
-	private static MethodInfo m_QueueDic;
+	private static MethodInfo beginSplitMethod;
 
-	private static MethodInfo _AnnotationDic;
+	private static MethodInfo endLayoutGroupMethod;
 
 	[SpecialName]
-	public static Type CollectMapping()
+	public static Type SplitterGUILayoutType()
 	{
-		return _ProcessDic ?? (_ProcessDic = Type.GetType("UnityEditor.SplitterGUILayout, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
+		return splitterGUILayoutType ?? (splitterGUILayoutType = Type.GetType("UnityEditor.SplitterGUILayout, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
 	}
 
 	[SpecialName]
-	public static Type RestartMapping()
+	public static Type SplitterStateType()
 	{
-		return _ConnectionDic ?? (_ConnectionDic = Type.GetType("UnityEditor.SplitterState, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
+		return splitterStateType ?? (splitterStateType = Type.GetType("UnityEditor.SplitterState, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
 	}
 
 	[SpecialName]
-	public static ConstructorInfo SearchMapping()
+	public static ConstructorInfo SplitterStateConstructor()
 	{
-		if (_CustomerDic == null)
+		if (splitterStateConstructor == null)
 		{
-			_CustomerDic = RestartMapping().GetConstructor(new Type[1] { typeof(float[]) });
+			splitterStateConstructor = SplitterStateType().GetConstructor(new Type[1] { typeof(float[]) });
 		}
-		return _CustomerDic;
+		return splitterStateConstructor;
 	}
 
 	[SpecialName]
-	public static MethodInfo OrderMapping()
+	public static MethodInfo BeginSplitMethod()
 	{
-		if (m_QueueDic == null)
+		if (beginSplitMethod == null)
 		{
-			m_QueueDic = CollectMapping().GetMethod("BeginSplit", new Type[4]
+			beginSplitMethod = SplitterGUILayoutType().GetMethod("BeginSplit", new Type[4]
 			{
-				RestartMapping(),
+				SplitterStateType(),
 				typeof(GUIStyle),
 				typeof(bool),
 				typeof(GUILayoutOption[])
 			});
 		}
-		return m_QueueDic;
+		return beginSplitMethod;
 	}
 
 	[SpecialName]
-	public static MethodInfo ConcatMapping()
+	public static MethodInfo EndLayoutGroupMethod()
 	{
-		if (_AnnotationDic == null)
+		if (endLayoutGroupMethod == null)
 		{
-			_AnnotationDic = DestroyMapping(typeof(GUILayoutUtility), "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
+			endLayoutGroupMethod = DestroyMapping(typeof(GUILayoutUtility), "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
 		}
-		return _AnnotationDic;
+		return endLayoutGroupMethod;
 	}
 
-	public static object TestMapping(params float[] relativeSizes)
+	public static object CreateSplitterState(params float[] relativeSizes)
 	{
-		return SearchMapping().Invoke(new object[1] { relativeSizes });
+		return SplitterStateConstructor().Invoke(new object[1] { relativeSizes });
 	}
 
-	public static void ResetMapping(object ident, GUIStyle selection = null, params GUILayoutOption[] options)
+	public static void BeginHorizontalSplit(object ident, GUIStyle selection = null, params GUILayoutOption[] options)
 	{
-		VisitMapping(ident, selection, allowtemplate: false, options);
+		BeginSplit(ident, selection, allowtemplate: false, options);
 	}
 
-	public static void GetMapping(object spec, GUIStyle pred = null, params GUILayoutOption[] options)
+	public static void BeginVerticalSplit(object spec, GUIStyle pred = null, params GUILayoutOption[] options)
 	{
-		VisitMapping(spec, pred, allowtemplate: true, options);
+		BeginSplit(spec, pred, allowtemplate: true, options);
 	}
 
-	public static void VisitMapping(object var1, GUIStyle cont = null, bool allowtemplate = true, params GUILayoutOption[] options)
+	public static void BeginSplit(object var1, GUIStyle cont = null, bool allowtemplate = true, params GUILayoutOption[] options)
 	{
-		OrderMapping().Invoke(null, new object[4]
+		BeginSplitMethod().Invoke(null, new object[4]
 		{
 			var1,
 			cont ?? GUIStyle.none,
@@ -94,28 +94,28 @@ internal static class GUILayoutUtils
 		});
 	}
 
-	public static void AwakeMapping()
+	public static void EndSplit()
 	{
-		ConcatMapping().Invoke(null, null);
+		EndLayoutGroupMethod().Invoke(null, null);
 	}
 
-	public static void InvokeMapping(string var1)
+	public static void DrawTitle(string var1)
 	{
-		CustomizeMapping(new GUIContent(var1));
+		DrawTitle(new GUIContent(var1));
 	}
 
-	public static void CustomizeMapping(GUIContent def)
+	public static void DrawTitle(GUIContent def)
 	{
 		EditorGUILayout.LabelField(def, EditorStyles.boldLabel);
-		FillMapping();
+		DrawHorizontalLine();
 		GUILayout.Space(7f);
 	}
 
-	public static void MoveMapping(Rect def = default(Rect), Color cfg = default(Color))
+	public static void DrawVerticalLine(Rect def = default(Rect), Color cfg = default(Color))
 	{
 		if (cfg == default(Color))
 		{
-			cfg = m_FacadeDic;
+			cfg = defaultLineColor;
 		}
 		if (def == default(Rect))
 		{
@@ -126,11 +126,11 @@ internal static class GUILayoutUtils
 		EditorGUI.DrawRect(def, cfg);
 	}
 
-	public static void FillMapping(Color last = default(Color))
+	public static void DrawHorizontalLine(Color last = default(Color))
 	{
 		if (last == default(Color))
 		{
-			last = m_FacadeDic;
+			last = defaultLineColor;
 		}
 		float height = 1.5f;
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.Height(3.5f));
@@ -141,11 +141,11 @@ internal static class GUILayoutUtils
 		EditorGUI.DrawRect(controlRect, last);
 	}
 
-	public static void ChangeMapping(Rect init = default(Rect), Color attr = default(Color), float dir = 1.5f)
+	public static void DrawUnderline(Rect init = default(Rect), Color attr = default(Color), float dir = 1.5f)
 	{
 		if (attr == default(Color))
 		{
-			attr = m_FacadeDic;
+			attr = defaultLineColor;
 		}
 		if (init == default(Rect))
 		{

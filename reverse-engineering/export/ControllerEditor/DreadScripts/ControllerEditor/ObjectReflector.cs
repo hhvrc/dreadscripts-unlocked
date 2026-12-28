@@ -52,23 +52,23 @@ internal class ObjectReflector
 		}
 	}
 
-	internal static readonly Dictionary<Type, TypeReflectionData> pageThread = new Dictionary<Type, TypeReflectionData>();
+	internal static readonly Dictionary<Type, TypeReflectionData> reflectionDataCache = new Dictionary<Type, TypeReflectionData>();
 
-	internal readonly object m_ResolverThread;
+	internal readonly object target;
 
-	internal readonly Type _PredicateThread;
+	internal readonly Type targetType;
 
-	internal readonly TypeReflectionData m_RulesThread;
+	internal readonly TypeReflectionData reflectionData;
 
 	internal ObjectReflector(object key)
 	{
-		m_ResolverThread = key;
-		_PredicateThread = key.GetType();
-		if (pageThread.TryGetValue(_PredicateThread, out m_RulesThread))
+		target = key;
+		targetType = key.GetType();
+		if (reflectionDataCache.TryGetValue(targetType, out reflectionData))
 		{
 			return;
 		}
-		MemberInfo[] members = _PredicateThread.GetMembers(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+		MemberInfo[] members = targetType.GetMembers(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 		Dictionary<string, FieldInfo> fields = members.OfType<FieldInfo>().ToDictionary((FieldInfo f) => f.Name);
 		Dictionary<string, PropertyInfo> properties = members.OfType<PropertyInfo>().ToDictionary((PropertyInfo p) => p.Name);
 		Dictionary<string, List<MethodInfo>> dictionary = new Dictionary<string, List<MethodInfo>>();
@@ -81,114 +81,114 @@ internal class ObjectReflector
 			}
 			value.Add(item);
 		}
-		m_RulesThread = new TypeReflectionData
+		reflectionData = new TypeReflectionData
 		{
 			members = members,
 			fields = fields,
 			properties = properties,
 			methods = dictionary
 		};
-		pageThread.Add(_PredicateThread, m_RulesThread);
+		reflectionDataCache.Add(targetType, reflectionData);
 	}
 
 	[SpecialName]
-	public object ResolveContext(string init)
+	public object GetMemberValue(string init)
 	{
-		if (!LoginContext(init, out var attr))
+		if (!TryGetMemberValue(init, out var attr))
 		{
-			Debug.LogError("Member " + init + " not found in " + _PredicateThread.Name);
+			Debug.LogError("Member " + init + " not found in " + targetType.Name);
 			return null;
 		}
 		return attr;
 	}
 
 	[SpecialName]
-	public void ListContext(string ident, object cfg)
+	public void SetMemberValue(string ident, object cfg)
 	{
-		if (!ReflectContext(ident, cfg))
+		if (!TrySetMemberValue(ident, cfg))
 		{
-			Debug.LogError("Member " + ident + " not found in " + _PredicateThread.Name);
+			Debug.LogError("Member " + ident + " not found in " + targetType.Name);
 		}
 	}
 
-	public bool LoginContext(string v, out object attr)
+	public bool TryGetMemberValue(string v, out object attr)
 	{
-		if (m_RulesThread.fields.TryGetValue(v, out var value))
+		if (reflectionData.fields.TryGetValue(v, out var value))
 		{
-			attr = value.GetValue(m_ResolverThread);
+			attr = value.GetValue(target);
 			return true;
 		}
-		if (m_RulesThread.properties.TryGetValue(v, out var value2))
+		if (reflectionData.properties.TryGetValue(v, out var value2))
 		{
-			attr = value2.GetValue(m_ResolverThread);
+			attr = value2.GetValue(target);
 			return true;
 		}
-		if (m_RulesThread.methods.ContainsKey(v))
+		if (reflectionData.methods.ContainsKey(v))
 		{
-			attr = DeleteContext(v);
+			attr = InvokeMethod(v);
 			return true;
 		}
 		attr = null;
 		return false;
 	}
 
-	public bool ReflectContext(string first, object cust)
+	public bool TrySetMemberValue(string first, object cust)
 	{
-		if (!m_RulesThread.fields.TryGetValue(first, out var value))
+		if (!reflectionData.fields.TryGetValue(first, out var value))
 		{
-			if (!m_RulesThread.properties.TryGetValue(first, out var value2))
+			if (!reflectionData.properties.TryGetValue(first, out var value2))
 			{
 				return false;
 			}
-			value2.SetValue(m_ResolverThread, cust);
+			value2.SetValue(target, cust);
 			return true;
 		}
-		value.SetValue(m_ResolverThread, cust);
+		value.SetValue(target, cust);
 		return true;
 	}
 
-	internal object DeleteContext(string ident, params object[] args)
+	internal object InvokeMethod(string ident, params object[] args)
 	{
-		return NewContext(ident, null, args);
+		return InvokeMethodInternal(ident, null, args);
 	}
 
-	internal T CreateContext<T>(string def, params object[] args)
+	internal T InvokeMethod<T>(string def, params object[] args)
 	{
-		return (T)NewContext(def, typeof(T), args);
+		return (T)InvokeMethodInternal(def, typeof(T), args);
 	}
 
-	private object NewContext(string last, Type pol, params object[] args)
+	private object InvokeMethodInternal(string last, Type pol, params object[] args)
 	{
-		if (m_RulesThread.methods.TryGetValue(last, out var value))
+		if (reflectionData.methods.TryGetValue(last, out var value))
 		{
 			if (value.Count == 1)
 			{
-				return value[0].Invoke(m_ResolverThread, args);
+				return value[0].Invoke(target, args);
 			}
-			if (PushContext(value, args.Length, out var c))
+			if (TryFilterByParameterCount(value, args.Length, out var c))
 			{
-				return c[0].Invoke(m_ResolverThread, args);
+				return c[0].Invoke(target, args);
 			}
-			if (ViewContext(c, (from a in args
+			if (TryFilterByParameterTypes(c, (from a in args
 				where a != null
 				select a.GetType()).ToArray(), out var control))
 			{
-				return control[0].Invoke(m_ResolverThread, args);
+				return control[0].Invoke(target, args);
 			}
-			if (pol != null && CollectContext(control, pol, out var c2))
+			if (pol != null && TryFilterByReturnType(control, pol, out var c2))
 			{
-				return c2[0].Invoke(m_ResolverThread, args);
+				return c2[0].Invoke(target, args);
 			}
-			Debug.LogError("Multiple methods named " + last + " found in " + _PredicateThread.Name);
+			Debug.LogError("Multiple methods named " + last + " found in " + targetType.Name);
 		}
 		else
 		{
-			Debug.LogError("Method " + last + " not found in " + _PredicateThread.Name);
+			Debug.LogError("Method " + last + " not found in " + targetType.Name);
 		}
 		return null;
 	}
 
-	private static bool PushContext(IEnumerable<MethodInfo> info, int cust_counter, out MethodInfo[] c)
+	private static bool TryFilterByParameterCount(IEnumerable<MethodInfo> info, int cust_counter, out MethodInfo[] c)
 	{
 		c = null;
 		if (info == null)
@@ -199,7 +199,7 @@ internal class ObjectReflector
 		return c.Length == 1;
 	}
 
-	private static bool ViewContext(IEnumerable<MethodInfo> res, Type[] pol, out MethodInfo[] control)
+	private static bool TryFilterByParameterTypes(IEnumerable<MethodInfo> res, Type[] pol, out MethodInfo[] control)
 	{
 		control = null;
 		if (res != null)
@@ -210,7 +210,7 @@ internal class ObjectReflector
 		return false;
 	}
 
-	private static bool CollectContext(IEnumerable<MethodInfo> asset, Type cont, out MethodInfo[] c)
+	private static bool TryFilterByReturnType(IEnumerable<MethodInfo> asset, Type cont, out MethodInfo[] c)
 	{
 		c = null;
 		if (asset != null)

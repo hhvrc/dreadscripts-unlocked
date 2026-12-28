@@ -17,13 +17,13 @@ internal sealed class RemoteTexture
 
 	internal struct TextureDisplayParams
 	{
-		internal readonly bool _Params;
+		internal readonly bool isSpecified;
 
-		internal readonly float _Listener;
+		internal readonly float scaleX;
 
-		internal readonly float getter;
+		internal readonly float scaleY;
 
-		internal readonly Vector2 interceptor;
+		internal readonly Vector2 offset;
 
 		internal static object CustomizeIndexer;
 
@@ -44,10 +44,10 @@ internal sealed class RemoteTexture
 
 		internal TextureDisplayParams(Vector2 i, float selection, float template)
 		{
-			_Params = true;
-			_Listener = selection;
-			getter = template;
-			interceptor = i;
+			isSpecified = true;
+			scaleX = selection;
+			scaleY = template;
+			offset = i;
 		}
 
 		internal static bool SearchIndexer()
@@ -56,35 +56,35 @@ internal sealed class RemoteTexture
 		}
 	}
 
-	private Texture2D m_Database;
+	private Texture2D cachedTexture;
 
-	private bool m_Exporter = true;
+	private bool cacheLookupAllowed = true;
 
-	private readonly string _Identifier;
+	private readonly string url;
 
-	private readonly bool attr;
+	private readonly bool autoDownload;
 
-	private readonly string _Dispatcher;
+	private readonly string sessionKey;
 
-	internal bool _Registry;
+	internal bool isLoaded;
 
-	internal bool importer;
+	internal bool isDownloading;
 
-	private bool printer;
+	private bool downloadAttempted;
 
-	private bool order;
+	private bool layoutSettled;
 
 	[SpecialName]
 	internal Texture2D GetTexture()
 	{
-		if (!_Registry)
+		if (!isLoaded)
 		{
-			if (!importer)
+			if (!isDownloading)
 			{
-				if (attr && !printer)
+				if (autoDownload && !downloadAttempted)
 				{
-					printer = true;
-					importer = true;
+					downloadAttempted = true;
+					isDownloading = true;
 					Download();
 					return null;
 				}
@@ -92,18 +92,18 @@ internal sealed class RemoteTexture
 			}
 			return null;
 		}
-		if (m_Exporter && !m_Database)
+		if (cacheLookupAllowed && !cachedTexture)
 		{
 			TryLoadFromCache();
 		}
-		return m_Database;
+		return cachedTexture;
 	}
 
 	internal RemoteTexture(string var1, bool overridesecond, string control)
 	{
-		_Identifier = var1;
-		attr = overridesecond;
-		_Dispatcher = control;
+		url = var1;
+		autoDownload = overridesecond;
+		sessionKey = control;
 	}
 
 	internal void Download()
@@ -112,7 +112,7 @@ internal sealed class RemoteTexture
 		{
 			return;
 		}
-		UnityWebRequest creator = new UnityWebRequest(_Identifier)
+		UnityWebRequest creator = new UnityWebRequest(url)
 		{
 			downloadHandler = new DownloadHandlerBuffer()
 		};
@@ -123,14 +123,14 @@ internal sealed class RemoteTexture
 				try
 				{
 					byte[] data = creator.downloadHandler.data;
-					m_Database = new Texture2D(0, 0);
-					m_Database.LoadImage(data);
-					m_Database.Apply();
-					_Registry = true;
-					if (!string.IsNullOrWhiteSpace(_Dispatcher))
+					cachedTexture = new Texture2D(0, 0);
+					cachedTexture.LoadImage(data);
+					cachedTexture.Apply();
+					isLoaded = true;
+					if (!string.IsNullOrWhiteSpace(sessionKey))
 					{
-						EditorGuiUtils.SaveTextureToSession(data, _Dispatcher);
-						m_Exporter = true;
+						EditorGuiUtils.SaveTextureToSession(data, sessionKey);
+						cacheLookupAllowed = true;
 					}
 					return;
 				}
@@ -141,7 +141,7 @@ internal sealed class RemoteTexture
 			}
 			creator.Dispose();
 		};
-		importer = false;
+		isDownloading = false;
 	}
 
 	internal void DrawPattern(Rect setup, TextureDisplayParams vis = default(TextureDisplayParams))
@@ -171,16 +171,16 @@ internal sealed class RemoteTexture
 			float num;
 			float num2;
 			Vector2 position;
-			if (!c._Params)
+			if (!c.isSpecified)
 			{
 				num = (num2 = ((float)GetTexture().width / 256f + (float)GetTexture().height / 256f) / 2f);
 				position = new Vector2((float)GetTexture().width / 2f, (float)GetTexture().height / 2f);
 			}
 			else
 			{
-				num = c._Listener;
-				num2 = c.getter;
-				position = c.interceptor;
+				num = c.scaleX;
+				num2 = c.scaleY;
+				position = c.offset;
 			}
 			float x = spec.width / (float)GetTexture().width * num;
 			float y = spec.height / (float)GetTexture().height * num2;
@@ -194,33 +194,33 @@ internal sealed class RemoteTexture
 
 	internal void Clear()
 	{
-		if (!string.IsNullOrEmpty(_Dispatcher))
+		if (!string.IsNullOrEmpty(sessionKey))
 		{
-			SessionState.EraseIntArray(_Dispatcher);
+			SessionState.EraseIntArray(sessionKey);
 		}
-		m_Database = null;
-		order = false;
-		printer = false;
-		_Registry = false;
-		importer = false;
-		m_Exporter = true;
+		cachedTexture = null;
+		layoutSettled = false;
+		downloadAttempted = false;
+		isLoaded = false;
+		isDownloading = false;
+		cacheLookupAllowed = true;
 	}
 
 	internal bool TryLoadFromCache()
 	{
-		if (m_Exporter && !string.IsNullOrWhiteSpace(_Dispatcher))
+		if (cacheLookupAllowed && !string.IsNullOrWhiteSpace(sessionKey))
 		{
-			m_Exporter = false;
-			Texture2D texture2D = EditorGuiUtils.LoadTextureFromSession(_Dispatcher);
+			cacheLookupAllowed = false;
+			Texture2D texture2D = EditorGuiUtils.LoadTextureFromSession(sessionKey);
 			if (texture2D != null)
 			{
-				m_Database = texture2D;
-				_Registry = true;
-				importer = false;
-				m_Exporter = true;
+				cachedTexture = texture2D;
+				isLoaded = true;
+				isDownloading = false;
+				cacheLookupAllowed = true;
 			}
 		}
-		return m_Database;
+		return cachedTexture;
 	}
 
 	private void DrawPlaceholder(Rect def)
@@ -230,7 +230,7 @@ internal sealed class RemoteTexture
 
 	internal bool IsReady()
 	{
-		if (order)
+		if (layoutSettled)
 		{
 			return true;
 		}
@@ -240,7 +240,7 @@ internal sealed class RemoteTexture
 		}
 		if (Event.current.type == EventType.Layout)
 		{
-			order = true;
+			layoutSettled = true;
 		}
 		return true;
 	}

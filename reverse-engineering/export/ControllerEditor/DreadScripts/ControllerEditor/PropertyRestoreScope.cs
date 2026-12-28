@@ -30,11 +30,11 @@ internal sealed class PropertyRestoreScope : IDisposable
 			object attr;
 			if (iscfg)
 			{
-				attr = _IteratorThread.reflector.ResolveContext(s);
+				attr = _IteratorThread.reflector.GetMemberValue(s);
 			}
 			else
 			{
-				_IteratorThread.reflector.LoginContext(s, out attr);
+				_IteratorThread.reflector.TryGetMemberValue(s, out attr);
 			}
 			if (attr == null)
 			{
@@ -66,13 +66,13 @@ internal sealed class PropertyRestoreScope : IDisposable
 		{
 			foreach (KeyValuePair<string, object> savedValue in savedValues)
 			{
-				reflector.ReflectContext(savedValue.Key, savedValue.Value);
+				reflector.TrySetMemberValue(savedValue.Key, savedValue.Value);
 			}
 			return;
 		}
 		foreach (KeyValuePair<string, object> savedValue2 in savedValues)
 		{
-			reflector.ListContext(savedValue2.Key, savedValue2.Value);
+			reflector.SetMemberValue(savedValue2.Key, savedValue2.Value);
 		}
 	}
 }

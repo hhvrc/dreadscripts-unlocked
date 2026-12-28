@@ -210,8 +210,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void Invert()
 		{
-			condition = ResolveAlgo(condition);
-			ApplyToAll(ResolveAlgo);
+			condition = InvertConditionUsingSettings(condition);
+			ApplyToAll(InvertConditionUsingSettings);
 		}
 
 		internal void RemoveFromAll()
@@ -257,7 +257,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			for (int i = 0; i < targets.Count; i++)
 			{
 				AnimatorTypeCache.ParameterDriverBinding item = targets[i].Item1;
-				RestartAnnotation(ident, item.parameters[targets[i].Item2]);
+				CopyParameterDriverEntry(ident, item.parameters[targets[i].Item2]);
 				EditorUtility.SetDirty(item.behaviour);
 			}
 		}
@@ -587,7 +587,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			[SerializeField]
 			private float _value;
 
-			internal readonly Action identifierAlgo;
+			internal readonly Action onChange;
 
 			[SpecialName]
 			internal float GetValue()
@@ -601,7 +601,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				if (_value != reference)
 				{
 					_value = reference;
-					identifierAlgo?.Invoke();
+					onChange?.Invoke();
 					SaveSettings();
 				}
 			}
@@ -610,22 +610,22 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				defaultValue = ident;
 				_value = ident;
-				identifierAlgo = result;
+				onChange = result;
 			}
 
-			internal void VisitDefinition(string asset, bool rejectcont = true, GUIStyle comp = null, params GUILayoutOption[] options)
+			internal void Draw(string asset, bool rejectcont = true, GUIStyle comp = null, params GUILayoutOption[] options)
 			{
-				StartDefinition(new GUIContent(asset), rejectcont, comp, options);
+				Draw(new GUIContent(asset), rejectcont, comp, options);
 			}
 
-			internal void DefineDefinition(string config, float selection, bool testserv = true, GUIStyle vis2 = null, params GUILayoutOption[] options)
+			internal void Draw(string config, float selection, bool testserv = true, GUIStyle vis2 = null, params GUILayoutOption[] options)
 			{
 				EditorGUIUtility.labelWidth = selection;
-				StartDefinition(new GUIContent(config), testserv, vis2, options);
+				Draw(new GUIContent(config), testserv, vis2, options);
 				EditorGUIUtility.labelWidth = 0f;
 			}
 
-			internal void StartDefinition(GUIContent info, bool havesecond = true, GUIStyle dir = null, params GUILayoutOption[] options)
+			internal void Draw(GUIContent info, bool havesecond = true, GUIStyle dir = null, params GUILayoutOption[] options)
 			{
 				using (new GUILayout.HorizontalScope())
 				{
@@ -641,19 +641,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 			}
 
-			internal void ReadDefinition(GUIContent reference, float visitor, bool isserv = true, GUIStyle second2 = null, params GUILayoutOption[] options)
+			internal void Draw(GUIContent reference, float visitor, bool isserv = true, GUIStyle second2 = null, params GUILayoutOption[] options)
 			{
 				EditorGUIUtility.labelWidth = visitor;
-				StartDefinition(reference, isserv, second2, options);
+				Draw(reference, isserv, second2, options);
 				EditorGUIUtility.labelWidth = 0f;
 			}
 
-			internal void SelectDefinition(string info, float pred, float dir, bool counter2stop = true, params GUILayoutOption[] options)
+			internal void DrawSlider(string info, float pred, float dir, bool counter2stop = true, params GUILayoutOption[] options)
 			{
-				RemoveDefinition(new GUIContent(info), pred, dir, counter2stop, options);
+				DrawSlider(new GUIContent(info), pred, dir, counter2stop, options);
 			}
 
-			internal void RemoveDefinition(GUIContent last, float cfg, float temp, bool compareconfig2 = true, params GUILayoutOption[] options)
+			internal void DrawSlider(GUIContent last, float cfg, float temp, bool compareconfig2 = true, params GUILayoutOption[] options)
 			{
 				using (new GUILayout.HorizontalScope())
 				{
@@ -665,14 +665,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 			}
 
-			internal void InstantiateDefinition(string key, bool ignorecounter = true, params GUILayoutOption[] options)
+			internal void DrawNormalizedSlider(string key, bool ignorecounter = true, params GUILayoutOption[] options)
 			{
-				AwakeDefinition(new GUIContent(key), ignorecounter, options);
+				DrawNormalizedSlider(new GUIContent(key), ignorecounter, options);
 			}
 
-			internal void AwakeDefinition(GUIContent ident, bool isord = true, params GUILayoutOption[] options)
+			internal void DrawNormalizedSlider(GUIContent ident, bool isord = true, params GUILayoutOption[] options)
 			{
-				RemoveDefinition(ident, 0f, 1f, isord, options);
+				DrawSlider(ident, 0f, 1f, isord, options);
 			}
 
 			internal override void Reset()
@@ -773,41 +773,41 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			[SerializeField]
 			private float _valueZ;
 
-			internal Action _RegistryAlgo;
+			internal Action onChange;
 
-			internal bool _TagAlgo;
+			internal bool isCached;
 
-			internal Vector3 importerAlgo;
+			internal Vector3 cachedValue;
 
 			[SpecialName]
-			internal Vector3 DeleteDefinition()
+			internal Vector3 GetValue()
 			{
-				if (!_TagAlgo)
+				if (!isCached)
 				{
-					_TagAlgo = true;
-					importerAlgo = new Vector3(_valueX, _valueY, _valueZ);
+					isCached = true;
+					cachedValue = new Vector3(_valueX, _valueY, _valueZ);
 				}
-				return importerAlgo;
+				return cachedValue;
 			}
 
 			[SpecialName]
-			internal void CreateDefinition(Vector3 value)
+			internal void SetValue(Vector3 value)
 			{
-				if (importerAlgo != value)
+				if (cachedValue != value)
 				{
-					importerAlgo = value;
+					cachedValue = value;
 					_valueX = value.x;
 					_valueY = value.y;
 					_valueZ = value.z;
-					_RegistryAlgo?.Invoke();
+					onChange?.Invoke();
 					SaveSettings();
 				}
 			}
 
-			internal void IncludeDefinition(Vector3 config, Action ord)
+			internal void Initialize(Vector3 config, Action ord)
 			{
 				defaultValue = config;
-				_RegistryAlgo = ord;
+				onChange = ord;
 				_valueX = config.x;
 				_valueY = config.y;
 				_valueZ = config.z;
@@ -815,25 +815,25 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 			internal VectorSetting(Vector3 value, Action selection = null)
 			{
-				IncludeDefinition(value, selection);
+				Initialize(value, selection);
 			}
 
 			internal VectorSetting(float init, float token, float pool, Action second2 = null)
 			{
-				IncludeDefinition(new Vector3(init, token, pool), second2);
+				Initialize(new Vector3(init, token, pool), second2);
 			}
 
 			internal VectorSetting(float asset, float ivk, Action tag = null)
 			{
-				IncludeDefinition(new Vector3(asset, ivk), tag);
+				Initialize(new Vector3(asset, ivk), tag);
 			}
 
-			internal void RunDefinition(GUIContent init, params GUILayoutOption[] options)
+			internal void DrawVector2Field(GUIContent init, params GUILayoutOption[] options)
 			{
 				using (new GUILayout.HorizontalScope())
 				{
 					GUILayout.Label(init, GUILayout.MaxWidth(117f));
-					CreateDefinition(EditorGUILayout.Vector2Field(GUIContent.none, DeleteDefinition(), options));
+					SetValue(EditorGUILayout.Vector2Field(GUIContent.none, GetValue(), options));
 					if (GUILayout.Button(EditorUtils.contents().reset, EditorUtils.styles().tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
 					{
 						Reset();
@@ -841,34 +841,34 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 			}
 
-			internal void CloneDefinition(string key, params GUILayoutOption[] options)
+			internal void DrawVector2Field(string key, params GUILayoutOption[] options)
 			{
-				RunDefinition(new GUIContent(key), options);
+				DrawVector2Field(new GUIContent(key), options);
 			}
 
-			internal void LoginDefinition(GUIContent reference, params GUILayoutOption[] options)
+			internal void DrawVector3Field(GUIContent reference, params GUILayoutOption[] options)
 			{
-				CreateDefinition(EditorGUILayout.Vector3Field(reference, DeleteDefinition(), options));
+				SetValue(EditorGUILayout.Vector3Field(reference, GetValue(), options));
 			}
 
-			internal void ReflectDefinition(string res, params GUILayoutOption[] options)
+			internal void DrawVector3Field(string res, params GUILayoutOption[] options)
 			{
-				LoginDefinition(new GUIContent(res), options);
+				DrawVector3Field(new GUIContent(res), options);
 			}
 
 			internal override void Reset()
 			{
-				CreateDefinition((Vector3)defaultValue);
+				SetValue((Vector3)defaultValue);
 			}
 
 			public static implicit operator Vector3(VectorSetting v)
 			{
-				return v.DeleteDefinition();
+				return v.GetValue();
 			}
 
 			public static implicit operator Vector2(VectorSetting asset)
 			{
-				return asset.DeleteDefinition();
+				return asset.GetValue();
 			}
 		}
 
@@ -1193,7 +1193,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		internal BoolSetting showTransitionConditions = new BoolSetting(appendlast: true);
 
 		[SerializeField]
-		internal BoolSetting showMatchingOptions = new BoolSetting(appendlast: false, UpdateVisitor);
+		internal BoolSetting showMatchingOptions = new BoolSetting(appendlast: false, RefreshSharedConditionEditors);
 
 		[SerializeField]
 		internal BoolSetting showTransitionsCount = new BoolSetting(appendlast: false);
@@ -1288,7 +1288,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		[SerializeField]
 		internal BoolSetting displayCategoryView = new BoolSetting(appendlast: true, delegate
 		{
-			AddInitializer().sortCategoryViewLayers.SetValue(excludeparam: false);
+			GetSettings().sortCategoryViewLayers.SetValue(excludeparam: false);
 			layerViewType = LayerViewViewType.DefaultView;
 		});
 
@@ -1298,11 +1298,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		[SerializeField]
 		internal BoolSetting displayLayerCompactView = new BoolSetting(appendlast: true, delegate
 		{
-			AddInitializer().layerCompactView.SetValue(excludeparam: false);
+			GetSettings().layerCompactView.SetValue(excludeparam: false);
 		});
 
 		[SerializeField]
-		internal BoolSetting layerCompactView = new BoolSetting(appendlast: false, PublishAnnotation);
+		internal BoolSetting layerCompactView = new BoolSetting(appendlast: false, UpdateLayerElementHeight);
 
 		[SerializeField]
 		internal FloatSetting anyStateNodeColor = new FloatSetting(2f, PatchAlgo);
@@ -1455,7 +1455,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			parameterLabelStyle = new GUIStyle(EditorUtils.styles().noteRight)
 			{
-				fontStyle = AddInitializer().parameterLabelFontStyle.GetEnumValue<FontStyle>()
+				fontStyle = GetSettings().parameterLabelFontStyle.GetEnumValue<FontStyle>()
 			};
 		}
 
@@ -1771,7 +1771,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					("bug_exception", Uri.EscapeUriString(_DicAlgo.Value.exceptionMessage))
 				});
 				LogoutAnnotation(list);
-				DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+				DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 				{
 					bool flag = response.Item("success");
 					string text = response.Item("message");
@@ -1868,7 +1868,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 							});
 							LogoutAnnotation(list2);
 							unusedLicensingFlag = true;
-							DisableVisitor(CallVisitor(list2.ToArray())).QueryRules(delegate(JsonObject response)
+							DisableVisitor(CallVisitor(list2.ToArray())).HandleTask(delegate(JsonObject response)
 							{
 								bool flag = response.Item("success");
 								string text = response.Item("message");
@@ -3053,13 +3053,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			LayerIndexEntry res = new LayerIndexEntry(selection, positionc);
 			AddEntry(res);
-			string[] array = QueryMapper(key);
+			string[] array = SplitCategoryPath(key);
 			string text = array[0];
-			string text2 = string.Join(PushInitializer(), array, 1, array.Length - 1);
+			string text2 = string.Join(GetCategoryDelimiter(), array, 1, array.Length - 1);
 			LayerPathNode layerPathNode = FindNode(text);
 			if (layerPathNode == null && !text2.IsNullOrWhiteSpace())
 			{
-				layerPathNode = new LayerPathNode(text, fullPath + PushInitializer() + text, depth + 1);
+				layerPathNode = new LayerPathNode(text, fullPath + GetCategoryDelimiter() + text, depth + 1);
 				children.Add(layerPathNode);
 			}
 			if (text2.IsNullOrEmpty())
@@ -3084,7 +3084,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal LayerPathNode FindClosest(string info)
 		{
-			string[] array = QueryMapper(info);
+			string[] array = SplitCategoryPath(info);
 			LayerPathNode layerPathNode = this;
 			string[] array2 = array;
 			foreach (string def in array2)
@@ -3101,9 +3101,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal LayerPathNode FindNode(string def)
 		{
-			string[] array = QueryMapper(def);
+			string[] array = SplitCategoryPath(def);
 			string m_CreatorMapper = array[0];
-			string text = ((array.Length <= 1) ? "" : string.Join(PushInitializer(), array, 1, array.Length - 1));
+			string text = ((array.Length <= 1) ? "" : string.Join(GetCategoryDelimiter(), array, 1, array.Length - 1));
 			LayerPathNode layerPathNode = children.FirstOrDefault((LayerPathNode c) => c.name == m_CreatorMapper);
 			if (layerPathNode != null)
 			{
@@ -3120,10 +3120,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			if (baseCategoryNode == null)
 			{
-				baseCategoryNode = FindNode(ValidateInitializer());
+				baseCategoryNode = FindNode(GetCategoryBaseName());
 				if (baseCategoryNode == null)
 				{
-					children.Add(baseCategoryNode = new LayerPathNode(ValidateInitializer(), fullPath + PushInitializer() + ValidateInitializer(), depth + 1));
+					children.Add(baseCategoryNode = new LayerPathNode(GetCategoryBaseName(), fullPath + GetCategoryDelimiter() + GetCategoryBaseName(), depth + 1));
 				}
 				return baseCategoryNode;
 			}
@@ -3157,7 +3157,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		private static string StripRootPrefix(string item)
 		{
-			return Regex.Replace(item, "^Root" + Regex.Escape(PushInitializer()) + "?", "");
+			return Regex.Replace(item, "^Root" + Regex.Escape(GetCategoryDelimiter()) + "?", "");
 		}
 	}
 
@@ -3327,7 +3327,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				EditorUtils.Separator();
 				RevertAnnotation();
 				DefineVisitor();
-				EditorUtils.setterProcessor.PopHelper(this);
+				EditorUtils.dreadBanner.DrawFitted(this);
 				EditorGUILayout.EndScrollView();
 			}
 		}
@@ -3340,37 +3340,37 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					animationWindowExpanded = EditorGUILayout.Foldout(animationWindowExpanded, "Animation Window");
 					GUILayout.FlexibleSpace();
-					using (new GUIColorScope(GUIColorScope.ColoringType.BG, AddInitializer().aw_active, Color.green, Color.grey))
+					using (new GUIColorScope(GUIColorScope.ColoringType.BG, GetSettings().aw_active, Color.green, Color.grey))
 					{
-						AddInitializer().aw_active.SetValue(EditorUtils.ToggleButton(AddInitializer().aw_active, AddInitializer().aw_active ? "Enabled" : "Disabled"));
+						GetSettings().aw_active.SetValue(EditorUtils.ToggleButton(GetSettings().aw_active, GetSettings().aw_active ? "Enabled" : "Disabled"));
 					}
 				}
 				if (animationWindowExpanded)
 				{
-					using (new EditorGUI.DisabledScope(!AddInitializer().aw_active))
+					using (new EditorGUI.DisabledScope(!GetSettings().aw_active))
 					{
 						using (new IndentedLayoutScope())
 						{
 							using (new GUILayout.HorizontalScope())
 							{
 								EditorGUI.BeginChangeCheck();
-								AddInitializer().aw_enableOverride.Draw(new GUIContent("Overriding", "Allows you to explicitly set the controller for selecting clips, and explicitly set the root to change what the paths are relative to."), null);
+								GetSettings().aw_enableOverride.Draw(new GUIContent("Overriding", "Allows you to explicitly set the controller for selecting clips, and explicitly set the root to change what the paths are relative to."), null);
 								if (EditorGUI.EndChangeCheck())
 								{
-									TestInitializer(null);
+									SetOverrideAnimationController(null);
 									overrideAnimationRoot = null;
 									overrideAnimationRootActive = false;
 								}
-								AddInitializer().aw_enablePropertyEditing.Draw(new GUIContent("Edit Property", "Allows you to drag and drop objects to properties and to edit the properties of the curves with right-click context menu."), null);
+								GetSettings().aw_enablePropertyEditing.Draw(new GUIContent("Edit Property", "Allows you to drag and drop objects to properties and to edit the properties of the curves with right-click context menu."), null);
 							}
 							using (new GUILayout.HorizontalScope())
 							{
-								AddInitializer().aw_enableGameObjectDND.Draw(new GUIContent("Drag & Drop", "Allows you to drag and drop GameObjects to the animation window to add them as a new curve."), null);
-								AddInitializer().aw_autoSwitchClip.Draw(new GUIContent("Auto-Switch Clip", "Automatically switch the clip in the animation window when selecting a state."), null);
+								GetSettings().aw_enableGameObjectDND.Draw(new GUIContent("Drag & Drop", "Allows you to drag and drop GameObjects to the animation window to add them as a new curve."), null);
+								GetSettings().aw_autoSwitchClip.Draw(new GUIContent("Auto-Switch Clip", "Automatically switch the clip in the animation window when selecting a state."), null);
 							}
 							using (new GUILayout.HorizontalScope())
 							{
-								AddInitializer().aw_warnPropertyMerge.Draw(new GUIContent("Property Merge Log", "Warn in the console when merging properties through property modification."), null);
+								GetSettings().aw_warnPropertyMerge.Draw(new GUIContent("Property Merge Log", "Warn in the console when merging properties through property modification."), null);
 							}
 						}
 					}
@@ -3390,17 +3390,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						{
 							if (layersExpanded)
 							{
-								AddInitializer().categoryBaseName.Draw("Uncategorized Name".CreateResolver("Name of the category for layers without a category."), true, true, null);
-								AddInitializer().categoryDelimiter.Draw("Category Delimiter".CreateResolver("The character used to separate categories in the layer view."), true, true, null);
+								GetSettings().categoryBaseName.Draw("Uncategorized Name".ToContent("Name of the category for layers without a category."), true, true, null);
+								GetSettings().categoryDelimiter.Draw("Category Delimiter".ToContent("The character used to separate categories in the layer view."), true, true, null);
 								using (new GUILayout.HorizontalScope())
 								{
-									AddInitializer().displayCategoryView.Draw("Category View".CreateResolver("Displays options to view layers in categories."), null);
-									AddInitializer().displayLayerCompactView.Draw("Compact View".CreateResolver("Displays a button to view layers in a compact manner."), null);
+									GetSettings().displayCategoryView.Draw("Category View".ToContent("Displays options to view layers in categories."), null);
+									GetSettings().displayLayerCompactView.Draw("Compact View".ToContent("Displays a button to view layers in a compact manner."), null);
 								}
 								using (new GUILayout.HorizontalScope())
 								{
-									AddInitializer().displayLayerIndex.Draw(new GUIContent("Layer Index", "Shows a small number on the layer's GUI for the layer's index in the list of layers."), null);
-									AddInitializer().autoFrameLayer.Draw(new GUIContent("Auto-Frame Layer", "Upon selecting a layer, automatically frame the statemachine. Behaviour is similar to pressing 'A' after clicking the graph."), null);
+									GetSettings().displayLayerIndex.Draw(new GUIContent("Layer Index", "Shows a small number on the layer's GUI for the layer's index in the list of layers."), null);
+									GetSettings().autoFrameLayer.Draw(new GUIContent("Auto-Frame Layer", "Upon selecting a layer, automatically frame the statemachine. Behaviour is similar to pressing 'A' after clicking the graph."), null);
 								}
 							}
 						}
@@ -3415,20 +3415,20 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								{
 									typeIndicatorExpanded = EditorGUILayout.Foldout(typeIndicatorExpanded, "Type Indicator");
 									GUILayout.FlexibleSpace();
-									using (new GUIColorScope(GUIColorScope.ColoringType.BG, AddInitializer().displayParameterType, Color.green, Color.grey))
+									using (new GUIColorScope(GUIColorScope.ColoringType.BG, GetSettings().displayParameterType, Color.green, Color.grey))
 									{
-										AddInitializer().displayParameterType.SetValue(EditorUtils.ToggleButton(AddInitializer().displayParameterType, AddInitializer().displayParameterType ? "Enabled" : "Disabled"));
+										GetSettings().displayParameterType.SetValue(EditorUtils.ToggleButton(GetSettings().displayParameterType, GetSettings().displayParameterType ? "Enabled" : "Disabled"));
 									}
 								}
-								using (new EditorGUI.DisabledScope(!AddInitializer().displayParameterType))
+								using (new EditorGUI.DisabledScope(!GetSettings().displayParameterType))
 								{
 									if (typeIndicatorExpanded)
 									{
 										using (new IndentedLayoutScope())
 										{
-											AddInitializer().capitalParameterIndicator.Draw(new GUIContent("Capital Letters", "Changes 'f' to 'F' and 'i' to 'I'"), null);
-											AddInitializer().parameterLabelFontStyle.DrawEnumPopup<FontStyle>(new GUIContent("Font style", "The font style of the parameter indicators."), ismap: false, null, Array.Empty<GUILayoutOption>());
-											AddInitializer().parameterLabelColor.Draw(new GUIContent("Font Color", "The color of the parameter indicators. Supports Alpha."), true);
+											GetSettings().capitalParameterIndicator.Draw(new GUIContent("Capital Letters", "Changes 'f' to 'F' and 'i' to 'I'"), null);
+											GetSettings().parameterLabelFontStyle.DrawEnumPopup<FontStyle>(new GUIContent("Font style", "The font style of the parameter indicators."), ismap: false, null, Array.Empty<GUILayoutOption>());
+											GetSettings().parameterLabelColor.Draw(new GUIContent("Font Color", "The color of the parameter indicators. Supports Alpha."), true);
 										}
 									}
 								}
@@ -3445,16 +3445,16 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								{
 									using (new GUILayout.VerticalScope())
 									{
-										AddInitializer().autoReverseModes.Draw(new GUIContent("Auto Reverse Mode", "Reverse Transitions should also reverse the condition modes"), null);
-										AddInitializer().animateInboundEdges.Draw("Animate In Transitions".CreateResolver("Incoming transitions to selected states get animated."), null);
+										GetSettings().autoReverseModes.Draw(new GUIContent("Auto Reverse Mode", "Reverse Transitions should also reverse the condition modes"), null);
+										GetSettings().animateInboundEdges.Draw("Animate In Transitions".ToContent("Incoming transitions to selected states get animated."), null);
 									}
 									using (new GUILayout.VerticalScope())
 									{
-										AddInitializer().reverseModifiesValues.Draw(new GUIContent("Reverse Adjusts Values", "Reversing a condition will also modify its values appropriately. Hold CTRL to temporarily flip this setting while reversing"), null);
-										AddInitializer().animateOutboundEdges.Draw("Animate Out Transitions".CreateResolver("Outgoing transitions from selected states get animated."), null);
+										GetSettings().reverseModifiesValues.Draw(new GUIContent("Reverse Adjusts Values", "Reversing a condition will also modify its values appropriately. Hold CTRL to temporarily flip this setting while reversing"), null);
+										GetSettings().animateOutboundEdges.Draw("Animate Out Transitions".ToContent("Outgoing transitions from selected states get animated."), null);
 									}
 								}
-								AddInitializer().arrowLerpRatio.RemoveDefinition("Arrow Location".CreateResolver("Where the arrow exists on transitions."), -1f, 1f, true);
+								GetSettings().arrowLerpRatio.DrawSlider("Arrow Location".ToContent("Where the arrow exists on transitions."), -1f, 1f, true);
 							}
 						}
 					}
@@ -3466,8 +3466,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 							{
 								using (new GUILayout.HorizontalScope())
 								{
-									AddInitializer().switchDoubleClick.Draw(new GUIContent("Alternate Double Click", "Switch Double click's behaviour on states. Ctrl Double Click will do the other behaviour"), null);
-									AddInitializer().stateCosmetics.DrawEnumPopup<EditorSettings.StateCosmeticOptions>("State Extras", hasreg: true, null, Array.Empty<GUILayoutOption>());
+									GetSettings().switchDoubleClick.Draw(new GUIContent("Alternate Double Click", "Switch Double click's behaviour on states. Ctrl Double Click will do the other behaviour"), null);
+									GetSettings().stateCosmetics.DrawEnumPopup<EditorSettings.StateCosmeticOptions>("State Extras", hasreg: true, null, Array.Empty<GUILayoutOption>());
 								}
 							}
 						}
@@ -3486,23 +3486,23 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								{
 									transitionColorsExpanded = EditorGUILayout.Foldout(transitionColorsExpanded, "Transition Colors");
 									GUILayout.FlexibleSpace();
-									bool value;
-									string map = ((value = AddInitializer().cosmeticTransitionsActive.GetValue()) ? "Enabled" : "Disabled");
+									bool value = GetSettings().cosmeticTransitionsActive.GetValue();
+									string map = (value ? "Enabled" : "Disabled");
 									using (new GUIColorScope(GUIColorScope.ColoringType.BG, value, Color.green, Color.grey))
 									{
-										AddInitializer().cosmeticTransitionsActive.SetValue(EditorUtils.ToggleButton(value, map));
+										GetSettings().cosmeticTransitionsActive.SetValue(EditorUtils.ToggleButton(value, map));
 									}
 								}
-								using (new EditorGUI.DisabledScope(!AddInitializer().cosmeticTransitionsActive))
+								using (new EditorGUI.DisabledScope(!GetSettings().cosmeticTransitionsActive))
 								{
 									if (transitionColorsExpanded)
 									{
 										using (new IndentedLayoutScope())
 										{
-											AddInitializer().normalTransitionColor.Draw("Normal Transition", true);
-											AddInitializer().entryTransitionColor.Draw("Entry Transition", true);
-											AddInitializer().selectedTransitionColor.Draw("Selected Transition", true);
-											AddInitializer().baseTransitionColor.Draw("Base Transition", true);
+											GetSettings().normalTransitionColor.Draw("Normal Transition", true);
+											GetSettings().entryTransitionColor.Draw("Entry Transition", true);
+											GetSettings().selectedTransitionColor.Draw("Selected Transition", true);
+											GetSettings().baseTransitionColor.Draw("Base Transition", true);
 										}
 									}
 								}
@@ -3513,17 +3513,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								{
 									graphColorsExpanded = EditorGUILayout.Foldout(graphColorsExpanded, "Graph Colors");
 									GUILayout.FlexibleSpace();
-									bool value2;
-									string map2 = ((value2 = AddInitializer().cosmeticGraphActive.GetValue()) ? "Enabled" : "Disabled");
+									bool value2 = GetSettings().cosmeticGraphActive.GetValue();
+									string map2 = (value2 ? "Enabled" : "Disabled");
 									using (new GUIColorScope(GUIColorScope.ColoringType.BG, value2, Color.green, Color.grey))
 									{
 										using (new EditorSettings.SettingsChangeScope(ApplyGraphBackground))
 										{
-											AddInitializer().cosmeticGraphActive.SetValue(EditorUtils.ToggleButton(value2, map2));
+											GetSettings().cosmeticGraphActive.SetValue(EditorUtils.ToggleButton(value2, map2));
 										}
 									}
 								}
-								using (new EditorGUI.DisabledScope(!AddInitializer().cosmeticGraphActive))
+								using (new EditorGUI.DisabledScope(!GetSettings().cosmeticGraphActive))
 								{
 									if (graphColorsExpanded)
 									{
@@ -3531,36 +3531,36 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 										{
 											using (new GUILayout.HorizontalScope())
 											{
-												if ((bool)AddInitializer().graphBackgroundIsTexture)
+												if ((bool)GetSettings().graphBackgroundIsTexture)
 												{
-													AddInitializer().graphBackgroundTexture.Draw("Background", false, GUILayout.Height(17f), GUILayout.ExpandWidth(expand: true));
+													GetSettings().graphBackgroundTexture.Draw("Background", false, GUILayout.Height(17f), GUILayout.ExpandWidth(expand: true));
 												}
 												else
 												{
-													AddInitializer().gridBackgroundColor.Draw("Background", false);
+													GetSettings().gridBackgroundColor.Draw("Background", false);
 												}
-												AddInitializer().graphBackgroundIsTexture.SetValue(EditorUtils.ToggleButton(AddInitializer().graphBackgroundIsTexture, new GUIContent("T", "Use Texture"), GUI.skin.button, GUILayout.Width(18f), GUILayout.Height(18f)));
+												GetSettings().graphBackgroundIsTexture.SetValue(EditorUtils.ToggleButton(GetSettings().graphBackgroundIsTexture, new GUIContent("T", "Use Texture"), GUI.skin.button, GUILayout.Width(18f), GUILayout.Height(18f)));
 												if (EditorUtils.IconButton(EditorUtils.contents().reset))
 												{
-													if (!AddInitializer().graphBackgroundIsTexture)
+													if (!GetSettings().graphBackgroundIsTexture)
 													{
-														AddInitializer().gridBackgroundColor.Reset();
+														GetSettings().gridBackgroundColor.Reset();
 													}
 													else
 													{
-														AddInitializer().graphBackgroundTexture.Reset();
+														GetSettings().graphBackgroundTexture.Reset();
 													}
 												}
 											}
 											if (!EditorGUIUtility.isProSkin)
 											{
-												AddInitializer().gridMinorLightColor.Draw("Minor Line", true);
-												AddInitializer().gridMajorLightColor.Draw("Major Line", true);
+												GetSettings().gridMinorLightColor.Draw("Minor Line", true);
+												GetSettings().gridMajorLightColor.Draw("Major Line", true);
 											}
 											else
 											{
-												AddInitializer().gridMinorDarkColor.Draw("Minor Line", true);
-												AddInitializer().gridMajorDarkColor.Draw("Major Line", true);
+												GetSettings().gridMinorDarkColor.Draw("Minor Line", true);
+												GetSettings().gridMajorDarkColor.Draw("Major Line", true);
 											}
 										}
 									}
@@ -3572,25 +3572,25 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								{
 									nodeColorsExpanded = EditorGUILayout.Foldout(nodeColorsExpanded, "Node Colors");
 									GUILayout.FlexibleSpace();
-									bool value3;
-									string map3 = ((value3 = AddInitializer().cosmeticNodesActive.GetValue()) ? "Enabled" : "Disabled");
+									bool value3 = GetSettings().cosmeticNodesActive.GetValue();
+									string map3 = (value3 ? "Enabled" : "Disabled");
 									using (new GUIColorScope(GUIColorScope.ColoringType.BG, value3, Color.green, Color.grey))
 									{
-										AddInitializer().cosmeticNodesActive.SetValue(EditorUtils.ToggleButton(value3, map3));
+										GetSettings().cosmeticNodesActive.SetValue(EditorUtils.ToggleButton(value3, map3));
 									}
 								}
-								using (new EditorGUI.DisabledScope(!AddInitializer().cosmeticNodesActive))
+								using (new EditorGUI.DisabledScope(!GetSettings().cosmeticNodesActive))
 								{
 									if (nodeColorsExpanded)
 									{
 										using (new IndentedLayoutScope())
 										{
-											DrawNodeColorField(AddInitializer().normalStateNodeColor, "State Node");
-											DrawNodeColorField(AddInitializer().machineStateNodeColor, "Machine Node");
-											DrawNodeColorField(AddInitializer().defaultStateNodeColor, "Default Node");
-											DrawNodeColorField(AddInitializer().anyStateNodeColor, "AnyState Node");
-											DrawNodeColorField(AddInitializer().entryStateNodeColor, "Entry Node");
-											DrawNodeColorField(AddInitializer().exitStateNodeColor, "Exit Node");
+											DrawNodeColorField(GetSettings().normalStateNodeColor, "State Node");
+											DrawNodeColorField(GetSettings().machineStateNodeColor, "Machine Node");
+											DrawNodeColorField(GetSettings().defaultStateNodeColor, "Default Node");
+											DrawNodeColorField(GetSettings().anyStateNodeColor, "AnyState Node");
+											DrawNodeColorField(GetSettings().entryStateNodeColor, "Entry Node");
+											DrawNodeColorField(GetSettings().exitStateNodeColor, "Exit Node");
 											return;
 										}
 									}
@@ -3632,19 +3632,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						copiedTransitionSettings = new AnimatorStateTransition();
 					}
-					CopyTransitionSettings(AddInitializer().defaultTransition, copiedTransitionSettings);
+					CopyTransitionSettings(GetSettings().defaultTransition, copiedTransitionSettings);
 				}
 				using (new EditorGUI.DisabledScope(!copiedTransitionSettings))
 				{
 					if (EditorUtils.Button(EditorUtils.contents().paste, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)))
 					{
-						Undo.RecordObject(AddInitializer().defaultTransition, "PasteSettings");
-						CopyTransitionSettings(copiedTransitionSettings, AddInitializer().defaultTransition);
+						Undo.RecordObject(GetSettings().defaultTransition, "PasteSettings");
+						CopyTransitionSettings(copiedTransitionSettings, GetSettings().defaultTransition);
 					}
 				}
 				if (EditorUtils.Button(EditorUtils.contents().restoreDefaults, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)) && EditorUtility.DisplayDialog("Restoring Default Settings", "Are you sure you want to restore the default settings?", "Restore", "Cancel"))
 				{
-					AddInitializer().defaultTransition = new AnimatorStateTransition();
+					GetSettings().defaultTransition = new AnimatorStateTransition();
 					RebuildTransitionSerializedObject();
 					EditorSettings.SaveSettings();
 				}
@@ -3698,7 +3698,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						EditorGUIUtility.labelWidth = 0f;
 						if (EditorUtils.Button(EditorUtils.contents().restoreDefaults, GUI.skin.label, GUILayout.Width(20f), GUILayout.Height(20f)) && EditorUtility.DisplayDialog("Restoring Default Settings", "Are you sure you want to restore the default settings?", "Restore", "Cancel"))
 						{
-							AddInitializer().defaultState = new AnimatorState
+							GetSettings().defaultState = new AnimatorState
 							{
 								name = "New State"
 							};
@@ -3800,36 +3800,36 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					using (new IndentedLayoutScope())
 					{
-						AddInitializer().defaultLayerWeight.SetValue(EditorGUILayout.Slider("Default Layer Weight", AddInitializer().defaultLayerWeight, 0f, 1f));
-						AddInitializer().defaultLayerMask.Draw("Default Layer Mask", false);
+						GetSettings().defaultLayerWeight.SetValue(EditorGUILayout.Slider("Default Layer Weight", GetSettings().defaultLayerWeight, 0f, 1f));
+						GetSettings().defaultLayerMask.Draw("Default Layer Mask", false);
 						using (new EditorGUILayout.HorizontalScope(GUI.skin.box))
 						{
-							AddInitializer().defaultEntryPosition.CloneDefinition("Entry Position");
+							GetSettings().defaultEntryPosition.DrawVector2Field("Entry Position");
 						}
 						using (new EditorGUILayout.HorizontalScope(GUI.skin.box))
 						{
-							AddInitializer().defaultAnyPosition.CloneDefinition("AnyState Position");
+							GetSettings().defaultAnyPosition.DrawVector2Field("AnyState Position");
 						}
 						using (new EditorGUILayout.HorizontalScope(GUI.skin.box))
 						{
-							AddInitializer().defaultExitPosition.CloneDefinition("Exit Position");
+							GetSettings().defaultExitPosition.DrawVector2Field("Exit Position");
 						}
 						using (new EditorGUI.DisabledScope(!ActiveStateMachine()))
 						{
 							if (EditorUtils.Button("Sample From Active StateMachine"))
 							{
-								AddInitializer().defaultEntryPosition.CreateDefinition(ActiveStateMachine().entryPosition);
-								AddInitializer().defaultAnyPosition.CreateDefinition(ActiveStateMachine().anyStatePosition);
-								AddInitializer().defaultExitPosition.CreateDefinition(ActiveStateMachine().exitPosition);
+								GetSettings().defaultEntryPosition.SetValue(ActiveStateMachine().entryPosition);
+								GetSettings().defaultAnyPosition.SetValue(ActiveStateMachine().anyStatePosition);
+								GetSettings().defaultExitPosition.SetValue(ActiveStateMachine().exitPosition);
 							}
 						}
 					}
 				}
 			}
-			string value = EditorUtils.FolderField(AddInitializer().saveFolder, "Generated Assets Path");
+			string value = EditorUtils.FolderField(GetSettings().saveFolder, "Generated Assets Path");
 			if (!string.IsNullOrEmpty(value))
 			{
-				AddInitializer().saveFolder.SetValue(value);
+				GetSettings().saveFolder.SetValue(value);
 			}
 		}
 
@@ -3845,11 +3845,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal static void RebuildTransitionSerializedObject()
 		{
-			if (AddInitializer().defaultTransition == null)
+			if (GetSettings().defaultTransition == null)
 			{
-				AddInitializer().defaultTransition = new AnimatorStateTransition();
+				GetSettings().defaultTransition = new AnimatorStateTransition();
 			}
-			transitionObject = new SerializedObject(AddInitializer().defaultTransition);
+			transitionObject = new SerializedObject(GetSettings().defaultTransition);
 			transitionSolo = transitionObject.FindProperty("m_Solo");
 			transitionMute = transitionObject.FindProperty("m_Mute");
 			transitionDuration = transitionObject.FindProperty("m_TransitionDuration");
@@ -3864,19 +3864,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal static void RebuildStateSerializedObject()
 		{
-			if (AddInitializer().defaultState == null)
+			if (GetSettings().defaultState == null)
 			{
-				AddInitializer().defaultState = new AnimatorState
+				GetSettings().defaultState = new AnimatorState
 				{
 					name = "New State"
 				};
 			}
-			stateObject = new SerializedObject(AddInitializer().defaultState);
+			stateObject = new SerializedObject(GetSettings().defaultState);
 			stateName = stateObject.FindProperty("m_Name");
-			if (stateName != null && (bool)AddInitializer().requiresStateRename)
+			if (stateName != null && (bool)GetSettings().requiresStateRename)
 			{
 				stateName.stringValue = "New State";
-				AddInitializer().requiresStateRename.SetValue(excludeparam: false);
+				GetSettings().requiresStateRename.SetValue(excludeparam: false);
 				stateObject.ApplyModifiedPropertiesWithoutUndo();
 			}
 			stateSpeed = stateObject.FindProperty("m_Speed");
@@ -4059,7 +4059,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					using (new GUILayout.HorizontalScope(EditorStyles.helpBox))
 					{
-						GUILayout.Label(new GUIContent(CloneAnnotation(globalMapper[j].Item1.name, 9, 5), globalMapper[j].Item1.name), GUILayout.Width(125f));
+						GUILayout.Label(new GUIContent(TruncateMiddle(globalMapper[j].Item1.name, 9, 5), globalMapper[j].Item1.name), GUILayout.Width(125f));
 						EditorGUI.BeginChangeCheck();
 						globalMapper[j].Item2 = EditorGUILayout.TextField(globalMapper[j].Item2);
 						if (EditorGUI.EndChangeCheck() && serviceMapper)
@@ -4084,7 +4084,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal override void OnCustomConfirm()
 		{
-			UnityEditor.Animations.AnimatorControllerLayer[] array = CompareAlgo(m_ProxyMapper, _StructMapper, globalMapper);
+			UnityEditor.Animations.AnimatorControllerLayer[] array = ImportTemplateLayers(m_ProxyMapper, _StructMapper, globalMapper);
 			if (stateMapper == 0)
 			{
 				return;
@@ -4093,7 +4093,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			UnityEditor.Animations.AnimatorControllerLayer[] array2 = array;
 			for (int i = 0; i < array2.Length; i++)
 			{
-				array2[i].stateMachine.AssetPredicate(delegate(AnimatorState s)
+				array2[i].stateMachine.ForEachState(delegate(AnimatorState s)
 				{
 					s.writeDefaultValues = producerMapper;
 					s.MarkDirty();
@@ -4293,11 +4293,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						}
 					}
 					_003C_003Ec__DisplayClass18_.m_RecordInitializer.value = EditorGUI.FloatField(rect5, _003C_003Ec__DisplayClass18_.m_RecordInitializer.value);
-					EditorUtils.FlushQueue(rect4, "Property", 180f, 15f, stripresult3: false);
-					EditorUtils.FlushQueue(rect5, "Value", 50f, 0f, stripresult3: false);
+					EditorUtils.OverlayLabel(rect4, "Property", 180f, 15f, stripresult3: false);
+					EditorUtils.OverlayLabel(rect5, "Value", 50f, 0f, stripresult3: false);
 					if (!flag)
 					{
-						EditorUtils.FlushQueue(rect4, "No Valid Properties", 145f);
+						EditorUtils.OverlayLabel(rect4, "No Valid Properties", 145f);
 					}
 				}
 				else
@@ -4318,13 +4318,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						if (Event.current.button != 0)
 						{
-							_003C_003Ec__DisplayClass18_.m_RecordInitializer.Next(!AddInitializer().advancedQuickToggle);
+							_003C_003Ec__DisplayClass18_.m_RecordInitializer.Next(!GetSettings().advancedQuickToggle);
 						}
 						else
 						{
 							DreadScripts.ControllerEditor.SearchablePickerPopup<Type> searchablePickerPopup2 = new DreadScripts.ControllerEditor.SearchablePickerPopup<Type>("Target Type", new Type[1] { typeof(GameObject) }.Concat(_003C_003Ec__DisplayClass18_.m_RecordInitializer.components.Select(_003C_003Ec.observerInitializer.SetProperty)).Distinct().ToList(), _003C_003Ec.observerInitializer.PostProperty, _003C_003Ec__DisplayClass18_.DisableProperty);
 							searchablePickerPopup2.SetExtraData(_003C_003Ec.observerInitializer.SetupProperty);
-							if (!AddInitializer().advancedQuickToggle)
+							if (!GetSettings().advancedQuickToggle)
 							{
 								DreadScripts.ControllerEditor.SearchablePickerPopup<Type>.PickerEntry[] entries = searchablePickerPopup2.entries;
 								for (int i = 0; i < entries.Length; i++)
@@ -4366,7 +4366,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					EditorGUI.DropdownButton(rect3, GUIContent.none, FocusType.Passive, EditorUtils.styles().dropDownButton);
 				}
-				EditorUtils.FlushQueue(rect2, "Target", 200f, 20f, stripresult3: false);
+				EditorUtils.OverlayLabel(rect2, "Target", 200f, 20f, stripresult3: false);
 				EditorUtils.HandleMultiDragAndDrop<GameObject>(rect2, _003C_003Ec__DisplayClass18_.InsertProperty);
 				EditorUtils.HandleScrollWheel(rect2, _003C_003Ec__DisplayClass18_.QueryProperty);
 			}
@@ -4409,11 +4409,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				if (y > 0f)
 				{
-					m_RecordInitializer.Previous(!AddInitializer().advancedQuickToggle);
+					m_RecordInitializer.Previous(!GetSettings().advancedQuickToggle);
 				}
 				else
 				{
-					m_RecordInitializer.Next(!AddInitializer().advancedQuickToggle);
+					m_RecordInitializer.Next(!GetSettings().advancedQuickToggle);
 				}
 				m_ConsumerInitializer.m_ContextInitializer.Repaint();
 			}
@@ -4468,25 +4468,25 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		[SpecialName]
 		private static bool RegisterTests()
 		{
-			return AddInitializer().advancedQuickToggle;
+			return GetSettings().advancedQuickToggle;
 		}
 
 		[SpecialName]
 		private static void LogoutTests(bool loadinit)
 		{
-			AddInitializer().advancedQuickToggle.SetValue(loadinit);
+			GetSettings().advancedQuickToggle.SetValue(loadinit);
 		}
 
 		[SpecialName]
 		private static bool InterruptTests()
 		{
-			return AddInitializer().mergeQuickToggle;
+			return GetSettings().mergeQuickToggle;
 		}
 
 		[SpecialName]
 		private static void ManageTests(bool appendasset)
 		{
-			AddInitializer().mergeQuickToggle.SetValue(appendasset);
+			GetSettings().mergeQuickToggle.SetValue(appendasset);
 		}
 
 		internal static QuickToggleWindow AssetTests(List<AnimatorState> i, Transform second, List<GameObject> template)
@@ -4553,11 +4553,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						}
 					}
 					_003C_003Ec__DisplayClass18_.m_RecordInitializer.value = EditorGUI.FloatField(res, _003C_003Ec__DisplayClass18_.m_RecordInitializer.value);
-					EditorUtils.FlushQueue(rect3, "Property", 180f, 15f, stripresult3: false);
-					EditorUtils.FlushQueue(res, "Value", 50f, 0f, stripresult3: false);
+					EditorUtils.OverlayLabel(rect3, "Property", 180f, 15f, stripresult3: false);
+					EditorUtils.OverlayLabel(res, "Value", 50f, 0f, stripresult3: false);
 					if (!flag)
 					{
-						EditorUtils.FlushQueue(rect3, "No Valid Properties", 145f);
+						EditorUtils.OverlayLabel(rect3, "No Valid Properties", 145f);
 					}
 				}
 				else
@@ -4578,13 +4578,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						if (Event.current.button != 0)
 						{
-							_003C_003Ec__DisplayClass18_.m_RecordInitializer.Next(!AddInitializer().advancedQuickToggle);
+							_003C_003Ec__DisplayClass18_.m_RecordInitializer.Next(!GetSettings().advancedQuickToggle);
 						}
 						else
 						{
 							DreadScripts.ControllerEditor.SearchablePickerPopup<Type> searchablePickerPopup2 = new DreadScripts.ControllerEditor.SearchablePickerPopup<Type>("Target Type", new Type[1] { typeof(GameObject) }.Concat(_003C_003Ec__DisplayClass18_.m_RecordInitializer.components.Select(_003C_003Ec.observerInitializer.SetProperty)).Distinct().ToList(), _003C_003Ec.observerInitializer.PostProperty, _003C_003Ec__DisplayClass18_.DisableProperty);
 							searchablePickerPopup2.SetExtraData(_003C_003Ec.observerInitializer.SetupProperty);
-							if (!AddInitializer().advancedQuickToggle)
+							if (!GetSettings().advancedQuickToggle)
 							{
 								DreadScripts.ControllerEditor.SearchablePickerPopup<Type>.PickerEntry[] entries = searchablePickerPopup2.entries;
 								for (int k = 0; k < entries.Length; k++)
@@ -4624,7 +4624,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					EditorGUI.DropdownButton(item, GUIContent.none, FocusType.Passive, EditorUtils.styles().dropDownButton);
 				}
-				EditorUtils.FlushQueue(rect2, "Target", 200f, 20f, stripresult3: false);
+				EditorUtils.OverlayLabel(rect2, "Target", 200f, 20f, stripresult3: false);
 				EditorUtils.HandleMultiDragAndDrop<GameObject>(rect2, _003C_003Ec__DisplayClass18_.InsertProperty);
 				EditorUtils.HandleScrollWheel(rect2, _003C_003Ec__DisplayClass18_.QueryProperty);
 			});
@@ -4739,7 +4739,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal override void OnCustomConfirm()
 		{
-			if (RateAnnotation(!root, "No Root Set!"))
+			if (LogWarningIf(!root, "No Root Set!"))
 			{
 				return;
 			}
@@ -4751,15 +4751,15 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					AnimatorState animatorState = states[num];
 					Motion motion = animatorState.motion;
-					if (mergePerState[num] || !RateAnnotation(motion is UnityEditor.Animations.BlendTree, "State " + animatorState.name + " has a Blendtree motion. Can't automatically merge."))
+					if (mergePerState[num] || !LogWarningIf(motion is UnityEditor.Animations.BlendTree, "State " + animatorState.name + " has a Blendtree motion. Can't automatically merge."))
 					{
 						AnimationClip animationClip = motion as AnimationClip;
 						if (!animationClip || !mergePerState[num])
 						{
 							Undo.RecordObject(animatorState, "Set Quick Toggle Curve");
-							string i = $"{AddInitializer().saveFolder}/Animation Clips/{ActiveController().name}";
+							string i = $"{GetSettings().saveFolder}/Animation Clips/{ActiveController().name}";
 							animationClip = new AnimationClip();
-							string path = EditorUtils.AwakeList(i, animatorState.name + ".anim", writestate: true);
+							string path = EditorUtils.PrepareAssetPath(i, animatorState.name + ".anim", writestate: true);
 							AssetDatabase.CreateAsset(animationClip, path);
 							animatorState.motion = animationClip;
 							EditorUtility.SetDirty(animatorState);
@@ -4780,7 +4780,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						if (target.IsValid())
 						{
-							animationClip2.SetCurve(AnimationUtility.CalculateTransformPath(target.GameObject().transform, root), target.targetType, target.PropertyName(), EditorUtils.InvokePredicate(AnimationUtility.TangentMode.Linear, (0f, target.value), (animationClip2.GetEffectiveLength(), target.value)));
+							animationClip2.SetCurve(AnimationUtility.CalculateTransformPath(target.GameObject().transform, root), target.targetType, target.PropertyName(), EditorUtils.CreateCurve(AnimationUtility.TangentMode.Linear, (0f, target.value), (animationClip2.GetEffectiveLength(), target.value)));
 						}
 					}
 				}
@@ -5313,7 +5313,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void CustomizeProperty()
 		{
-			AddInitializer().useLegacyDropdown.Toggle();
+			GetSettings().useLegacyDropdown.Toggle();
 		}
 
 		internal void RateProperty()
@@ -5405,7 +5405,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			SortAnnotation(response, delegate
 			{
 				licenseKeyEntryRequired = false;
-				AddInitializer().a_HasSucceededLastVerification.SetValue(excludeparam: true);
+				GetSettings().a_HasSucceededLastVerification.SetValue(excludeparam: true);
 				WriteAnnotation(assetneeded: true);
 			});
 		}
@@ -5413,7 +5413,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		internal void ListProperty()
 		{
 			licenseKeyEntryRequired = false;
-			AddInitializer().a_HasSucceededLastVerification.SetValue(excludeparam: true);
+			GetSettings().a_HasSucceededLastVerification.SetValue(excludeparam: true);
 			WriteAnnotation(assetneeded: true);
 		}
 
@@ -5428,27 +5428,27 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return p.m_MockAlgo;
 		}
 
-		internal bool WriteProperty(string v)
+		internal bool _003CUpdateAnnotation_003Eb__1090_0(string v)
 		{
 			return !string.IsNullOrWhiteSpace(v);
 		}
 
-		internal bool ForgotProperty((bool, string) i)
+		internal bool _003CUpdateAnnotation_003Eb__1091_0((bool, string) i)
 		{
 			return !i.Item1;
 		}
 
-		internal string StopProperty((bool, string) i)
+		internal string _003CUpdateAnnotation_003Eb__1092_0((bool, string) i)
 		{
 			return i.Item2;
 		}
 
-		internal bool CheckProperty((bool, string) i)
+		internal bool _003CUpdateAnnotation_003Eb__1093_0((bool, string) i)
 		{
 			return !i.Item1;
 		}
 
-		internal string PrepareProperty((bool, string) i)
+		internal string _003CUpdateAnnotation_003Eb__1094_0((bool, string) i)
 		{
 			return i.Item2;
 		}
@@ -5469,7 +5469,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			List<(string, string)> list = RegisterAnnotation("transferlicenserequest");
 			LogoutAnnotation(list);
-			DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+			DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
 				_003C_003Ec__DisplayClass239_0 _003C_003Ec__DisplayClass239_ = new _003C_003Ec__DisplayClass239_0
 				{
@@ -5505,7 +5505,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			List<(string, string)> list = RegisterAnnotation("transferlicenseconfirm");
 			list.Add(("verification_code", transferVerificationCode));
 			LogoutAnnotation(list);
-			DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+			DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
 				isConfirmingTransfer = false;
 				SortAnnotation(response, delegate
@@ -5561,14 +5561,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void RevertProperty()
 		{
-			AddInitializer().a_VerifyOnDisplay.Toggle();
-			AddInitializer().a_VerifyOnProjectLoad.SetValue(excludeparam: false);
+			GetSettings().a_VerifyOnDisplay.Toggle();
+			GetSettings().a_VerifyOnProjectLoad.SetValue(excludeparam: false);
 		}
 
 		internal void OrderProcessor()
 		{
-			AddInitializer().a_VerifyOnProjectLoad.Toggle();
-			AddInitializer().a_VerifyOnDisplay.SetValue(excludeparam: false);
+			GetSettings().a_VerifyOnProjectLoad.Toggle();
+			GetSettings().a_VerifyOnDisplay.SetValue(excludeparam: false);
 		}
 
 		internal void CompareProcessor()
@@ -5615,7 +5615,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		internal async Task MoveProcessor()
 		{
 			await Task.Delay(3000);
-			AddInitializer().u_updateHidden.SetValue(excludeparam: true);
+			GetSettings().u_updateHidden.SetValue(excludeparam: true);
 			DrawLicenseInfo();
 		}
 
@@ -5856,7 +5856,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			l.ForEachStateMachine(delegate(AnimatorStateMachine m)
 			{
-				m.AssetPredicate(delegate(AnimatorState s)
+				m.ForEachState(delegate(AnimatorState s)
 				{
 					s.transitions = s.transitions.Where((AnimatorStateTransition t) => t).ToArray();
 					EditorUtility.SetDirty(s);
@@ -5869,7 +5869,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void DeleteProcessor(AnimatorStateMachine m)
 		{
-			m.AssetPredicate(delegate(AnimatorState s)
+			m.ForEachState(delegate(AnimatorState s)
 			{
 				s.transitions = s.transitions.Where((AnimatorStateTransition t) => t).ToArray();
 				EditorUtility.SetDirty(s);
@@ -5905,7 +5905,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return EditorUtils.reservedAvatarParameters.Contains(p.name);
 		}
 
-		internal Motion ResolveProcessor(ChildMotion c)
+		internal Motion _003CReplaceParameterInStateMachine_003Eb__1161_0(ChildMotion c)
 		{
 			return c.motion;
 		}
@@ -5927,7 +5927,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void WriteProcessor(AnimatorTransitionBase t)
 		{
-			RateAlgo(AddInitializer().defaultTransition, t);
+			CopyStateTransitionSettings(GetSettings().defaultTransition, t);
 		}
 
 		internal bool ForgotProcessor(ChildAnimatorState c)
@@ -6055,11 +6055,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			EditorUtils.ForEach(selectedStates, _003C_003Ec__DisplayClass430_.AddThread);
 			if (anyStateNodeSelected && !_003C_003Ec__DisplayClass430_.m_MerchantReg.transition.IsExitOrDangling())
 			{
-				TestAlgo(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddAnyStateTransition((AnimatorState)null));
+				CopyTransitionData(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddAnyStateTransition((AnimatorState)null));
 			}
 			if (entryNodeSelected && !_003C_003Ec__DisplayClass430_.m_MerchantReg.transition.IsExitOrDangling())
 			{
-				TestAlgo(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddEntryTransition((AnimatorState)null));
+				CopyTransitionData(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddEntryTransition((AnimatorState)null));
 			}
 			if (replaceTransitions)
 			{
@@ -6074,7 +6074,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void PublishObserver(UnityEngine.Object o)
 		{
-			TestInitializer((UnityEditor.Animations.AnimatorController)o);
+			SetOverrideAnimationController((UnityEditor.Animations.AnimatorController)o);
 		}
 
 		internal void PopObserver(IEnumerable<UnityEditor.Animations.AnimatorController> o)
@@ -6082,7 +6082,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			UnityEditor.Animations.AnimatorController[] source = (o as UnityEditor.Animations.AnimatorController[]) ?? o.ToArray();
 			if (source.Any())
 			{
-				TestInitializer(source.First());
+				SetOverrideAnimationController(source.First());
 			}
 		}
 
@@ -6102,7 +6102,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal bool ConcatObserver(object n)
 		{
-			return ((TreeViewItem)n).children.CalcRules();
+			return ((TreeViewItem)n).children.IsNullOrEmpty();
 		}
 
 		internal EditorCurveBinding CallObserver(object n)
@@ -6138,7 +6138,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal bool QueryObserver(Type t)
 		{
-			return VerifyVisitor(t);
+			return HasAnimatableProperties(t);
 		}
 
 		internal void AddObserver(DreadScripts.ControllerEditor.SearchablePickerPopup<Type>.PickerEntry i)
@@ -6182,7 +6182,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal Vector3 StartObserver(AnimatorGraphReflection.GraphEdgeRef e)
 		{
-			return InitAnnotation(e)[1];
+			return GetEdgePoints(e)[1];
 		}
 
 		internal bool[] ReadObserver(object[] values)
@@ -6227,14 +6227,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal object CalculateObserver()
 		{
-			return layerControllerViewType.GetMethod("get_renameOverlay").Invoke(ReadAnnotation(), null);
+			return layerControllerViewType.GetMethod("get_renameOverlay").Invoke(GetLayerControllerView(), null);
 		}
 
 		internal void TestObserver(bool accepted)
 		{
 			if (accepted)
 			{
-				RestartAlgo(ActiveStateMachine(), selectedStates, stateRenameOverlay.Name());
+				RenameStates(ActiveStateMachine(), selectedStates, stateRenameOverlay.Name());
 			}
 		}
 
@@ -6275,9 +6275,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			}
 			else if (data is AnimatorStateMachine animatorStateMachine)
 			{
-				col = (animatorStateMachine.states.GetRules() ? RootStateMachine().anyStateTransitions.Last() : RootStateMachine().AddAnyStateTransition(animatorStateMachine));
+				col = (animatorStateMachine.states.IsNullOrEmpty() ? RootStateMachine().anyStateTransitions.Last() : RootStateMachine().AddAnyStateTransition(animatorStateMachine));
 			}
-			CopyTransitionSettings(AddInitializer().defaultTransition, col);
+			CopyTransitionSettings(GetSettings().defaultTransition, col);
 		}
 	}
 
@@ -6295,7 +6295,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			List<(string, string)> list = RegisterAnnotation("verifylicense");
 			LogoutAnnotation(list);
-			DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+			DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
 				_003C_003Ec__DisplayClass186_3 _003C_003Ec__DisplayClass186_ = new _003C_003Ec__DisplayClass186_3
 				{
@@ -6365,7 +6365,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						Log(param);
 					}
 					isLicensed = true;
-					AddInitializer().a_HasSucceededLastVerification.SetValue(excludeparam: true);
+					GetSettings().a_HasSucceededLastVerification.SetValue(excludeparam: true);
 					EditorPrefs.SetString("yOk0XCnENLMO6DIF8cYpSg==LK", licenseKey);
 					_003C_003Ec__DisplayClass186_4 _003C_003Ec__DisplayClass186_4_ = default(_003C_003Ec__DisplayClass186_4);
 					_003C_003Ec__DisplayClass186_4_.authenticationDefinition = new AesManaged();
@@ -6433,285 +6433,6 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		public HMACSHA1 m_ReponseDefinition;
 	}
 
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass192_0
-	{
-		public bool _PoolDefinition;
-
-		public string _ParameterDefinition;
-
-		public StringBuilder composerDefinition;
-
-		public string[] repositoryDefinition;
-
-		public string[] mappingDefinition;
-
-		public string[] baseDefinition;
-
-		public string[][] containerDefinition;
-
-		public StringBuilder classDefinition;
-
-		public CancellationTokenSource _MockDefinition;
-
-		public ProcessRunner[] instanceDefinition;
-
-		public bool _FieldDefinition;
-
-		public Action m_AttributeDefinition;
-
-		internal string CreateObserver(string property, string[] extractedValues)
-		{
-			string text = extractedValues.FirstOrDefault(_003C_003Ec.watcherInitializer.WriteProperty);
-			if (!_PoolDefinition)
-			{
-				_003C_003Ec__DisplayClass192_3 _003C_003Ec__DisplayClass192_ = new _003C_003Ec__DisplayClass192_3();
-				text = (ResolveMapper(_ParameterDefinition, property, out _003C_003Ec__DisplayClass192_.m_DescriptorDefinition) ? (extractedValues.FirstOrDefault(_003C_003Ec__DisplayClass192_.LogoutObserver) ?? text) : text);
-			}
-			composerDefinition.AppendLine(property + ": " + text);
-			return text;
-		}
-
-		internal void NewObserver(string o)
-		{
-			repositoryDefinition[0] = o;
-		}
-
-		internal void PushObserver(string o)
-		{
-			repositoryDefinition[1] = o;
-		}
-
-		internal void ViewObserver(string o)
-		{
-			repositoryDefinition[2] = o;
-		}
-
-		internal void CollectObserver(string o)
-		{
-			repositoryDefinition[3] = o;
-		}
-
-		internal void ResolveObserver(string o)
-		{
-			mappingDefinition[0] = o;
-		}
-
-		internal void ListObserver(string o)
-		{
-			mappingDefinition[1] = o;
-		}
-
-		internal void VerifyObserver(string o)
-		{
-			mappingDefinition[2] = o;
-		}
-
-		internal void FillObserver(string o)
-		{
-			mappingDefinition[3] = o;
-		}
-
-		internal bool WriteObserver((List<string>, Dictionary<string, RangeInt>) cmdParsedOutput, string property, out string result)
-		{
-			if (!CollectMapper(cmdParsedOutput, property, out var c))
-			{
-				result = "Default String";
-				return false;
-			}
-			result = CreateObserver(property, c);
-			return true;
-		}
-
-		internal bool ForgotObserver(string fullInfo, out string result, string[] properties)
-		{
-			result = string.Empty;
-			if (!ViewMapper(fullInfo, properties[0], out var control))
-			{
-				return false;
-			}
-			(bool, string)[] array = new(bool, string)[properties.Length];
-			for (int i = 0; i < properties.Length; i++)
-			{
-				string result2;
-				bool item = WriteObserver(control, properties[i], out result2);
-				array[i] = (item, result2);
-			}
-			int num = Mathf.CeilToInt((float)array.Length / 2f);
-			if (array.Count(_003C_003Ec.watcherInitializer.ForgotProperty) >= num)
-			{
-				return false;
-			}
-			result = string.Join(string.Empty, array.Select(_003C_003Ec.watcherInitializer.StopProperty)).Replace(" ", string.Empty);
-			return true;
-		}
-
-		internal void StopObserver()
-		{
-			try
-			{
-				UpdateObserver(isCMD: true);
-				SortObserver();
-			}
-			catch (Exception exc)
-			{
-				ChangeObserver(isCMD: true, exc);
-			}
-		}
-
-		internal bool CheckObserver(string fullInfo, string property, out string result)
-		{
-			if (!ResolveMapper(fullInfo, property, out var consumer))
-			{
-				result = "Default String";
-				return false;
-			}
-			result = CreateObserver(property, consumer);
-			return true;
-		}
-
-		internal bool PrepareObserver(string fullInfo, out string result, string[] properties)
-		{
-			result = string.Empty;
-			(bool, string)[] array = new(bool, string)[properties.Length];
-			for (int i = 0; i < properties.Length; i++)
-			{
-				string result2;
-				bool item = CheckObserver(fullInfo, properties[i], out result2);
-				array[i] = (item, result2);
-			}
-			if (!array.All(_003C_003Ec.watcherInitializer.CheckProperty))
-			{
-				result = string.Join(string.Empty, array.Select(_003C_003Ec.watcherInitializer.PrepareProperty)).Replace(" ", string.Empty);
-				return true;
-			}
-			return false;
-		}
-
-		internal void AssetObserver()
-		{
-			try
-			{
-				UpdateObserver(isCMD: false);
-				SortObserver();
-			}
-			catch (Exception exc)
-			{
-				ChangeObserver(isCMD: false, exc);
-			}
-		}
-
-		internal void UpdateObserver(bool isCMD)
-		{
-			bool[] array = new bool[4];
-			for (int i = 0; i < 4; i++)
-			{
-				array[i] = (isCMD ? ForgotObserver(repositoryDefinition[i], out baseDefinition[i], containerDefinition[i]) : PrepareObserver(mappingDefinition[i], out baseDefinition[i], containerDefinition[i]));
-			}
-			bool num = array[0] || array[1];
-			bool flag = num;
-			if ((!num || !array[2]) && (!flag || !array[3]) && (!array[2] || !array[3]))
-			{
-				throw new Exception("Failed to gather hardware info through " + (isCMD ? "CMD" : "Shell"));
-			}
-		}
-
-		internal void ChangeObserver(bool isCMD, Exception exc)
-		{
-			if (!isCMD)
-			{
-				isConfirmingTransfer = false;
-				isRequestingTransferCode = false;
-				isVerifyingLicense = false;
-				isActivatingLicense = false;
-			}
-			string text = (isCMD ? "CMD" : "Shell");
-			classDefinition.AppendLine("Failed " + text + " Parse");
-			classDefinition.AppendLine("Reason: " + exc.Message);
-			classDefinition.AppendLine(exc.StackTrace + Environment.NewLine);
-			string[] array = (isCMD ? repositoryDefinition : mappingDefinition);
-			for (int i = 0; i < 4; i++)
-			{
-				classDefinition.AppendLine($"Info {i}:");
-				try
-				{
-					classDefinition.AppendLine(array[i]);
-				}
-				catch
-				{
-					classDefinition.AppendLine($"Missing Info {i}!");
-				}
-			}
-			if (isCMD)
-			{
-				_MockDefinition = new CancellationTokenSource();
-				_MockDefinition.CancelAfter(10000);
-				PushMapper(instanceDefinition, delegate
-				{
-					try
-					{
-						UpdateObserver(isCMD: false);
-						SortObserver();
-					}
-					catch (Exception exc2)
-					{
-						ChangeObserver(isCMD: false, exc2);
-					}
-				}, _MockDefinition);
-				return;
-			}
-			switch (EditorUtility.DisplayDialogComplex("Error!", "Generating HWID failed and cannot proceed!\nPlease try the 'Troubleshoot' instructions.\nIf troubleshooting didn't work, press 'Report'.", "Troubleshoot", "Close", "Report"))
-			{
-			case 0:
-				Application.OpenURL("https://dreadrith.com/HWIDHelp");
-				break;
-			case 2:
-			{
-				string text2 = "HWIDInfo";
-				string text3 = "Assets/" + text2;
-				if (EditorUtility.DisplayDialog("Reporting", "Pressing the 'Proceed' button below will generate the file '" + text2 + "' in Assets with your Hardware Information for debugging purposes. Please send that file to @Dreadrith#3238", "Ok", "Cancel"))
-				{
-					File.WriteAllText(text3, CreateMapper(classDefinition.ToString()));
-					AssetDatabase.ImportAsset(text3);
-					EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(text3));
-				}
-				break;
-			}
-			}
-			isVerifyingLicense = false;
-			isActivatingLicense = false;
-			DrawLicenseInfo();
-		}
-
-		internal void SortObserver()
-		{
-			EditorPrefs.SetString("DSLICINF", CreateMapper(composerDefinition.ToString()));
-			if (_FieldDefinition)
-			{
-				for (int i = 0; i < 4; i++)
-				{
-					baseDefinition[i] += "\r\r";
-				}
-			}
-			string[] array = new string[3]
-			{
-				baseDefinition[0] + baseDefinition[1],
-				baseDefinition[2],
-				baseDefinition[3]
-			};
-			using (SHA1 sHA = SHA1.Create())
-			{
-				for (int j = 0; j < 3; j++)
-				{
-					array[j] = BitConverter.ToString(sHA.ComputeHash(Encoding.UTF8.GetBytes(array[j]))).Replace("-", "");
-				}
-			}
-			hardwareId = string.Join("-", array);
-			CheckAnnotation();
-			m_AttributeDefinition();
-		}
-	}
-
 	[StructLayout(LayoutKind.Auto)]
 	[CompilerGenerated]
 	private struct _003C_003Ec__DisplayClass192_1
@@ -6743,79 +6464,6 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass285_0
-	{
-		public bool _IteratorDefinition;
-
-		public string publisherDefinition;
-
-		public AnimatorCondition m_ConfigurationDefinition;
-
-		public bool m_ProcDefinition;
-
-		public Func<AnimatorCondition, bool> wrapperReg;
-
-		public Func<AnimatorStateTransition, bool> _AnnotationReg;
-
-		public Func<AnimatorCondition, bool> _VisitorReg;
-
-		public Func<AnimatorCondition, bool> m_AlgoReg;
-
-		internal void CompareServer(Rect targetRect)
-		{
-			Event current = Event.current;
-			if (_IteratorDefinition && current.type == EventType.KeyDown && current.keyCode == KeyCode.Escape)
-			{
-				GUI.FocusControl(string.Empty);
-			}
-			EditorGUI.BeginChangeCheck();
-			GUI.SetNextControlName(publisherDefinition);
-			m_ConfigurationDefinition.parameter = EditorGUI.DelayedTextField(_IteratorDefinition ? targetRect : Rect.zero, m_ConfigurationDefinition.parameter);
-			m_ProcDefinition = EditorGUI.EndChangeCheck();
-			if (current.type == EventType.MouseUp && current.button == 1 && targetRect.Contains(current.mousePosition))
-			{
-				GUI.FocusControl(publisherDefinition);
-				current.Use();
-			}
-		}
-
-		internal IEnumerable<AnimatorStateTransition> SetServer(ChildAnimatorState s)
-		{
-			return s.state.transitions.Where((AnimatorStateTransition t) => t.conditions.Any((AnimatorCondition c) => ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true)));
-		}
-
-		internal bool PostServer(AnimatorStateTransition t)
-		{
-			return t.conditions.Any((AnimatorCondition c) => ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true));
-		}
-
-		internal bool SetupServer(AnimatorCondition c)
-		{
-			return ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true);
-		}
-
-		internal bool EnableServer(AnimatorStateTransition t)
-		{
-			return t.conditions.Any((AnimatorCondition c) => ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true));
-		}
-
-		internal bool PublishServer(AnimatorCondition c)
-		{
-			return ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true);
-		}
-
-		internal bool PopServer(AnimatorTransition t)
-		{
-			return t.conditions.Any((AnimatorCondition c) => ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true));
-		}
-
-		internal bool ComputeServer(AnimatorCondition c)
-		{
-			return ForgotVisitor(m_ConfigurationDefinition, c, forcetag: true);
-		}
-	}
-
-	[CompilerGenerated]
 	private sealed class _003C_003Ec__DisplayClass308_0
 	{
 		public AnimatorStateTransition serverReg;
@@ -6834,642 +6482,6 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		internal bool VisitServer(UnityEngine.AnimatorControllerParameter p2)
 		{
 			return p2.name != _ResolverReg;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass375_0
-	{
-		public HashSet<UnityEngine.Object> consumerReg;
-
-		public Action<AnimatorStateTransition> _AdapterReg;
-
-		internal void ValidateServer(UnityEngine.Object o)
-		{
-			consumerReg.Add(o);
-		}
-
-		internal void CustomizeServer(AnimatorStateMachine m)
-		{
-			_003C_003Ec__DisplayClass375_1 _003C_003Ec__DisplayClass375_ = new _003C_003Ec__DisplayClass375_1
-			{
-				watcherReg = this,
-				interpreterReg = m
-			};
-			ValidateServer(_003C_003Ec__DisplayClass375_.interpreterReg);
-			_003C_003Ec__DisplayClass375_.interpreterReg.states.ForEach(delegate(ChildAnimatorState s)
-			{
-				ValidateServer(s.state);
-				s.state.transitions.ForEach(delegate(AnimatorStateTransition t)
-				{
-					if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-					{
-						ValidateServer(t);
-					}
-				});
-				((IEnumerable<StateMachineBehaviour>)s.state.behaviours).ForEach((Action<StateMachineBehaviour>)delegate(StateMachineBehaviour capturedArgument)
-				{
-					UnityEngine.Object o = capturedArgument;
-					consumerReg.Add(o);
-				});
-				s.state.motion.ForgotPredicate((Action<Motion>)delegate(Motion capturedArgument)
-				{
-					UnityEngine.Object o = capturedArgument;
-					consumerReg.Add(o);
-				});
-			});
-			((IEnumerable<StateMachineBehaviour>)_003C_003Ec__DisplayClass375_.interpreterReg.behaviours).ForEach((Action<StateMachineBehaviour>)delegate(StateMachineBehaviour capturedArgument)
-			{
-				UnityEngine.Object o = capturedArgument;
-				consumerReg.Add(o);
-			});
-			_003C_003Ec__DisplayClass375_.interpreterReg.entryTransitions.ForEach(delegate(AnimatorTransition t)
-			{
-				if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-				{
-					ValidateServer(t);
-				}
-			});
-			_003C_003Ec__DisplayClass375_.interpreterReg.anyStateTransitions.ForEach(delegate(AnimatorStateTransition t)
-			{
-				if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-				{
-					ValidateServer(t);
-				}
-			});
-			_003C_003Ec__DisplayClass375_.interpreterReg.stateMachines.ForEach(_003C_003Ec__DisplayClass375_.RunServer);
-		}
-
-		internal void RateServer(ChildAnimatorState s)
-		{
-			ValidateServer(s.state);
-			s.state.transitions.ForEach(delegate(AnimatorStateTransition t)
-			{
-				if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-				{
-					ValidateServer(t);
-				}
-			});
-			((IEnumerable<StateMachineBehaviour>)s.state.behaviours).ForEach((Action<StateMachineBehaviour>)delegate(StateMachineBehaviour capturedArgument)
-			{
-				UnityEngine.Object o = capturedArgument;
-				consumerReg.Add(o);
-			});
-			s.state.motion.ForgotPredicate((Action<Motion>)delegate(Motion capturedArgument)
-			{
-				UnityEngine.Object o = capturedArgument;
-				consumerReg.Add(o);
-			});
-		}
-
-		internal void DestroyServer(AnimatorStateTransition t)
-		{
-			if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-			{
-				ValidateServer(t);
-			}
-		}
-
-		internal void GetServer(AnimatorTransition t)
-		{
-			if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-			{
-				ValidateServer(t);
-			}
-		}
-
-		internal void CalcServer(AnimatorStateTransition t)
-		{
-			if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
-			{
-				ValidateServer(t);
-			}
-		}
-
-		internal void IncludeServer(UnityEditor.Animations.AnimatorControllerLayer l)
-		{
-			CustomizeServer(l.stateMachine);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass375_1
-	{
-		public AnimatorStateMachine interpreterReg;
-
-		public _003C_003Ec__DisplayClass375_0 watcherReg;
-
-		internal void RunServer(ChildAnimatorStateMachine c)
-		{
-			interpreterReg.GetStateMachineTransitions(c.stateMachine).ForEach(watcherReg.ValidateServer);
-			watcherReg.CustomizeServer(c.stateMachine);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass378_0
-	{
-		public Dictionary<string, string> _CandidateReg;
-
-		public UnityEditor.Animations.AnimatorController m_ProductReg;
-
-		public Dictionary<Motion, Motion> m_ExpressionReg;
-
-		public HashSet<Motion> systemReg;
-
-		public Action<AnimatorState> _WorkerReg;
-
-		public Action<AnimatorState> _FilterReg;
-
-		internal string CloneServer(string name)
-		{
-			MatchCollection matchCollection = Regex.Matches(name, "%(.+?)%");
-			if (matchCollection.Count > 0)
-			{
-				for (int num = matchCollection.Count - 1; num >= 0; num--)
-				{
-					Match match = matchCollection[num];
-					string text = match.Groups[1].Value;
-					if (_CandidateReg.TryGetValue(text, out var value))
-					{
-						text = value;
-					}
-					name = name.Remove(match.Index, match.Length).Insert(match.Index, text);
-				}
-			}
-			return name;
-		}
-
-		internal void LoginServer(AnimatorState s)
-		{
-			s.name = CloneServer(s.name);
-		}
-
-		internal T ReflectServer<T>(T m) where T : Motion
-		{
-			string text = ((m is AnimationClip) ? ".anim" : ".asset");
-			string text2 = $"{AddInitializer().saveFolder}/Animation Clips/{m_ProductReg.name}";
-			EditorUtils.InstantiateList(text2, overridecust: false, EditorUtils.PathOption.ForceFolder);
-			string text3 = EditorUtils.AwakeList(text2, m.name + text, writestate: true);
-			bool proc;
-			T val = EditorUtils.CloneToAsset(m, text3, out proc, isinfo2: false);
-			if (!proc)
-			{
-				AssetDatabase.ImportAsset(text3);
-			}
-			else
-			{
-				EditorUtils.AddSubAsset(val, m_ProductReg);
-			}
-			m_ExpressionReg.Add(m, val);
-			return val;
-		}
-
-		internal Motion DeleteServer(Motion m)
-		{
-			if (!m)
-			{
-				return null;
-			}
-			if (m_ExpressionReg.TryGetValue(m, out var value))
-			{
-				return value;
-			}
-			if (systemReg.Add(m))
-			{
-				if (m is UnityEditor.Animations.BlendTree blendTree)
-				{
-					UnityEditor.Animations.BlendTree blendTree2 = blendTree;
-					bool flag = false;
-					if (blendTree.name.StartsWith("T_"))
-					{
-						flag = true;
-						blendTree2 = ReflectServer(blendTree);
-					}
-					ChildMotion[] children = blendTree.children;
-					for (int i = 0; i < children.Length; i++)
-					{
-						Motion motion = children[i].motion;
-						Motion motion2 = DeleteServer(motion);
-						if (!flag && motion != motion2)
-						{
-							flag = true;
-							blendTree2 = ReflectServer(blendTree);
-						}
-						children[i].motion = motion2;
-					}
-					blendTree2.children = children;
-					EditorUtility.SetDirty(blendTree2);
-					return blendTree2;
-				}
-				AnimationClip animationClip = (AnimationClip)m;
-				AnimationClip animationClip2 = animationClip;
-				bool flag2 = false;
-				if (animationClip.name.StartsWith("T_"))
-				{
-					animationClip2 = ReflectServer(animationClip);
-					flag2 = true;
-				}
-				EditorCurveBinding[] curveBindings = AnimationUtility.GetCurveBindings(animationClip);
-				for (int j = 0; j < curveBindings.Length; j++)
-				{
-					EditorCurveBinding binding = curveBindings[j];
-					if (!(binding.type != typeof(Animator)) && !(binding.path != string.Empty) && _CandidateReg.ContainsKey(binding.propertyName))
-					{
-						if (!flag2)
-						{
-							animationClip2 = ReflectServer(animationClip);
-							flag2 = true;
-						}
-						AnimationCurve editorCurve = AnimationUtility.GetEditorCurve(animationClip2, binding);
-						AnimationUtility.SetEditorCurve(animationClip2, binding, null);
-						binding.propertyName = _CandidateReg[binding.propertyName];
-						AnimationUtility.SetEditorCurve(animationClip2, binding, editorCurve);
-						EditorUtility.SetDirty(animationClip2);
-					}
-				}
-				return animationClip2;
-			}
-			return m;
-		}
-
-		internal void CreateServer(AnimatorState s)
-		{
-			s.motion = DeleteServer(s.motion);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass379_0
-	{
-		public bool _ReaderReg;
-
-		public string m_BridgeReg;
-
-		public string m_StrategyReg;
-
-		internal bool PushServer(string s)
-		{
-			if (_ReaderReg && s == m_BridgeReg)
-			{
-				return true;
-			}
-			if (_ReaderReg)
-			{
-				return false;
-			}
-			return s.Contains(m_BridgeReg);
-		}
-
-		internal string ViewServer(string s)
-		{
-			if (!string.IsNullOrEmpty(s) && PushServer(s))
-			{
-				return s.Replace(m_BridgeReg, m_StrategyReg);
-			}
-			return s;
-		}
-
-		internal void CollectServer(StateMachineBehaviour[] behaviours)
-		{
-			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
-			{
-				if (!(stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType()))
-				{
-					continue;
-				}
-				AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour);
-				for (int num = parameterDriverBinding.parameters.Count - 1; num >= 0; num--)
-				{
-					if (PushServer(parameterDriverBinding.parameters[num].GetName()))
-					{
-						parameterDriverBinding.parameters[num].SetName(ViewServer(parameterDriverBinding.parameters[num].GetName()));
-					}
-					if (PushServer(parameterDriverBinding.parameters[num].GetSource()))
-					{
-						parameterDriverBinding.parameters[num].SetSource(ViewServer(parameterDriverBinding.parameters[num].GetSource()));
-					}
-				}
-				EditorUtility.SetDirty(stateMachineBehaviour);
-			}
-		}
-
-		internal void ResolveServer(Motion motion)
-		{
-			if (!(motion is UnityEditor.Animations.BlendTree blendTree))
-			{
-				return;
-			}
-			blendTree.blendParameter = ViewServer(blendTree.blendParameter);
-			blendTree.blendParameterY = ViewServer(blendTree.blendParameterY);
-			EditorUtility.SetDirty(blendTree);
-			foreach (Motion item in blendTree.children.Select(_003C_003Ec.watcherInitializer.ResolveProcessor))
-			{
-				ResolveServer(item);
-			}
-		}
-
-		internal void ListServer(AnimatorState s)
-		{
-			if (s.cycleOffsetParameterActive)
-			{
-				s.cycleOffsetParameter = ViewServer(s.cycleOffsetParameter);
-			}
-			if (s.mirrorParameterActive)
-			{
-				s.mirrorParameter = ViewServer(s.mirrorParameter);
-			}
-			if (s.speedParameterActive)
-			{
-				s.speedParameter = ViewServer(s.speedParameter);
-			}
-			if (s.timeParameterActive)
-			{
-				s.timeParameter = ViewServer(s.timeParameter);
-			}
-			ResolveServer(s.motion);
-			for (int num = s.transitions.Length - 1; num >= 0; num--)
-			{
-				AnimatorCondition[] conditions = s.transitions[num].conditions;
-				for (int num2 = s.transitions[num].conditions.Length - 1; num2 >= 0; num2--)
-				{
-					conditions[num2].parameter = ViewServer(conditions[num2].parameter);
-				}
-				s.transitions[num].conditions = conditions;
-			}
-			EditorUtility.SetDirty(s);
-			if (AnimatorTypeCache.IsVRCSDKAvailable())
-			{
-				CollectServer(s.behaviours);
-			}
-		}
-
-		internal void VerifyServer(AnimatorStateTransitionSet t)
-		{
-			for (int num = t.GetConditions().Length - 1; num >= 0; num--)
-			{
-				AnimatorCondition[] conditions = t.GetConditions();
-				conditions[num].parameter = ViewServer(conditions[num].parameter);
-				t.SetConditions(conditions);
-			}
-			EditorUtility.SetDirty((AnimatorTransitionBase)t);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass380_0
-	{
-		public bool customerReg;
-
-		public string _DatabaseReg;
-
-		public string m_ExporterReg;
-
-		internal bool FillServer(string s)
-		{
-			if (customerReg && s == _DatabaseReg)
-			{
-				return true;
-			}
-			if (!customerReg)
-			{
-				return s.Contains(_DatabaseReg);
-			}
-			return false;
-		}
-
-		internal string WriteServer(string s)
-		{
-			if (!string.IsNullOrEmpty(s) && FillServer(s))
-			{
-				return s.Replace(_DatabaseReg, m_ExporterReg);
-			}
-			return s;
-		}
-
-		internal void ForgotServer(StateMachineBehaviour[] behaviours)
-		{
-			if (behaviours == null)
-			{
-				return;
-			}
-			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
-			{
-				if (!(stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType()))
-				{
-					continue;
-				}
-				AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour);
-				for (int num = parameterDriverBinding.parameters.Count - 1; num >= 0; num--)
-				{
-					if (FillServer(parameterDriverBinding.parameters[num].GetName()))
-					{
-						parameterDriverBinding.parameters[num].SetName(WriteServer(parameterDriverBinding.parameters[num].GetName()));
-					}
-					if (FillServer(parameterDriverBinding.parameters[num].GetSource()))
-					{
-						parameterDriverBinding.parameters[num].SetSource(WriteServer(parameterDriverBinding.parameters[num].GetSource()));
-					}
-				}
-				EditorUtility.SetDirty(stateMachineBehaviour);
-			}
-		}
-
-		internal void StopServer(AnimatorStateMachine m)
-		{
-			ForgotServer(m.behaviours);
-			ChildAnimatorState[] states = m.states;
-			foreach (ChildAnimatorState childAnimatorState in states)
-			{
-				ForgotServer(childAnimatorState.state.behaviours);
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass381_0
-	{
-		public string _IdentifierReg;
-
-		public Action<StateMachineBehaviour[]> _AttrReg;
-
-		public AnimatorStateMachine m_DispatcherReg;
-
-		internal bool CheckServer(string s)
-		{
-			if (matchWholeWord && s == _IdentifierReg)
-			{
-				return true;
-			}
-			if (matchWholeWord)
-			{
-				return false;
-			}
-			return s.Contains(_IdentifierReg);
-		}
-
-		internal void PrepareServer<T>(T[] transitions, Action<T> removeTransitionAction) where T : AnimatorTransitionBase
-		{
-			if (transitions == null)
-			{
-				return;
-			}
-			for (int num = transitions.Length - 1; num >= 0; num--)
-			{
-				T val = transitions[num];
-				for (int num2 = val.conditions.Length - 1; num2 >= 0; num2--)
-				{
-					AnimatorCondition condition = val.conditions[num2];
-					if (CheckServer(condition.parameter))
-					{
-						val.RemoveCondition(condition);
-						if (val.conditions.Length == 0)
-						{
-							removeTransitionAction(val);
-						}
-					}
-				}
-			}
-		}
-
-		internal void AssetServer(StateMachineBehaviour[] b)
-		{
-			foreach (StateMachineBehaviour stateMachineBehaviour in b)
-			{
-				if (stateMachineBehaviour.GetType() != AnimatorTypeCache.GetParameterDriverType())
-				{
-					continue;
-				}
-				AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour);
-				for (int num = parameterDriverBinding.parameters.Count - 1; num >= 0; num--)
-				{
-					if (CheckServer(parameterDriverBinding.parameters[num].GetName()))
-					{
-						parameterDriverBinding.RemoveParameter(num);
-					}
-				}
-				EditorUtility.SetDirty(stateMachineBehaviour);
-			}
-		}
-
-		internal void UpdateServer(AnimatorState s)
-		{
-			if (s.cycleOffsetParameterActive && CheckServer(s.cycleOffsetParameter))
-			{
-				s.cycleOffsetParameterActive = false;
-			}
-			if (s.mirrorParameterActive && CheckServer(s.mirrorParameter))
-			{
-				s.mirrorParameterActive = false;
-			}
-			if (s.speedParameterActive && CheckServer(s.speedParameter))
-			{
-				s.speedParameterActive = false;
-			}
-			if (s.timeParameterActive && CheckServer(s.timeParameter))
-			{
-				s.timeParameterActive = false;
-			}
-			PrepareServer(s.transitions, s.RemoveTransition);
-			if (AnimatorTypeCache.IsVRCSDKAvailable())
-			{
-				_AttrReg(s.behaviours);
-			}
-		}
-
-		internal void ChangeServer(AnimatorTransition t)
-		{
-			m_DispatcherReg.RemoveEntryTransition(t);
-		}
-
-		internal void SortServer(AnimatorStateTransition t)
-		{
-			m_DispatcherReg.RemoveAnyStateTransition(t);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass382_0
-	{
-		public string _RegistryReg;
-
-		internal string RegisterServer(string s)
-		{
-			if (!string.IsNullOrEmpty(s) && !EditorUtils.reservedAvatarParameters.Contains(s))
-			{
-				return s + _RegistryReg;
-			}
-			return s;
-		}
-
-		internal void LogoutServer(AnimatorState s)
-		{
-			s.mirrorParameter = RegisterServer(s.mirrorParameter);
-			s.cycleOffsetParameter = RegisterServer(s.cycleOffsetParameter);
-			s.speedParameter = RegisterServer(s.speedParameter);
-			s.timeParameter = RegisterServer(s.timeParameter);
-			StateMachineBehaviour[] behaviours = s.behaviours;
-			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
-			{
-				if (!(stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType()))
-				{
-					continue;
-				}
-				foreach (AnimatorTypeCache.ParameterDriverBinding.ParameterEntry parameter in new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour).parameters)
-				{
-					parameter.SetName(RegisterServer(parameter.GetName()));
-					EditorUtility.SetDirty(stateMachineBehaviour);
-				}
-			}
-			for (int j = 0; j < s.transitions.Length; j++)
-			{
-				AnimatorStateTransition animatorStateTransition = s.transitions[j];
-				AnimatorCondition[] conditions = animatorStateTransition.conditions;
-				for (int k = 0; k < animatorStateTransition.conditions.Length; k++)
-				{
-					conditions[k].parameter = RegisterServer(conditions[k].parameter);
-				}
-				animatorStateTransition.conditions = conditions;
-				EditorUtility.SetDirty(animatorStateTransition);
-			}
-		}
-
-		internal void PatchServer(AnimatorStateMachine m)
-		{
-			m.name += _RegistryReg;
-			StateMachineBehaviour[] behaviours = m.behaviours;
-			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
-			{
-				if (!(stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType()))
-				{
-					continue;
-				}
-				foreach (AnimatorTypeCache.ParameterDriverBinding.ParameterEntry parameter in new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour).parameters)
-				{
-					parameter.SetName(RegisterServer(parameter.GetName()));
-				}
-				EditorUtility.SetDirty(stateMachineBehaviour);
-			}
-			for (int j = 0; j < m.entryTransitions.Length; j++)
-			{
-				AnimatorTransition animatorTransition = m.entryTransitions[j];
-				AnimatorCondition[] conditions = animatorTransition.conditions;
-				for (int k = 0; k < animatorTransition.conditions.Length; k++)
-				{
-					conditions[k].parameter = RegisterServer(conditions[k].parameter);
-				}
-				animatorTransition.conditions = conditions;
-				EditorUtility.SetDirty(animatorTransition);
-			}
-			ChildAnimatorStateMachine[] stateMachines = m.stateMachines;
-			for (int i = 0; i < stateMachines.Length; i++)
-			{
-				ChildAnimatorStateMachine childAnimatorStateMachine = stateMachines[i];
-				if (childAnimatorStateMachine.stateMachine != m)
-				{
-					PatchServer(childAnimatorStateMachine.stateMachine);
-				}
-			}
 		}
 	}
 
@@ -7520,81 +6532,6 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		internal bool EnableThread(ChildAnimatorStateMachine c)
 		{
 			return _AccountReg.destinationStateMachine == c.stateMachine;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass413_0
-	{
-		public List<AnimatorTransitionBase> tokenReg;
-
-		public List<AnimatorStateTransition> codeReg;
-
-		public List<AnimatorTransitionBase> m_DicReg;
-
-		public Func<AnimatorStateTransition, bool> _InvocationReg;
-
-		public Func<AnimatorTransitionBase, bool> roleReg;
-
-		internal void PopThread(List<AnimatorStateTransition> t, AnimatorState s)
-		{
-			_003C_003Ec__DisplayClass413_1 _003C_003Ec__DisplayClass413_ = new _003C_003Ec__DisplayClass413_1();
-			if (t.Count == 1)
-			{
-				tokenReg.Add(t[0]);
-				return;
-			}
-			_003C_003Ec__DisplayClass413_._ParamReg = CalculateAlgo(t[0]);
-			s.RemoveTransition(t[0]);
-			for (int i = 1; i < t.Count; i++)
-			{
-				t[i].conditions.ForEach(_003C_003Ec__DisplayClass413_.CancelThread);
-				s.RemoveTransition(t[i]);
-			}
-			s.AddTransition(_003C_003Ec__DisplayClass413_._ParamReg);
-			tokenReg.Add(_003C_003Ec__DisplayClass413_._ParamReg);
-		}
-
-		internal void ComputeThread(List<AnimatorTransitionBase> t)
-		{
-			_003C_003Ec__DisplayClass413_2 _003C_003Ec__DisplayClass413_ = new _003C_003Ec__DisplayClass413_2
-			{
-				_TokenizerReg = ActiveStateMachine().AddEntryTransition(t[0].destinationState)
-			};
-			EditorUtility.CopySerialized(t[0], _003C_003Ec__DisplayClass413_._TokenizerReg);
-			ActiveStateMachine().RemoveEntryTransition((AnimatorTransition)t[0]);
-			for (int i = 1; i < t.Count; i++)
-			{
-				t[i].conditions.ForEach(_003C_003Ec__DisplayClass413_.CountThread);
-				ActiveStateMachine().RemoveEntryTransition((AnimatorTransition)t[i]);
-			}
-			tokenReg.Add(_003C_003Ec__DisplayClass413_._TokenizerReg);
-		}
-
-		internal void MoveThread(List<AnimatorStateTransition> t)
-		{
-			_003C_003Ec__DisplayClass413_3 _003C_003Ec__DisplayClass413_ = new _003C_003Ec__DisplayClass413_3
-			{
-				_ComparatorReg = ActiveStateMachine().AddAnyStateTransition(t[0].destinationState)
-			};
-			EditorUtility.CopySerialized(t[0], _003C_003Ec__DisplayClass413_._ComparatorReg);
-			ActiveStateMachine().RemoveAnyStateTransition(t[0]);
-			for (int i = 1; i < t.Count; i++)
-			{
-				t[i].conditions.ForEach(_003C_003Ec__DisplayClass413_.DisableThread);
-				ActiveStateMachine().RemoveAnyStateTransition(t[i]);
-			}
-			tokenReg.Add(_003C_003Ec__DisplayClass413_._ComparatorReg);
-		}
-
-		internal bool ConcatThread(AnimatorStateTransition t)
-		{
-			return t.destinationState == codeReg[0].destinationState;
-		}
-
-		internal bool CallThread(AnimatorTransitionBase t)
-		{
-			return t.destinationState == m_DicReg[0].destinationState;
 		}
 	}
 
@@ -7655,175 +6592,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 		internal void AddThread(AnimatorState s)
 		{
-			TestAlgo(m_MerchantReg.transition, s.AddTransition((AnimatorState)null));
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass431_0
-	{
-		public HashSet<UnityEngine.Object> authenticationReg;
-
-		internal void InvokeThread(AnimatorStateTransition sel)
-		{
-			_003C_003Ec__DisplayClass431_1 _003C_003Ec__DisplayClass431_ = new _003C_003Ec__DisplayClass431_1
-			{
-				m_PoolReg = this,
-				_ReponseReg = sel
-			};
-			if (!(_003C_003Ec__DisplayClass431_._ReponseReg.destinationState != null) && !(_003C_003Ec__DisplayClass431_._ReponseReg.destinationStateMachine != null))
-			{
-				return;
-			}
-			if (!RootStateMachine().anyStateTransitions.Any(_003C_003Ec__DisplayClass431_.FindThread))
-			{
-				authenticationReg.Add(MapAlgo(_003C_003Ec__DisplayClass431_._ReponseReg));
-				for (int i = 0; i < ActiveStateMachine().states.Length; i++)
-				{
-					if (ActiveStateMachine().states[i].state.transitions.Any(_003C_003Ec__DisplayClass431_.InitThread))
-					{
-						Undo.RecordObject(ActiveStateMachine().states[i].state, "Make AnyTransition");
-						ActiveStateMachine().states[i].state.RemoveTransition(_003C_003Ec__DisplayClass431_._ReponseReg);
-						break;
-					}
-				}
-			}
-			else
-			{
-				ActiveStateMachine().states.ForEach(_003C_003Ec__DisplayClass431_.ExcludeThread);
-				_ = RootStateMachine().anyStateTransitions;
-				Undo.RecordObject(RootStateMachine(), "Remove AnyTransition");
-				RootStateMachine().RemoveAnyStateTransition(_003C_003Ec__DisplayClass431_._ReponseReg);
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass431_1
-	{
-		public AnimatorStateTransition _ReponseReg;
-
-		public _003C_003Ec__DisplayClass431_0 m_PoolReg;
-
-		public Func<AnimatorStateTransition, bool> _ParameterReg;
-
-		internal bool FindThread(AnimatorStateTransition t)
-		{
-			return t == _ReponseReg;
-		}
-
-		internal void ExcludeThread(ChildAnimatorState c)
-		{
-			if (c.state != _ReponseReg.destinationState || (c.state == _ReponseReg.destinationState && _ReponseReg.canTransitionToSelf))
-			{
-				AnimatorStateTransition animatorStateTransition = CalculateAlgo(_ReponseReg);
-				m_PoolReg.authenticationReg.Add(animatorStateTransition);
-				c.state.AddTransition(animatorStateTransition);
-			}
-		}
-
-		internal bool InitThread(AnimatorStateTransition t)
-		{
-			return t == _ReponseReg;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass432_0
-	{
-		public List<AnimatorTransitionBase> _ComposerReg;
-
-		internal void VisitThread(AnimatorTransitionBase t)
-		{
-			_003C_003Ec__DisplayClass432_1 _003C_003Ec__DisplayClass432_ = new _003C_003Ec__DisplayClass432_1
-			{
-				mappingReg = this,
-				m_RepositoryReg = t
-			};
-			if (_003C_003Ec__DisplayClass432_.m_RepositoryReg.conditions.Length != 0)
-			{
-				_003C_003Ec__DisplayClass432_.m_RepositoryReg.conditions.ForEach(_003C_003Ec__DisplayClass432_.ReadThread);
-				ActiveStateMachine().RemoveEntryTransition((AnimatorTransition)_003C_003Ec__DisplayClass432_.m_RepositoryReg);
-			}
-		}
-
-		internal void DefineThread(AnimatorStateTransition t)
-		{
-			_003C_003Ec__DisplayClass432_2 _003C_003Ec__DisplayClass432_ = new _003C_003Ec__DisplayClass432_2
-			{
-				containerReg = this,
-				baseReg = t
-			};
-			if (_003C_003Ec__DisplayClass432_.baseReg.conditions.Length != 0)
-			{
-				_003C_003Ec__DisplayClass432_.baseReg.conditions.ForEach(_003C_003Ec__DisplayClass432_.SelectThread);
-				ActiveStateMachine().RemoveAnyStateTransition(_003C_003Ec__DisplayClass432_.baseReg);
-			}
-		}
-
-		internal void StartThread(AnimatorStateTransition t, AnimatorState s)
-		{
-			_003C_003Ec__DisplayClass432_3 _003C_003Ec__DisplayClass432_ = new _003C_003Ec__DisplayClass432_3
-			{
-				instanceReg = this,
-				m_ClassReg = t,
-				mockReg = s
-			};
-			if (_003C_003Ec__DisplayClass432_.m_ClassReg.conditions.Length != 0)
-			{
-				_003C_003Ec__DisplayClass432_.m_ClassReg.conditions.ForEach(_003C_003Ec__DisplayClass432_.RemoveThread);
-				_003C_003Ec__DisplayClass432_.mockReg.RemoveTransition(_003C_003Ec__DisplayClass432_.m_ClassReg);
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass432_1
-	{
-		public AnimatorTransitionBase m_RepositoryReg;
-
-		public _003C_003Ec__DisplayClass432_0 mappingReg;
-
-		internal void ReadThread(AnimatorCondition c)
-		{
-			AnimatorTransitionBase animatorTransitionBase = ActiveStateMachine().AddEntryTransition(m_RepositoryReg.destinationState);
-			EditorUtility.CopySerializedManagedFieldsOnly(m_RepositoryReg, animatorTransitionBase);
-			animatorTransitionBase.conditions = new AnimatorCondition[1] { c };
-			mappingReg._ComposerReg.Add(animatorTransitionBase);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass432_2
-	{
-		public AnimatorStateTransition baseReg;
-
-		public _003C_003Ec__DisplayClass432_0 containerReg;
-
-		internal void SelectThread(AnimatorCondition c)
-		{
-			AnimatorTransitionBase animatorTransitionBase = ActiveStateMachine().AddAnyStateTransition(baseReg.destinationState);
-			EditorUtility.CopySerialized(baseReg, animatorTransitionBase);
-			animatorTransitionBase.conditions = new AnimatorCondition[1] { c };
-			containerReg._ComposerReg.Add(animatorTransitionBase);
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass432_3
-	{
-		public AnimatorStateTransition m_ClassReg;
-
-		public AnimatorState mockReg;
-
-		public _003C_003Ec__DisplayClass432_0 instanceReg;
-
-		internal void RemoveThread(AnimatorCondition c)
-		{
-			AnimatorStateTransition animatorStateTransition = CalculateAlgo(m_ClassReg);
-			animatorStateTransition.conditions = new AnimatorCondition[1] { c };
-			mockReg.AddTransition(animatorStateTransition);
-			instanceReg._ComposerReg.Add(animatorStateTransition);
+			CopyTransitionData(m_MerchantReg.transition, s.AddTransition((AnimatorState)null));
 		}
 	}
 
@@ -7835,24 +6604,6 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		internal bool MapThread(string p)
 		{
 			return p == parserReg.propertyName;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass616_0
-	{
-		public object m_IteratorReg;
-
-		public string _PublisherReg;
-
-		internal T ReflectThread<T>(string methodName) where T : Delegate
-		{
-			return (T)Delegate.CreateDelegate(typeof(T), m_IteratorReg, layerControllerViewType.DisableList(methodName));
-		}
-
-		internal bool DeleteThread(LayerIndexEntry l)
-		{
-			return l.layer.name == _PublisherReg;
 		}
 	}
 
@@ -7869,59 +6620,6 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				timeScale = 1f,
 				threshold = 0f,
 				directBlendParameter = visitorTests.blendParameter
-			};
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass73_0
-	{
-		public GUIStyle[] m_ObserverTests;
-
-		public Texture2D _ServerTests;
-
-		internal void AssetThread(string name, Func<GUIStyle, GUIStyle> func, bool isCosmeticOnlyStyle = false, bool hiddenFromList = false)
-		{
-			for (int i = 0; i < 4; i++)
-			{
-				bool validatesecond = i > 1;
-				bool isrule = i % 2 == 1;
-				GUIStyle arg = m_ObserverTests[i];
-				GUIStyle gUIStyle = func(arg);
-				EnableAnnotation(name, gUIStyle, isrule, validatesecond);
-				if (i == 0)
-				{
-					stateStylesByTag.Add(name, gUIStyle);
-				}
-				if (isCosmeticOnlyStyle)
-				{
-					cosmeticOnlyStyleNames.Add(name);
-				}
-			}
-			if (!hiddenFromList)
-			{
-				styleMenuNames.Add(name.Substring(3));
-			}
-		}
-
-		internal GUIStyle UpdateThread(GUIStyle s)
-		{
-			return new GUIStyle(s)
-			{
-				alignment = TextAnchor.UpperLeft,
-				clipping = TextClipping.Overflow,
-				fontStyle = FontStyle.Bold,
-				overflow = new RectOffset(),
-				contentOffset = default(Vector2),
-				padding = new RectOffset(2, 2, 20, 2),
-				wordWrap = true,
-				fixedHeight = 100f,
-				fixedWidth = 100f,
-				normal = 
-				{
-					scaledBackgrounds = new Texture2D[1] { _ServerTests },
-					textColor = Color.black
-				}
 			};
 		}
 	}
@@ -8402,7 +7100,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static MethodInfo genericMenuForStateMachineNodeMethod;
 
-	private static readonly MethodInfo m_ComparatorVisitor = HarmonyPatchManager.NewReg<AnimatorState>(QueryAlgo);
+	private static readonly MethodInfo m_ComparatorVisitor = HarmonyPatchManager.NewReg<AnimatorState>(ApplyDefaultStateSettings);
 
 	private static Node slotDragSourceNode;
 
@@ -8477,18 +7175,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		if (!currentController)
 		{
-			InstantiateAnnotation();
+			SyncCurrentController();
 		}
 		return currentController;
 	}
 
 	[SpecialName]
-	internal static void PatchMapper(UnityEditor.Animations.AnimatorController v)
+	internal static void SetCurrentController(UnityEditor.Animations.AnimatorController v)
 	{
 		if (currentController != v)
 		{
 			currentController = v;
-			DisableMapper();
+			RebuildLayerCategories();
 		}
 	}
 
@@ -8497,18 +7195,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		if (!@class)
 		{
-			DefineAnnotation();
+			SyncRootStateMachine();
 		}
 		return @class;
 	}
 
 	[SpecialName]
-	private static void PrintMapper(AnimatorStateMachine var1)
+	private static void SetRootStateMachine(AnimatorStateMachine var1)
 	{
 		if (@class != var1)
 		{
 			@class = var1;
-			FlushAnnotation();
+			RefreshExitTransitionNames();
 		}
 	}
 
@@ -8517,18 +7215,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		if (!activeStateMachine)
 		{
-			RemoveAnnotation();
+			SyncActiveStateMachine();
 		}
 		return activeStateMachine;
 	}
 
 	[SpecialName]
-	private static void OrderInitializer(AnimatorStateMachine instance)
+	private static void SetActiveStateMachine(AnimatorStateMachine instance)
 	{
 		if (activeStateMachine != instance)
 		{
 			activeStateMachine = instance;
-			RestartVisitor();
+			RepaintTargetWindows();
 		}
 	}
 
@@ -8649,7 +7347,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		if ((bool)EditorSettings.GetInstance().aw_active && (bool)EditorSettings.GetInstance().aw_autoSwitchClip && Selection.activeObject is AnimatorState { motion: AnimationClip motion })
 		{
-			StartInitializer(motion);
+			SetActiveAnimationClip(motion);
 		}
 		stateRenameOverlay.EndRename(isconfig: true);
 		selectedNodes = AnimatorGraphReflection.GraphAccessors.SelectedNodes()?.ToList() ?? emptyNodeSelection;
@@ -8708,7 +7406,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		AnimatorTransitionBase[] filtered = Selection.GetFiltered<AnimatorTransitionBase>(SelectionMode.Editable);
 		selectedTransitions = selectedTransitionEdits.Select((AnimatorGraphReflection.TransitionEditionInfo t) => t.transition).ToList();
-		sharedConditionEditors = AssetVisitor(selectedTransitions);
+		sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
 		AnimatorState[] filtered2 = Selection.GetFiltered<AnimatorState>(SelectionMode.Editable);
 		selectedStates = filtered2.ToList();
 		object obj;
@@ -8761,11 +7459,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			multiTransitionStates = selectedStates;
 			multiTransitionStateMachines = selectedStateMachines;
 		}
-		ConnectAnnotation();
+		RefreshParameterNames();
 		if (AnimatorTypeCache.IsVRCSDKAvailable())
 		{
-			CallAnnotation();
-			MoveAnnotation();
+			RefreshParameterDriverBindings();
+			RefreshTrackingControlState();
 		}
 		transitionSectionVisible = (bool)EditorSettings.GetInstance().editingTransitions || filtered.Length != 0;
 		stateSectionVisible = (bool)EditorSettings.GetInstance().editingStates || selectedStates.Count > 0;
@@ -8777,9 +7475,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		SyncSelection();
 	}
 
-	private void PrintWrapper()
+	private void RefreshConditionsAndRepaint()
 	{
-		UpdateVisitor();
+		RefreshSharedConditionEditors();
 		Repaint();
 	}
 
@@ -8788,10 +7486,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		makeMultipleTransitionsMode = false;
 		redirectTransitionsMode = false;
 		replicateTransitionsMode = false;
-		Undo.undoRedoPerformed = (Undo.UndoRedoCallback)Delegate.Remove(Undo.undoRedoPerformed, new Undo.UndoRedoCallback(PrintWrapper));
+		Undo.undoRedoPerformed = (Undo.UndoRedoCallback)Delegate.Remove(Undo.undoRedoPerformed, new Undo.UndoRedoCallback(RefreshConditionsAndRepaint));
 	}
 
-	private void SearchWrapper()
+	private void ResetTransitionModes()
 	{
 		makeMultipleTransitionsMode = false;
 		redirectTransitionsMode = false;
@@ -8801,8 +7499,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	private void OnEnable()
 	{
 		activeWindow = this;
-		Undo.undoRedoPerformed = (Undo.UndoRedoCallback)Delegate.Remove(Undo.undoRedoPerformed, new Undo.UndoRedoCallback(PrintWrapper));
-		Undo.undoRedoPerformed = (Undo.UndoRedoCallback)Delegate.Combine(Undo.undoRedoPerformed, new Undo.UndoRedoCallback(PrintWrapper));
+		Undo.undoRedoPerformed = (Undo.UndoRedoCallback)Delegate.Remove(Undo.undoRedoPerformed, new Undo.UndoRedoCallback(RefreshConditionsAndRepaint));
+		Undo.undoRedoPerformed = (Undo.UndoRedoCallback)Delegate.Combine(Undo.undoRedoPerformed, new Undo.UndoRedoCallback(RefreshConditionsAndRepaint));
 		EditorApplication.playmodeStateChanged = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.playmodeStateChanged, new EditorApplication.CallbackFunction(ApplyGraphBackground));
 		EditorApplication.playmodeStateChanged = (EditorApplication.CallbackFunction)Delegate.Combine(EditorApplication.playmodeStateChanged, new EditorApplication.CallbackFunction(ApplyGraphBackground));
 		if (mixedValueTransitionPair == null)
@@ -8844,7 +7542,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		transitionInspectorSerialized = mixedValueTransitionSerialized;
 		RefreshInspectorProperties();
 		MapVisitor();
-		CancelAnnotation();
+		CreateParameterDriverList();
 	}
 
 	private static void RevertWrapper()
@@ -8859,9 +7557,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			Selection.selectionChanged = (Action)Delegate.Combine(Selection.selectionChanged, new Action(SyncSelection));
 			OrderAnnotation();
 			CompareAnnotation();
-			EditorUtils.DelayCallOnHierarchyGui(SetAnnotation);
+			EditorUtils.DelayCallOnHierarchyGui(RebuildNodeStyles);
 			SyncSelection();
-			PublishAnnotation();
+			UpdateLayerElementHeight();
 			rebuildGraphRequested = true;
 		}
 	}
@@ -8879,7 +7577,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
 			})())
 			{
-				ValidateMapper();
+				PrimeParameterViewReflection();
 				PrimeAnimationWindowReflection();
 				PrimeMenuAndLayerEditorReflection();
 				PrimeGraphStyleReflection();
@@ -8894,26 +7592,25 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void CompareAnnotation()
 	{
-		ForgotAlgo();
-		CustomizeMapper();
-		PrintAlgo();
-		FlushMapper();
+		PatchAnimationWindow();
+		PatchParameterView();
+		PatchLayerView();
+		PatchGraphNodes();
 		if (((Func<bool>)delegate
 		{
 			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("z)lSj/1y p,A|I}oK^.}}< HC<dus8CGLPT6AdJi/Z)jj=*mX4V2# &x8Au~4ajsR# 27*Bh{F/o NM{aX4:jl4D/ N.gqjC.-kUtO'++JQF>?S+_)ieHv)O?`1EJ-w[" + licenseKey));
 			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
 		})())
 		{
-			RemoveMapper();
-			AssetAlgo();
-			LogoutAlgo();
-			AwakeMapper();
+			PatchStatePaste();
+			PatchEdgeAndGridGUI();
+			PatchStateMachineGraphGUI();
+			PatchGenericMenu();
 		}
 	}
 
-	private static void SetAnnotation()
+	private static void RebuildNodeStyles()
 	{
-		_003C_003Ec__DisplayClass73_0 CS_0024_003C_003E8__locals15 = new _003C_003Ec__DisplayClass73_0();
 		if (unityNodeStyleCache == null)
 		{
 			unityNodeStyleCache = (Dictionary<string, GUIStyle>)EditorUtils.RequireQualifiedType("UnityEditor.Graphs.Styles, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null").GetAnyField("m_NodeStyleCache").GetValue(null);
@@ -8921,23 +7618,23 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		unityNodeStyleCache.Clear();
 		stateStylesByTag.Clear();
 		cosmeticOnlyStyleNames.Clear();
-		CS_0024_003C_003E8__locals15.m_ObserverTests = new GUIStyle[4] { "flow node 0", "flow node 0 on", "flow node 5", "flow node 5 on" };
-		defaultStateNodeStyle = new GUIStyle(CS_0024_003C_003E8__locals15.m_ObserverTests[0])
+		GUIStyle[] m_ObserverTests = new GUIStyle[4] { "flow node 0", "flow node 0 on", "flow node 5", "flow node 5 on" };
+		defaultStateNodeStyle = new GUIStyle(m_ObserverTests[0])
 		{
 			fixedWidth = 200f,
 			fixedHeight = 40f
 		};
-		CS_0024_003C_003E8__locals15._ServerTests = new Texture2D(1, 64, TextureFormat.RGBA32, mipChain: false)
+		Texture2D _ServerTests = new Texture2D(1, 64, TextureFormat.RGBA32, mipChain: false)
 		{
 			filterMode = FilterMode.Bilinear
 		};
 		for (int i = 0; i < 64; i++)
 		{
 			Color color = ((i > 40) ? new Color(0.961f, 0.655f, 0.176f) : new Color(0.973f, 0.757f, 0.267f));
-			CS_0024_003C_003E8__locals15._ServerTests.SetPixel(0, i, color);
-			CS_0024_003C_003E8__locals15._ServerTests.Apply();
+			_ServerTests.SetPixel(0, i, color);
+			_ServerTests.Apply();
 		}
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Note Sticky", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Note Sticky", (GUIStyle s) => new GUIStyle(s)
 		{
 			alignment = TextAnchor.UpperLeft,
 			clipping = TextClipping.Overflow,
@@ -8950,11 +7647,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			fixedWidth = 100f,
 			normal = 
 			{
-				scaledBackgrounds = new Texture2D[1] { CS_0024_003C_003E8__locals15._ServerTests },
+				scaledBackgrounds = new Texture2D[1] { _ServerTests },
 				textColor = Color.black
 			}
 		}, isCosmeticOnlyStyle: true);
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Note", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Note", (GUIStyle s) => new GUIStyle(s)
 		{
 			alignment = TextAnchor.UpperLeft,
 			clipping = TextClipping.Overflow,
@@ -8970,7 +7667,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				scaledBackgrounds = new Texture2D[1] { EditorUtils.SharedColorTexture(Color.black) }
 			}
 		}, isCosmeticOnlyStyle: true);
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Note Big", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Note Big", (GUIStyle s) => new GUIStyle(s)
 		{
 			alignment = TextAnchor.UpperLeft,
 			clipping = TextClipping.Overflow,
@@ -8986,35 +7683,35 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				scaledBackgrounds = new Texture2D[1] { EditorUtils.SharedColorTexture(Color.black) }
 			}
 		}, isCosmeticOnlyStyle: true);
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Mini", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Mini", (GUIStyle s) => new GUIStyle(s)
 		{
 			fixedHeight = 40f,
 			fixedWidth = 100f
 		});
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Square", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Square", (GUIStyle s) => new GUIStyle(s)
 		{
 			fixedHeight = 40f,
 			fixedWidth = 40f
 		}, isCosmeticOnlyStyle: true);
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Square Big", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Square Big", (GUIStyle s) => new GUIStyle(s)
 		{
 			fixedHeight = 80f,
 			fixedWidth = 80f,
 			alignment = TextAnchor.MiddleCenter
 		});
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Big", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Big", (GUIStyle s) => new GUIStyle(s)
 		{
 			fixedHeight = 80f,
 			fixedWidth = 400f,
 			fontSize = 20
 		});
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Tiny", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Tiny", (GUIStyle s) => new GUIStyle(s)
 		{
 			fixedWidth = 20f,
 			fixedHeight = 20f,
 			clipping = TextClipping.Clip
 		}, isCosmeticOnlyStyle: true, hiddenFromList: true);
-		CS_0024_003C_003E8__locals15.AssetThread("ce_Dot", (GUIStyle s) => new GUIStyle(s)
+		AssetThread("ce_Dot", (GUIStyle s) => new GUIStyle(s)
 		{
 			fixedWidth = 10f,
 			fixedHeight = 10f,
@@ -9022,6 +7719,29 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}, isCosmeticOnlyStyle: true, hiddenFromList: true);
 		styleMenuNames.Sort();
 		rebuildGraphRequested = true;
+		void AssetThread(string name, Func<GUIStyle, GUIStyle> func, bool isCosmeticOnlyStyle = false, bool hiddenFromList = false)
+		{
+			for (int j = 0; j < 4; j++)
+			{
+				bool validatesecond = j > 1;
+				bool isrule = j % 2 == 1;
+				GUIStyle arg = m_ObserverTests[j];
+				GUIStyle gUIStyle = func(arg);
+				EnableAnnotation(name, gUIStyle, isrule, validatesecond);
+				if (j == 0)
+				{
+					stateStylesByTag.Add(name, gUIStyle);
+				}
+				if (isCosmeticOnlyStyle)
+				{
+					cosmeticOnlyStyleNames.Add(name);
+				}
+			}
+			if (!hiddenFromList)
+			{
+				styleMenuNames.Add(name.Substring(3));
+			}
+		}
 	}
 
 	private static void PostAnnotation(string param, GUIStyle cont)
@@ -9057,11 +7777,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void PublishAnnotation()
+	private static void UpdateLayerElementHeight()
 	{
 		if (unityLayerList != null)
 		{
-			unityLayerList.elementHeight = CloneInitializer();
+			unityLayerList.elementHeight = GetLayerElementHeight();
 		}
 	}
 
@@ -9074,7 +7794,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		i.AddSeparator(string.Empty);
 		i.AddItem(new GUIContent("Legacy Dropdown"), EditorSettings.GetInstance().useLegacyDropdown, delegate
 		{
-			AddInitializer().useLegacyDropdown.Toggle();
+			GetSettings().useLegacyDropdown.Toggle();
 		});
 		i.AddSeparator(string.Empty);
 		i.AddItem(new GUIContent("Settings"), on: false, ControllerEditorWindow.ShowWindow);
@@ -9089,7 +7809,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		});
 	}
 
-	private static List<BehaviourPropertyMultiEditor> PopAnnotation(AnimatorTypeCache.ParameterDriverBinding init, List<BehaviourPropertyMultiEditor> cust = null)
+	private static List<BehaviourPropertyMultiEditor> BuildSharedParameterDriverEditors(AnimatorTypeCache.ParameterDriverBinding init, List<BehaviourPropertyMultiEditor> cust = null)
 	{
 		List<BehaviourPropertyMultiEditor> list = cust;
 		if (list == null)
@@ -9106,7 +7826,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				for (int k = 0; k < list.Count; k++)
 				{
-					if (!list[k].matched && ComputeAnnotation(init.parameters[j], list[k].entry))
+					if (!list[k].matched && ParameterDriverEntriesMatch(init.parameters[j], list[k].entry))
 					{
 						list[k].AddMatch(init, j);
 						break;
@@ -9122,7 +7842,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return list;
 	}
 
-	private static bool ComputeAnnotation(AnimatorTypeCache.ParameterDriverBinding.ParameterEntry i, AnimatorTypeCache.ParameterDriverBinding.ParameterEntry pol)
+	private static bool ParameterDriverEntriesMatch(AnimatorTypeCache.ParameterDriverBinding.ParameterEntry i, AnimatorTypeCache.ParameterDriverBinding.ParameterEntry pol)
 	{
 		if ((bool)ActiveController())
 		{
@@ -9166,7 +7886,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return false;
 	}
 
-	private static void MoveAnnotation()
+	private static void RefreshTrackingControlState()
 	{
 		allStatesHaveTrackingControl = true;
 		List<StateMachineBehaviour> list = new List<StateMachineBehaviour>();
@@ -9195,7 +7915,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void ConcatAnnotation()
+	private static void AddTrackingControlToSelectedStates()
 	{
 		foreach (AnimatorState selectedState in selectedStates)
 		{
@@ -9204,10 +7924,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				selectedState.AddStateMachineBehaviour(AnimatorTypeCache.GetTrackingControlType());
 			}
 		}
-		MoveAnnotation();
+		RefreshTrackingControlState();
 	}
 
-	private static void CallAnnotation()
+	private static void RefreshParameterDriverBindings()
 	{
 		parameterDriverEditors = null;
 		parameterDriverBindings.Clear();
@@ -9220,7 +7940,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(selectedStates[i].behaviours[j]);
 					parameterDriverBindings.Add(parameterDriverBinding);
-					parameterDriverEditors = PopAnnotation(parameterDriverBinding, parameterDriverEditors);
+					parameterDriverEditors = BuildSharedParameterDriverEditors(parameterDriverBinding, parameterDriverEditors);
 					flag = true;
 				}
 			}
@@ -9237,20 +7957,20 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			parameterDriverEditors = new List<BehaviourPropertyMultiEditor>();
 		}
-		CancelAnnotation();
+		CreateParameterDriverList();
 	}
 
-	private static void CancelAnnotation()
+	private static void CreateParameterDriverList()
 	{
 		parameterDriverList = new ReorderableList(parameterDriverEditors, typeof(BehaviourPropertyMultiEditor), draggable: false, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
 		{
-			drawElementCallback = CountAnnotation,
-			drawHeaderCallback = DisableAnnotation,
-			onAddCallback = InsertAnnotation
+			drawElementCallback = DrawParameterDriverElement,
+			drawHeaderCallback = DrawParameterDriverHeader,
+			onAddCallback = OnAddParameterDriver
 		};
 	}
 
-	private static void CountAnnotation(Rect ident, int cust_end, bool rejectserv, bool bool_0)
+	private static void DrawParameterDriverElement(Rect ident, int cust_end, bool rejectserv, bool bool_0)
 	{
 		if (!ActiveController() || cust_end >= parameterDriverEditors.Count || cust_end < 0)
 		{
@@ -9272,7 +7992,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			int firstsize = EditorGUI.Popup(source, -1, parameterNames);
 			if (EditorGUI.EndChangeCheck())
 			{
-				entry.SetName(TestAnnotation(firstsize));
+				entry.SetName(GetParameterName(firstsize));
 			}
 			GUI.Label(new Rect(source)
 			{
@@ -9306,7 +8026,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		else
 		{
-			entry.SetName(TestAnnotation(EditorGUI.Popup(source, second, parameterNames)));
+			entry.SetName(GetParameterName(EditorGUI.Popup(source, second, parameterNames)));
 			source.x += source.width;
 			if (animatorControllerParameter.type != UnityEngine.AnimatorControllerParameterType.Trigger && entry.GetChangeType() != AnimatorTypeCache.ParameterDriverBinding.ParameterEntry.ChangeType.Set && (animatorControllerParameter.type == UnityEngine.AnimatorControllerParameterType.Float || animatorControllerParameter.type == UnityEngine.AnimatorControllerParameterType.Int) && entry.GetChangeType() == AnimatorTypeCache.ParameterDriverBinding.ParameterEntry.ChangeType.Random)
 			{
@@ -9388,11 +8108,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			parameterDriverEditors[cust_end].RemoveFromAll();
 			parameterDriverEditors.RemoveAt(cust_end);
-			CallAnnotation();
+			RefreshParameterDriverBindings();
 		}
 	}
 
-	private static void DisableAnnotation(Rect spec)
+	private static void DrawParameterDriverHeader(Rect spec)
 	{
 		GUI.Label(spec, "Shared VRCParameter Drivers");
 		Rect rect = new Rect(spec);
@@ -9463,7 +8183,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void InsertAnnotation(ReorderableList spec)
+	private static void OnAddParameterDriver(ReorderableList spec)
 	{
 		AnimatorTypeCache.ParameterDriverBinding.ParameterEntry parameterEntry = null;
 		string text = "";
@@ -9473,7 +8193,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		else if ((bool)ActiveController() && ActiveController().parameters.Length != 0)
 		{
-			text = TestAnnotation(0);
+			text = GetParameterName(0);
 		}
 		for (int i = 0; i < selectedStates.Count; i++)
 		{
@@ -9503,14 +8223,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			}
 			else
 			{
-				RestartAnnotation(parameterEntry, parameterEntry2);
+				CopyParameterDriverEntry(parameterEntry, parameterEntry2);
 			}
 		}
-		CallAnnotation();
+		RefreshParameterDriverBindings();
 		RepaintWindow();
 	}
 
-	private static void RestartAnnotation(AnimatorTypeCache.ParameterDriverBinding.ParameterEntry def, AnimatorTypeCache.ParameterDriverBinding.ParameterEntry vis)
+	private static void CopyParameterDriverEntry(AnimatorTypeCache.ParameterDriverBinding.ParameterEntry def, AnimatorTypeCache.ParameterDriverBinding.ParameterEntry vis)
 	{
 		vis.SetDeferApply(validatekey: true);
 		vis.SetChance(def.GetChance());
@@ -9523,18 +8243,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[SpecialName]
-	private static int SetupInitializer()
+	private static int GetSelectedLayerIndex()
 	{
-		return (int)selectedLayerIndexProperty.GetValue(ReadAnnotation());
+		return (int)selectedLayerIndexProperty.GetValue(GetLayerControllerView());
 	}
 
 	[SpecialName]
-	private static void EnableInitializer(int length_setup)
+	private static void SetSelectedLayerIndex(int length_setup)
 	{
-		selectedLayerIndexProperty.SetValue(ReadAnnotation(), length_setup);
+		selectedLayerIndexProperty.SetValue(GetLayerControllerView(), length_setup);
 	}
 
-	private static bool AddAnnotation()
+	private static bool IsLiveLinkEnabled()
 	{
 		EditorWindow editorWindow = AnimatorGraphReflection.GraphAccessors.Tool();
 		if (editorWindow != null)
@@ -9544,7 +8264,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return false;
 	}
 
-	private static Animator InvokeAnnotation()
+	private static Animator GetToolPreviewAnimator()
 	{
 		EditorWindow editorWindow = AnimatorGraphReflection.GraphAccessors.Tool();
 		if (editorWindow == null)
@@ -9554,7 +8274,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return (Animator)previewAnimatorField.GetValue(editorWindow);
 	}
 
-	private static object FindAnnotation()
+	private static object GetActiveGraphGUI()
 	{
 		object obj = AnimatorGraphReflection.GraphAccessors.Tool();
 		if (obj != null)
@@ -9564,14 +8284,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return null;
 	}
 
-	private static object ExcludeAnnotation()
+	private static object GetEdgeGUI()
 	{
-		return Traverse.Create(FindAnnotation()).Property("edgeGUI").GetValue();
+		return Traverse.Create(GetActiveGraphGUI()).Property("edgeGUI").GetValue();
 	}
 
-	private static Vector3[] InitAnnotation(Edge last)
+	private static Vector3[] GetEdgePoints(Edge last)
 	{
-		return (Vector3[])getEdgePointsMethod.Invoke(ExcludeAnnotation(), new object[1] { last });
+		return (Vector3[])getEdgePointsMethod.Invoke(GetEdgeGUI(), new object[1] { last });
 	}
 
 	private static object VisitAnnotation()
@@ -9587,15 +8307,15 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return null;
 	}
 
-	private static void DefineAnnotation()
+	private static void SyncRootStateMachine()
 	{
 		if ((bool)ActiveController())
 		{
-			PrintMapper(AnimatorGraphReflection.GraphAccessors.RootStateMachine());
+			SetRootStateMachine(AnimatorGraphReflection.GraphAccessors.RootStateMachine());
 		}
 	}
 
-	private static object StartAnnotation()
+	private static object GetStateMachineGraph()
 	{
 		object obj = VisitAnnotation();
 		if (obj == null)
@@ -9605,7 +8325,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return stateMachineGraphGUIType.GetMethod("get_stateMachineGraph", BindingFlags.Instance | BindingFlags.Public)?.Invoke(obj, null);
 	}
 
-	private static object ReadAnnotation()
+	private static object GetLayerControllerView()
 	{
 		EditorWindow editorWindow = AnimatorGraphReflection.GraphAccessors.Tool();
 		if (!(editorWindow == null))
@@ -9620,9 +8340,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return null;
 	}
 
-	private static ReorderableList SelectAnnotation()
+	private static ReorderableList GetUnityLayerList()
 	{
-		object obj = ReadAnnotation();
+		object obj = GetLayerControllerView();
 		if (obj == null)
 		{
 			return null;
@@ -9630,20 +8350,20 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return (ReorderableList)layerListField.GetValue(obj);
 	}
 
-	private static void RemoveAnnotation()
+	private static void SyncActiveStateMachine()
 	{
-		OrderInitializer(AnimatorGraphReflection.GraphAccessors.ActiveStateMachine());
+		SetActiveStateMachine(AnimatorGraphReflection.GraphAccessors.ActiveStateMachine());
 	}
 
-	private static void InstantiateAnnotation()
+	private static void SyncCurrentController()
 	{
 		if ((object)AnimatorGraphReflection.GraphAccessors.Tool() != null)
 		{
-			PatchMapper(AnimatorGraphReflection.GraphAccessors.AnimatorController());
+			SetCurrentController(AnimatorGraphReflection.GraphAccessors.AnimatorController());
 		}
 	}
 
-	private static UnityEngine.AnimatorControllerParameter AwakeAnnotation(string config)
+	private static UnityEngine.AnimatorControllerParameter FindParameterByName(string config)
 	{
 		int second;
 		return FindParameter(config, out second);
@@ -9664,14 +8384,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return null;
 	}
 
-	private static void FlushAnnotation()
+	private static void RefreshExitTransitionNames()
 	{
 		exitTransitionNames = (from t in RootStateMachine().anyStateTransitions
 			where t.isExit
 			select t.name).ToArray();
 	}
 
-	private static void ConnectAnnotation()
+	private static void RefreshParameterNames()
 	{
 		if (!ActiveController())
 		{
@@ -9703,7 +8423,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		RefreshTransitionProperties();
 	}
 
-	private static string TestAnnotation(int firstsize)
+	private static string GetParameterName(int firstsize)
 	{
 		return ActiveController().parameters[firstsize].name;
 	}
@@ -9712,12 +8432,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		if (!EditorUtils.reservedAvatarParameters.Contains(ident))
 		{
-			return EditorUtils.SortRules(ident, caller);
+			return EditorUtils.MakeNameUnique(ident, caller);
 		}
 		return ident;
 	}
 
-	private static void ValidateAnnotation(Action<object[]> key)
+	private static void ShowAnimatorQuickInput(Action<object[]> key)
 	{
 		QuickInputWindow quickInputWindow = QuickInputWindow.Create("Animator QuickInput", new QuickInputWindow.FieldType[3]
 		{
@@ -9742,17 +8462,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		quickInputWindow.ShowAt(categoryMenuMousePosition);
 	}
 
-	internal static void CustomizeAnnotation(string config)
+	internal static void LogInfo(string config)
 	{
 		Log(config);
 	}
 
-	internal static bool RateAnnotation(bool isi, string selection)
+	internal static bool LogWarningIf(bool isi, string selection)
 	{
 		return Log(selection, CustomLogType.Warning, isi);
 	}
 
-	internal static void DestroyAnnotation(string task)
+	internal static void LogErrorMessage(string task)
 	{
 		Log(task, CustomLogType.Error);
 	}
@@ -9792,13 +8512,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	internal static void CalcAnnotation(Rect param, string second)
+	internal static void DrawParameterTypeLabel(Rect param, string second)
 	{
 		if ((bool)EditorSettings.GetInstance().displayParameterType)
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.FG, EditorSettings.GetInstance().parameterLabelColor))
 			{
-				EditorUtils.ConnectQueue(param, second, overridethird: true, 0f, 1f, isparam4: false, EditorSettings.parameterLabelStyle);
+				EditorUtils.OverlayLabel(param, second, overridethird: true, 0f, 1f, isparam4: false, EditorSettings.parameterLabelStyle);
 			}
 		}
 	}
@@ -9811,7 +8531,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static string RunAnnotation(string i, int indexOfpred)
+	private static string TruncateWithEllipsis(string i, int indexOfpred)
 	{
 		if (i.Length > indexOfpred)
 		{
@@ -9820,7 +8540,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return i;
 	}
 
-	private static string CloneAnnotation(string setup, int endcont, int tag_Z)
+	private static string TruncateMiddle(string setup, int endcont, int tag_Z)
 	{
 		if (setup.Length <= endcont + tag_Z + 3)
 		{
@@ -9829,7 +8549,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return setup.Substring(0, endcont) + "..." + setup.Substring(setup.Length - tag_Z, tag_Z);
 	}
 
-	private static void LoginAnnotation(float asset = 8f)
+	private static void DrawVerticalSeparator(float asset = 8f)
 	{
 		GUILayout.Label(string.Empty, new GUIStyle(GUI.skin.verticalSlider)
 		{
@@ -9839,7 +8559,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}, GUILayout.Width(asset));
 	}
 
-	private static void ReflectAnnotation(string value)
+	private static void DrawCenteredTitle(string value)
 	{
 		using (new GUILayout.HorizontalScope(EditorUtils.styles().bigTitleBackground))
 		{
@@ -9860,8 +8580,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					def();
 				}
 				string text = $"CollapsePart{visitor3counter}";
-				EditorUtils.CompareQueue(text, GUILayoutUtility.GetLastRect().height, EventType.Repaint);
-				if (EditorUtils.Button(string.Empty, GUILayout.Height(EditorUtils.OrderQueue(text, 0f)), GUILayout.Width(7f)))
+				EditorUtils.SetGuiStateOnEvent(text, GUILayoutUtility.GetLastRect().height, EventType.Repaint);
+				if (EditorUtils.Button(string.Empty, GUILayout.Height(EditorUtils.GetGuiState(text, 0f)), GUILayout.Width(7f)))
 				{
 					res.Toggle();
 				}
@@ -9876,10 +8596,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static bool CreateAnnotation(UnityEngine.Object asset, params GUILayoutOption[] options)
 	{
-		return NewAnnotation(asset, string.Empty, options);
+		return ObjectLinkButton(asset, string.Empty, options);
 	}
 
-	private static bool NewAnnotation(UnityEngine.Object v, string map = "", params GUILayoutOption[] options)
+	private static bool ObjectLinkButton(UnityEngine.Object v, string map = "", params GUILayoutOption[] options)
 	{
 		if (string.IsNullOrEmpty(map))
 		{
@@ -9968,7 +8688,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					List<(string, string)> list = RegisterAnnotation("sendfeedback", new(string, string)[1] { ("feedback", Uri.EscapeUriString(feedbackText)) });
 					LogoutAnnotation(list);
 					isSendingFeedback = true;
-					DisableVisitor(CallVisitor(list.ToArray())).QueryRules(ChangeAnnotation, UnityEngine.Debug.LogException, null, null, delegate
+					DisableVisitor(CallVisitor(list.ToArray())).HandleTask(ChangeAnnotation, UnityEngine.Debug.LogException, null, null, delegate
 					{
 						isSendingFeedback = false;
 						feedbackPanelOpen = false;
@@ -10081,13 +8801,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		if (licenseRestoredFromCache)
 		{
 			ManageAnnotation(applyident: true);
-			RestartVisitor();
+			RepaintTargetWindows();
 		}
 		UpdateAnnotation(delegate
 		{
 			List<(string, string)> list = RegisterAnnotation("verifylicense");
 			LogoutAnnotation(list);
-			DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+			DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
 				_003C_003Ec__DisplayClass186_3 _003C_003Ec__DisplayClass186_ = new _003C_003Ec__DisplayClass186_3();
 				_003C_003Ec__DisplayClass186_.m_MerchantDefinition = CS_0024_003C_003E8__locals9;
@@ -10108,13 +8828,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				List<(string, string)> list = RegisterAnnotation("activatelicense");
 				LogoutAnnotation(list);
-				DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+				DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 				{
 					isActivatingLicense = false;
 					SortAnnotation(response, delegate
 					{
 						licenseKeyEntryRequired = false;
-						AddInitializer().a_HasSucceededLastVerification.SetValue(excludeparam: true);
+						GetSettings().a_HasSucceededLastVerification.SetValue(excludeparam: true);
 						WriteAnnotation(assetneeded: true);
 					});
 				}, delegate(Exception exception)
@@ -10192,88 +8912,263 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void UpdateAnnotation(Action item, bool iscont = false)
 	{
-		_003C_003Ec__DisplayClass192_0 CS_0024_003C_003E8__locals31 = new _003C_003Ec__DisplayClass192_0();
-		CS_0024_003C_003E8__locals31._FieldDefinition = iscont;
-		CS_0024_003C_003E8__locals31.m_AttributeDefinition = item;
-		CS_0024_003C_003E8__locals31.containerDefinition = new string[4][]
+		string[][] containerDefinition = new string[4][]
 		{
 			new string[3] { "Manufacturer", "Product", "SerialNumber" },
 			new string[1] { "ProcessorId" },
 			new string[1] { "SerialNumber" },
 			new string[4] { "Manufacturer", "PartNumber", "SerialNumber", "Capacity" }
 		};
-		CS_0024_003C_003E8__locals31.composerDefinition = new StringBuilder();
-		CS_0024_003C_003E8__locals31.classDefinition = new StringBuilder();
-		CS_0024_003C_003E8__locals31._ParameterDefinition = EditorPrefs.GetString("DSLICINF", string.Empty);
-		CS_0024_003C_003E8__locals31._PoolDefinition = string.IsNullOrWhiteSpace(CS_0024_003C_003E8__locals31._ParameterDefinition);
-		if (!CS_0024_003C_003E8__locals31._PoolDefinition)
+		StringBuilder composerDefinition = new StringBuilder();
+		StringBuilder classDefinition = new StringBuilder();
+		string _ParameterDefinition = EditorPrefs.GetString("DSLICINF", string.Empty);
+		bool _PoolDefinition = string.IsNullOrWhiteSpace(_ParameterDefinition);
+		if (!_PoolDefinition)
 		{
 			try
 			{
-				CS_0024_003C_003E8__locals31._ParameterDefinition = NewMapper(CS_0024_003C_003E8__locals31._ParameterDefinition);
+				_ParameterDefinition = NewMapper(_ParameterDefinition);
 			}
 			catch
 			{
-				CS_0024_003C_003E8__locals31._ParameterDefinition = string.Empty;
-				CS_0024_003C_003E8__locals31._PoolDefinition = true;
+				_ParameterDefinition = string.Empty;
+				_PoolDefinition = true;
 				EditorPrefs.DeleteKey("DSLICINF");
 			}
 		}
-		CS_0024_003C_003E8__locals31.repositoryDefinition = new string[4];
-		CS_0024_003C_003E8__locals31.mappingDefinition = new string[4];
-		CS_0024_003C_003E8__locals31.baseDefinition = new string[4];
+		string[] repositoryDefinition = new string[4];
+		string[] mappingDefinition = new string[4];
+		string[] baseDefinition = new string[4];
 		ProcessRunner[] key = new ProcessRunner[4]
 		{
 			new ProcessRunner("wmic baseboard get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.repositoryDefinition[0] = o;
+				repositoryDefinition[0] = o;
 			}, isfield: true),
 			new ProcessRunner("wmic cpu get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.repositoryDefinition[1] = o;
+				repositoryDefinition[1] = o;
 			}, isfield: true),
 			new ProcessRunner("wmic diskdrive get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.repositoryDefinition[2] = o;
+				repositoryDefinition[2] = o;
 			}, isfield: true),
 			new ProcessRunner("wmic memorychip get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.repositoryDefinition[3] = o;
+				repositoryDefinition[3] = o;
 			}, isfield: true)
 		};
-		CS_0024_003C_003E8__locals31.instanceDefinition = new ProcessRunner[4]
+		ProcessRunner[] instanceDefinition = new ProcessRunner[4]
 		{
 			new ProcessRunner("Get-CimInstance -class Win32_baseboard | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.mappingDefinition[0] = o;
+				mappingDefinition[0] = o;
 			}),
 			new ProcessRunner("Get-CimInstance -class Win32_processor | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.mappingDefinition[1] = o;
+				mappingDefinition[1] = o;
 			}),
 			new ProcessRunner("Get-CimInstance -class Win32_diskdrive | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.mappingDefinition[2] = o;
+				mappingDefinition[2] = o;
 			}),
 			new ProcessRunner("Get-CimInstance -class win32_physicalmemory | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.mappingDefinition[3] = o;
+				mappingDefinition[3] = o;
 			})
 		};
-		CS_0024_003C_003E8__locals31._MockDefinition = new CancellationTokenSource();
-		CS_0024_003C_003E8__locals31._MockDefinition.CancelAfter(10000);
+		CancellationTokenSource _MockDefinition = new CancellationTokenSource();
+		_MockDefinition.CancelAfter(10000);
 		PushMapper(key, delegate
 		{
 			try
 			{
-				CS_0024_003C_003E8__locals31.UpdateObserver(isCMD: true);
-				CS_0024_003C_003E8__locals31.SortObserver();
+				UpdateObserver(isCMD: true);
+				SortObserver();
 			}
 			catch (Exception exc)
 			{
-				CS_0024_003C_003E8__locals31.ChangeObserver(isCMD: true, exc);
+				ChangeObserver(isCMD: true, exc);
 			}
-		}, CS_0024_003C_003E8__locals31._MockDefinition);
+		}, _MockDefinition);
+		void ChangeObserver(bool isCMD, Exception exc)
+		{
+			if (!isCMD)
+			{
+				isConfirmingTransfer = false;
+				isRequestingTransferCode = false;
+				isVerifyingLicense = false;
+				isActivatingLicense = false;
+			}
+			string text = (isCMD ? "CMD" : "Shell");
+			classDefinition.AppendLine("Failed " + text + " Parse");
+			classDefinition.AppendLine("Reason: " + exc.Message);
+			classDefinition.AppendLine(exc.StackTrace + Environment.NewLine);
+			string[] array = (isCMD ? repositoryDefinition : mappingDefinition);
+			for (int i = 0; i < 4; i++)
+			{
+				classDefinition.AppendLine($"Info {i}:");
+				try
+				{
+					classDefinition.AppendLine(array[i]);
+				}
+				catch
+				{
+					classDefinition.AppendLine($"Missing Info {i}!");
+				}
+			}
+			if (isCMD)
+			{
+				_MockDefinition = new CancellationTokenSource();
+				_MockDefinition.CancelAfter(10000);
+				PushMapper(instanceDefinition, delegate
+				{
+					try
+					{
+						UpdateObserver(isCMD: false);
+						SortObserver();
+					}
+					catch (Exception exc2)
+					{
+						ChangeObserver(isCMD: false, exc2);
+					}
+				}, _MockDefinition);
+			}
+			else
+			{
+				switch (EditorUtility.DisplayDialogComplex("Error!", "Generating HWID failed and cannot proceed!\nPlease try the 'Troubleshoot' instructions.\nIf troubleshooting didn't work, press 'Report'.", "Troubleshoot", "Close", "Report"))
+				{
+				case 0:
+					Application.OpenURL("https://dreadrith.com/HWIDHelp");
+					break;
+				case 2:
+				{
+					string text2 = "HWIDInfo";
+					string text3 = "Assets/" + text2;
+					if (EditorUtility.DisplayDialog("Reporting", "Pressing the 'Proceed' button below will generate the file '" + text2 + "' in Assets with your Hardware Information for debugging purposes. Please send that file to @Dreadrith#3238", "Ok", "Cancel"))
+					{
+						File.WriteAllText(text3, CreateMapper(classDefinition.ToString()));
+						AssetDatabase.ImportAsset(text3);
+						EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(text3));
+					}
+					break;
+				}
+				}
+				isVerifyingLicense = false;
+				isActivatingLicense = false;
+				DrawLicenseInfo();
+			}
+		}
+		bool CheckObserver(string fullInfo, string property, out string result)
+		{
+			if (!ResolveMapper(fullInfo, property, out var consumer))
+			{
+				result = "Default String";
+				return false;
+			}
+			result = CreateObserver(property, consumer);
+			return true;
+		}
+		string CreateObserver(string property, string[] extractedValues)
+		{
+			string text = extractedValues.FirstOrDefault((string v) => !string.IsNullOrWhiteSpace(v));
+			if (!_PoolDefinition)
+			{
+				_003C_003Ec__DisplayClass192_3 _003C_003Ec__DisplayClass192_ = new _003C_003Ec__DisplayClass192_3();
+				text = (ResolveMapper(_ParameterDefinition, property, out _003C_003Ec__DisplayClass192_.m_DescriptorDefinition) ? (extractedValues.FirstOrDefault(_003C_003Ec__DisplayClass192_.LogoutObserver) ?? text) : text);
+			}
+			composerDefinition.AppendLine(property + ": " + text);
+			return text;
+		}
+		bool ForgotObserver(string fullInfo, out string result, string[] properties)
+		{
+			result = string.Empty;
+			if (!ViewMapper(fullInfo, properties[0], out var control))
+			{
+				return false;
+			}
+			(bool, string)[] array = new(bool, string)[properties.Length];
+			for (int i = 0; i < properties.Length; i++)
+			{
+				string result2;
+				bool item2 = WriteObserver(control, properties[i], out result2);
+				array[i] = (item2, result2);
+			}
+			int num = Mathf.CeilToInt((float)array.Length / 2f);
+			if (array.Count(((bool, string) tuple) => !tuple.Item1) >= num)
+			{
+				return false;
+			}
+			result = string.Join(string.Empty, array.Select(((bool, string) tuple) => tuple.Item2)).Replace(" ", string.Empty);
+			return true;
+		}
+		bool PrepareObserver(string fullInfo, out string result, string[] properties)
+		{
+			result = string.Empty;
+			(bool, string)[] array = new(bool, string)[properties.Length];
+			for (int i = 0; i < properties.Length; i++)
+			{
+				string result2;
+				bool item2 = CheckObserver(fullInfo, properties[i], out result2);
+				array[i] = (item2, result2);
+			}
+			if (!array.All(((bool, string) tuple) => !tuple.Item1))
+			{
+				result = string.Join(string.Empty, array.Select(((bool, string) tuple) => tuple.Item2)).Replace(" ", string.Empty);
+				return true;
+			}
+			return false;
+		}
+		void SortObserver()
+		{
+			EditorPrefs.SetString("DSLICINF", CreateMapper(composerDefinition.ToString()));
+			if (iscont)
+			{
+				for (int i = 0; i < 4; i++)
+				{
+					baseDefinition[i] += "\r\r";
+				}
+			}
+			string[] array = new string[3]
+			{
+				baseDefinition[0] + baseDefinition[1],
+				baseDefinition[2],
+				baseDefinition[3]
+			};
+			using (SHA1 sHA = SHA1.Create())
+			{
+				for (int j = 0; j < 3; j++)
+				{
+					array[j] = BitConverter.ToString(sHA.ComputeHash(Encoding.UTF8.GetBytes(array[j]))).Replace("-", "");
+				}
+			}
+			hardwareId = string.Join("-", array);
+			CheckAnnotation();
+			item();
+		}
+		void UpdateObserver(bool isCMD)
+		{
+			bool[] array = new bool[4];
+			for (int i = 0; i < 4; i++)
+			{
+				array[i] = (isCMD ? ForgotObserver(repositoryDefinition[i], out baseDefinition[i], containerDefinition[i]) : PrepareObserver(mappingDefinition[i], out baseDefinition[i], containerDefinition[i]));
+			}
+			bool flag = array[0] || array[1];
+			if ((!flag || !array[2]) && (!flag || !array[3]) && (!array[2] || !array[3]))
+			{
+				throw new Exception("Failed to gather hardware info through " + (isCMD ? "CMD" : "Shell"));
+			}
+		}
+		bool WriteObserver((List<string>, Dictionary<string, RangeInt>) cmdParsedOutput, string property, out string result)
+		{
+			if (!CollectMapper(cmdParsedOutput, property, out var c))
+			{
+				result = "Default String";
+				return false;
+			}
+			result = CreateObserver(property, c);
+			return true;
+		}
 	}
 
 	private static void ChangeAnnotation(JsonObject v)
@@ -10474,7 +9369,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		if ((object)value != null)
 		{
-			EditorUtils.setterProcessor.PopHelper(value, map);
+			EditorUtils.dreadBanner.DrawFitted(value, map);
 		}
 		RemoveVisitor();
 		if (!isActivatingLicense && !isVerifyingLicense)
@@ -10603,7 +9498,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 				GUI.SetNextControlName(text);
 				licenseKey = EditorGUILayout.TextField(string.Empty, licenseKey).Trim();
-				EditorUtils.TestQueue("License Key", string.IsNullOrWhiteSpace(licenseKey), 80f);
+				EditorUtils.OverlayLabel("License Key", string.IsNullOrWhiteSpace(licenseKey), 80f);
 			}
 			if (!licenseCheckedThisSession && EnableVisitor() && !CancelInitializer())
 			{
@@ -10650,7 +9545,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		using (new GUILayout.HorizontalScope())
 		{
 			GUILayout.FlexibleSpace();
-			if (EditorUtils.ComputeQueue(showingTransferPanel ? "Activate License" : "Transfer License"))
+			if (EditorUtils.LinkButton(showingTransferPanel ? "Activate License" : "Transfer License"))
 			{
 				showingTransferPanel = !showingTransferPanel;
 			}
@@ -10759,10 +9654,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void DrawLicenseInfo()
 	{
-		EditorUtils.DelayCall(RestartVisitor);
+		EditorUtils.DelayCall(RepaintTargetWindows);
 	}
 
-	private static void RestartVisitor()
+	private static void RepaintTargetWindows()
 	{
 		Type[] array = repaintTargetTypes;
 		for (int i = 0; i < array.Length; i++)
@@ -10856,7 +9751,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				List<(string, string)> list = RegisterAnnotation("transferlicenserequest");
 				LogoutAnnotation(list);
-				DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+				DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 				{
 					_003C_003Ec__DisplayClass239_0 _003C_003Ec__DisplayClass239_ = new _003C_003Ec__DisplayClass239_0();
 					_003C_003Ec__DisplayClass239_.serviceDefinition = response;
@@ -10880,7 +9775,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			List<(string, string)> list = RegisterAnnotation("transferlicenseconfirm");
 			list.Add(("verification_code", transferVerificationCode));
 			LogoutAnnotation(list);
-			DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+			DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
 				isConfirmingTransfer = false;
 				SortAnnotation(response, delegate
@@ -10979,13 +9874,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			genericMenu.AddSeparator(string.Empty);
 			genericMenu.AddItem(new GUIContent("Verify/On Display"), EditorSettings.GetInstance().a_VerifyOnDisplay, delegate
 			{
-				AddInitializer().a_VerifyOnDisplay.Toggle();
-				AddInitializer().a_VerifyOnProjectLoad.SetValue(excludeparam: false);
+				GetSettings().a_VerifyOnDisplay.Toggle();
+				GetSettings().a_VerifyOnProjectLoad.SetValue(excludeparam: false);
 			});
 			genericMenu.AddItem(new GUIContent("Verify/On Project Load"), EditorSettings.GetInstance().a_VerifyOnProjectLoad, delegate
 			{
-				AddInitializer().a_VerifyOnProjectLoad.Toggle();
-				AddInitializer().a_VerifyOnDisplay.SetValue(excludeparam: false);
+				GetSettings().a_VerifyOnProjectLoad.Toggle();
+				GetSettings().a_VerifyOnDisplay.SetValue(excludeparam: false);
 			});
 		}
 		genericMenu.AddSeparator(string.Empty);
@@ -11060,16 +9955,16 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			using (new GUILayout.HorizontalScope())
 			{
 				GUILayout.Label(EditorUtils.contents().announcement, GUILayout.Width(24f), GUILayout.Height(24f));
-				GUILayout.Label($"v{AddInitializer().u_updateVersion}", EditorUtils.styles().title);
+				GUILayout.Label($"v{GetSettings().u_updateVersion}", EditorUtils.styles().title);
 			}
 			if (EditorUtils.ClickArea())
 			{
 				updateFoldout.target = !updateFoldout.target;
 			}
 			EditorUtils.Separator();
-			GUILayout.TextArea(AddInitializer().u_updateMessage, EditorUtils.styles().wrappedRichLabel);
-			bool flag = !string.IsNullOrWhiteSpace(AddInitializer().u_updateLink);
-			bool flag2 = !string.IsNullOrWhiteSpace(AddInitializer().u_updateChangelog);
+			GUILayout.TextArea(GetSettings().u_updateMessage, EditorUtils.styles().wrappedRichLabel);
+			bool flag = !string.IsNullOrWhiteSpace(GetSettings().u_updateLink);
+			bool flag2 = !string.IsNullOrWhiteSpace(GetSettings().u_updateChangelog);
 			EditorGUILayout.Space();
 			using (new GUILayout.HorizontalScope())
 			{
@@ -11083,20 +9978,20 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						}
 					}
 				}
-				if (flag2 && EditorUtils.Button(new GUIContent("Open Changelog", AddInitializer().u_updateChangelog), EditorStyles.toolbarButton))
+				if (flag2 && EditorUtils.Button(new GUIContent("Open Changelog", GetSettings().u_updateChangelog), EditorStyles.toolbarButton))
 				{
-					Application.OpenURL(AddInitializer().u_updateChangelog);
+					Application.OpenURL(GetSettings().u_updateChangelog);
 				}
 				if (EditorUtils.Button("Skip for Today", EditorStyles.toolbarButton))
 				{
-					AddInitializer().u_updateHidden.SetValue(excludeparam: true);
+					GetSettings().u_updateHidden.SetValue(excludeparam: true);
 				}
 			}
 			if (isi)
 			{
 				EditorGUILayout.EndVertical();
 			}
-		}, RestartVisitor);
+		}, RepaintTargetWindows);
 	}
 
 	private static void RemoveVisitor()
@@ -11115,21 +10010,21 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				taskDefinition.height += 18f;
 				EditorUtils.Separator();
-				GUILayout.TextArea(AddInitializer().u_announcement, EditorUtils.styles().wrappedRichLabel);
+				GUILayout.TextArea(GetSettings().u_announcement, EditorUtils.styles().wrappedRichLabel);
 				EditorGUILayout.Space();
 				using (new GUILayout.HorizontalScope())
 				{
-					if (!string.IsNullOrWhiteSpace(AddInitializer().u_announcementLink) && EditorUtils.Button(AddInitializer().u_announcementLinkName, EditorStyles.toolbarButton))
+					if (!string.IsNullOrWhiteSpace(GetSettings().u_announcementLink) && EditorUtils.Button(GetSettings().u_announcementLinkName, EditorStyles.toolbarButton))
 					{
-						Application.OpenURL(AddInitializer().u_announcementLink);
+						Application.OpenURL(GetSettings().u_announcementLink);
 					}
 					if (isLicensed && EditorUtils.Button("Hide", EditorStyles.toolbarButton))
 					{
-						AddInitializer().u_announcementHidden.SetValue(excludeparam: true);
-						AddInitializer().u_announcementHiddenDate.SetValue(DateTime.UtcNow.ToString(CultureInfo.InvariantCulture));
+						GetSettings().u_announcementHidden.SetValue(excludeparam: true);
+						GetSettings().u_announcementHiddenDate.SetValue(DateTime.UtcNow.ToString(CultureInfo.InvariantCulture));
 					}
 				}
-			}, RestartVisitor);
+			}, RepaintTargetWindows);
 			if (EditorUtils.ClickArea(taskDefinition))
 			{
 				announcementFoldout.target = !announcementFoldout.target;
@@ -11175,28 +10070,28 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			("command", "getdownloadinfo"),
 			("product_id", "yOk0XCnENLMO6DIF8cYpSg=="),
 			("version", m_RefAnnotation.ToString())
-		})).QueryRules(delegate(JsonObject response)
+		})).HandleTask(delegate(JsonObject response)
 		{
 			hasCheckedForUpdate = true;
-			string value = AddInitializer().u_announcement.GetValue();
+			string value = GetSettings().u_announcement.GetValue();
 			using (new EditorSettings.SettingsDeferScope())
 			{
-				AddInitializer().u_updateLink.SetValue(response.Item("download_link"));
-				AddInitializer().u_updateMessage.SetValue(response.Item("download_message"));
-				AddInitializer().u_updateChangelog.SetValue(response.Item("changelog_link"));
-				AddInitializer().u_updateVersion.SetValue(response.Item("version"));
-				AddInitializer().u_updateDay.SetValue(PatchAnnotation());
-				AddInitializer().u_announcement.SetValue(response.Item("announcement"));
-				if (!string.IsNullOrWhiteSpace(AddInitializer().u_announcement))
+				GetSettings().u_updateLink.SetValue(response.Item("download_link"));
+				GetSettings().u_updateMessage.SetValue(response.Item("download_message"));
+				GetSettings().u_updateChangelog.SetValue(response.Item("changelog_link"));
+				GetSettings().u_updateVersion.SetValue(response.Item("version"));
+				GetSettings().u_updateDay.SetValue(PatchAnnotation());
+				GetSettings().u_announcement.SetValue(response.Item("announcement"));
+				if (!string.IsNullOrWhiteSpace(GetSettings().u_announcement))
 				{
-					AddInitializer().u_announcement.SetValue(AddInitializer().u_announcement.GetValue().Replace("\\\\n", "\n").Replace("\\n", "\n"));
+					GetSettings().u_announcement.SetValue(GetSettings().u_announcement.GetValue().Replace("\\\\n", "\n").Replace("\\n", "\n"));
 				}
-				AddInitializer().u_announcementLink.SetValue(response.Item("announcement_link"));
-				AddInitializer().u_announcementLinkName.SetValue(response.Item("announcement_link_name"));
+				GetSettings().u_announcementLink.SetValue(response.Item("announcement_link"));
+				GetSettings().u_announcementLinkName.SetValue(response.Item("announcement_link_name"));
 			}
-			if (value != AddInitializer().u_announcement.GetValue())
+			if (value != GetSettings().u_announcement.GetValue())
 			{
-				AddInitializer().u_announcementHidden.SetValue(excludeparam: false);
+				GetSettings().u_announcementHidden.SetValue(excludeparam: false);
 			}
 			ConnectVisitor(removereference);
 		}, delegate(Exception exc)
@@ -11267,14 +10162,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			Task.Run(async delegate
 			{
 				await Task.Delay(3000);
-				AddInitializer().u_updateHidden.SetValue(excludeparam: true);
+				GetSettings().u_updateHidden.SetValue(excludeparam: true);
 				DrawLicenseInfo();
 			});
 		}
 	}
 
 	[SpecialName]
-	private static EditorSettings AddInitializer()
+	private static EditorSettings GetSettings()
 	{
 		return EditorSettings.GetInstance();
 	}
@@ -11290,7 +10185,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				item.width = 16f;
 				item.x = spec.x - 3f;
 				item.y = spec.y + 2f;
-				if (EditorUtils.QueryQueue(item, EditorUtils.contents().shared, GUIStyle.none))
+				if (EditorUtils.Button(item, EditorUtils.contents().shared, GUIStyle.none))
 				{
 					showSharedConditions = !showSharedConditions;
 					MapVisitor();
@@ -11314,18 +10209,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			item2.width = 18f;
 			using (new EditorGUI.DisabledScope(focusedTransition.transition.conditions.Length == 0))
 			{
-				if (EditorUtils.QueryQueue(item2, EditorUtils.contents().copy, GUI.skin.label))
+				if (EditorUtils.Button(item2, EditorUtils.contents().copy, GUI.skin.label))
 				{
-					SortVisitor();
+					CopyConditions();
 				}
 			}
 			item2.x += 20f;
 			disabledScope = new EditorGUI.DisabledScope(copiedConditions.Count == 0);
 			try
 			{
-				if (EditorUtils.QueryQueue(item2, EditorUtils.contents().paste, GUI.skin.label))
+				if (EditorUtils.Button(item2, EditorUtils.contents().paste, GUI.skin.label))
 				{
-					RegisterVisitor();
+					PasteConditions();
 				}
 			}
 			finally
@@ -11352,9 +10247,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			disabledScope = new EditorGUI.DisabledScope((showSharedConditions && sharedConditionEditors.Count == 0) || (!showSharedConditions && allConditionEditors.Count == 0));
 			try
 			{
-				if (EditorUtils.QueryQueue(item3, EditorUtils.contents().copy, GUI.skin.label))
+				if (EditorUtils.Button(item3, EditorUtils.contents().copy, GUI.skin.label))
 				{
-					SortVisitor();
+					CopyConditions();
 				}
 			}
 			finally
@@ -11364,9 +10259,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			item3.x += 20f;
 			using (new EditorGUI.DisabledScope(copiedConditions.Count == 0))
 			{
-				if (EditorUtils.QueryQueue(item3, EditorUtils.contents().paste, GUI.skin.label))
+				if (EditorUtils.Button(item3, EditorUtils.contents().paste, GUI.skin.label))
 				{
-					RegisterVisitor();
+					PasteConditions();
 				}
 			}
 		}
@@ -11375,13 +10270,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		item3.x += spec.width / 2f + spec.width / 8f - 25f;
 		item3.width = 15f;
 		EditorGUI.BeginDisabledGroup((!focusedTransition.transition && ((showSharedConditions && sharedConditionEditors.Count == 0) || (!showSharedConditions && allConditionEditors.Count == 0))) || (focusedTransition.transition != null && focusedTransition.transition.conditions.Length < 1));
-		if (EditorUtils.QueryQueue(item3, EditorUtils.contents().switchLayer, GUIStyle.none))
+		if (EditorUtils.Button(item3, EditorUtils.contents().switchLayer, GUIStyle.none))
 		{
 			if (focusedTransition.transition != null)
 			{
 				foreach (ConditionMultiEditor focusedConditionEditor in focusedConditionEditors)
 				{
-					AnimatorCondition animatorCondition = ResolveAlgo(focusedConditionEditor.condition);
+					AnimatorCondition animatorCondition = InvertConditionUsingSettings(focusedConditionEditor.condition);
 					focusedConditionEditor.ApplyToAll(animatorCondition);
 					focusedConditionEditor.condition = animatorCondition;
 				}
@@ -11394,7 +10289,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					return;
 				}
 				ChangeVisitor();
-				sharedConditionEditors = AssetVisitor(selectedTransitions);
+				sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
 			}
 			else if (showSharedConditions)
 			{
@@ -11410,7 +10305,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					allConditionEditor.Invert();
 				}
-				UpdateVisitor();
+				RefreshSharedConditionEditors();
 			}
 		}
 		EditorGUI.EndDisabledGroup();
@@ -11418,7 +10313,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		spec.width = 15f;
 		using (new GUIDisabledScope(iskey: false))
 		{
-			if (EditorUtils.QueryQueue(spec, new GUIContent(EditorUtils.contents().settings)
+			if (EditorUtils.Button(spec, new GUIContent(EditorUtils.contents().settings)
 			{
 				tooltip = "Toggles custom matching options"
 			}, GUIStyle.none))
@@ -11429,34 +10324,33 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		spec.x += 17f;
 		using (new EditorGUI.DisabledScope(focusedTransition.transition))
 		{
-			if (EditorUtils.QueryQueue(spec, EditorUtils.contents().merge, GUIStyle.none))
+			if (EditorUtils.Button(spec, EditorUtils.contents().merge, GUIStyle.none))
 			{
 				ConnectAlgo();
 			}
 		}
 		spec.x += 17f;
-		if (EditorUtils.QueryQueue(spec, EditorUtils.contents().separate, GUIStyle.none))
+		if (EditorUtils.Button(spec, EditorUtils.contents().separate, GUIStyle.none))
 		{
 			ViewAlgo();
 		}
 	}
 
-	private static void TestVisitor(Rect def, int boffset, bool isconsumer, bool dotoken2)
+	private static void DrawConditionElement(Rect def, int boffset, bool isconsumer, bool dotoken2)
 	{
-		_003C_003Ec__DisplayClass285_0 CS_0024_003C_003E8__locals43 = new _003C_003Ec__DisplayClass285_0();
 		if (!ActiveController())
 		{
 			return;
 		}
-		List<ConditionMultiEditor> list = StopVisitor();
-		if (boffset >= list.Count || boffset < 0)
+		List<ConditionMultiEditor> displayedConditionEditors = GetDisplayedConditionEditors();
+		if (boffset >= displayedConditionEditors.Count || boffset < 0)
 		{
 			return;
 		}
-		ConditionMultiEditor conditionMultiEditor = list[boffset];
-		CS_0024_003C_003E8__locals43.m_ConfigurationDefinition = conditionMultiEditor.condition;
+		ConditionMultiEditor conditionMultiEditor = displayedConditionEditors[boffset];
+		AnimatorCondition m_ConfigurationDefinition = conditionMultiEditor.condition;
 		int second;
-		UnityEngine.AnimatorControllerParameter animatorControllerParameter = FindParameter(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter, out second);
+		UnityEngine.AnimatorControllerParameter animatorControllerParameter = FindParameter(m_ConfigurationDefinition.parameter, out second);
 		bool flag = false;
 		bool flag2 = false;
 		if (!((Func<bool>)delegate
@@ -11468,8 +10362,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return;
 		}
 		bool num = animatorControllerParameter == null;
-		CS_0024_003C_003E8__locals43.publisherDefinition = $"ConditionParameterField{boffset}";
-		CS_0024_003C_003E8__locals43._IteratorDefinition = GUI.GetNameOfFocusedControl() == CS_0024_003C_003E8__locals43.publisherDefinition;
+		string publisherDefinition = $"ConditionParameterField{boffset}";
+		bool _IteratorDefinition = GUI.GetNameOfFocusedControl() == publisherDefinition;
 		Rect source = new Rect(def.width - 22f, def.y + 2f, 32f, 18f);
 		Rect source2 = (num ? new Rect(source)
 		{
@@ -11477,6 +10371,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			x = source.x - 60f
 		} : Rect.zero);
 		Rect def2 = new Rect(def.x, def.y + 2f, def.width - source2.width - 40f, EditorGUIUtility.singleLineHeight);
+		bool m_ProcDefinition = default(bool);
 		if (!num)
 		{
 			Rect rect = def2.SliceLeft(20f, isfield: true);
@@ -11490,19 +10385,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			Rect rect5 = def2.SliceLeft(100f);
 			if (GUI.Button(rect, EditorUtils.contents().pickable, EditorUtils.styles().paddedBox))
 			{
-				IEnumerable<IEnumerable<AnimatorStateTransition>> first = ActiveStateMachine().states.Select((ChildAnimatorState s) => s.state.transitions.Where((AnimatorStateTransition t) => t.conditions.Any((AnimatorCondition c) => ForgotVisitor(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition, c, forcetag: true))));
+				IEnumerable<IEnumerable<AnimatorStateTransition>> first = ActiveStateMachine().states.Select((ChildAnimatorState s) => s.state.transitions.Where((AnimatorStateTransition t) => t.conditions.Any((AnimatorCondition c) => ConditionsMatch(m_ConfigurationDefinition, c, forcetag: true))));
 				List<AnimatorTransitionBase> mapperReg = new List<AnimatorTransitionBase>();
 				first.ForEach(delegate(IEnumerable<AnimatorStateTransition> e)
 				{
 					mapperReg.AddRange(e);
 				});
-				mapperReg.AddRange(ActiveStateMachine().anyStateTransitions.Where((AnimatorStateTransition t) => t.conditions.Any((AnimatorCondition c) => ForgotVisitor(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition, c, forcetag: true))));
-				mapperReg.AddRange(ActiveStateMachine().entryTransitions.Where((AnimatorTransition t) => t.conditions.Any((AnimatorCondition c) => ForgotVisitor(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition, c, forcetag: true))));
+				mapperReg.AddRange(ActiveStateMachine().anyStateTransitions.Where((AnimatorStateTransition t) => t.conditions.Any((AnimatorCondition c) => ConditionsMatch(m_ConfigurationDefinition, c, forcetag: true))));
+				mapperReg.AddRange(ActiveStateMachine().entryTransitions.Where((AnimatorTransition t) => t.conditions.Any((AnimatorCondition c) => ConditionsMatch(m_ConfigurationDefinition, c, forcetag: true))));
 				Selection.objects = Selection.objects.Concat(mapperReg).Distinct().ToArray();
 			}
 			if (GUI.Button(rect3, GUIContent.none, GUIStyle.none))
 			{
-				string initializerReg = CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter;
+				string initializerReg = m_ConfigurationDefinition.parameter;
 				IEnumerable<IEnumerable<AnimatorStateTransition>> first2 = ActiveStateMachine().states.Select((ChildAnimatorState s) => s.state.transitions.Where((AnimatorStateTransition t) => t.conditions.Any((AnimatorCondition c) => c.parameter == initializerReg)));
 				List<AnimatorTransitionBase> m_DefinitionReg = new List<AnimatorTransitionBase>();
 				first2.ForEach(delegate(IEnumerable<AnimatorStateTransition> e)
@@ -11513,8 +10408,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				m_DefinitionReg.AddRange(ActiveStateMachine().entryTransitions.Where((AnimatorTransition t) => t.conditions.Any((AnimatorCondition c) => c.parameter == initializerReg)));
 				Selection.objects = Selection.objects.Concat(m_DefinitionReg).Distinct().ToArray();
 			}
-			CS_0024_003C_003E8__locals43.CompareServer(rect2);
-			if (!CS_0024_003C_003E8__locals43.m_ProcDefinition && !CS_0024_003C_003E8__locals43._IteratorDefinition)
+			CompareServer(rect2);
+			if (!m_ProcDefinition && !_IteratorDefinition)
 			{
 				using (new MixedValueScope(conditionMultiEditor.mixedValues[0]))
 				{
@@ -11524,17 +10419,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						int num2 = (int)advancedPopupMethod.Invoke(null, parameters);
 						if (num2 != second)
 						{
-							CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter = TestAnnotation(num2);
-							CS_0024_003C_003E8__locals43.m_ProcDefinition = true;
+							m_ConfigurationDefinition.parameter = GetParameterName(num2);
+							m_ProcDefinition = true;
 						}
 					}
 					else
 					{
 						EditorGUI.BeginChangeCheck();
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter = TestAnnotation(EditorGUI.Popup(rect2, second, parameterNames));
+						m_ConfigurationDefinition.parameter = GetParameterName(EditorGUI.Popup(rect2, second, parameterNames));
 						if (EditorGUI.EndChangeCheck())
 						{
-							CS_0024_003C_003E8__locals43.m_ProcDefinition = true;
+							m_ProcDefinition = true;
 						}
 					}
 				}
@@ -11548,22 +10443,22 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					Enum selected;
 					if (animatorControllerParameter.type == UnityEngine.AnimatorControllerParameterType.Int)
 					{
-						selected = (IntModes)CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode;
+						selected = (IntModes)m_ConfigurationDefinition.mode;
 						selected = EditorGUI.EnumPopup(rect4, selected);
 					}
 					else if (animatorControllerParameter.type != UnityEngine.AnimatorControllerParameterType.Bool)
 					{
-						selected = (FloatModes)CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode;
+						selected = (FloatModes)m_ConfigurationDefinition.mode;
 						selected = EditorGUI.EnumPopup(rect4, selected);
 					}
 					else
 					{
-						selected = (BoolModes)CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode;
+						selected = (BoolModes)m_ConfigurationDefinition.mode;
 						selected = EditorGUI.EnumPopup(rect4, selected);
 					}
 					if (EditorGUI.EndChangeCheck())
 					{
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode = (AnimatorConditionMode)(object)selected;
+						m_ConfigurationDefinition.mode = (AnimatorConditionMode)(object)selected;
 						flag = true;
 					}
 				}
@@ -11575,12 +10470,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					case UnityEngine.AnimatorControllerParameterType.Int:
 						GUI.SetNextControlName("Threshold" + thresholdControlCounter);
 						thresholdControlCounter++;
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.threshold = EditorGUI.IntField(rect5, (int)CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.threshold);
+						m_ConfigurationDefinition.threshold = EditorGUI.IntField(rect5, (int)m_ConfigurationDefinition.threshold);
 						break;
 					case UnityEngine.AnimatorControllerParameterType.Float:
 						GUI.SetNextControlName("Threshold" + thresholdControlCounter);
 						thresholdControlCounter++;
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.threshold = EditorGUI.FloatField(rect5, CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.threshold);
+						m_ConfigurationDefinition.threshold = EditorGUI.FloatField(rect5, m_ConfigurationDefinition.threshold);
 						break;
 					}
 					if (EditorGUI.EndChangeCheck())
@@ -11589,9 +10484,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					}
 				}
 			}
-			if (animatorControllerParameter.type > UnityEngine.AnimatorControllerParameterType.Int && CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode > AnimatorConditionMode.IfNot)
+			if (animatorControllerParameter.type > UnityEngine.AnimatorControllerParameterType.Int && m_ConfigurationDefinition.mode > AnimatorConditionMode.IfNot)
 			{
-				CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode = AnimatorConditionMode.If;
+				m_ConfigurationDefinition.mode = AnimatorConditionMode.If;
 				flag = true;
 			}
 			else
@@ -11599,16 +10494,16 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				switch (animatorControllerParameter.type)
 				{
 				case UnityEngine.AnimatorControllerParameterType.Float:
-					if (((int)CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode).IsOutside(3, 5))
+					if (((int)m_ConfigurationDefinition.mode).IsOutside(3, 5))
 					{
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode = AnimatorConditionMode.Greater;
+						m_ConfigurationDefinition.mode = AnimatorConditionMode.Greater;
 						flag = true;
 					}
 					break;
 				case UnityEngine.AnimatorControllerParameterType.Int:
-					if (CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode < AnimatorConditionMode.Greater)
+					if (m_ConfigurationDefinition.mode < AnimatorConditionMode.Greater)
 					{
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode = AnimatorConditionMode.Equals;
+						m_ConfigurationDefinition.mode = AnimatorConditionMode.Equals;
 						flag = true;
 					}
 					break;
@@ -11624,8 +10519,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			Rect rect8 = rect7;
 			def2.SliceLeft(3f, isfield: true);
 			Rect rect9 = def2.SliceLeft(100f);
-			CS_0024_003C_003E8__locals43.CompareServer(rect6);
-			if (!CS_0024_003C_003E8__locals43._IteratorDefinition)
+			CompareServer(rect6);
+			if (!_IteratorDefinition)
 			{
 				using (new MixedValueScope(conditionMultiEditor.mixedValues[0]))
 				{
@@ -11633,11 +10528,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					int firstsize = EditorGUI.Popup(rect6, -1, parameterNames);
 					if (EditorGUI.EndChangeCheck())
 					{
-						CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter = TestAnnotation(firstsize);
-						CS_0024_003C_003E8__locals43.m_ProcDefinition = true;
+						m_ConfigurationDefinition.parameter = GetParameterName(firstsize);
+						m_ProcDefinition = true;
 					}
 				}
-				GUI.Label(rect8, CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter);
+				GUI.Label(rect8, m_ConfigurationDefinition.parameter);
 			}
 			GUI.Label(rect9, "Parameter not found in Controller!");
 			int num3 = -1;
@@ -11648,11 +10543,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			GUI.Label(rect7, "Add");
 			if (EditorGUI.EndChangeCheck())
 			{
-				string text = (string.IsNullOrEmpty(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter) ? "New Parameter" : CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter);
+				string text = (string.IsNullOrEmpty(m_ConfigurationDefinition.parameter) ? "New Parameter" : m_ConfigurationDefinition.parameter);
 				ActiveController().AddParameter(text, (UnityEngine.AnimatorControllerParameterType)num3);
 				ArrayUtility.Add(ref parameterNames, text);
-				CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter = text;
-				CS_0024_003C_003E8__locals43.m_ProcDefinition = true;
+				m_ConfigurationDefinition.parameter = text;
+				m_ProcDefinition = true;
 			}
 		}
 		if (!((Func<bool>)delegate
@@ -11663,17 +10558,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			return;
 		}
-		if (CS_0024_003C_003E8__locals43.m_ProcDefinition)
+		if (m_ProcDefinition)
 		{
-			conditionMultiEditor.SetParameter(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.parameter);
+			conditionMultiEditor.SetParameter(m_ConfigurationDefinition.parameter);
 		}
 		if (flag)
 		{
-			conditionMultiEditor.SetMode(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.mode);
+			conditionMultiEditor.SetMode(m_ConfigurationDefinition.mode);
 		}
 		if (flag2)
 		{
-			conditionMultiEditor.SetThreshold(CS_0024_003C_003E8__locals43.m_ConfigurationDefinition.threshold);
+			conditionMultiEditor.SetThreshold(m_ConfigurationDefinition.threshold);
 		}
 		if (!GUI.Button(source, EditorUtils.contents().removeCondition, EditorUtils.styles().footerButton))
 		{
@@ -11684,11 +10579,28 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			if (showSharedConditions)
 			{
-				UpdateVisitor();
+				RefreshSharedConditionEditors();
 				return;
 			}
 			allConditionEditors.RemoveAt(boffset);
 			MapVisitor();
+		}
+		void CompareServer(Rect targetRect)
+		{
+			Event current = Event.current;
+			if (_IteratorDefinition && current.type == EventType.KeyDown && current.keyCode == KeyCode.Escape)
+			{
+				GUI.FocusControl(string.Empty);
+			}
+			EditorGUI.BeginChangeCheck();
+			GUI.SetNextControlName(publisherDefinition);
+			m_ConfigurationDefinition.parameter = EditorGUI.DelayedTextField(_IteratorDefinition ? targetRect : Rect.zero, m_ConfigurationDefinition.parameter);
+			m_ProcDefinition = EditorGUI.EndChangeCheck();
+			if (current.type == EventType.MouseUp && current.button == 1 && targetRect.Contains(current.mousePosition))
+			{
+				GUI.FocusControl(publisherDefinition);
+				current.Use();
+			}
 		}
 	}
 
@@ -11702,30 +10614,30 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			if (focusedTransition.transition != null)
 			{
-				focusedConditionEditors = PrepareVisitor(focusedTransition.transition);
+				focusedConditionEditors = CreateConditionEditors(focusedTransition.transition);
 				focusedConditionList = new ReorderableList(focusedConditionEditors, typeof(ConditionMultiEditor), draggable: false, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
 				{
-					drawElementCallback = TestVisitor,
+					drawElementCallback = DrawConditionElement,
 					drawHeaderCallback = CalculateVisitor,
-					onAddCallback = FillVisitor
+					onAddCallback = OnAddCondition
 				};
 			}
 			else if (showSharedConditions)
 			{
 				sharedConditionList = new ReorderableList(sharedConditionEditors, typeof(ConditionMultiEditor), draggable: false, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
 				{
-					drawElementCallback = TestVisitor,
+					drawElementCallback = DrawConditionElement,
 					drawHeaderCallback = CalculateVisitor,
-					onAddCallback = FillVisitor
+					onAddCallback = OnAddCondition
 				};
 			}
 			else
 			{
 				allConditionList = new ReorderableList(allConditionEditors, typeof(ConditionMultiEditor), draggable: false, displayHeader: true, selectedTransitionEdits.Count == 1, displayRemoveButton: false)
 				{
-					drawElementCallback = TestVisitor,
+					drawElementCallback = DrawConditionElement,
 					drawHeaderCallback = CalculateVisitor,
-					onAddCallback = FillVisitor
+					onAddCallback = OnAddCondition
 				};
 			}
 		}
@@ -11755,7 +10667,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				bool flag4 = false;
 				using (new GUILayout.HorizontalScope())
 				{
-					selectedAction = (ControllerAction)(object)EditorGUILayout.EnumPopup(selectedAction, GUILayout.Width(EditorUtils.PostQueue(selectedAction) + 28f));
+					selectedAction = (ControllerAction)(object)EditorGUILayout.EnumPopup(selectedAction, GUILayout.Width(EditorUtils.GetTextWidth(selectedAction) + 28f));
 					switch (selectedAction)
 					{
 					case ControllerAction.ReplaceParameter:
@@ -11824,14 +10736,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					}
 					if (selectedAction == ControllerAction.Copy)
 					{
-						copySourceScope = (MoveMode)(object)EditorGUILayout.EnumPopup(copySourceScope, GUILayout.Width(EditorUtils.PostQueue(copySourceScope) + 28f));
+						copySourceScope = (MoveMode)(object)EditorGUILayout.EnumPopup(copySourceScope, GUILayout.Width(EditorUtils.GetTextWidth(copySourceScope) + 28f));
 						if (copySourceScope == MoveMode.LayersTaggedWith)
 						{
 							flag3 = true;
 							actionFilterText = EditorGUILayout.TextField(actionFilterText);
 						}
 						GUILayout.Label("To", GUILayout.Width(20f));
-						copyDestination = (MoveDestination)(object)EditorGUILayout.EnumPopup(copyDestination, GUILayout.Width(EditorUtils.PostQueue(copyDestination) + 28f));
+						copyDestination = (MoveDestination)(object)EditorGUILayout.EnumPopup(copyDestination, GUILayout.Width(EditorUtils.GetTextWidth(copyDestination) + 28f));
 						if (copyDestination == MoveDestination.Controller)
 						{
 							actionTargetController = (UnityEditor.Animations.AnimatorController)EditorGUILayout.ObjectField(actionTargetController, typeof(UnityEditor.Animations.AnimatorController), false);
@@ -11862,7 +10774,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					EditorGUI.BeginDisabledGroup((string.IsNullOrEmpty(actionSourceName) && flag) || (string.IsNullOrEmpty(actionReplacementName) && flag2) || (string.IsNullOrEmpty(actionFilterText) && flag3) || (selectedAction == ControllerAction.Copy && copyDestination == MoveDestination.Controller && !actionTargetController));
 					if (EditorUtils.Button("Apply", "minibutton", GUILayout.Width(140f)))
 					{
-						LogoutVisitor();
+						ExecuteSelectedControllerAction();
 					}
 					EditorGUI.EndDisabledGroup();
 				}
@@ -11940,7 +10852,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						ForgotMapper(istask: true);
 					}
 					EditorGUILayout.Space();
-					ReflectAnnotation("Write Defaults On");
+					DrawCenteredTitle("Write Defaults On");
 					foreach (AnimatorState item in assetInventory.m_ServiceVisitor.Where((AnimatorState s) => (bool)s && s.writeDefaultValues))
 					{
 						using (new GUILayout.HorizontalScope())
@@ -11953,7 +10865,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						}
 					}
 				}
-				LoginAnnotation();
+				DrawVerticalSeparator();
 				using (new GUILayout.VerticalScope())
 				{
 					if (EditorUtils.Button("Set All Off"))
@@ -11961,7 +10873,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						ForgotMapper(istask: false);
 					}
 					EditorGUILayout.Space();
-					ReflectAnnotation("Write Defaults Off");
+					DrawCenteredTitle("Write Defaults Off");
 					foreach (AnimatorState item2 in assetInventory.m_ServiceVisitor.Where((AnimatorState s) => (bool)s && !s.writeDefaultValues))
 					{
 						using (new GUILayout.HorizontalScope())
@@ -12028,8 +10940,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			DrawCollapsibleSection(CalcVisitor, "State Settings", EditorSettings.GetInstance().showStateSettings, iscont2: true, 4);
 			if (AnimatorTypeCache.IsVRCSDKAvailable())
 			{
-				DrawCollapsibleSection(RunVisitor, "VRC Parameter Drivers", EditorSettings.GetInstance().showVRCDrivers, iscont2: false, 5);
-				DrawCollapsibleSection(CloneVisitor, "VRC Tracking Control", EditorSettings.GetInstance().showVRCTracking, iscont2: false, 6);
+				DrawCollapsibleSection(DrawParameterDriverList, "VRC Parameter Drivers", EditorSettings.GetInstance().showVRCDrivers, iscont2: false, 5);
+				DrawCollapsibleSection(DrawTrackingControlSection, "VRC Tracking Control", EditorSettings.GetInstance().showVRCTracking, iscont2: false, 6);
 			}
 		}
 	}
@@ -12060,12 +10972,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				GUILayout.FlexibleSpace();
 				if (EditorUtils.Button("Out", GUILayout.Width(34f)))
 				{
-					GetAlgo();
+					SelectOutTransitions();
 				}
 				GUILayout.Label("Selected " + num + " States", EditorUtils.styles().centeredBoldRichLabel, GUILayout.Width(140f));
 				if (EditorUtils.Button("In", GUILayout.Width(34f)))
 				{
-					CalcAlgo();
+					SelectInTransitions();
 				}
 				GUILayout.FlexibleSpace();
 				GUILayout.Space(42f);
@@ -12108,7 +11020,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						Selection.objects = Selection.objects.Concat(item.OutgoingTransitions()).ToArray();
 					}
 				}
-				GUILayout.Label(RunAnnotation(item.state.name, 18), EditorUtils.styles().centeredBoldRichLabel, GUILayout.Width(140f));
+				GUILayout.Label(TruncateWithEllipsis(item.state.name, 18), EditorUtils.styles().centeredBoldRichLabel, GUILayout.Width(140f));
 				using (new EditorGUI.DisabledScope(!item.IncomingTransitions().Any()))
 				{
 					if (EditorUtils.Button("In", GUILayout.Width(34f)))
@@ -12221,7 +11133,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				EditorUtils.Button("Out", GUILayout.Width(30f));
 				EditorGUI.EndDisabledGroup();
 				GUILayout.Label("Exit", EditorUtils.styles().centeredBoldRichLabel, GUILayout.Width(140f));
-				EditorGUI.BeginDisabledGroup(exitNodeIncomingTransitions.GetRules());
+				EditorGUI.BeginDisabledGroup(exitNodeIncomingTransitions.IsNullOrEmpty());
 				if (EditorUtils.Button("In", GUILayout.Width(30f)))
 				{
 					Selection.objects = Selection.objects.Concat(exitNodeIncomingTransitions).ToArray();
@@ -12238,11 +11150,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			if (EditorUtils.Button("Align Vertical", "toolbarbutton"))
 			{
-				CountAlgo();
+				AlignSelectedNodesToMaxX();
 			}
 			if (EditorUtils.Button("Align Horizontal", "toolbarbutton"))
 			{
-				DisableAlgo();
+				AlignSelectedNodesToMinY();
 			}
 		}
 		EditorGUI.EndDisabledGroup();
@@ -12262,7 +11174,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				if (entryNodeSelected)
 				{
 					ActiveStateMachine().entryPosition += Vector3.down * 3f;
-					InterruptAlgo(wantfirst: false);
+					RebuildGraph(wantfirst: false);
 				}
 				if (anyStateNodeSelected)
 				{
@@ -12276,7 +11188,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				EditorUtility.SetDirty(ActiveController());
 				if (entryNodeSelected || exitNodeSelected)
 				{
-					InterruptAlgo(wantfirst: false);
+					RebuildGraph(wantfirst: false);
 				}
 			}
 			if (EditorUtils.Button("Right 0.25", "toolbarbutton"))
@@ -12305,7 +11217,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				EditorUtility.SetDirty(ActiveController());
 				if (entryNodeSelected || exitNodeSelected)
 				{
-					InterruptAlgo(wantfirst: false);
+					RebuildGraph(wantfirst: false);
 				}
 			}
 		}
@@ -12331,7 +11243,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					string serv = EditorGUILayout.DelayedTextField(string.Empty, stateNameProperty.stringValue);
 					if (EditorGUI.EndChangeCheck())
 					{
-						RestartAlgo(ActiveStateMachine(), selectedStates, serv);
+						RenameStates(ActiveStateMachine(), selectedStates, serv);
 					}
 				}
 				EditorGUIUtility.labelWidth = 35f;
@@ -12403,14 +11315,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorGUI.showMixedValue = false;
 	}
 
-	private static void RunVisitor()
+	private static void DrawParameterDriverList()
 	{
 		EditorGUI.BeginDisabledGroup(selectedStates.Count < 1);
 		parameterDriverList.DoLayoutList();
 		EditorGUI.EndDisabledGroup();
 	}
 
-	internal static void CloneVisitor()
+	internal static void DrawTrackingControlSection()
 	{
 		if (allStatesHaveTrackingControl)
 		{
@@ -12422,7 +11334,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			EditorGUI.BeginDisabledGroup(selectedStates.Count <= 0);
 			if (EditorUtils.Button("Add Tracking to Selected States"))
 			{
-				ConcatAnnotation();
+				AddTrackingControlToSelectedStates();
 			}
 			EditorGUI.EndDisabledGroup();
 		}
@@ -12608,7 +11520,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					EditorSettings.GetInstance().matchValue.DrawButton("Match Value", "Ignore Value", true, Color.green, Color.red);
 					if (changeCheckScope.changed)
 					{
-						UpdateVisitor();
+						RefreshSharedConditionEditors();
 					}
 				}
 			}
@@ -12655,7 +11567,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[CallbackMethod(0)]
-	private static void ViewVisitor()
+	private static void RefreshComponentTypes()
 	{
 		List<Type> list = (from t in AppDomain.CurrentDomain.GetAssemblies().SelectMany((System.Reflection.Assembly a) => a.GetTypes())
 			where t.IsSubclassOf(typeof(Component)) && !t.IsAbstract && !t.IsGenericTypeDefinition
@@ -12664,7 +11576,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		componentTypes = list.OrderBy((Type t) => t.Name).ToArray();
 	}
 
-	private static string[] CollectVisitor(Shader var1)
+	private static string[] GetShaderPropertyNames(Shader var1)
 	{
 		if (!materialPropertiesByShader.TryGetValue(var1, out var value))
 		{
@@ -12690,13 +11602,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return value;
 	}
 
-	private static string[] ResolveVisitor(string[] first)
+	private static string[] StripMaterialPrefix(string[] first)
 	{
 		string m_ThreadReg = "material.";
 		return first.Select((string s) => s.StartsWith(m_ThreadReg) ? s.Substring(m_ThreadReg.Length) : s).ToArray();
 	}
 
-	private static string[] ListVisitor(Type item)
+	private static string[] GetAnimatablePropertyNames(Type item)
 	{
 		if (!(item == typeof(GameObject)))
 		{
@@ -12708,9 +11620,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 				if (item.IsSubclassOf(typeof(Component)))
 				{
-					InstantiateInitializer().GetOrAddComponent(item);
+					GetPreviewRoot().GetOrAddComponent(item);
 				}
-				string[] array = (from b in AnimationUtility.GetAnimatableBindings(InstantiateInitializer(), InstantiateInitializer())
+				string[] array = (from b in AnimationUtility.GetAnimatableBindings(GetPreviewRoot(), GetPreviewRoot())
 					where b.type == item
 					select b.propertyName into s
 					orderby s
@@ -12723,7 +11635,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return new string[1] { "m_IsActive" };
 	}
 
-	private static bool VerifyVisitor(Type var1)
+	private static bool HasAnimatableProperties(Type var1)
 	{
 		if (var1 == typeof(GameObject))
 		{
@@ -12736,7 +11648,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return true;
 	}
 
-	private static void FillVisitor(ReorderableList spec)
+	private static void OnAddCondition(ReorderableList spec)
 	{
 		AnimatorCondition animatorCondition = default(AnimatorCondition);
 		if (sharedConditionEditors.Count > 0)
@@ -12774,11 +11686,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				selectedTransitions[i].AddCondition(animatorCondition.mode, animatorCondition.threshold, animatorCondition.parameter);
 			}
 		}
-		sharedConditionEditors = AssetVisitor(selectedTransitions);
+		sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
 		MapVisitor();
 	}
 
-	private static bool WriteVisitor(AnimatorCondition value, AnimatorCondition counter, bool isres, out bool[] reference2)
+	private static bool CompareConditions(AnimatorCondition value, AnimatorCondition counter, bool isres, out bool[] reference2)
 	{
 		reference2 = new bool[3];
 		if ((bool)ActiveController())
@@ -12824,13 +11736,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return false;
 	}
 
-	private static bool ForgotVisitor(AnimatorCondition asset, AnimatorCondition token, bool forcetag)
+	private static bool ConditionsMatch(AnimatorCondition asset, AnimatorCondition token, bool forcetag)
 	{
 		bool[] reference;
-		return WriteVisitor(asset, token, forcetag, out reference);
+		return CompareConditions(asset, token, forcetag, out reference);
 	}
 
-	private static List<ConditionMultiEditor> StopVisitor()
+	private static List<ConditionMultiEditor> GetDisplayedConditionEditors()
 	{
 		if (!HasFocusedTransition())
 		{
@@ -12843,13 +11755,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return focusedConditionEditors;
 	}
 
-	private static List<ConditionMultiEditor> CheckVisitor(AnimatorTransitionBase ident, List<ConditionMultiEditor> reg)
+	private static List<ConditionMultiEditor> IntersectConditionEditors(AnimatorTransitionBase ident, List<ConditionMultiEditor> reg)
 	{
 		for (int i = 0; i < ident.conditions.Length; i++)
 		{
 			foreach (ConditionMultiEditor item in reg.Where((ConditionMultiEditor sc) => !sc.matched))
 			{
-				if (WriteVisitor(item.condition, ident.conditions[i], isres: false, out var reference))
+				if (CompareConditions(item.condition, ident.conditions[i], isres: false, out var reference))
 				{
 					item.AddMatch(ident, i);
 					item.MarkMixedValues(reference);
@@ -12870,7 +11782,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return reg;
 	}
 
-	private static List<ConditionMultiEditor> PrepareVisitor(AnimatorTransitionBase config)
+	private static List<ConditionMultiEditor> CreateConditionEditors(AnimatorTransitionBase config)
 	{
 		List<ConditionMultiEditor> list = new List<ConditionMultiEditor>();
 		for (int i = 0; i < config.conditions.Length; i++)
@@ -12880,13 +11792,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return list;
 	}
 
-	private static List<ConditionMultiEditor> AssetVisitor(List<AnimatorTransitionBase> ident)
+	private static List<ConditionMultiEditor> BuildSharedConditionEditors(List<AnimatorTransitionBase> ident)
 	{
 		if (ident.Count == 0)
 		{
 			return new List<ConditionMultiEditor>();
 		}
-		List<ConditionMultiEditor> list = PrepareVisitor(ident[0]);
+		List<ConditionMultiEditor> list = CreateConditionEditors(ident[0]);
 		int num = 1;
 		while (true)
 		{
@@ -12896,7 +11808,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					break;
 				}
-				list = CheckVisitor(ident[num], list);
+				list = IntersectConditionEditors(ident[num], list);
 				num++;
 				continue;
 			}
@@ -12905,9 +11817,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return list;
 	}
 
-	private static void UpdateVisitor()
+	private static void RefreshSharedConditionEditors()
 	{
-		sharedConditionEditors = AssetVisitor(selectedTransitions);
+		sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
 		MapVisitor();
 	}
 
@@ -12930,12 +11842,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		allConditionEditors = list;
 	}
 
-	private static void SortVisitor()
+	private static void CopyConditions()
 	{
 		copiedConditions = (HasFocusedTransition() ? focusedTransition.transition.conditions.ToList() : (showSharedConditions ? sharedConditionEditors.Select((ConditionMultiEditor sc) => sc.condition).ToList() : allConditionEditors.Select((ConditionMultiEditor sc) => sc.condition).ToList()));
 	}
 
-	private static void RegisterVisitor()
+	private static void PasteConditions()
 	{
 		if (HasFocusedTransition())
 		{
@@ -12956,22 +11868,22 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 			}
 		}
-		sharedConditionEditors = AssetVisitor(selectedTransitions);
+		sharedConditionEditors = BuildSharedConditionEditors(selectedTransitions);
 		ChangeVisitor();
 		MapVisitor();
 	}
 
-	private void LogoutVisitor()
+	private void ExecuteSelectedControllerAction()
 	{
 		switch (selectedAction)
 		{
 		case ControllerAction.ReplaceParameter:
 		{
 			bool last;
-			AnimatorStateMachine[] array2 = InterruptVisitor(out last);
-			for (int num = 0; num < array2.Length; num++)
+			AnimatorStateMachine[] stateMachinesForActionScope = GetStateMachinesForActionScope(out last);
+			for (int num = 0; num < stateMachinesForActionScope.Length; num++)
 			{
-				SetAlgo(array2[num], actionSourceName, actionReplacementName, matchWholeWord, last);
+				ReplaceParameterInStateMachine(stateMachinesForActionScope[num], actionSourceName, actionReplacementName, matchWholeWord, last);
 			}
 			if (actionScope != ActionMode.CurrentController)
 			{
@@ -12991,10 +11903,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		case ControllerAction.RemoveParameter:
 		{
 			bool last2;
-			AnimatorStateMachine[] array4 = InterruptVisitor(out last2);
-			for (int i = 0; i < array4.Length; i++)
+			AnimatorStateMachine[] stateMachinesForActionScope2 = GetStateMachinesForActionScope(out last2);
+			for (int i = 0; i < stateMachinesForActionScope2.Length; i++)
 			{
-				SetupAlgo(array4[i], actionSourceName, last2);
+				RemoveParameterUsagesFromStateMachine(stateMachinesForActionScope2[i], actionSourceName, last2);
 			}
 			if (actionScope != ActionMode.CurrentController)
 			{
@@ -13011,18 +11923,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		case ControllerAction.Copy:
 		{
-			UnityEditor.Animations.AnimatorControllerLayer[] array3 = PatchVisitor((int)copySourceScope);
+			UnityEditor.Animations.AnimatorControllerLayer[] layersForScope2 = GetLayersForScope((int)copySourceScope);
 			UnityEditor.Animations.AnimatorController serializerReg = ((copyDestination != MoveDestination.Controller) ? ActiveController() : actionTargetController);
-			for (int num3 = 0; num3 < array3.Length; num3++)
+			for (int num3 = 0; num3 < layersForScope2.Length; num3++)
 			{
-				UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer2 = EditorUtils.CopyLayer(array3[num3], serializerReg);
+				UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer2 = EditorUtils.CopyLayer(layersForScope2[num3], serializerReg);
 				if (animatorControllerLayer2 == null)
 				{
 					continue;
 				}
 				if (addRequiredParameters)
 				{
-					EditorUtils.ForEach(ManageVisitor(animatorControllerLayer2), delegate(UnityEngine.AnimatorControllerParameter p)
+					EditorUtils.ForEach(CollectUsedParametersInLayer(animatorControllerLayer2), delegate(UnityEngine.AnimatorControllerParameter p)
 					{
 						_003C_003Ec__DisplayClass370_1 _003C_003Ec__DisplayClass370_ = new _003C_003Ec__DisplayClass370_1();
 						if (p != null)
@@ -13044,7 +11956,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 				if (!string.IsNullOrEmpty(copiedParameterSuffix))
 				{
-					EnableAlgo(animatorControllerLayer2, copiedParameterSuffix);
+					AppendSuffixToLayerParameters(animatorControllerLayer2, copiedParameterSuffix);
 				}
 			}
 			break;
@@ -13056,7 +11968,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				animatorStateTransition.isExit = true;
 				animatorStateTransition.mute = true;
 				animatorStateTransition.name = actionFilterText;
-				FlushAnnotation();
+				RefreshExitTransitionNames();
 			}
 			break;
 		case ControllerAction.RemoveLayersWithTag:
@@ -13072,21 +11984,21 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		case ControllerAction.RemoveTag:
 		{
-			UnityEditor.Animations.AnimatorControllerLayer[] array = PatchVisitor((int)actionScope);
-			foreach (UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer in array)
+			UnityEditor.Animations.AnimatorControllerLayer[] layersForScope = GetLayersForScope((int)actionScope);
+			foreach (UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer in layersForScope)
 			{
 				foreach (AnimatorStateTransition item in animatorControllerLayer.stateMachine.anyStateTransitions.Where((AnimatorStateTransition t) => t.name == actionSourceName && t.isExit))
 				{
 					animatorControllerLayer.stateMachine.RemoveAnyStateTransition(item);
 				}
 			}
-			FlushAnnotation();
+			RefreshExitTransitionNames();
 			break;
 		}
 		}
 	}
 
-	private static UnityEditor.Animations.AnimatorControllerLayer[] PatchVisitor(int ID_ident)
+	private static UnityEditor.Animations.AnimatorControllerLayer[] GetLayersForScope(int ID_ident)
 	{
 		UnityEditor.Animations.AnimatorControllerLayer[] result = null;
 		switch (ID_ident)
@@ -13105,7 +12017,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return result;
 	}
 
-	private static AnimatorStateMachine[] InterruptVisitor(out bool last)
+	private static AnimatorStateMachine[] GetStateMachinesForActionScope(out bool last)
 	{
 		AnimatorStateMachine[] result = null;
 		switch (actionScope)
@@ -13135,15 +12047,15 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return result;
 	}
 
-	private static List<UnityEngine.AnimatorControllerParameter> ManageVisitor(UnityEditor.Animations.AnimatorControllerLayer last)
+	private static List<UnityEngine.AnimatorControllerParameter> CollectUsedParametersInLayer(UnityEditor.Animations.AnimatorControllerLayer last)
 	{
-		return PrintVisitor(last.stateMachine);
+		return CollectUsedParametersInStateMachine(last.stateMachine);
 	}
 
-	private static List<UnityEngine.AnimatorControllerParameter> PrintVisitor(AnimatorStateMachine spec, bool extractpol = true)
+	private static List<UnityEngine.AnimatorControllerParameter> CollectUsedParametersInStateMachine(AnimatorStateMachine spec, bool extractpol = true)
 	{
 		List<UnityEngine.AnimatorControllerParameter> predicateReg = new List<UnityEngine.AnimatorControllerParameter>();
-		spec.AssetPredicate(delegate(AnimatorState s)
+		spec.ForEachState(delegate(AnimatorState s)
 		{
 			int second;
 			if (s.cycleOffsetParameterActive && !string.IsNullOrEmpty(s.cycleOffsetParameter))
@@ -13162,7 +12074,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				predicateReg.Add(FindParameter(s.timeParameter, out second));
 			}
-			s.motion.StopPredicate(delegate(UnityEditor.Animations.BlendTree tree)
+			s.motion.ForEachMotion(delegate(UnityEditor.Animations.BlendTree tree)
 			{
 				if (tree.blendType != BlendTreeType.Direct)
 				{
@@ -13244,7 +12156,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			spec.stateMachines.ForEach(delegate(ChildAnimatorStateMachine c)
 			{
-				predicateReg.AddRange(PrintVisitor(c.stateMachine));
+				predicateReg.AddRange(CollectUsedParametersInStateMachine(c.stateMachine));
 			});
 		}
 		return predicateReg.Where((UnityEngine.AnimatorControllerParameter p) => p != null).Distinct().ToList();
@@ -13252,18 +12164,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void SearchVisitor(UnityEditor.Animations.AnimatorController init)
 	{
-		_003C_003Ec__DisplayClass375_0 CS_0024_003C_003E8__locals3 = new _003C_003Ec__DisplayClass375_0();
-		CS_0024_003C_003E8__locals3.consumerReg = new HashSet<UnityEngine.Object> { init };
+		HashSet<UnityEngine.Object> consumerReg = new HashSet<UnityEngine.Object> { init };
 		init.layers.ForEach(delegate(UnityEditor.Animations.AnimatorControllerLayer l)
 		{
-			CS_0024_003C_003E8__locals3.CustomizeServer(l.stateMachine);
+			CustomizeServer(l.stateMachine);
 		});
 		UnityEngine.Object[] array = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GetAssetPath(init));
 		int num = 0;
 		string text = "";
 		for (int num2 = 0; num2 < array.Length; num2++)
 		{
-			if (!CS_0024_003C_003E8__locals3.consumerReg.Contains(array[num2]) && array[num2] != null)
+			if (!consumerReg.Contains(array[num2]) && array[num2] != null)
 			{
 				num++;
 				text = text + (string.IsNullOrEmpty(array[num2].name) ? array[num2].GetType().Name : array[num2].name) + "\n";
@@ -13274,7 +12185,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			l.ForEachStateMachine(delegate(AnimatorStateMachine m)
 			{
-				m.AssetPredicate(delegate(AnimatorState s)
+				m.ForEachState(delegate(AnimatorState s)
 				{
 					s.transitions = s.transitions.Where((AnimatorStateTransition t) => t).ToArray();
 					EditorUtility.SetDirty(s);
@@ -13284,12 +12195,53 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				EditorUtility.SetDirty(m);
 			});
 		});
-		CustomizeAnnotation($"Found and removed {num} unused Sub-Assets:\n{text}");
+		LogInfo($"Found and removed {num} unused Sub-Assets:\n{text}");
 		AssetDatabase.SaveAssets();
+		void CustomizeServer(AnimatorStateMachine m)
+		{
+			ValidateServer(m);
+			m.states.ForEach(delegate(ChildAnimatorState s)
+			{
+				ValidateServer(s.state);
+				s.state.transitions.ForEach(delegate(AnimatorStateTransition t)
+				{
+					if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
+					{
+						ValidateServer(t);
+					}
+				});
+				s.state.behaviours.ForEach(ValidateServer);
+				s.state.motion.ForEachMotion(ValidateServer);
+			});
+			m.behaviours.ForEach(ValidateServer);
+			m.entryTransitions.ForEach(delegate(AnimatorTransition t)
+			{
+				if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
+				{
+					ValidateServer(t);
+				}
+			});
+			m.anyStateTransitions.ForEach(delegate(AnimatorStateTransition t)
+			{
+				if ((bool)t && ((bool)t.destinationState || (bool)t.destinationStateMachine || t.isExit))
+				{
+					ValidateServer(t);
+				}
+			});
+			m.stateMachines.ForEach(delegate(ChildAnimatorStateMachine c)
+			{
+				m.GetStateMachineTransitions(c.stateMachine).ForEach(ValidateServer);
+				CustomizeServer(c.stateMachine);
+			});
+		}
+		void ValidateServer(UnityEngine.Object o)
+		{
+			consumerReg.Add(o);
+		}
 	}
 
 	[CallbackMethod(0)]
-	private static void RevertVisitor()
+	private static void RefreshLayerTemplates()
 	{
 		List<UnityEditor.Animations.AnimatorController> list = new List<UnityEditor.Animations.AnimatorController>();
 		List<string> list2 = new List<string>();
@@ -13319,7 +12271,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		layerTemplateNames = list2.ToArray();
 	}
 
-	private static void OrderAlgo(UnityEditor.Animations.AnimatorController init, UnityEditor.Animations.AnimatorController ord)
+	private static void ShowTemplateParameterRenameWindow(UnityEditor.Animations.AnimatorController init, UnityEditor.Animations.AnimatorController ord)
 	{
 		ParameterRenameWindow parameterRenameWindow = ParameterRenameWindow.ResolveTests(init, ord, !Event.current.control && !Event.current.shift);
 		try
@@ -13339,15 +12291,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static UnityEditor.Animations.AnimatorControllerLayer[] CompareAlgo(UnityEditor.Animations.AnimatorController spec, UnityEditor.Animations.AnimatorController ord, (UnityEngine.AnimatorControllerParameter, string)[] dir)
+	private static UnityEditor.Animations.AnimatorControllerLayer[] ImportTemplateLayers(UnityEditor.Animations.AnimatorController spec, UnityEditor.Animations.AnimatorController ord, (UnityEngine.AnimatorControllerParameter, string)[] dir)
 	{
-		_003C_003Ec__DisplayClass378_0 CS_0024_003C_003E8__locals14 = new _003C_003Ec__DisplayClass378_0();
-		CS_0024_003C_003E8__locals14.m_ProductReg = ord;
-		CS_0024_003C_003E8__locals14._CandidateReg = new Dictionary<string, string>();
-		EditorUtils.CopyLayers(spec, CS_0024_003C_003E8__locals14.m_ProductReg, out var dir2);
+		Dictionary<string, string> _CandidateReg = new Dictionary<string, string>();
+		EditorUtils.CopyLayers(spec, ord, out var dir2);
 		foreach (UnityEngine.AnimatorControllerParameter item3 in spec.parameters.Where((UnityEngine.AnimatorControllerParameter p) => EditorUtils.reservedAvatarParameters.Contains(p.name)))
 		{
-			CS_0024_003C_003E8__locals14.m_ProductReg.RatePredicate(item3);
+			ord.GetOrAddParameter(item3);
 		}
 		UnityEditor.Animations.AnimatorControllerLayer[] array;
 		for (int num = 0; num < dir.Length; num++)
@@ -13355,89 +12305,189 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			(UnityEngine.AnimatorControllerParameter, string) tuple = dir[num];
 			UnityEngine.AnimatorControllerParameter item = tuple.Item1;
 			string item2 = tuple.Item2;
-			UnityEngine.AnimatorControllerParameter predicate = item.GetPredicate();
-			predicate.name = item2;
-			CS_0024_003C_003E8__locals14.m_ProductReg.RatePredicate(predicate);
+			UnityEngine.AnimatorControllerParameter animatorControllerParameter = item.CloneParameter();
+			animatorControllerParameter.name = item2;
+			ord.GetOrAddParameter(animatorControllerParameter);
 			if (!(item.name == item2))
 			{
-				CS_0024_003C_003E8__locals14._CandidateReg.Add(item.name, item2);
+				_CandidateReg.Add(item.name, item2);
 				array = dir2;
 				for (int num2 = 0; num2 < array.Length; num2++)
 				{
-					SetAlgo(array[num2].stateMachine, item.name, item2, istask2: true);
+					ReplaceParameterInStateMachine(array[num2].stateMachine, item.name, item2, istask2: true);
 				}
 			}
 		}
-		UnityEditor.Animations.AnimatorControllerLayer[] layers = CS_0024_003C_003E8__locals14.m_ProductReg.layers;
+		UnityEditor.Animations.AnimatorControllerLayer[] layers = ord.layers;
 		array = layers;
 		foreach (UnityEditor.Animations.AnimatorControllerLayer _StubReg in array)
 		{
 			if (!dir2.All((UnityEditor.Animations.AnimatorControllerLayer l2) => l2.stateMachine != _StubReg.stateMachine))
 			{
-				_StubReg.name = CS_0024_003C_003E8__locals14.CloneServer(_StubReg.name);
-				_StubReg.stateMachine.name = CS_0024_003C_003E8__locals14.CloneServer(_StubReg.stateMachine.name);
-				_StubReg.stateMachine.AssetPredicate(delegate(AnimatorState s)
+				_StubReg.name = CloneServer(_StubReg.name);
+				_StubReg.stateMachine.name = CloneServer(_StubReg.stateMachine.name);
+				_StubReg.stateMachine.ForEachState(delegate(AnimatorState s)
 				{
-					s.name = CS_0024_003C_003E8__locals14.CloneServer(s.name);
+					s.name = CloneServer(s.name);
 				});
 			}
 		}
-		CS_0024_003C_003E8__locals14.m_ProductReg.layers = layers;
-		CS_0024_003C_003E8__locals14.systemReg = new HashSet<Motion>();
-		CS_0024_003C_003E8__locals14.m_ExpressionReg = new Dictionary<Motion, Motion>();
+		ord.layers = layers;
+		HashSet<Motion> systemReg = new HashSet<Motion>();
+		Dictionary<Motion, Motion> m_ExpressionReg = new Dictionary<Motion, Motion>();
 		array = dir2;
 		for (int num = 0; num < array.Length; num++)
 		{
-			array[num].stateMachine.AssetPredicate(delegate(AnimatorState s)
+			array[num].stateMachine.ForEachState(delegate(AnimatorState s)
 			{
-				s.motion = CS_0024_003C_003E8__locals14.DeleteServer(s.motion);
+				s.motion = DeleteServer(s.motion);
 			});
 		}
 		return dir2;
+		string CloneServer(string name)
+		{
+			MatchCollection matchCollection = Regex.Matches(name, "%(.+?)%");
+			if (matchCollection.Count > 0)
+			{
+				for (int num3 = matchCollection.Count - 1; num3 >= 0; num3--)
+				{
+					Match match = matchCollection[num3];
+					string text = match.Groups[1].Value;
+					if (_CandidateReg.TryGetValue(text, out var value))
+					{
+						text = value;
+					}
+					name = name.Remove(match.Index, match.Length).Insert(match.Index, text);
+				}
+			}
+			return name;
+		}
+		Motion DeleteServer(Motion m)
+		{
+			if (!m)
+			{
+				return null;
+			}
+			if (m_ExpressionReg.TryGetValue(m, out var value))
+			{
+				return value;
+			}
+			if (systemReg.Add(m))
+			{
+				if (m is UnityEditor.Animations.BlendTree blendTree)
+				{
+					UnityEditor.Animations.BlendTree blendTree2 = blendTree;
+					bool flag = false;
+					if (blendTree.name.StartsWith("T_"))
+					{
+						flag = true;
+						blendTree2 = ReflectServer<UnityEditor.Animations.BlendTree>(blendTree);
+					}
+					ChildMotion[] children = blendTree.children;
+					for (int i = 0; i < children.Length; i++)
+					{
+						Motion motion = children[i].motion;
+						Motion motion2 = DeleteServer(motion);
+						if (!flag && motion != motion2)
+						{
+							flag = true;
+							blendTree2 = ReflectServer<UnityEditor.Animations.BlendTree>(blendTree);
+						}
+						children[i].motion = motion2;
+					}
+					blendTree2.children = children;
+					EditorUtility.SetDirty(blendTree2);
+					return blendTree2;
+				}
+				AnimationClip animationClip = (AnimationClip)m;
+				AnimationClip animationClip2 = animationClip;
+				bool flag2 = false;
+				if (animationClip.name.StartsWith("T_"))
+				{
+					animationClip2 = ReflectServer<AnimationClip>(animationClip);
+					flag2 = true;
+				}
+				EditorCurveBinding[] curveBindings = AnimationUtility.GetCurveBindings(animationClip);
+				for (int j = 0; j < curveBindings.Length; j++)
+				{
+					EditorCurveBinding binding = curveBindings[j];
+					if (!(binding.type != typeof(Animator)) && !(binding.path != string.Empty) && _CandidateReg.ContainsKey(binding.propertyName))
+					{
+						if (!flag2)
+						{
+							animationClip2 = ReflectServer<AnimationClip>(animationClip);
+							flag2 = true;
+						}
+						AnimationCurve editorCurve = AnimationUtility.GetEditorCurve(animationClip2, binding);
+						AnimationUtility.SetEditorCurve(animationClip2, binding, null);
+						binding.propertyName = _CandidateReg[binding.propertyName];
+						AnimationUtility.SetEditorCurve(animationClip2, binding, editorCurve);
+						EditorUtility.SetDirty(animationClip2);
+					}
+				}
+				return animationClip2;
+			}
+			return m;
+		}
+		T ReflectServer<T>(T m) where T : Motion
+		{
+			string text = ((m is AnimationClip) ? ".anim" : ".asset");
+			string text2 = $"{GetSettings().saveFolder}/Animation Clips/{ord.name}";
+			EditorUtils.PrepareAssetPath(text2, overridecust: false, EditorUtils.PathOption.ForceFolder);
+			string text3 = EditorUtils.PrepareAssetPath(text2, m.name + text, writestate: true);
+			bool proc;
+			T val = EditorUtils.CloneToAsset(m, text3, out proc, isinfo2: false);
+			if (!proc)
+			{
+				AssetDatabase.ImportAsset(text3);
+			}
+			else
+			{
+				EditorUtils.AddSubAsset(val, ord);
+			}
+			m_ExpressionReg.Add(m, val);
+			return val;
+		}
 	}
 
-	private static void SetAlgo(AnimatorStateMachine param, string map, string consumer, bool istask2, bool skipconnection3 = true)
+	private static void ReplaceParameterInStateMachine(AnimatorStateMachine param, string map, string consumer, bool istask2, bool skipconnection3 = true)
 	{
-		_003C_003Ec__DisplayClass379_0 CS_0024_003C_003E8__locals15 = new _003C_003Ec__DisplayClass379_0();
-		CS_0024_003C_003E8__locals15._ReaderReg = istask2;
-		CS_0024_003C_003E8__locals15.m_BridgeReg = map;
-		CS_0024_003C_003E8__locals15.m_StrategyReg = consumer;
 		if (AnimatorTypeCache.IsVRCSDKAvailable())
 		{
-			CS_0024_003C_003E8__locals15.CollectServer(param.behaviours);
+			CollectServer(param.behaviours);
 		}
-		param.AssetPredicate(delegate(AnimatorState s)
+		param.ForEachState(delegate(AnimatorState s)
 		{
 			if (s.cycleOffsetParameterActive)
 			{
-				s.cycleOffsetParameter = CS_0024_003C_003E8__locals15.ViewServer(s.cycleOffsetParameter);
+				s.cycleOffsetParameter = ViewServer(s.cycleOffsetParameter);
 			}
 			if (s.mirrorParameterActive)
 			{
-				s.mirrorParameter = CS_0024_003C_003E8__locals15.ViewServer(s.mirrorParameter);
+				s.mirrorParameter = ViewServer(s.mirrorParameter);
 			}
 			if (s.speedParameterActive)
 			{
-				s.speedParameter = CS_0024_003C_003E8__locals15.ViewServer(s.speedParameter);
+				s.speedParameter = ViewServer(s.speedParameter);
 			}
 			if (s.timeParameterActive)
 			{
-				s.timeParameter = CS_0024_003C_003E8__locals15.ViewServer(s.timeParameter);
+				s.timeParameter = ViewServer(s.timeParameter);
 			}
-			CS_0024_003C_003E8__locals15.ResolveServer(s.motion);
+			ResolveServer(s.motion);
 			for (int num = s.transitions.Length - 1; num >= 0; num--)
 			{
 				AnimatorCondition[] conditions = s.transitions[num].conditions;
 				for (int num2 = s.transitions[num].conditions.Length - 1; num2 >= 0; num2--)
 				{
-					conditions[num2].parameter = CS_0024_003C_003E8__locals15.ViewServer(conditions[num2].parameter);
+					conditions[num2].parameter = ViewServer(conditions[num2].parameter);
 				}
 				s.transitions[num].conditions = conditions;
 			}
 			EditorUtility.SetDirty(s);
 			if (AnimatorTypeCache.IsVRCSDKAvailable())
 			{
-				CS_0024_003C_003E8__locals15.CollectServer(s.behaviours);
+				CollectServer(s.behaviours);
 			}
 		}, requiresc: false);
 		param.ForEachTransition(delegate(AnimatorStateTransitionSet t)
@@ -13445,7 +12495,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			for (int num = t.GetConditions().Length - 1; num >= 0; num--)
 			{
 				AnimatorCondition[] conditions = t.GetConditions();
-				conditions[num].parameter = CS_0024_003C_003E8__locals15.ViewServer(conditions[num].parameter);
+				conditions[num].parameter = ViewServer(conditions[num].parameter);
 				t.SetConditions(conditions);
 			}
 			EditorUtility.SetDirty((AnimatorTransitionBase)t);
@@ -13456,36 +12506,129 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		foreach (AnimatorStateMachine item in param.stateMachines.Select((ChildAnimatorStateMachine c) => c.stateMachine))
 		{
-			SetAlgo(item, CS_0024_003C_003E8__locals15.m_BridgeReg, CS_0024_003C_003E8__locals15.m_StrategyReg, CS_0024_003C_003E8__locals15._ReaderReg);
+			ReplaceParameterInStateMachine(item, map, consumer, istask2);
+		}
+		void CollectServer(StateMachineBehaviour[] behaviours)
+		{
+			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
+			{
+				if (stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType())
+				{
+					AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour);
+					for (int num = parameterDriverBinding.parameters.Count - 1; num >= 0; num--)
+					{
+						if (PushServer(parameterDriverBinding.parameters[num].GetName()))
+						{
+							parameterDriverBinding.parameters[num].SetName(ViewServer(parameterDriverBinding.parameters[num].GetName()));
+						}
+						if (PushServer(parameterDriverBinding.parameters[num].GetSource()))
+						{
+							parameterDriverBinding.parameters[num].SetSource(ViewServer(parameterDriverBinding.parameters[num].GetSource()));
+						}
+					}
+					EditorUtility.SetDirty(stateMachineBehaviour);
+				}
+			}
+		}
+		bool PushServer(string s)
+		{
+			if (istask2 && s == map)
+			{
+				return true;
+			}
+			if (istask2)
+			{
+				return false;
+			}
+			return s.Contains(map);
+		}
+		void ResolveServer(Motion motion)
+		{
+			if (motion is UnityEditor.Animations.BlendTree blendTree)
+			{
+				blendTree.blendParameter = ViewServer(blendTree.blendParameter);
+				blendTree.blendParameterY = ViewServer(blendTree.blendParameterY);
+				EditorUtility.SetDirty(blendTree);
+				foreach (Motion item2 in blendTree.children.Select((ChildMotion c) => c.motion))
+				{
+					ResolveServer(item2);
+				}
+			}
+		}
+		string ViewServer(string s)
+		{
+			if (!string.IsNullOrEmpty(s) && PushServer(s))
+			{
+				return s.Replace(map, consumer);
+			}
+			return s;
 		}
 	}
 
-	private static void PostAlgo(AnimatorStateMachine init, string token, string serv, bool isord2, bool islast3 = true)
+	private static void ReplaceParameterInParameterDrivers(AnimatorStateMachine init, string token, string serv, bool isord2, bool islast3 = true)
 	{
-		_003C_003Ec__DisplayClass380_0 CS_0024_003C_003E8__locals5 = new _003C_003Ec__DisplayClass380_0();
-		CS_0024_003C_003E8__locals5.customerReg = isord2;
-		CS_0024_003C_003E8__locals5._DatabaseReg = token;
-		CS_0024_003C_003E8__locals5.m_ExporterReg = serv;
 		init.ForEachStateMachine(delegate(AnimatorStateMachine m)
 		{
-			CS_0024_003C_003E8__locals5.ForgotServer(m.behaviours);
+			ForgotServer(m.behaviours);
 			ChildAnimatorState[] states = m.states;
 			foreach (ChildAnimatorState childAnimatorState in states)
 			{
-				CS_0024_003C_003E8__locals5.ForgotServer(childAnimatorState.state.behaviours);
+				ForgotServer(childAnimatorState.state.behaviours);
 			}
 		});
+		bool FillServer(string s)
+		{
+			if (isord2 && s == token)
+			{
+				return true;
+			}
+			if (!isord2)
+			{
+				return s.Contains(token);
+			}
+			return false;
+		}
+		void ForgotServer(StateMachineBehaviour[] behaviours)
+		{
+			if (behaviours != null)
+			{
+				foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
+				{
+					if (stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType())
+					{
+						AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour);
+						for (int num = parameterDriverBinding.parameters.Count - 1; num >= 0; num--)
+						{
+							if (FillServer(parameterDriverBinding.parameters[num].GetName()))
+							{
+								parameterDriverBinding.parameters[num].SetName(WriteServer(parameterDriverBinding.parameters[num].GetName()));
+							}
+							if (FillServer(parameterDriverBinding.parameters[num].GetSource()))
+							{
+								parameterDriverBinding.parameters[num].SetSource(WriteServer(parameterDriverBinding.parameters[num].GetSource()));
+							}
+						}
+						EditorUtility.SetDirty(stateMachineBehaviour);
+					}
+				}
+			}
+		}
+		string WriteServer(string s)
+		{
+			if (!string.IsNullOrEmpty(s) && FillServer(s))
+			{
+				return s.Replace(token, serv);
+			}
+			return s;
+		}
 	}
 
-	private static void SetupAlgo(AnimatorStateMachine res, string connection, bool insertrule = true)
+	private static void RemoveParameterUsagesFromStateMachine(AnimatorStateMachine res, string connection, bool insertrule = true)
 	{
-		_003C_003Ec__DisplayClass381_0 CS_0024_003C_003E8__locals22 = new _003C_003Ec__DisplayClass381_0();
-		CS_0024_003C_003E8__locals22._IdentifierReg = connection;
-		CS_0024_003C_003E8__locals22.m_DispatcherReg = res;
-		CS_0024_003C_003E8__locals22._AttrReg = null;
+		Action<StateMachineBehaviour[]> _AttrReg = null;
 		if (AnimatorTypeCache.IsVRCSDKAvailable())
 		{
-			CS_0024_003C_003E8__locals22._AttrReg = delegate(StateMachineBehaviour[] b)
+			_AttrReg = delegate(StateMachineBehaviour[] b)
 			{
 				foreach (StateMachineBehaviour stateMachineBehaviour in b)
 				{
@@ -13494,7 +12637,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						AnimatorTypeCache.ParameterDriverBinding parameterDriverBinding = new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour);
 						for (int num2 = parameterDriverBinding.parameters.Count - 1; num2 >= 0; num2--)
 						{
-							if (CS_0024_003C_003E8__locals22.CheckServer(parameterDriverBinding.parameters[num2].GetName()))
+							if (CheckServer(parameterDriverBinding.parameters[num2].GetName()))
 							{
 								parameterDriverBinding.RemoveParameter(num2);
 							}
@@ -13504,62 +12647,94 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 			};
 		}
-		CS_0024_003C_003E8__locals22.m_DispatcherReg.AssetPredicate(delegate(AnimatorState s)
+		res.ForEachState(delegate(AnimatorState s)
 		{
-			if (s.cycleOffsetParameterActive && CS_0024_003C_003E8__locals22.CheckServer(s.cycleOffsetParameter))
+			if (s.cycleOffsetParameterActive && CheckServer(s.cycleOffsetParameter))
 			{
 				s.cycleOffsetParameterActive = false;
 			}
-			if (s.mirrorParameterActive && CS_0024_003C_003E8__locals22.CheckServer(s.mirrorParameter))
+			if (s.mirrorParameterActive && CheckServer(s.mirrorParameter))
 			{
 				s.mirrorParameterActive = false;
 			}
-			if (s.speedParameterActive && CS_0024_003C_003E8__locals22.CheckServer(s.speedParameter))
+			if (s.speedParameterActive && CheckServer(s.speedParameter))
 			{
 				s.speedParameterActive = false;
 			}
-			if (s.timeParameterActive && CS_0024_003C_003E8__locals22.CheckServer(s.timeParameter))
+			if (s.timeParameterActive && CheckServer(s.timeParameter))
 			{
 				s.timeParameterActive = false;
 			}
-			CS_0024_003C_003E8__locals22.PrepareServer(s.transitions, s.RemoveTransition);
+			PrepareServer<AnimatorStateTransition>(s.transitions, s.RemoveTransition);
 			if (AnimatorTypeCache.IsVRCSDKAvailable())
 			{
-				CS_0024_003C_003E8__locals22._AttrReg(s.behaviours);
+				_AttrReg(s.behaviours);
 			}
 		});
-		CS_0024_003C_003E8__locals22.PrepareServer(CS_0024_003C_003E8__locals22.m_DispatcherReg.entryTransitions, delegate(AnimatorTransition t)
+		PrepareServer<AnimatorTransition>(res.entryTransitions, delegate(AnimatorTransition t)
 		{
-			CS_0024_003C_003E8__locals22.m_DispatcherReg.RemoveEntryTransition(t);
+			res.RemoveEntryTransition(t);
 		});
-		CS_0024_003C_003E8__locals22.PrepareServer(CS_0024_003C_003E8__locals22.m_DispatcherReg.anyStateTransitions, delegate(AnimatorStateTransition t)
+		PrepareServer<AnimatorStateTransition>(res.anyStateTransitions, delegate(AnimatorStateTransition t)
 		{
-			CS_0024_003C_003E8__locals22.m_DispatcherReg.RemoveAnyStateTransition(t);
+			res.RemoveAnyStateTransition(t);
 		});
 		if (AnimatorTypeCache.IsVRCSDKAvailable())
 		{
-			CS_0024_003C_003E8__locals22._AttrReg(CS_0024_003C_003E8__locals22.m_DispatcherReg.behaviours);
+			_AttrReg(res.behaviours);
 		}
 		if (insertrule)
 		{
-			ChildAnimatorStateMachine[] stateMachines = CS_0024_003C_003E8__locals22.m_DispatcherReg.stateMachines;
+			ChildAnimatorStateMachine[] stateMachines = res.stateMachines;
 			foreach (ChildAnimatorStateMachine childAnimatorStateMachine in stateMachines)
 			{
-				SetupAlgo(childAnimatorStateMachine.stateMachine, CS_0024_003C_003E8__locals22._IdentifierReg);
+				RemoveParameterUsagesFromStateMachine(childAnimatorStateMachine.stateMachine, connection);
+			}
+		}
+		bool CheckServer(string s)
+		{
+			if (matchWholeWord && s == connection)
+			{
+				return true;
+			}
+			if (matchWholeWord)
+			{
+				return false;
+			}
+			return s.Contains(connection);
+		}
+		void PrepareServer<T>(T[] transitions, Action<T> removeTransitionAction) where T : AnimatorTransitionBase
+		{
+			if (transitions != null)
+			{
+				for (int num2 = transitions.Length - 1; num2 >= 0; num2--)
+				{
+					T val = transitions[num2];
+					for (int num3 = val.conditions.Length - 1; num3 >= 0; num3--)
+					{
+						AnimatorCondition condition = val.conditions[num3];
+						if (CheckServer(condition.parameter))
+						{
+							val.RemoveCondition(condition);
+							if (val.conditions.Length == 0)
+							{
+								removeTransitionAction(val);
+							}
+						}
+					}
+				}
 			}
 		}
 	}
 
-	private static void EnableAlgo(UnityEditor.Animations.AnimatorControllerLayer item, string attr)
+	private static void AppendSuffixToLayerParameters(UnityEditor.Animations.AnimatorControllerLayer item, string attr)
 	{
-		_003C_003Ec__DisplayClass382_0 CS_0024_003C_003E8__locals9 = new _003C_003Ec__DisplayClass382_0();
-		CS_0024_003C_003E8__locals9._RegistryReg = attr;
-		item.stateMachine.AssetPredicate(delegate(AnimatorState s)
+		item.stateMachine.ForEachState(delegate(AnimatorState s)
 		{
-			s.mirrorParameter = CS_0024_003C_003E8__locals9.RegisterServer(s.mirrorParameter);
-			s.cycleOffsetParameter = CS_0024_003C_003E8__locals9.RegisterServer(s.cycleOffsetParameter);
-			s.speedParameter = CS_0024_003C_003E8__locals9.RegisterServer(s.speedParameter);
-			s.timeParameter = CS_0024_003C_003E8__locals9.RegisterServer(s.timeParameter);
+			s.mirrorParameter = RegisterServer(s.mirrorParameter);
+			s.cycleOffsetParameter = RegisterServer(s.cycleOffsetParameter);
+			s.speedParameter = RegisterServer(s.speedParameter);
+			s.timeParameter = RegisterServer(s.timeParameter);
 			StateMachineBehaviour[] behaviours = s.behaviours;
 			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
 			{
@@ -13567,7 +12742,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					foreach (AnimatorTypeCache.ParameterDriverBinding.ParameterEntry parameter in new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour).parameters)
 					{
-						parameter.SetName(CS_0024_003C_003E8__locals9.RegisterServer(parameter.GetName()));
+						parameter.SetName(RegisterServer(parameter.GetName()));
 						EditorUtility.SetDirty(stateMachineBehaviour);
 					}
 				}
@@ -13578,7 +12753,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				AnimatorCondition[] conditions2 = animatorStateTransition2.conditions;
 				for (int k = 0; k < animatorStateTransition2.conditions.Length; k++)
 				{
-					conditions2[k].parameter = CS_0024_003C_003E8__locals9.RegisterServer(conditions2[k].parameter);
+					conditions2[k].parameter = RegisterServer(conditions2[k].parameter);
 				}
 				animatorStateTransition2.conditions = conditions2;
 				EditorUtility.SetDirty(animatorStateTransition2);
@@ -13590,19 +12765,63 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			AnimatorCondition[] conditions = animatorStateTransition.conditions;
 			for (int num2 = 0; num2 < animatorStateTransition.conditions.Length; num2++)
 			{
-				conditions[num2].parameter = CS_0024_003C_003E8__locals9.RegisterServer(conditions[num2].parameter);
+				conditions[num2].parameter = RegisterServer(conditions[num2].parameter);
 			}
 			animatorStateTransition.conditions = conditions;
 			animatorStateTransition.SetDirty();
 		}
-		CS_0024_003C_003E8__locals9.PatchServer(item.stateMachine);
+		PatchServer(item.stateMachine);
+		void PatchServer(AnimatorStateMachine m)
+		{
+			m.name += attr;
+			StateMachineBehaviour[] behaviours = m.behaviours;
+			foreach (StateMachineBehaviour stateMachineBehaviour in behaviours)
+			{
+				if (stateMachineBehaviour.GetType() == AnimatorTypeCache.GetParameterDriverType())
+				{
+					foreach (AnimatorTypeCache.ParameterDriverBinding.ParameterEntry parameter2 in new AnimatorTypeCache.ParameterDriverBinding(stateMachineBehaviour).parameters)
+					{
+						parameter2.SetName(RegisterServer(parameter2.GetName()));
+					}
+					EditorUtility.SetDirty(stateMachineBehaviour);
+				}
+			}
+			for (int j = 0; j < m.entryTransitions.Length; j++)
+			{
+				AnimatorTransition animatorTransition = m.entryTransitions[j];
+				AnimatorCondition[] conditions2 = animatorTransition.conditions;
+				for (int k = 0; k < animatorTransition.conditions.Length; k++)
+				{
+					conditions2[k].parameter = RegisterServer(conditions2[k].parameter);
+				}
+				animatorTransition.conditions = conditions2;
+				EditorUtility.SetDirty(animatorTransition);
+			}
+			ChildAnimatorStateMachine[] stateMachines = m.stateMachines;
+			for (int i = 0; i < stateMachines.Length; i++)
+			{
+				ChildAnimatorStateMachine childAnimatorStateMachine = stateMachines[i];
+				if (childAnimatorStateMachine.stateMachine != m)
+				{
+					PatchServer(childAnimatorStateMachine.stateMachine);
+				}
+			}
+		}
+		string RegisterServer(string s)
+		{
+			if (!string.IsNullOrEmpty(s) && !EditorUtils.reservedAvatarParameters.Contains(s))
+			{
+				return s + attr;
+			}
+			return s;
+		}
 	}
 
-	internal static void PublishAlgo(UnityEditor.Animations.AnimatorController v, int sizecol, UnityEngine.AnimatorControllerParameterType consumer)
+	internal static void ConvertParameterType(UnityEditor.Animations.AnimatorController v, int sizecol, UnityEngine.AnimatorControllerParameterType consumer)
 	{
 		UnityEngine.AnimatorControllerParameter[] parameters = v.parameters;
 		UnityEngine.AnimatorControllerParameter tagReg = parameters[sizecol];
-		if (RateAnnotation(tagReg.type == consumer, $"Parameter {tagReg.name} is already of type {consumer}!"))
+		if (LogWarningIf(tagReg.type == consumer, $"Parameter {tagReg.name} is already of type {consumer}!"))
 		{
 			return;
 		}
@@ -13680,7 +12899,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer = v.layers[num3];
 				EditorUtility.DisplayProgressBar("Converting Parameter", $"{animatorControllerLayer.name} ({num3 + 1}/{num})", (float)(num3 + 1) * num2);
-				PopAlgo(v, animatorControllerLayer.stateMachine, tagReg.name, tagReg.type, consumer);
+				ConvertParameterInStateMachine(v, animatorControllerLayer.stateMachine, tagReg.name, tagReg.type, consumer);
 			}
 		}
 		finally
@@ -13691,10 +12910,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		UnityEngine.AnimatorControllerParameterType type = tagReg.type;
 		parameters[sizecol].type = consumer;
 		v.parameters = parameters;
-		CustomizeAnnotation($"Finished converting {tagReg.name} from {type} to {consumer}!");
+		LogInfo($"Finished converting {tagReg.name} from {type} to {consumer}!");
 	}
 
-	internal static void PopAlgo(UnityEditor.Animations.AnimatorController config, AnimatorStateMachine ivk, string dir, UnityEngine.AnimatorControllerParameterType last2, UnityEngine.AnimatorControllerParameterType value3)
+	internal static void ConvertParameterInStateMachine(UnityEditor.Animations.AnimatorController config, AnimatorStateMachine ivk, string dir, UnityEngine.AnimatorControllerParameterType last2, UnityEngine.AnimatorControllerParameterType value3)
 	{
 		_003C_003Ec__DisplayClass384_0 asset = default(_003C_003Ec__DisplayClass384_0);
 		asset.listenerReg = dir;
@@ -13733,13 +12952,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				if ((bool)item3.destinationStateMachine)
 				{
 					AnimatorTransition cust = ivk.AddEntryTransition(item3.destinationStateMachine);
-					TestAlgo(item3, cust);
+					CopyTransitionData(item3, cust);
 				}
 			}
 			else
 			{
 				AnimatorTransition cust2 = ivk.AddEntryTransition(item3.destinationState);
-				TestAlgo(item3, cust2);
+				CopyTransitionData(item3, cust2);
 			}
 		}
 		foreach (AnimatorTransitionBase item4 in helper2)
@@ -13755,13 +12974,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				if ((bool)item5.destinationStateMachine)
 				{
 					AnimatorStateTransition cust3 = ivk.AddAnyStateTransition(item5.destinationStateMachine);
-					TestAlgo(item5, cust3);
+					CopyTransitionData(item5, cust3);
 				}
 			}
 			else
 			{
 				AnimatorStateTransition cust4 = ivk.AddAnyStateTransition(item5.destinationState);
-				TestAlgo(item5, cust4);
+				CopyTransitionData(item5, cust4);
 			}
 		}
 		foreach (AnimatorTransitionBase item6 in helper3)
@@ -13790,11 +13009,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		stateMachines = ivk.stateMachines;
 		foreach (ChildAnimatorStateMachine childAnimatorStateMachine2 in stateMachines)
 		{
-			PopAlgo(config, childAnimatorStateMachine2.stateMachine, asset.listenerReg, asset.m_GetterReg, asset.m_InterceptorReg);
+			ConvertParameterInStateMachine(config, childAnimatorStateMachine2.stateMachine, asset.listenerReg, asset.m_GetterReg, asset.m_InterceptorReg);
 		}
 	}
 
-	internal static void ComputeAlgo(AnimatorTransitionBase[] v, string vis, UnityEngine.AnimatorControllerParameterType serv, UnityEngine.AnimatorControllerParameterType task2, out List<AnimatorTransitionBase> init3, out List<AnimatorTransitionBase> def4)
+	internal static void ConvertParameterInTransitions(AnimatorTransitionBase[] v, string vis, UnityEngine.AnimatorControllerParameterType serv, UnityEngine.AnimatorControllerParameterType task2, out List<AnimatorTransitionBase> init3, out List<AnimatorTransitionBase> def4)
 	{
 		init3 = (def4 = null);
 		if (serv == task2)
@@ -13836,19 +13055,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								if (animatorTransitionBase is AnimatorStateTransition spec)
 								{
 									AnimatorStateTransition animatorStateTransition = new AnimatorStateTransition();
-									TestAlgo(spec, animatorStateTransition);
+									CopyTransitionData(spec, animatorStateTransition);
 									animatorTransitionBase3 = animatorStateTransition;
 								}
 								else if (animatorTransitionBase is AnimatorTransition spec2)
 								{
 									AnimatorTransition animatorTransition = new AnimatorTransition();
-									TestAlgo(spec2, animatorTransition);
+									CopyTransitionData(spec2, animatorTransition);
 									animatorTransitionBase3 = animatorTransition;
 								}
 								else
 								{
 									AnimatorTransitionBase animatorTransitionBase4 = (AnimatorTransitionBase)Activator.CreateInstance(animatorTransitionBase.GetType());
-									TestAlgo(animatorTransitionBase, animatorTransitionBase4);
+									CopyTransitionData(animatorTransitionBase, animatorTransitionBase4);
 									animatorTransitionBase3 = animatorTransitionBase4;
 								}
 								Undo.RegisterCreatedObjectUndo(animatorTransitionBase3, "Convert Parameter");
@@ -13912,7 +13131,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 								continue;
 							}
 							AnimatorCondition animatorCondition = animatorTransitionBase2.conditions[advisorReg];
-							if (animatorCondition.mode != mode && ((mode == AnimatorConditionMode.Less && animatorCondition.threshold <= array[infoReg].threshold + num2) | (mode == AnimatorConditionMode.Greater && animatorCondition.threshold >= array[infoReg].threshold - num2)))
+							if (animatorCondition.mode == mode)
+							{
+								continue;
+							}
+							bool num5 = mode == AnimatorConditionMode.Less && animatorCondition.threshold <= array[infoReg].threshold + num2;
+							bool flag6 = mode == AnimatorConditionMode.Greater && animatorCondition.threshold >= array[infoReg].threshold - num2;
+							if (num5 || flag6)
 							{
 								IEnumerable<AnimatorCondition> key = array.Where((AnimatorCondition _, int index) => index != infoReg);
 								IEnumerable<AnimatorCondition> b = animatorTransitionBase2.conditions.Where((AnimatorCondition _, int index) => index != advisorReg);
@@ -13992,19 +13217,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			List<AnimatorTransitionBase> init4 = init3;
 			List<AnimatorTransitionBase> def5 = def4;
-			int num5 = 0;
+			int num6 = 0;
 			do
 			{
-				ComputeAlgo(init4.ToArray(), vis, serv, task2, out init4, out def5);
+				ConvertParameterInTransitions(init4.ToArray(), vis, serv, task2, out init4, out def5);
 				init3.AddRange(init4);
 				def4.AddRange(def5);
-				num5++;
+				num6++;
 			}
-			while (init4.Any() && num5 <= 30);
+			while (init4.Any() && num6 <= 30);
 		}
 	}
 
-	private static void MoveAlgo()
+	private static void ToggleMakeMultipleTransitionsMode()
 	{
 		makeMultipleTransitionsMode = !makeMultipleTransitionsMode;
 		if (makeMultipleTransitionsMode)
@@ -14015,11 +13240,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		else
 		{
-			ConcatAlgo();
+			ApplyMakeMultipleTransitions();
 		}
 	}
 
-	private static void ConcatAlgo()
+	private static void ApplyMakeMultipleTransitions()
 	{
 		List<AnimatorTransitionBase> list = new List<AnimatorTransitionBase>();
 		if (selectedStates.Count <= 0 && selectedStateMachines.Length == 0 && !exitNodeSelected)
@@ -14086,17 +13311,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		list.ForEach(delegate(AnimatorTransitionBase t)
 		{
-			RateAlgo(AddInitializer().defaultTransition, t);
+			CopyStateTransitionSettings(GetSettings().defaultTransition, t);
 		});
 		UnityEngine.Object[] objects = list.ToArray();
 		Selection.objects = objects;
 		if (anyStateNodeSelected || entryNodeSelected)
 		{
-			InterruptAlgo(wantfirst: false);
+			RebuildGraph(wantfirst: false);
 		}
 	}
 
-	private static void CallAlgo()
+	private static void PackIntoStateMachine()
 	{
 		MethodInfo _PrototypeReg = typeof(AnimatorStateMachine).GetMethod("MoveState", BindingFlags.Instance | BindingFlags.NonPublic);
 		MethodInfo method = typeof(AnimatorStateMachine).GetMethod("MoveStateMachine", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -14153,7 +13378,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		m_RuleReg.stateMachines = stateMachines;
 	}
 
-	private static void CancelAlgo()
+	private static void UnpackStateMachine()
 	{
 		MethodInfo method = typeof(AnimatorStateMachine).GetMethod("MoveState", BindingFlags.Instance | BindingFlags.NonPublic);
 		MethodInfo method2 = typeof(AnimatorStateMachine).GetMethod("MoveStateMachine", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -14212,7 +13437,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		ActiveStateMachine().stateMachines = stateMachines2;
 	}
 
-	private static void CountAlgo()
+	private static void AlignSelectedNodesToMaxX()
 	{
 		ChildAnimatorState[] source = ActiveStateMachine().states.Where((ChildAnimatorState c) => selectedStates.Contains(c.state)).ToArray();
 		float x = source.Max((ChildAnimatorState c) => c.position.x);
@@ -14241,11 +13466,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorUtility.SetDirty(ActiveController());
 		if (entryNodeSelected || exitNodeSelected)
 		{
-			InterruptAlgo(wantfirst: false);
+			RebuildGraph(wantfirst: false);
 		}
 	}
 
-	private static void DisableAlgo()
+	private static void AlignSelectedNodesToMinY()
 	{
 		ChildAnimatorState[] source = ActiveStateMachine().states.Where((ChildAnimatorState c) => selectedStates.Contains(c.state)).ToArray();
 		float y = source.Min((ChildAnimatorState c) => c.position.y);
@@ -14274,11 +13499,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorUtility.SetDirty(ActiveController());
 		if (entryNodeSelected || exitNodeSelected)
 		{
-			InterruptAlgo(wantfirst: false);
+			RebuildGraph(wantfirst: false);
 		}
 	}
 
-	private static void InsertAlgo()
+	private static void ToggleSelectAllStates()
 	{
 		if (selectedStates.Count == 0)
 		{
@@ -14290,7 +13515,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void RestartAlgo(AnimatorStateMachine param, IEnumerable<AnimatorState> vis, string serv)
+	private static void RenameStates(AnimatorStateMachine param, IEnumerable<AnimatorState> vis, string serv)
 	{
 		foreach (AnimatorState vi in vis)
 		{
@@ -14302,12 +13527,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void QueryAlgo(AnimatorState i)
+	private static void ApplyDefaultStateSettings(AnimatorState i)
 	{
-		AddAlgo(EditorSettings.GetInstance().defaultState, i);
+		CopyStateSettings(EditorSettings.GetInstance().defaultState, i);
 	}
 
-	private static void AddAlgo(AnimatorState last, AnimatorState reg)
+	private static void CopyStateSettings(AnimatorState last, AnimatorState reg)
 	{
 		string text = reg.name;
 		Motion motion = reg.motion;
@@ -14317,7 +13542,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorUtility.SetDirty(reg);
 	}
 
-	private static string[] InvokeAlgo(AnimatorState setup)
+	private static string[] GetStateTags(AnimatorState setup)
 	{
 		if (setup.tag.IsNullOrWhiteSpace())
 		{
@@ -14326,35 +13551,35 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return setup.tag.Split(new char[1] { ',' });
 	}
 
-	private static bool FindAlgo(AnimatorState last)
+	private static bool HasCommentTag(AnimatorState last)
 	{
-		return InvokeAlgo(last).Any((string t) => t == "ce_comment");
+		return GetStateTags(last).Any((string t) => t == "ce_comment");
 	}
 
-	private static bool ExcludeAlgo(AnimatorState reference)
+	private static bool HasBigCommentTag(AnimatorState reference)
 	{
-		return InvokeAlgo(reference).Any((string t) => t == "ce_bigcomment");
+		return GetStateTags(reference).Any((string t) => t == "ce_bigcomment");
 	}
 
-	private static bool InitAlgo(AnimatorState param)
+	private static bool IsCommentState(AnimatorState param)
 	{
-		if (FindAlgo(param))
+		if (HasCommentTag(param))
 		{
 			return true;
 		}
-		return ExcludeAlgo(param);
+		return HasBigCommentTag(param);
 	}
 
-	private static bool VisitAlgo(AnimatorState asset)
+	private static bool HasCosmeticOnlyStyleTag(AnimatorState asset)
 	{
-		return InvokeAlgo(asset).Any((string t) => cosmeticOnlyStyleNames.Contains(t));
+		return GetStateTags(asset).Any((string t) => cosmeticOnlyStyleNames.Contains(t));
 	}
 
-	private static void DefineAlgo(AnimatorState config, string second)
+	private static void AddStateTag(AnimatorState config, string second)
 	{
 		if (!string.IsNullOrWhiteSpace(config.tag))
 		{
-			if (!InvokeAlgo(config).Contains(second))
+			if (!GetStateTags(config).Contains(second))
 			{
 				config.tag = config.tag + "," + second;
 			}
@@ -14366,26 +13591,26 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		config.SetDirty();
 	}
 
-	private static void StartAlgo(AnimatorState config, string ord)
+	private static void RemoveStateTag(AnimatorState config, string ord)
 	{
 		if (!string.IsNullOrWhiteSpace(config.tag))
 		{
-			string[] array = InvokeAlgo(config);
-			if (array.Contains(ord))
+			string[] stateTags = GetStateTags(config);
+			if (stateTags.Contains(ord))
 			{
-				config.tag = string.Join(",", array.Except(new string[1] { ord }));
+				config.tag = string.Join(",", stateTags.Except(new string[1] { ord }));
 			}
 			config.SetDirty();
 		}
 	}
 
-	private static void ReadAlgo()
+	private static void CopyBehaviours()
 	{
 		UnityEngine.Object obj = Selection.objects.FirstOrDefault((UnityEngine.Object o) => o is AnimatorState || o is AnimatorStateMachine);
 		@struct = (obj as AnimatorState)?.behaviours ?? (obj as AnimatorStateMachine)?.behaviours;
 	}
 
-	private static void SelectAlgo()
+	private static void PasteBehaviours()
 	{
 		AnimatorState[] array = selectedStates.ToArray();
 		AnimatorStateMachine[] array2 = selectedStateMachines;
@@ -14410,7 +13635,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static bool RemoveAlgo()
+	private static bool HasCopiedBehaviours()
 	{
 		if (@struct != null)
 		{
@@ -14419,7 +13644,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return false;
 	}
 
-	private static void InstantiateAlgo()
+	private static void RemoveBehaviours()
 	{
 		AnimatorState[] array = selectedStates.ToArray();
 		AnimatorStateMachine[] array2 = selectedStateMachines;
@@ -14439,7 +13664,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static List<AnimatorStateTransition> AwakeAlgo(List<AnimatorStateTransition> value = null)
+	private static List<AnimatorStateTransition> FilterAnyStateTransitions(List<AnimatorStateTransition> value = null)
 	{
 		if (value == null)
 		{
@@ -14457,7 +13682,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}).ToList();
 	}
 
-	private static List<AnimatorTransitionBase> ResetAlgo(List<AnimatorTransitionBase> info = null)
+	private static List<AnimatorTransitionBase> FilterEntryTransitions(List<AnimatorTransitionBase> info = null)
 	{
 		if (info == null)
 		{
@@ -14466,7 +13691,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return info.Where((AnimatorTransitionBase t) => ActiveStateMachine().entryTransitions.Contains(t)).ToList();
 	}
 
-	private static (AnimatorState, List<AnimatorStateTransition>)[] FlushAlgo(List<AnimatorStateTransition> var1 = null)
+	private static (AnimatorState, List<AnimatorStateTransition>)[] GroupTransitionsBySourceState(List<AnimatorStateTransition> var1 = null)
 	{
 		if (var1 == null)
 		{
@@ -14499,11 +13724,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void ConnectAlgo()
 	{
-		_003C_003Ec__DisplayClass413_0 CS_0024_003C_003E8__locals17 = new _003C_003Ec__DisplayClass413_0();
-		CS_0024_003C_003E8__locals17.tokenReg = new List<AnimatorTransitionBase>();
-		(AnimatorState, List<AnimatorStateTransition>)[] array = FlushAlgo(selectedStateTransitions);
-		CS_0024_003C_003E8__locals17.codeReg = AwakeAlgo();
-		CS_0024_003C_003E8__locals17.m_DicReg = ResetAlgo();
+		List<AnimatorTransitionBase> tokenReg = new List<AnimatorTransitionBase>();
+		(AnimatorState, List<AnimatorStateTransition>)[] array = GroupTransitionsBySourceState(selectedStateTransitions);
+		List<AnimatorStateTransition> codeReg = FilterAnyStateTransitions();
+		List<AnimatorTransitionBase> m_DicReg = FilterEntryTransitions();
 		(AnimatorState, List<List<AnimatorStateTransition>>)[] array2 = new(AnimatorState, List<List<AnimatorStateTransition>>)[array.Length];
 		List<List<AnimatorStateTransition>> list = new List<List<AnimatorStateTransition>>();
 		List<List<AnimatorTransitionBase>> list2 = new List<List<AnimatorTransitionBase>>();
@@ -14521,40 +13745,86 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			}
 			array2[i] = (item, list3);
 		}
-		while (CS_0024_003C_003E8__locals17.codeReg.Count > 0)
+		while (codeReg.Count > 0)
 		{
 			List<AnimatorStateTransition> list5 = new List<AnimatorStateTransition>();
-			list5 = CS_0024_003C_003E8__locals17.codeReg.Where((AnimatorStateTransition t) => t.destinationState == CS_0024_003C_003E8__locals17.codeReg[0].destinationState).ToList();
-			CS_0024_003C_003E8__locals17.codeReg = CS_0024_003C_003E8__locals17.codeReg.Except(list5).ToList();
+			list5 = codeReg.Where((AnimatorStateTransition t) => t.destinationState == codeReg[0].destinationState).ToList();
+			codeReg = codeReg.Except(list5).ToList();
 			list.Add(list5);
 		}
-		while (CS_0024_003C_003E8__locals17.m_DicReg.Count > 0)
+		while (m_DicReg.Count > 0)
 		{
 			List<AnimatorTransitionBase> list6 = new List<AnimatorTransitionBase>();
-			list6 = CS_0024_003C_003E8__locals17.m_DicReg.Where((AnimatorTransitionBase t) => t.destinationState == CS_0024_003C_003E8__locals17.m_DicReg[0].destinationState).ToList();
-			CS_0024_003C_003E8__locals17.m_DicReg = CS_0024_003C_003E8__locals17.m_DicReg.Except(list6).ToList();
+			list6 = m_DicReg.Where((AnimatorTransitionBase t) => t.destinationState == m_DicReg[0].destinationState).ToList();
+			m_DicReg = m_DicReg.Except(list6).ToList();
 			list2.Add(list6);
 		}
 		for (int num = 0; num < array2.Length; num++)
 		{
 			for (int num2 = 0; num2 < array2[num].Item2.Count; num2++)
 			{
-				CS_0024_003C_003E8__locals17.PopThread(array2[num].Item2[num2], array2[num].Item1);
+				PopThread(array2[num].Item2[num2], array2[num].Item1);
 			}
 		}
 		for (int num3 = 0; num3 < list.Count; num3++)
 		{
-			CS_0024_003C_003E8__locals17.MoveThread(list[num3]);
+			MoveThread(list[num3]);
 		}
 		for (int num4 = 0; num4 < list2.Count; num4++)
 		{
-			CS_0024_003C_003E8__locals17.ComputeThread(list2[num4]);
+			ComputeThread(list2[num4]);
 		}
-		Selection.objects = Selection.objects.Concat(CS_0024_003C_003E8__locals17.tokenReg).ToArray();
+		Selection.objects = Selection.objects.Concat(tokenReg).ToArray();
 		EditorUtility.SetDirty(ActiveController());
+		void ComputeThread(List<AnimatorTransitionBase> t)
+		{
+			_003C_003Ec__DisplayClass413_2 _003C_003Ec__DisplayClass413_ = new _003C_003Ec__DisplayClass413_2();
+			_003C_003Ec__DisplayClass413_._TokenizerReg = ActiveStateMachine().AddEntryTransition(t[0].destinationState);
+			EditorUtility.CopySerialized(t[0], _003C_003Ec__DisplayClass413_._TokenizerReg);
+			ActiveStateMachine().RemoveEntryTransition((AnimatorTransition)t[0]);
+			for (int j = 1; j < t.Count; j++)
+			{
+				t[j].conditions.ForEach(_003C_003Ec__DisplayClass413_.CountThread);
+				ActiveStateMachine().RemoveEntryTransition((AnimatorTransition)t[j]);
+			}
+			tokenReg.Add(_003C_003Ec__DisplayClass413_._TokenizerReg);
+		}
+		void MoveThread(List<AnimatorStateTransition> t)
+		{
+			_003C_003Ec__DisplayClass413_3 _003C_003Ec__DisplayClass413_ = new _003C_003Ec__DisplayClass413_3();
+			_003C_003Ec__DisplayClass413_._ComparatorReg = ActiveStateMachine().AddAnyStateTransition(t[0].destinationState);
+			EditorUtility.CopySerialized(t[0], _003C_003Ec__DisplayClass413_._ComparatorReg);
+			ActiveStateMachine().RemoveAnyStateTransition(t[0]);
+			for (int j = 1; j < t.Count; j++)
+			{
+				t[j].conditions.ForEach(_003C_003Ec__DisplayClass413_.DisableThread);
+				ActiveStateMachine().RemoveAnyStateTransition(t[j]);
+			}
+			tokenReg.Add(_003C_003Ec__DisplayClass413_._ComparatorReg);
+		}
+		void PopThread(List<AnimatorStateTransition> t, AnimatorState s)
+		{
+			_003C_003Ec__DisplayClass413_1 _003C_003Ec__DisplayClass413_ = new _003C_003Ec__DisplayClass413_1();
+			if (t.Count == 1)
+			{
+				tokenReg.Add(t[0]);
+			}
+			else
+			{
+				_003C_003Ec__DisplayClass413_._ParamReg = CloneTransitionAsset(t[0]);
+				s.RemoveTransition(t[0]);
+				for (int j = 1; j < t.Count; j++)
+				{
+					t[j].conditions.ForEach(_003C_003Ec__DisplayClass413_.CancelThread);
+					s.RemoveTransition(t[j]);
+				}
+				s.AddTransition(_003C_003Ec__DisplayClass413_._ParamReg);
+				tokenReg.Add(_003C_003Ec__DisplayClass413_._ParamReg);
+			}
+		}
 	}
 
-	private static AnimatorStateTransition CalculateAlgo<T>(T value) where T : AnimatorTransitionBase
+	private static AnimatorStateTransition CloneTransitionAsset<T>(T value) where T : AnimatorTransitionBase
 	{
 		AnimatorStateTransition animatorStateTransition = new AnimatorStateTransition();
 		EditorUtility.CopySerialized(value, animatorStateTransition);
@@ -14564,7 +13834,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return animatorStateTransition;
 	}
 
-	private static void TestAlgo<T>(T spec, T cust) where T : AnimatorTransitionBase
+	private static void CopyTransitionData<T>(T spec, T cust) where T : AnimatorTransitionBase
 	{
 		if (spec.GetType() == cust.GetType())
 		{
@@ -14580,7 +13850,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		cust.conditions = spec.conditions;
 	}
 
-	private static AnimatorStateTransition MapAlgo<T>(T i) where T : AnimatorTransitionBase
+	private static AnimatorStateTransition CloneAsAnyStateTransition<T>(T i) where T : AnimatorTransitionBase
 	{
 		AnimatorStateTransition animatorStateTransition = RootStateMachine().AddAnyStateTransition(i.destinationState);
 		EditorUtility.CopySerialized(i, animatorStateTransition);
@@ -14588,7 +13858,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return animatorStateTransition;
 	}
 
-	private static AnimatorTransitionBase ValidateAlgo(AnimatorTransitionBase reference)
+	private static AnimatorTransitionBase CloneAsEntryTransition(AnimatorTransitionBase reference)
 	{
 		AnimatorTransitionBase animatorTransitionBase = ActiveStateMachine().AddEntryTransition(reference.destinationState);
 		EditorUtility.CopySerialized(reference, animatorTransitionBase);
@@ -14611,7 +13881,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorUtility.SetDirty(col);
 	}
 
-	private static void RateAlgo(AnimatorTransitionBase key, AnimatorTransitionBase map)
+	private static void CopyStateTransitionSettings(AnimatorTransitionBase key, AnimatorTransitionBase map)
 	{
 		if (key is AnimatorStateTransition reference && map is AnimatorStateTransition col)
 		{
@@ -14619,7 +13889,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void DestroyAlgo()
+	private static void ToggleSelectAllTransitions()
 	{
 		if (selectedStateTransitions.Count != 0)
 		{
@@ -14627,7 +13897,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return;
 		}
 		List<AnimatorStateTransition> valReg = new List<AnimatorStateTransition>();
-		ActiveStateMachine().AssetPredicate(delegate(AnimatorState s)
+		ActiveStateMachine().ForEachState(delegate(AnimatorState s)
 		{
 			valReg.AddRange(s.transitions);
 		}, requiresc: false);
@@ -14640,7 +13910,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		Selection.objects = Selection.objects.Concat(valReg).ToArray();
 	}
 
-	private static void GetAlgo()
+	private static void SelectOutTransitions()
 	{
 		List<AnimatorTransitionBase> list = new List<AnimatorTransitionBase>();
 		foreach (AnimatorState selectedState in selectedStates)
@@ -14658,7 +13928,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		Selection.objects = Selection.objects.Concat(list).ToArray();
 	}
 
-	private static void CalcAlgo()
+	private static void SelectInTransitions()
 	{
 		List<AnimatorTransitionBase> list = new List<AnimatorTransitionBase>();
 		ChildAnimatorState[] states = ActiveStateMachine().states;
@@ -14669,7 +13939,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		Selection.objects = Selection.objects.Concat(list).ToArray();
 	}
 
-	private static void IncludeAlgo()
+	private static void SelectSharedTransitions()
 	{
 		List<AnimatorTransitionBase> list = new List<AnimatorTransitionBase>();
 		foreach (AnimatorState selectedState in selectedStates)
@@ -14713,24 +13983,24 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		transitionInspectorSerialized = serializedObject;
 	}
 
-	private static void CloneAlgo()
+	private static void ToggleReplaceTransitionsDefault()
 	{
 		replaceTransitionsDefault = !replaceTransitionsDefault;
 	}
 
-	private static void LoginAlgo()
+	private static void ToggleRedirectTransitionsMode()
 	{
 		redirectTransitionsMode = !redirectTransitionsMode;
 		if (!redirectTransitionsMode)
 		{
-			ReflectAlgo();
+			ApplyRedirectTransitions();
 			return;
 		}
 		replicateTransitionsMode = false;
 		makeMultipleTransitionsMode = false;
 	}
 
-	private static void ReflectAlgo()
+	private static void ApplyRedirectTransitions()
 	{
 		if (selectedStates.Count <= 0 && !exitNodeSelected)
 		{
@@ -14745,7 +14015,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 				case AnimatorGraphReflection.GraphNodeRef.NodeType.state:
 				{
-					AnimatorStateTransition animatorStateTransition = CalculateAlgo(pendingTransitionEdit.stateTransition);
+					AnimatorStateTransition animatorStateTransition = CloneTransitionAsset(pendingTransitionEdit.stateTransition);
 					animatorStateTransition.isExit = false;
 					animatorStateTransition.destinationState = selectedState;
 					pendingTransitionEdit.sourceState.AddTransition(animatorStateTransition);
@@ -14753,16 +14023,16 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 				case AnimatorGraphReflection.GraphNodeRef.NodeType.any:
 					flag = true;
-					MapAlgo(pendingTransitionEdit.stateTransition).destinationState = selectedState;
+					CloneAsAnyStateTransition(pendingTransitionEdit.stateTransition).destinationState = selectedState;
 					break;
 				case AnimatorGraphReflection.GraphNodeRef.NodeType.entry:
-					ValidateAlgo(pendingTransitionEdit.transition).destinationState = selectedState;
+					CloneAsEntryTransition(pendingTransitionEdit.transition).destinationState = selectedState;
 					break;
 				}
 			}
 			if (exitNodeSelected && pendingTransitionEdit.sourceType == AnimatorGraphReflection.GraphNodeRef.NodeType.state)
 			{
-				AnimatorStateTransition animatorStateTransition2 = CalculateAlgo(pendingTransitionEdit.stateTransition);
+				AnimatorStateTransition animatorStateTransition2 = CloneTransitionAsset(pendingTransitionEdit.stateTransition);
 				animatorStateTransition2.isExit = true;
 				animatorStateTransition2.destinationState = null;
 				pendingTransitionEdit.sourceState.AddTransition(animatorStateTransition2);
@@ -14792,7 +14062,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void DeleteAlgo()
+	private static void ReverseTransitions()
 	{
 		if (selectedTransitionEdits.Count > 0)
 		{
@@ -14816,7 +14086,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					AnimatorCondition[] conditions = animatorStateTransition.conditions;
 					for (int i = 0; i < conditions.Length; i++)
 					{
-						conditions[i] = ListAlgo(conditions[i], reverseModifiesValues);
+						conditions[i] = InvertCondition(conditions[i], reverseModifiesValues);
 					}
 					animatorStateTransition.conditions = conditions;
 				}
@@ -14841,19 +14111,19 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorUtility.SetDirty(ActiveController());
 	}
 
-	private static void CreateAlgo()
+	private static void ToggleReplicateTransitionsMode()
 	{
 		replicateTransitionsMode = !replicateTransitionsMode;
 		if (!replicateTransitionsMode)
 		{
-			NewAlgo();
+			ApplyReplicateTransitions();
 			return;
 		}
 		redirectTransitionsMode = false;
 		makeMultipleTransitionsMode = false;
 	}
 
-	private static void NewAlgo()
+	private static void ApplyReplicateTransitions()
 	{
 		pendingTransitionEdits?.ForEach(delegate(AnimatorGraphReflection.TransitionEditionInfo t)
 		{
@@ -14862,11 +14132,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			EditorUtils.ForEach(selectedStates, _003C_003Ec__DisplayClass430_.AddThread);
 			if (anyStateNodeSelected && !_003C_003Ec__DisplayClass430_.m_MerchantReg.transition.IsExitOrDangling())
 			{
-				TestAlgo(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddAnyStateTransition((AnimatorState)null));
+				CopyTransitionData(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddAnyStateTransition((AnimatorState)null));
 			}
 			if (entryNodeSelected && !_003C_003Ec__DisplayClass430_.m_MerchantReg.transition.IsExitOrDangling())
 			{
-				TestAlgo(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddEntryTransition((AnimatorState)null));
+				CopyTransitionData(_003C_003Ec__DisplayClass430_.m_MerchantReg.transition, ActiveStateMachine().AddEntryTransition((AnimatorState)null));
 			}
 			if (replaceTransitions)
 			{
@@ -14875,40 +14145,44 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		});
 		if (anyStateNodeSelected || replaceTransitions)
 		{
-			InterruptAlgo(wantfirst: false);
+			RebuildGraph(wantfirst: false);
 		}
 	}
 
-	private static void PushAlgo()
+	private static void ConvertFromToAnyStateTransitions()
 	{
 		HashSet<UnityEngine.Object> authenticationReg = new HashSet<UnityEngine.Object>();
-		_003C_003Ec__DisplayClass431_0 CS_0024_003C_003E8__locals0 = new _003C_003Ec__DisplayClass431_0 { authenticationReg = authenticationReg };
 		EditorUtils.ForEach(selectedStateTransitions, delegate(AnimatorStateTransition sel)
 		{
-			_003C_003Ec__DisplayClass431_1 _003C_003Ec__DisplayClass431_ = new _003C_003Ec__DisplayClass431_1();
-			_003C_003Ec__DisplayClass431_.m_PoolReg = CS_0024_003C_003E8__locals0;
-			_003C_003Ec__DisplayClass431_._ReponseReg = sel;
-			if (_003C_003Ec__DisplayClass431_._ReponseReg.destinationState != null || _003C_003Ec__DisplayClass431_._ReponseReg.destinationStateMachine != null)
+			if (sel.destinationState != null || sel.destinationStateMachine != null)
 			{
-				if (!RootStateMachine().anyStateTransitions.Any(_003C_003Ec__DisplayClass431_.FindThread))
+				if (!RootStateMachine().anyStateTransitions.Any((AnimatorStateTransition t) => t == sel))
 				{
-					authenticationReg.Add(MapAlgo(_003C_003Ec__DisplayClass431_._ReponseReg));
-					for (int i = 0; i < ActiveStateMachine().states.Length; i++)
+					authenticationReg.Add(CloneAsAnyStateTransition(sel));
+					for (int num = 0; num < ActiveStateMachine().states.Length; num++)
 					{
-						if (ActiveStateMachine().states[i].state.transitions.Any(_003C_003Ec__DisplayClass431_.InitThread))
+						if (ActiveStateMachine().states[num].state.transitions.Any((AnimatorStateTransition t) => t == sel))
 						{
-							Undo.RecordObject(ActiveStateMachine().states[i].state, "Make AnyTransition");
-							ActiveStateMachine().states[i].state.RemoveTransition(_003C_003Ec__DisplayClass431_._ReponseReg);
+							Undo.RecordObject(ActiveStateMachine().states[num].state, "Make AnyTransition");
+							ActiveStateMachine().states[num].state.RemoveTransition(sel);
 							break;
 						}
 					}
 				}
 				else
 				{
-					ActiveStateMachine().states.ForEach(_003C_003Ec__DisplayClass431_.ExcludeThread);
+					ActiveStateMachine().states.ForEach(delegate(ChildAnimatorState c)
+					{
+						if (c.state != sel.destinationState || (c.state == sel.destinationState && sel.canTransitionToSelf))
+						{
+							AnimatorStateTransition animatorStateTransition = CloneTransitionAsset(sel);
+							authenticationReg.Add(animatorStateTransition);
+							c.state.AddTransition(animatorStateTransition);
+						}
+					});
 					_ = RootStateMachine().anyStateTransitions;
 					Undo.RecordObject(RootStateMachine(), "Remove AnyTransition");
-					RootStateMachine().RemoveAnyStateTransition(_003C_003Ec__DisplayClass431_._ReponseReg);
+					RootStateMachine().RemoveAnyStateTransition(sel);
 				}
 			}
 		});
@@ -14917,13 +14191,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void ViewAlgo()
 	{
-		_003C_003Ec__DisplayClass432_0 _003C_003Ec__DisplayClass432_ = new _003C_003Ec__DisplayClass432_0();
-		_003C_003Ec__DisplayClass432_._ComposerReg = new List<AnimatorTransitionBase>();
+		List<AnimatorTransitionBase> _ComposerReg = new List<AnimatorTransitionBase>();
 		if (!HasFocusedTransition())
 		{
-			(AnimatorState, List<AnimatorStateTransition>)[] array = FlushAlgo(selectedStateTransitions);
-			List<AnimatorStateTransition> list = AwakeAlgo(selectedStateTransitions);
-			List<AnimatorTransitionBase> list2 = ResetAlgo(selectedTransitions);
+			(AnimatorState, List<AnimatorStateTransition>)[] array = GroupTransitionsBySourceState(selectedStateTransitions);
+			List<AnimatorStateTransition> list = FilterAnyStateTransitions(selectedStateTransitions);
+			List<AnimatorTransitionBase> list2 = FilterEntryTransitions(selectedTransitions);
 			if (selectedTransitionEdits.Count > 0)
 			{
 				for (int i = 0; i < array.Length; i++)
@@ -14935,17 +14208,17 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						if (selectedStateTransitions.Contains(item2[j]))
 						{
-							_003C_003Ec__DisplayClass432_.StartThread(item2[j], item);
+							StartThread(item2[j], item);
 						}
 					}
 				}
 				for (int k = 0; k < list.Count; k++)
 				{
-					_003C_003Ec__DisplayClass432_.DefineThread(list[k]);
+					DefineThread(list[k]);
 				}
 				for (int l = 0; l < list2.Count; l++)
 				{
-					_003C_003Ec__DisplayClass432_.VisitThread(list2[l]);
+					VisitThread(list2[l]);
 				}
 			}
 		}
@@ -14971,18 +14244,60 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			switch (num)
 			{
 			case 0:
-				_003C_003Ec__DisplayClass432_.StartThread((AnimatorStateTransition)focusedTransition.transition, s);
+				StartThread((AnimatorStateTransition)focusedTransition.transition, s);
 				break;
 			case 1:
-				_003C_003Ec__DisplayClass432_.VisitThread(focusedTransition.transition);
+				VisitThread(focusedTransition.transition);
 				break;
 			case 2:
-				_003C_003Ec__DisplayClass432_.DefineThread((AnimatorStateTransition)focusedTransition.transition);
+				DefineThread((AnimatorStateTransition)focusedTransition.transition);
 				break;
 			}
 		}
-		Selection.objects = Selection.objects.Concat(_003C_003Ec__DisplayClass432_._ComposerReg).ToArray();
+		Selection.objects = Selection.objects.Concat(_ComposerReg).ToArray();
 		EditorUtility.SetDirty(ActiveController());
+		void DefineThread(AnimatorStateTransition t)
+		{
+			if (t.conditions.Length != 0)
+			{
+				t.conditions.ForEach(delegate(AnimatorCondition c)
+				{
+					AnimatorTransitionBase animatorTransitionBase = ActiveStateMachine().AddAnyStateTransition(t.destinationState);
+					EditorUtility.CopySerialized(t, animatorTransitionBase);
+					animatorTransitionBase.conditions = new AnimatorCondition[1] { c };
+					_ComposerReg.Add(animatorTransitionBase);
+				});
+				ActiveStateMachine().RemoveAnyStateTransition(t);
+			}
+		}
+		void StartThread(AnimatorStateTransition t, AnimatorState animatorState)
+		{
+			if (t.conditions.Length != 0)
+			{
+				t.conditions.ForEach(delegate(AnimatorCondition c)
+				{
+					AnimatorStateTransition animatorStateTransition = CloneTransitionAsset(t);
+					animatorStateTransition.conditions = new AnimatorCondition[1] { c };
+					animatorState.AddTransition(animatorStateTransition);
+					_ComposerReg.Add(animatorStateTransition);
+				});
+				animatorState.RemoveTransition(t);
+			}
+		}
+		void VisitThread(AnimatorTransitionBase t)
+		{
+			if (t.conditions.Length != 0)
+			{
+				t.conditions.ForEach(delegate(AnimatorCondition c)
+				{
+					AnimatorTransitionBase animatorTransitionBase = ActiveStateMachine().AddEntryTransition(t.destinationState);
+					EditorUtility.CopySerializedManagedFieldsOnly(t, animatorTransitionBase);
+					animatorTransitionBase.conditions = new AnimatorCondition[1] { c };
+					_ComposerReg.Add(animatorTransitionBase);
+				});
+				ActiveStateMachine().RemoveEntryTransition((AnimatorTransition)t);
+			}
+		}
 	}
 
 	private static AnimatorConditionMode InvertMode(AnimatorConditionMode reference)
@@ -14998,12 +14313,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		};
 	}
 
-	private static AnimatorCondition ResolveAlgo(AnimatorCondition reference)
+	private static AnimatorCondition InvertConditionUsingSettings(AnimatorCondition reference)
 	{
-		return ListAlgo(reference, (bool)EditorSettings.GetInstance().reverseModifiesValues ^ Event.current.control);
+		return InvertCondition(reference, (bool)EditorSettings.GetInstance().reverseModifiesValues ^ Event.current.control);
 	}
 
-	private static AnimatorCondition ListAlgo(AnimatorCondition config, bool excludeord)
+	private static AnimatorCondition InvertCondition(AnimatorCondition config, bool excludeord)
 	{
 		AnimatorCondition result = config;
 		result.mode = InvertMode(config.mode);
@@ -15043,7 +14358,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[SpecialName]
-	private static EditorWindow FindInitializer()
+	private static EditorWindow GetAnimationWindow()
 	{
 		if (animationWindow == null)
 		{
@@ -15058,47 +14373,47 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[SpecialName]
-	private static object InitInitializer()
+	private static object GetAnimationWindowState()
 	{
-		if (FindInitializer() == null)
+		if (GetAnimationWindow() == null)
 		{
 			return null;
 		}
-		return animationWindowStateProperty.GetValue(FindInitializer());
+		return animationWindowStateProperty.GetValue(GetAnimationWindow());
 	}
 
 	[SpecialName]
-	private static AnimationClip DefineInitializer()
+	private static AnimationClip GetActiveAnimationClip()
 	{
-		if (InitInitializer() != null)
+		if (GetAnimationWindowState() != null)
 		{
-			return (AnimationClip)activeAnimationClipProperty.GetValue(InitInitializer());
+			return (AnimationClip)activeAnimationClipProperty.GetValue(GetAnimationWindowState());
 		}
 		return null;
 	}
 
 	[SpecialName]
-	private static void StartInitializer(AnimationClip init)
+	private static void SetActiveAnimationClip(AnimationClip init)
 	{
-		if (InitInitializer() != null)
+		if (GetAnimationWindowState() != null)
 		{
-			activeAnimationClipProperty.SetValue(InitInitializer(), init);
+			activeAnimationClipProperty.SetValue(GetAnimationWindowState(), init);
 		}
 	}
 
 	[SpecialName]
 	private static GameObject SelectInitializer()
 	{
-		return VerifyAlgo();
+		return GetAnimationRootGameObject();
 	}
 
-	private static GameObject VerifyAlgo(bool checklast = true)
+	private static GameObject GetAnimationRootGameObject(bool checklast = true)
 	{
 		if (!(overrideAnimationRoot != null))
 		{
 			if (!overrideAnimationController)
 			{
-				return (GameObject)activeRootGameObjectProperty.GetValue(InitInitializer());
+				return (GameObject)activeRootGameObjectProperty.GetValue(GetAnimationWindowState());
 			}
 			return null;
 		}
@@ -15106,54 +14421,54 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[SpecialName]
-	private static GameObject InstantiateInitializer()
+	private static GameObject GetPreviewRoot()
 	{
 		if (previewRoot == null)
 		{
-			AwakeInitializer(new GameObject("OverrideGameObject")
+			SetPreviewRoot(new GameObject("OverrideGameObject")
 			{
 				hideFlags = (HideFlags.HideInHierarchy | HideFlags.HideInInspector | HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild)
 			});
-			previewAnimator = InstantiateInitializer().AddComponent<Animator>();
+			previewAnimator = GetPreviewRoot().AddComponent<Animator>();
 		}
 		return previewRoot;
 	}
 
 	[SpecialName]
-	private static void AwakeInitializer(GameObject ident)
+	private static void SetPreviewRoot(GameObject ident)
 	{
 		previewRoot = ident;
 	}
 
 	[SpecialName]
-	private static Animator FlushInitializer()
+	private static Animator GetPreviewAnimator()
 	{
 		if (previewAnimator == null)
 		{
-			previewAnimator = InstantiateInitializer().GetComponent<Animator>();
+			previewAnimator = GetPreviewRoot().GetComponent<Animator>();
 		}
 		return previewAnimator;
 	}
 
 	[SpecialName]
-	private static void TestInitializer(UnityEditor.Animations.AnimatorController first)
+	private static void SetOverrideAnimationController(UnityEditor.Animations.AnimatorController first)
 	{
 		if (!(first == overrideAnimationController))
 		{
 			if (first != null)
 			{
 				forceGameObjectSelectionUpdate = true;
-				FlushInitializer().runtimeAnimatorController = first;
-				animationWindowType.DisableList("EditGameObjectInternal").Invoke(Resources.FindObjectsOfTypeAll(animationWindowType)[0], new object[2]
+				GetPreviewAnimator().runtimeAnimatorController = first;
+				animationWindowType.GetAnyMethod("EditGameObjectInternal").Invoke(Resources.FindObjectsOfTypeAll(animationWindowType)[0], new object[2]
 				{
-					InstantiateInitializer(),
+					GetPreviewRoot(),
 					null
 				});
 				forceGameObjectSelectionUpdate = false;
 			}
-			else if (InstantiateInitializer() != null)
+			else if (GetPreviewRoot() != null)
 			{
-				UnityEngine.Object.DestroyImmediate(InstantiateInitializer());
+				UnityEngine.Object.DestroyImmediate(GetPreviewRoot());
 			}
 			overrideAnimationController = first;
 		}
@@ -15173,10 +14488,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		activeRootGameObjectProperty = animationWindowStateType.GetAnyProperty("activeRootGameObject");
 		activeGameObjectProperty = animationWindowStateType.GetAnyProperty("activeGameObject");
 		activeScriptableObjectProperty = animationWindowStateType.GetAnyProperty("activeScriptableObject");
-		playControlsOnGUIMethod = animEditorType.DisableList("PlayControlsOnGUI");
+		playControlsOnGUIMethod = animEditorType.GetAnyMethod("PlayControlsOnGUI");
 	}
 
-	internal static void WriteAlgo()
+	internal static void ApplyAnimationWindowFieldsPatch()
 	{
 		if (Event.current.type != EventType.Layout)
 		{
@@ -15184,9 +14499,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	internal static void ForgotAlgo()
+	internal static void PatchAnimationWindow()
 	{
-		HarmonyPatchManager.IncludeReg("AnimationWindowFieldsPatch", animationWindowType, "OnGUI", HarmonyPatchManager.MethodOf(WriteAlgo), animEditorType, "TabSelectionOnGUI", HarmonyPatchManager.PrepareReg(PlayControlsOnGUIPrefix));
+		HarmonyPatchManager.IncludeReg("AnimationWindowFieldsPatch", animationWindowType, "OnGUI", HarmonyPatchManager.MethodOf(ApplyAnimationWindowFieldsPatch), animEditorType, "TabSelectionOnGUI", HarmonyPatchManager.PrepareReg(PlayControlsOnGUIPrefix));
 		HarmonyPatchManager.MapReg(animationWindowType, "ShouldUpdateGameObjectSelection", HarmonyPatchManager.RevertReg<bool, bool>(ShouldUpdateGameObjectSelectionPrefix));
 		HarmonyPatchManager.MapReg(animationWindowType, "ShouldUpdateSelection", HarmonyPatchManager.PrepareReg(ShouldUpdateAnimationSelectionPrefix));
 		HarmonyPatchManager.MapReg(animationWindowControlType, "get_canPlay", HarmonyPatchManager.PrepareReg(InterruptIfOverridingControllerPrefix));
@@ -15208,22 +14523,22 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			{
 				if (!(overrideAnimationController == null))
 				{
-					TestInitializer((UnityEditor.Animations.AnimatorController)EditorGUILayout.ObjectField(overrideAnimationController, typeof(UnityEditor.Animations.AnimatorController), true));
+					SetOverrideAnimationController((UnityEditor.Animations.AnimatorController)EditorGUILayout.ObjectField(overrideAnimationController, typeof(UnityEditor.Animations.AnimatorController), true));
 					if ((bool)overrideAnimationController)
 					{
-						EditorUtils.TestQueue("Controller", iscfg: true, 80f + (float)overrideAnimationController.name.Length * 6.5f, 20f, isivk3: false);
+						EditorUtils.OverlayLabel("Controller", iscfg: true, 80f + (float)overrideAnimationController.name.Length * 6.5f, 20f, isivk3: false);
 					}
 				}
 				else
 				{
-					TestInitializer(null);
+					SetOverrideAnimationController(null);
 					GUILayout.Label("[Override Controller]", EditorUtils.styles().noteLeft, GUILayout.MinWidth(1f), GUILayout.ExpandWidth(expand: false));
 					Rect lastRect = GUILayoutUtility.GetLastRect();
 					if (EditorUtils.ClickArea(lastRect))
 					{
 						EditorUtils.ShowObjectPicker(overrideAnimationController, typeof(UnityEditor.Animations.AnimatorController), null, null, loaddef3: true, null, null, delegate(UnityEngine.Object o)
 						{
-							TestInitializer((UnityEditor.Animations.AnimatorController)o);
+							SetOverrideAnimationController((UnityEditor.Animations.AnimatorController)o);
 						});
 					}
 					EditorUtils.HandleMultiDragAndDrop(lastRect, delegate(IEnumerable<UnityEditor.Animations.AnimatorController> o)
@@ -15231,7 +14546,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						UnityEditor.Animations.AnimatorController[] source = (o as UnityEditor.Animations.AnimatorController[]) ?? o.ToArray();
 						if (source.Any())
 						{
-							TestInitializer(source.First());
+							SetOverrideAnimationController(source.First());
 						}
 					});
 				}
@@ -15240,7 +14555,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					overrideAnimationRoot = (GameObject)EditorGUILayout.ObjectField(overrideAnimationRoot, typeof(GameObject), true);
 					if ((bool)overrideAnimationRoot)
 					{
-						EditorUtils.TestQueue("Root", iscfg: true, 50f + (float)overrideAnimationRoot.name.Length * 6.5f, 20f, isivk3: false);
+						EditorUtils.OverlayLabel("Root", iscfg: true, 50f + (float)overrideAnimationRoot.name.Length * 6.5f, 20f, isivk3: false);
 					}
 				}
 				else
@@ -15295,7 +14610,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		EditorUtils.HandleDragAndDrop(rect, delegate(GameObject o)
 		{
-			AnimationClip setup = DefineInitializer();
+			AnimationClip activeAnimationClip = GetActiveAnimationClip();
 			if (!(fieldReg == null))
 			{
 				if (o.transform.IsChildOf(fieldReg.transform) || !(o != fieldReg))
@@ -15305,7 +14620,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						EditorCurveBinding value = _AttributeReg.Value;
 						value.path = text;
-						CheckAlgo(setup, _AttributeReg.Value, value);
+						ModifyCurveBinding(activeAnimationClip, _AttributeReg.Value, value);
 					}
 				}
 				else
@@ -15328,11 +14643,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorCurveBinding[] array;
 		try
 		{
-			AnimationClip clientReg = DefineInitializer();
+			AnimationClip clientReg = GetActiveAnimationClip();
 			array = (from n in interactedHierarchyNodes
-				where ((TreeViewItem)n).children.CalcRules()
+				where ((TreeViewItem)n).children.IsNullOrEmpty()
 				select (EditorCurveBinding)hierarchyNodeBindingField.GetValue(n) into b
-				where (b.isPPtrCurve && !AnimationUtility.GetObjectReferenceCurve(clientReg, b).GetRules()) || !AnimationUtility.GetEditorCurve(clientReg, b).keys.GetRules()
+				where (b.isPPtrCurve && !AnimationUtility.GetObjectReferenceCurve(clientReg, b).IsNullOrEmpty()) || !AnimationUtility.GetEditorCurve(clientReg, b).keys.IsNullOrEmpty()
 				select b).ToArray();
 		}
 		catch (Exception exception)
@@ -15342,32 +14657,32 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		if (array.Length != 0)
 		{
-			StopAlgo(contextMenu, rect, array);
+			AddBindingContextMenuItems(contextMenu, rect, array);
 			contextMenu.ShowAsContext();
 		}
 	}
 
-	private static void StopAlgo(GenericMenu last, Rect token, EditorCurveBinding[] temp)
+	private static void AddBindingContextMenuItems(GenericMenu last, Rect token, EditorCurveBinding[] temp)
 	{
 		EditorCurveBinding configReg = temp[0];
 		bool num = temp.Any((EditorCurveBinding b) => b.type != configReg.type);
 		last.AddSeparator("");
 		if (num)
 		{
-			last.AddDisabledItem("Set Property Name".CreateResolver());
+			last.AddDisabledItem("Set Property Name".ToContent());
 		}
 		else
 		{
 			last.AddItem(new GUIContent("Set Property Name"), on: false, delegate
 			{
-				string[] array = ListVisitor(configReg.type);
+				string[] array = GetAnimatablePropertyNames(configReg.type);
 				if (SelectInitializer() != null && configReg.type.Is<Renderer>())
 				{
 					Transform transform = SelectInitializer().transform.Find(configReg.path);
 					if (transform != null)
 					{
 						IEnumerable<string> second = transform.GetComponents<Renderer>().SelectMany(_003C_003Ec.watcherInitializer.CancelObserver).Select(_003C_003Ec.watcherInitializer.CountObserver)
-							.SelectMany(CollectVisitor)
+							.SelectMany(GetShaderPropertyNames)
 							.Distinct();
 						array = array.Concat(second).ToArray();
 					}
@@ -15376,7 +14691,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					foreach (EditorCurveBinding item in temp.Distinct())
 					{
-						CheckAlgo(DefineInitializer(), item, new EditorCurveBinding
+						ModifyCurveBinding(GetActiveAnimationClip(), item, new EditorCurveBinding
 						{
 							type = item.type,
 							path = item.path,
@@ -15388,26 +14703,26 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				searchablePickerPopup.Show(token);
 			});
 		}
-		last.AddItem("Set Type".CreateResolver(), on: false, delegate
+		last.AddItem("Set Type".ToContent(), on: false, delegate
 		{
-			GameObject gameObject = VerifyAlgo(checklast: false);
+			GameObject animationRootGameObject = GetAnimationRootGameObject(checklast: false);
 			IEnumerable<Type> enumerable = null;
-			if (gameObject != null)
+			if (animationRootGameObject != null)
 			{
-				GameObject gameObject2 = (string.IsNullOrEmpty(configReg.path) ? gameObject : gameObject.transform.Find(configReg.path)?.gameObject);
-				if (gameObject2 != null)
+				GameObject gameObject = (string.IsNullOrEmpty(configReg.path) ? animationRootGameObject : animationRootGameObject.transform.Find(configReg.path)?.gameObject);
+				if (gameObject != null)
 				{
-					enumerable = new Type[1] { typeof(GameObject) }.Concat(gameObject2.GetComponents<Component>().Select(_003C_003Ec.watcherInitializer.RestartObserver)).Where(_003C_003Ec.watcherInitializer.QueryObserver).Distinct();
+					enumerable = new Type[1] { typeof(GameObject) }.Concat(gameObject.GetComponents<Component>().Select(_003C_003Ec.watcherInitializer.RestartObserver)).Where(_003C_003Ec.watcherInitializer.QueryObserver).Distinct();
 				}
 			}
 			if (enumerable == null)
 			{
-				enumerable = componentTypes.Where(VerifyVisitor);
+				enumerable = componentTypes.Where(HasAnimatableProperties);
 			}
 			DreadScripts.ControllerEditor.SearchablePickerPopup<Type> searchablePickerPopup = new DreadScripts.ControllerEditor.SearchablePickerPopup<Type>("Type", enumerable, _003C_003Ec.watcherInitializer.AddObserver, delegate(int i, Type t)
 			{
-				string[] array = ListVisitor(t);
-				if (array.Length == 0)
+				string[] animatablePropertyNames = GetAnimatablePropertyNames(t);
+				if (animatablePropertyNames.Length == 0)
 				{
 					Log(t.Name + " has no animatable properties.");
 					return;
@@ -15417,11 +14732,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					_003C_003Ec__DisplayClass483_1 _003C_003Ec__DisplayClass483_ = new _003C_003Ec__DisplayClass483_1();
 					_003C_003Ec__DisplayClass483_.parserReg = enumerator.Current;
-					CheckAlgo(DefineInitializer(), _003C_003Ec__DisplayClass483_.parserReg, new EditorCurveBinding
+					ModifyCurveBinding(GetActiveAnimationClip(), _003C_003Ec__DisplayClass483_.parserReg, new EditorCurveBinding
 					{
 						type = t,
 						path = _003C_003Ec__DisplayClass483_.parserReg.path,
-						propertyName = (array.FirstOrDefault(_003C_003Ec__DisplayClass483_.MapThread) ?? array[0])
+						propertyName = (animatablePropertyNames.FirstOrDefault(_003C_003Ec__DisplayClass483_.MapThread) ?? animatablePropertyNames[0])
 					});
 				}
 			});
@@ -15438,7 +14753,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return;
 		}
 		GameObject m_ItemReg = SelectInitializer();
-		AnimationClip m_ManagerReg = DefineInitializer();
+		AnimationClip m_ManagerReg = GetActiveAnimationClip();
 		if (m_ItemReg == null || m_ManagerReg == null)
 		{
 			return;
@@ -15470,10 +14785,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 							propertyName = "m_IsActive"
 						};
 						EditorCurveBinding editorCurveBinding = tag;
-						if (!Log("Matching binding already exists!", CustomLogType.Warning, curveBindings.InitPredicate(editorCurveBinding, out tag)))
+						if (!Log("Matching binding already exists!", CustomLogType.Warning, curveBindings.TryFindMatchingBinding(editorCurveBinding, out tag)))
 						{
 							int num2 = (item.activeSelf ? 1 : 0);
-							AnimationUtility.SetEditorCurve(DefineInitializer(), editorCurveBinding, new AnimationCurve(new Keyframe(0f, num2), new Keyframe(1f / m_ManagerReg.frameRate, num2)));
+							AnimationUtility.SetEditorCurve(GetActiveAnimationClip(), editorCurveBinding, new AnimationCurve(new Keyframe(0f, num2), new Keyframe(1f / m_ManagerReg.frameRate, num2)));
 						}
 					}
 				}
@@ -15482,7 +14797,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void CheckAlgo(AnimationClip setup, EditorCurveBinding pol, EditorCurveBinding util)
+	private static void ModifyCurveBinding(AnimationClip setup, EditorCurveBinding pol, EditorCurveBinding util)
 	{
 		if (pol == util)
 		{
@@ -15576,7 +14891,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		graphStylesType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.Styles, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 	}
 
-	private static void AssetAlgo()
+	private static void PatchEdgeAndGridGUI()
 	{
 		HarmonyPatchManager.MapReg(edgeGUIPatchType, "get_selectedEdgeColor", HarmonyPatchManager.RevertReg<Color, bool>(SelectedTransitionColorPrefix));
 		HarmonyPatchManager.MapReg(edgeGUIPatchType, "get_defaultTransitionColor", HarmonyPatchManager.RevertReg<Color, bool>(EntryTransitionColorPrefix));
@@ -15693,11 +15008,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 			}
 		}
-		ChangeAlgo(vector, vector2, state, attr, out var ident);
+		TryIntersectLines(vector, vector2, state, attr, out var ident);
 		return ident;
 	}
 
-	public static bool ChangeAlgo(Vector2 reference, Vector2 visitor, Vector2 state, Vector2 attr2, out Vector2 ident3)
+	public static bool TryIntersectLines(Vector2 reference, Vector2 visitor, Vector2 state, Vector2 attr2, out Vector2 ident3)
 	{
 		ident3 = Vector2.zero;
 		Vector2 normalized = (visitor - reference).normalized;
@@ -15777,13 +15092,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		stateMachineGraphGUIType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.AnimationStateMachine.GraphGUI, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		stateMachineGraphType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.AnimationStateMachine.Graph, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		edgeGUIType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.AnimationStateMachine.EdgeGUI, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-		rebuildGraphMethod = animatorControllerToolType.DisableList("RebuildGraph");
-		addBreadCrumbMethod = animatorControllerToolType.DisableList("AddBreadCrumb");
-		activeGraphGUIGetter = animatorControllerToolType.DisableList("get_activeGraphGUI");
-		getEdgePointsMethod = edgeGUIType.InsertList("GetEdgePoints", new Type[1] { typeof(Edge) });
+		rebuildGraphMethod = animatorControllerToolType.GetAnyMethod("RebuildGraph");
+		addBreadCrumbMethod = animatorControllerToolType.GetAnyMethod("AddBreadCrumb");
+		activeGraphGUIGetter = animatorControllerToolType.GetAnyMethod("get_activeGraphGUI");
+		getEdgePointsMethod = edgeGUIType.GetAnyMethod("GetEdgePoints", new Type[1] { typeof(Edge) });
 	}
 
-	private static void LogoutAlgo()
+	private static void PatchStateMachineGraphGUI()
 	{
 		HarmonyPatchManager.MapReg(stateMachineGraphType, "SetStateMachines", HarmonyPatchManager.ViewReg<AnimatorStateMachine, AnimatorStateMachine, AnimatorStateMachine>(SetStateMachinesPost));
 		HarmonyPatchManager.MapReg(animatorControllerToolType, "DoGraphBottomBar", null, new Action<Rect>(GraphGUIBottomBarPost).Method);
@@ -15794,9 +15109,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void SetStateMachinesPost(AnimatorStateMachine stateMachine, AnimatorStateMachine parent, AnimatorStateMachine root)
 	{
-		OrderInitializer(stateMachine);
-		PrintMapper(root);
-		InstantiateAnnotation();
+		SetActiveStateMachine(stateMachine);
+		SetRootStateMachine(root);
+		SyncCurrentController();
 		ApplyGraphBackground();
 	}
 
@@ -15813,14 +15128,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		bool flag2 = EditorSettings.GetInstance().animateOutboundEdges;
 		bool flag3 = flag && flag2;
 		arrowLerpEnabled = EditorSettings.GetInstance().arrowLerpRatio.GetValue() != 0f;
-		animatingSelectedEdges = (flag || flag2) && !selectedNodes.CalcRules();
+		animatingSelectedEdges = (flag || flag2) && !selectedNodes.IsNullOrEmpty();
 		if (animatingSelectedEdges)
 		{
 			try
 			{
 				foreach (AnimatorGraphReflection.GraphNodeRef selectedNode in selectedNodes)
 				{
-					foreach (Vector3 item in (flag3 ? selectedNode.InputEdges().Concat(selectedNode.OutputEdges()) : (flag ? selectedNode.InputEdges() : selectedNode.OutputEdges())).Select((AnimatorGraphReflection.GraphEdgeRef e) => InitAnnotation(e)[1]))
+					foreach (Vector3 item in (flag3 ? selectedNode.InputEdges().Concat(selectedNode.OutputEdges()) : (flag ? selectedNode.InputEdges() : selectedNode.OutputEdges())).Select((AnimatorGraphReflection.GraphEdgeRef e) => GetEdgePoints(e)[1]))
 					{
 						animatedEdgeArrowPoints.Add(item);
 					}
@@ -15850,8 +15165,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			if ((current.control ^ (bool)EditorSettings.GetInstance().switchDoubleClick) && current.clickCount == 2)
 			{
 				Vector2 task = current.mousePosition + new Vector2(-100f, -20f);
-				AnimatorState animatorState = ActiveStateMachine().AddState(EditorSettings.GetInstance().defaultState.name, task.PostPredicate(10));
-				QueryAlgo(animatorState);
+				AnimatorState animatorState = ActiveStateMachine().AddState(EditorSettings.GetInstance().defaultState.name, task.RoundToNearest(10));
+				ApplyDefaultStateSettings(animatorState);
 				animatorState.motion = EditorSettings.GetInstance().defaultState.motion;
 				current.Use();
 			}
@@ -15870,11 +15185,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					if (!current.shift)
 					{
-						InsertAlgo();
+						ToggleSelectAllStates();
 					}
 					else
 					{
-						DestroyAlgo();
+						ToggleSelectAllTransitions();
 					}
 					current.Use();
 				}
@@ -15883,18 +15198,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			case KeyCode.KeypadEnter:
 				if (replicateTransitionsMode)
 				{
-					CreateAlgo();
+					ToggleReplicateTransitionsMode();
 				}
 				else if (!redirectTransitionsMode)
 				{
 					if (makeMultipleTransitionsMode)
 					{
-						MoveAlgo();
+						ToggleMakeMultipleTransitionsMode();
 					}
 				}
 				else
 				{
-					LoginAlgo();
+					ToggleRedirectTransitionsMode();
 				}
 				AnimatorGraphReflection.GraphAccessors.Tool()?.Repaint();
 				break;
@@ -15907,12 +15222,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				replaceTransitions = replaceTransitionsDefault ^ current.shift;
 				reverseModifiesValues = (bool)EditorSettings.GetInstance().reverseModifiesValues ^ current.control;
 				GenericMenu genericMenu = new GenericMenu();
-				genericMenu.AddItem(new GUIContent("Reverse Transitions"), on: false, DeleteAlgo);
-				genericMenu.AddItem(new GUIContent("Redirect Transitions"), redirectTransitionsMode, LoginAlgo);
-				genericMenu.AddItem(new GUIContent("Replicate Transitions"), replicateTransitionsMode, CreateAlgo);
-				genericMenu.AddItem(new GUIContent("From\\To Any Transition"), on: false, PushAlgo);
+				genericMenu.AddItem(new GUIContent("Reverse Transitions"), on: false, ReverseTransitions);
+				genericMenu.AddItem(new GUIContent("Redirect Transitions"), redirectTransitionsMode, ToggleRedirectTransitionsMode);
+				genericMenu.AddItem(new GUIContent("Replicate Transitions"), replicateTransitionsMode, ToggleReplicateTransitionsMode);
+				genericMenu.AddItem(new GUIContent("From\\To Any Transition"), on: false, ConvertFromToAnyStateTransitions);
 				genericMenu.AddSeparator(string.Empty);
-				genericMenu.AddItem(new GUIContent("(Replacing)"), replaceTransitions, CloneAlgo);
+				genericMenu.AddItem(new GUIContent("(Replacing)"), replaceTransitions, ToggleReplaceTransitionsDefault);
 				genericMenu.ShowAsContext();
 				current.Use();
 			}
@@ -15925,8 +15240,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		if (__state && Event.current.type == EventType.ContextClick)
 		{
 			contextMenu.AddSeparator(string.Empty);
-			contextMenu.AddItem(new GUIContent(((selectedStateTransitions.Count > 0) ? "Deselect" : "Select") + " All Transitions"), on: false, DestroyAlgo);
-			contextMenu.AddItem(new GUIContent(((selectedStates.Count <= 0) ? "Select" : "Deselect") + " All States"), on: false, InsertAlgo);
+			contextMenu.AddItem(new GUIContent(((selectedStateTransitions.Count > 0) ? "Deselect" : "Select") + " All Transitions"), on: false, ToggleSelectAllTransitions);
+			contextMenu.AddItem(new GUIContent(((selectedStates.Count <= 0) ? "Select" : "Deselect") + " All States"), on: false, ToggleSelectAllStates);
 			contextMenu.ShowAsContext();
 		}
 	}
@@ -15976,10 +15291,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void PatchAlgo()
 	{
-		InterruptAlgo(wantfirst: false);
+		RebuildGraph(wantfirst: false);
 	}
 
-	private static void InterruptAlgo(bool wantfirst)
+	private static void RebuildGraph(bool wantfirst)
 	{
 		EditorWindow editorWindow = AnimatorGraphReflection.GraphAccessors.Tool();
 		if (editorWindow != null)
@@ -15989,39 +15304,39 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[SpecialName]
-	private static string ValidateInitializer()
+	private static string GetCategoryBaseName()
 	{
 		return EditorSettings.GetInstance().categoryBaseName;
 	}
 
 	[SpecialName]
-	private static bool RateInitializer()
+	private static bool IsDefaultLayerView()
 	{
 		return layerViewType == LayerViewViewType.DefaultView;
 	}
 
 	[SpecialName]
-	private static bool GetInitializer()
+	private static bool IsCategoryByNameView()
 	{
 		return layerViewType == LayerViewViewType.CategoryByName;
 	}
 
 	[SpecialName]
-	private static bool IncludeInitializer()
+	private static bool IsCategoryByTagView()
 	{
 		return layerViewType == LayerViewViewType.CategoryByTag;
 	}
 
 	[SpecialName]
-	private static float CloneInitializer()
+	private static float GetLayerElementHeight()
 	{
 		return EditorSettings.GetInstance().layerCompactView ? 20 : 40;
 	}
 
 	[SpecialName]
-	private static ReorderableList ReflectInitializer()
+	private static ReorderableList GetActiveLayerList()
 	{
-		if (RateInitializer())
+		if (IsDefaultLayerView())
 		{
 			return unityLayerList;
 		}
@@ -16029,13 +15344,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	}
 
 	[SpecialName]
-	private static List<UnityEditor.Animations.AnimatorControllerLayer> CreateInitializer()
+	private static List<UnityEditor.Animations.AnimatorControllerLayer> GetUnityLayers()
 	{
 		return unityLayerList.list.Cast<UnityEditor.Animations.AnimatorControllerLayer>().ToList();
 	}
 
 	[SpecialName]
-	private static string PushInitializer()
+	private static string GetCategoryDelimiter()
 	{
 		return EditorSettings.GetInstance().categoryDelimiter;
 	}
@@ -16045,53 +15360,53 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		layerControllerViewType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.LayerControllerView, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		layerSettingsWindowType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.LayerSettingsWindow, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		layerScrollField = layerControllerViewType.GetAnyField("m_LayerScroll");
-		onRemoveLayerMethod = layerControllerViewType.DisableList("OnRemoveLayer");
-		layerRenameEndMethod = layerControllerViewType.DisableList("RenameEnd");
+		onRemoveLayerMethod = layerControllerViewType.GetAnyMethod("OnRemoveLayer");
+		layerRenameEndMethod = layerControllerViewType.GetAnyMethod("RenameEnd");
 		layerListField = layerControllerViewType.GetAnyField("m_LayerList");
 		layerViewHostField = layerControllerViewType.GetAnyField("m_Host");
-		keyboardHandlingMethod = layerControllerViewType.DisableList("KeyboardHandling");
-		showAtPositionMethod = layerSettingsWindowType.DisableList("ShowAtPosition");
+		keyboardHandlingMethod = layerControllerViewType.GetAnyMethod("KeyboardHandling");
+		showAtPositionMethod = layerSettingsWindowType.GetAnyMethod("ShowAtPosition");
 		toolAnimatorControllerField = animatorControllerToolType.GetAnyField("m_AnimatorController");
 	}
 
-	private static void PrintAlgo()
+	private static void PatchLayerView()
 	{
-		HarmonyPatchManager.MapReg(layerControllerViewType, "OnToolbarGUI", HarmonyPatchManager.MethodOf(smethod_0), HarmonyPatchManager.MethodOf(OnToolbarGUIPost));
-		HarmonyPatchManager.MapReg(layerControllerViewType, "OnGUI", HarmonyPatchManager.CheckReg<Rect, bool>(smethod_1), HarmonyPatchManager.MethodOf(smethod_2));
+		HarmonyPatchManager.MapReg(layerControllerViewType, "OnToolbarGUI", HarmonyPatchManager.MethodOf(OnToolbarGUIPrefix), HarmonyPatchManager.MethodOf(OnToolbarGUIPost));
+		HarmonyPatchManager.MapReg(layerControllerViewType, "OnGUI", HarmonyPatchManager.CheckReg<Rect, bool>(LayerViewOnGUIPrefix), HarmonyPatchManager.MethodOf(LayerViewOnGUIPost));
 		HarmonyPatchManager.MapReg(layerControllerViewType, "Init", null, HarmonyPatchManager.PushReg<object, ReorderableList>(LayerViewInitPost));
 		HarmonyPatchManager.MapReg(layerControllerViewType, "OnDrawLayer", HarmonyPatchManager.SearchReg<Rect, int, bool>(OnDrawLayerPrefix));
-		HarmonyPatchManager.MapReg(layerControllerViewType, "OnRemoveLayer", null, HarmonyPatchManager.MethodOf(DisableMapper));
+		HarmonyPatchManager.MapReg(layerControllerViewType, "OnRemoveLayer", null, HarmonyPatchManager.MethodOf(RebuildLayerCategories));
 		HarmonyPatchManager.MapReg(layerControllerViewType, "RenameEnd", HarmonyPatchManager.OrderTests<string>(LayerViewRenameEndPrefix), HarmonyPatchManager.NewReg<string>(LayerViewRenameEndPost));
 		HarmonyPatchManager.MapReg(layerControllerViewType, "OnSelectLayer", HarmonyPatchManager.OrderTests<int>(OnSelectLayerPrefix), HarmonyPatchManager.NewReg<int>(OnSelectLayerPost));
 		HarmonyPatchManager.MapReg(layerControllerViewType, "ResetUI", null, null, HarmonyPatchManager.CheckReg<IEnumerable<CodeInstruction>, IEnumerable<CodeInstruction>>(LayerResetTranspiler));
 		HarmonyPatchManager.MapReg(animatorControllerToolType, "AddNewLayer", HarmonyPatchManager.CheckReg<object, bool>(AddNewLayerPrefix));
-		HarmonyPatchManager.MapReg(typeof(ReorderableList), "DoLayoutList", HarmonyPatchManager.PrepareReg(RevertAlgo));
+		HarmonyPatchManager.MapReg(typeof(ReorderableList), "DoLayoutList", HarmonyPatchManager.PrepareReg(ShouldDrawUnityLayerList));
 	}
 
-	private static void smethod_0()
+	private static void OnToolbarGUIPrefix()
 	{
 		string text = layerViewType.ToString().Humanize();
 		bool flag = EditorSettings.GetInstance().displayCategoryView;
 		bool flag2 = EditorSettings.GetInstance().displayLayerCompactView;
-		Rect var = GUILayoutUtility.GetLastRect().MoveRight(-10f).WithWidth(flag ? (text.PushResolver() + 24f) : 0f)
+		Rect var = GUILayoutUtility.GetLastRect().MoveRight(-10f).WithWidth(flag ? (text.CalcTextWidth() + 24f) : 0f)
 			.WithHeight(20f);
 		Rect rect = var.CollapseToRightEdge().WithWidth(flag2 ? 20 : 0);
 		Rect item = rect.CollapseToRightEdge().WithWidth(20f);
-		if (flag && GUI.Button(var, text.CreateResolver(), EditorStyles.toolbarDropDown))
+		if (flag && GUI.Button(var, text.ToContent(), EditorStyles.toolbarDropDown))
 		{
-			SearchAlgo();
+			ShowLayerViewTypeMenu();
 		}
 		if (flag2)
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.FG, !EditorSettings.GetInstance().layerCompactView, Color.gray))
 			{
-				if (EditorUtils.QueryQueue(rect, new GUIContent(EditorUtils.contents().hamburgerMenu)
+				if (EditorUtils.Button(rect, new GUIContent(EditorUtils.contents().hamburgerMenu)
 				{
 					tooltip = "Compact View"
 				}, EditorUtils.styles().paddedBox))
 				{
 					EditorSettings.GetInstance().layerCompactView.Toggle();
-					DisableMapper();
+					RebuildLayerCategories();
 				}
 			}
 		}
@@ -16103,10 +15418,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.FG, !EditorSettings.GetInstance().sortCategoryViewLayers, Color.gray))
 			{
-				if (EditorUtils.QueryQueue(item, EditorUtils.contents().sort, EditorUtils.styles().paddedBox))
+				if (EditorUtils.Button(item, EditorUtils.contents().sort, EditorUtils.styles().paddedBox))
 				{
 					EditorSettings.GetInstance().sortCategoryViewLayers.Toggle();
-					DisableMapper();
+					RebuildLayerCategories();
 				}
 			}
 		}
@@ -16122,7 +15437,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			if (templateDropdownArmed)
 			{
 				templateDropdownArmed = false;
-				RevertVisitor();
+				RefreshLayerTemplates();
 			}
 		}
 		else
@@ -16136,34 +15451,34 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			ActiveController().AddLayer("New Layer", EditorSettings.GetInstance().defaultLayerWeight, EditorSettings.GetInstance().defaultLayerMask.GetValue<AvatarMask>());
 			break;
 		default:
-			OrderAlgo(layerTemplateControllers[num], ActiveController());
+			ShowTemplateParameterRenameWindow(layerTemplateControllers[num], ActiveController());
 			break;
 		case -1:
 			break;
 		}
 	}
 
-	private static void SearchAlgo()
+	private static void ShowLayerViewTypeMenu()
 	{
 		GenericMenu genericMenu = new GenericMenu();
 		foreach (LayerViewViewType schemaReg in Enum.GetValues(typeof(LayerViewViewType)))
 		{
-			genericMenu.AddItem(schemaReg.ToString().Humanize().DeleteResolver(tokenneeded: true), on: false, delegate
+			genericMenu.AddItem(schemaReg.ToString().Humanize().ToContent(tokenneeded: true), on: false, delegate
 			{
 				layerViewType = schemaReg;
-				DisableMapper();
+				RebuildLayerCategories();
 			});
 		}
 		genericMenu.ShowAsContext();
 	}
 
-	private static bool smethod_1(Rect rect)
+	private static bool LayerViewOnGUIPrefix(Rect rect)
 	{
 		LayerViewViewType layerViewViewType = layerViewType;
 		if (layerViewViewType != LayerViewViewType.DefaultView && (uint)(layerViewViewType - 1) <= 1u)
 		{
 			RestartMapper();
-			keyboardHandlingMethod.Invoke(ReadAnnotation(), null);
+			keyboardHandlingMethod.Invoke(GetLayerControllerView(), null);
 			categoryLayerScroll = GUILayout.BeginScrollView(categoryLayerScroll);
 			categoryLayerList.DoLayoutList();
 			EditorGUILayout.HelpBox("Category view may have missing interactions or unhandled issues.", MessageType.None);
@@ -16175,12 +15490,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return true;
 	}
 
-	private static bool RevertAlgo()
+	private static bool ShouldDrawUnityLayerList()
 	{
 		return !categoryViewDrewLayerList;
 	}
 
-	private static void smethod_2()
+	private static void LayerViewOnGUIPost()
 	{
 		categoryViewDrewLayerList = false;
 	}
@@ -16189,7 +15504,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		layerControllerView = __instance;
 		unityLayerList = ___m_LayerList;
-		PublishAnnotation();
+		UpdateLayerElementHeight();
 	}
 
 	private static bool OnDrawLayerPrefix(ref Rect rect, ref int index)
@@ -16200,7 +15515,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer = unityLayerList.list[index] as UnityEditor.Animations.AnimatorControllerLayer;
 		OrderMapper(rect, index);
-		if ((bool)EditorSettings.GetInstance().displayLayerIndex && RateInitializer())
+		if ((bool)EditorSettings.GetInstance().displayLayerIndex && IsDefaultLayerView())
 		{
 			Rect rect2 = rect.MoveRight(-20f).WithWidth(22f);
 			if (!EditorSettings.GetInstance().layerCompactView)
@@ -16215,7 +15530,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		if (animatorControllerLayer.stateMachine == null)
 		{
-			float x = 20f + animatorControllerLayer.name.PushResolver();
+			float x = 20f + animatorControllerLayer.name.CalcTextWidth();
 			GUI.Label(new Rect(x, rect.yMin + 6f, 20f, 14f), new GUIContent(EditorUtils.contents().warning)
 			{
 				tooltip = "Statemachine is Null! This layer will cause issues!"
@@ -16234,12 +15549,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			}
 			if (!layerRenameOverlay.OnGUI())
 			{
-				layerRenameEndMethod.Invoke(ReadAnnotation(), null);
+				layerRenameEndMethod.Invoke(GetLayerControllerView(), null);
 			}
 		}
 		else
 		{
-			float num = ((index == 0) ? 1f : (AddAnnotation() ? InvokeAnnotation().GetLayerWeight(index) : animatorControllerLayer.defaultWeight));
+			float num = ((index == 0) ? 1f : (IsLiveLinkEnabled() ? GetToolPreviewAnimator().GetLayerWeight(index) : animatorControllerLayer.defaultWeight));
 			bool flag = num < 1f;
 			bool flag2 = num == 0f;
 			float num2 = (flag ? Mathf.Lerp(0.5f, 1f, num) : 1f);
@@ -16255,7 +15570,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				alignment = TextAnchor.MiddleCenter
 			};
 			Rect rect3 = res.SliceRight(16f, isserv: true);
-			if (EditorUtils.QueryQueue(rect3.MoveDown(2f), EditorUtils.contents().settingsGear, EditorUtils.styles().paddedBox))
+			if (EditorUtils.Button(rect3.MoveDown(2f), EditorUtils.contents().settingsGear, EditorUtils.styles().paddedBox))
 			{
 				showAtPositionMethod.Invoke(null, new object[4]
 				{
@@ -16288,7 +15603,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			}
 			if (EditorUtils.DeletePressed())
 			{
-				CompareMapper();
+				DeleteContextLayer();
 			}
 		}
 		return false;
@@ -16308,13 +15623,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void LayerViewRenameEndPost(string __state)
 	{
-		if (RateInitializer())
+		if (IsDefaultLayerView())
 		{
 			return;
 		}
-		if (!__state.IsNullOrEmpty() && GetInitializer())
+		if (!__state.IsNullOrEmpty() && IsCategoryByNameView())
 		{
-			DisableMapper();
+			RebuildLayerCategories();
 			LayerPathNode layerPathNode = currentLayerCategory;
 			currentLayerCategory = layerCategoryRoot.FindClosest(__state);
 			if (layerPathNode != currentLayerCategory)
@@ -16357,7 +15672,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					for (int i = 0; i < count; i++)
 					{
 						int num2 = (int)Mathf.Repeat(i + reorderableList.index + 1, count);
-						if (char.ToLower(DefineMapper(num2).name[0]) == character)
+						if (char.ToLower(GetLayerAtListIndex(num2).name[0]) == character)
 						{
 							num = num2;
 							break;
@@ -16366,8 +15681,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					if (num >= 0)
 					{
 						reorderableList.index = num;
-						float y = (float)num * CloneInitializer();
-						layerScrollField.SetValue(ReadAnnotation(), new Vector2(0f, y));
+						float y = (float)num * GetLayerElementHeight();
+						layerScrollField.SetValue(GetLayerControllerView(), new Vector2(0f, y));
 						if (!flag2)
 						{
 							categoryLayerScroll = new Vector2(0f, y);
@@ -16385,24 +15700,24 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				break;
 			case EventType.ExecuteCommand:
 				contextLayerIndex = unityLayerList.index;
-				layerContextController = (UnityEditor.Animations.AnimatorController)toolAnimatorControllerField.GetValue(layerViewHostField.GetValue(ReadAnnotation()));
+				layerContextController = (UnityEditor.Animations.AnimatorController)toolAnimatorControllerField.GetValue(layerViewHostField.GetValue(GetLayerControllerView()));
 				if (!(m_ProxyReg.commandName == "Copy"))
 				{
 					if (m_ProxyReg.commandName == "Paste")
 					{
 						m_ProxyReg.Use();
-						SetupMapper();
+						PasteContextLayer();
 					}
 					else if (m_ProxyReg.commandName == "Duplicate")
 					{
 						m_ProxyReg.Use();
-						SetMapper();
+						DuplicateContextLayer();
 					}
 				}
 				else
 				{
 					m_ProxyReg.Use();
-					PostMapper();
+					CopyContextLayer();
 				}
 				break;
 			}
@@ -16412,24 +15727,24 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return;
 		}
 		contextLayerIndex = cfgY;
-		layerContextController = (UnityEditor.Animations.AnimatorController)toolAnimatorControllerField.GetValue(layerViewHostField.GetValue(ReadAnnotation()));
+		layerContextController = (UnityEditor.Animations.AnimatorController)toolAnimatorControllerField.GetValue(layerViewHostField.GetValue(GetLayerControllerView()));
 		GenericMenu genericMenu = new GenericMenu();
-		genericMenu.AddItem(new GUIContent("Delete"), on: false, CompareMapper);
-		genericMenu.AddItem(new GUIContent("Duplicate"), on: false, SetMapper);
-		genericMenu.AddItem(new GUIContent("Copy"), on: false, PostMapper);
-		genericMenu.AddItem(new GUIContent("Paste"), on: false, (copiedLayer != null) ? new GenericMenu.MenuFunction(SetupMapper) : null);
+		genericMenu.AddItem(new GUIContent("Delete"), on: false, DeleteContextLayer);
+		genericMenu.AddItem(new GUIContent("Duplicate"), on: false, DuplicateContextLayer);
+		genericMenu.AddItem(new GUIContent("Copy"), on: false, CopyContextLayer);
+		genericMenu.AddItem(new GUIContent("Paste"), on: false, (copiedLayer != null) ? new GenericMenu.MenuFunction(PasteContextLayer) : null);
 		genericMenu.AddSeparator("");
-		UnityEditor.Animations.AnimatorControllerLayer structReg = VisitMapper();
-		string[] source = ReadMapper(structReg).ToArray();
+		UnityEditor.Animations.AnimatorControllerLayer structReg = GetSelectedLayer();
+		string[] source = GetLayerCategoryTags(structReg).ToArray();
 		if (categoryNames == null)
 		{
-			InsertMapper();
+			RefreshCategoryNames();
 		}
 		string[] array = categoryNames;
 		foreach (string m_StateReg in array)
 		{
 			bool _GlobalReg = source.Contains(m_StateReg);
-			genericMenu.AddItem(("Category Tag/" + m_StateReg).DeleteResolver(tokenneeded: true), _GlobalReg, delegate
+			genericMenu.AddItem(("Category Tag/" + m_StateReg).ToContent(tokenneeded: true), _GlobalReg, delegate
 			{
 				string text = "_category:" + m_StateReg;
 				if (!_GlobalReg)
@@ -16441,28 +15756,28 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					structReg.RemoveTag(text);
 				}
 				EditorUtility.SetDirty(ActiveController());
-				DisableMapper();
+				RebuildLayerCategories();
 			});
 		}
-		genericMenu.AddItem("Category Tag/[New Category]".DeleteResolver(tokenneeded: true), on: false, delegate
+		genericMenu.AddItem("Category Tag/[New Category]".ToContent(tokenneeded: true), on: false, delegate
 		{
-			QuickInputWindow quickInputWindow = QuickInputWindow.Create("New Category", EditorUtils.Args<QuickInputWindow.FieldType>(QuickInputWindow.FieldType.String), EditorUtils.Args<GUIContent>("Category Name".DeleteResolver(tokenneeded: true)), delegate(object[] results)
+			QuickInputWindow quickInputWindow = QuickInputWindow.Create("New Category", EditorUtils.Args<QuickInputWindow.FieldType>(QuickInputWindow.FieldType.String), EditorUtils.Args<GUIContent>("Category Name".ToContent(tokenneeded: true)), delegate(object[] results)
 			{
 				structReg.AddTag("_category:" + (string)results[0]);
-				DisableMapper();
+				RebuildLayerCategories();
 			}, _003C_003Ec.watcherInitializer.ReadObserver);
-			quickInputWindow.SetValue(0, EditorUtils.ChangeRules("New Category", categoryNames));
+			quickInputWindow.SetValue(0, EditorUtils.MakeNameUnique("New Category", categoryNames));
 			quickInputWindow.ShowAt(m_ProxyReg.mousePosition);
 		});
 		genericMenu.AddSeparator("");
 		if (contextLayerIndex == 0)
 		{
-			genericMenu.AddItem(new GUIContent("Build Cumulative Mask/From Masks"), on: false, MoveMapper);
-			genericMenu.AddItem(new GUIContent("Build Cumulative Mask/From Layers/From Animator"), on: false, ConcatMapper);
-			genericMenu.AddItem(new GUIContent("Build Cumulative Mask/From Layers/Generic"), on: false, ComputeMapper);
+			genericMenu.AddItem(new GUIContent("Build Cumulative Mask/From Masks"), on: false, BuildCumulativeMaskFromMasks);
+			genericMenu.AddItem(new GUIContent("Build Cumulative Mask/From Layers/From Animator"), on: false, BuildCumulativeMaskFromAnimator);
+			genericMenu.AddItem(new GUIContent("Build Cumulative Mask/From Layers/Generic"), on: false, BuildCumulativeMaskGeneric);
 		}
-		genericMenu.AddItem(new GUIContent("Build Mask/From Animator"), on: false, PublishMapper);
-		genericMenu.AddItem(new GUIContent("Build Mask/Generic"), on: false, EnableMapper);
+		genericMenu.AddItem(new GUIContent("Build Mask/From Animator"), on: false, BuildLayerMaskFromAnimator);
+		genericMenu.AddItem(new GUIContent("Build Mask/Generic"), on: false, BuildLayerMaskGeneric);
 		genericMenu.ShowAsContext();
 		categoryMenuMousePosition = Event.current.mousePosition;
 		m_ProxyReg.Use();
@@ -16470,12 +15785,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static void OnSelectLayerPrefix(out int __state)
 	{
-		__state = SetupInitializer();
+		__state = GetSelectedLayerIndex();
 	}
 
 	private static void OnSelectLayerPost(int __state)
 	{
-		if (__state != SetupInitializer())
+		if (__state != GetSelectedLayerIndex())
 		{
 			frameLayerRequested = EditorSettings.GetInstance().autoFrameLayer;
 		}
@@ -16485,9 +15800,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		UnityEditor.Animations.AnimatorController animatorController = (UnityEditor.Animations.AnimatorController)toolAnimatorControllerField.GetValue(__instance);
 		string text = "New Layer";
-		if (layerViewType == LayerViewViewType.CategoryByName && currentLayerCategory != layerCategoryRoot && currentLayerCategory.CategoryPath() != ValidateInitializer())
+		if (layerViewType == LayerViewViewType.CategoryByName && currentLayerCategory != layerCategoryRoot && currentLayerCategory.CategoryPath() != GetCategoryBaseName())
 		{
-			text = currentLayerCategory.CategoryPath() + PushInitializer() + text;
+			text = currentLayerCategory.CategoryPath() + GetCategoryDelimiter() + text;
 		}
 		text = animatorController.MakeUniqueLayerName(text);
 		UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer = animatorController.AddLayer(text, EditorSettings.GetInstance().defaultLayerWeight, EditorSettings.GetInstance().defaultLayerMask.GetValue<AvatarMask>());
@@ -16497,11 +15812,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		animatorControllerLayer.stateMachine.entryPosition = EditorSettings.GetInstance().defaultEntryPosition;
 		animatorControllerLayer.stateMachine.anyStatePosition = EditorSettings.GetInstance().defaultAnyPosition;
 		animatorControllerLayer.stateMachine.exitPosition = EditorSettings.GetInstance().defaultExitPosition;
-		if (layerViewType == LayerViewViewType.CategoryByTag && currentLayerCategory != layerCategoryRoot && currentLayerCategory.CategoryPath() != ValidateInitializer())
+		if (layerViewType == LayerViewViewType.CategoryByTag && currentLayerCategory != layerCategoryRoot && currentLayerCategory.CategoryPath() != GetCategoryBaseName())
 		{
 			animatorControllerLayer.AddTag("_category:" + currentLayerCategory.CategoryPath());
 		}
-		DisableMapper();
+		RebuildLayerCategories();
 		return false;
 	}
 
@@ -16522,12 +15837,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return list.AsEnumerable();
 	}
 
-	private static void CompareMapper()
+	private static void DeleteContextLayer()
 	{
-		onRemoveLayerMethod.Invoke(ReadAnnotation(), new object[1] { contextLayerIndex });
+		onRemoveLayerMethod.Invoke(GetLayerControllerView(), new object[1] { contextLayerIndex });
 	}
 
-	private static void SetMapper()
+	private static void DuplicateContextLayer()
 	{
 		UnityEditor.Animations.AnimatorControllerLayer item = EditorUtils.CopyLayer(layerContextController.layers[contextLayerIndex], layerContextController);
 		if (contextLayerIndex < layerContextController.layers.Length - 2)
@@ -16539,12 +15854,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void PostMapper()
+	private static void CopyContextLayer()
 	{
 		copiedLayer = layerContextController.layers[contextLayerIndex];
 	}
 
-	private static void SetupMapper()
+	private static void PasteContextLayer()
 	{
 		if (copiedLayer != null)
 		{
@@ -16559,39 +15874,39 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void EnableMapper()
+	private static void BuildLayerMaskGeneric()
 	{
-		CancelMapper();
+		CreateLayerMask();
 	}
 
-	private static void PublishMapper()
+	private static void BuildLayerMaskFromAnimator()
 	{
 		if (!ControllerEditorWindow.alwaysUseTargetAnimator || !ControllerEditorWindow.targetAnimator)
 		{
-			ValidateAnnotation(PopMapper);
+			ShowAnimatorQuickInput(OnLayerMaskAnimatorChosen);
 		}
 		else
 		{
-			CancelMapper(ControllerEditorWindow.targetAnimator.transform);
+			CreateLayerMask(ControllerEditorWindow.targetAnimator.transform);
 		}
 	}
 
-	private static void PopMapper(object[] ident)
+	private static void OnLayerMaskAnimatorChosen(object[] ident)
 	{
-		if (!RateAnnotation(ident[0] == null, "No Animator was given!"))
+		if (!LogWarningIf(ident[0] == null, "No Animator was given!"))
 		{
 			ControllerEditorWindow.targetAnimator = (Animator)ident[0];
 			ControllerEditorWindow.alwaysUseTargetAnimator = (bool)ident[2];
-			CancelMapper(ControllerEditorWindow.targetAnimator.transform);
+			CreateLayerMask(ControllerEditorWindow.targetAnimator.transform);
 		}
 	}
 
-	private static void ComputeMapper()
+	private static void BuildCumulativeMaskGeneric()
 	{
-		CountMapper(null);
+		CreateCumulativeMask(null);
 	}
 
-	private static void MoveMapper()
+	private static void BuildCumulativeMaskFromMasks()
 	{
 		string text = string.Concat(EditorSettings.GetInstance().saveFolder, "/Generated Masks/", layerContextController.name);
 		EditorUtils.EnsureDirectoryExists(text);
@@ -16606,29 +15921,29 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void ConcatMapper()
+	private static void BuildCumulativeMaskFromAnimator()
 	{
 		if (!ControllerEditorWindow.alwaysUseTargetAnimator || !ControllerEditorWindow.targetAnimator)
 		{
-			ValidateAnnotation(CallMapper);
+			ShowAnimatorQuickInput(OnCumulativeMaskAnimatorChosen);
 		}
 		else
 		{
-			CountMapper(ControllerEditorWindow.targetAnimator.transform);
+			CreateCumulativeMask(ControllerEditorWindow.targetAnimator.transform);
 		}
 	}
 
-	private static void CallMapper(object[] v)
+	private static void OnCumulativeMaskAnimatorChosen(object[] v)
 	{
-		if (!RateAnnotation(v[0] == null, "No Animator was given!"))
+		if (!LogWarningIf(v[0] == null, "No Animator was given!"))
 		{
 			ControllerEditorWindow.targetAnimator = (Animator)v[0];
 			ControllerEditorWindow.alwaysUseTargetAnimator = (bool)v[2];
-			CountMapper(ControllerEditorWindow.targetAnimator.transform);
+			CreateCumulativeMask(ControllerEditorWindow.targetAnimator.transform);
 		}
 	}
 
-	private static void CancelMapper(Transform setup = null)
+	private static void CreateLayerMask(Transform setup = null)
 	{
 		UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer = layerContextController.layers[contextLayerIndex];
 		AvatarMask avatarMask = EditorUtils.CreateMaskForLayer(animatorControllerLayer, setup);
@@ -16640,7 +15955,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		layerContextController.layers = layers;
 	}
 
-	private static void CountMapper(Transform task)
+	private static void CreateCumulativeMask(Transform task)
 	{
 		string text = string.Concat(EditorSettings.GetInstance().saveFolder, "/Generated Masks/", layerContextController.name);
 		EditorUtils.EnsureDirectoryExists(text);
@@ -16652,9 +15967,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		EditorUtility.SetDirty(layerContextController);
 	}
 
-	private static void DisableMapper()
+	private static void RebuildLayerCategories()
 	{
-		InsertMapper();
+		RefreshCategoryNames();
 		if (layerViewType == LayerViewViewType.DefaultView)
 		{
 			return;
@@ -16675,16 +15990,16 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				for (int j = 0; j < layers.Length; j++)
 				{
 					UnityEditor.Animations.AnimatorControllerLayer animatorControllerLayer2 = layers[j];
-					string[] array = ReadMapper(animatorControllerLayer2).ToArray();
+					string[] array = GetLayerCategoryTags(animatorControllerLayer2).ToArray();
 					if (!array.Any())
 					{
-						layerCategoryRoot.AddLayer(ValidateInitializer(), animatorControllerLayer2, j);
+						layerCategoryRoot.AddLayer(GetCategoryBaseName(), animatorControllerLayer2, j);
 						continue;
 					}
 					string[] array2 = array;
 					foreach (string text2 in array2)
 					{
-						layerCategoryRoot.AddLayer(text2 + PushInitializer() + "DUMMY", animatorControllerLayer2, j);
+						layerCategoryRoot.AddLayer(text2 + GetCategoryDelimiter() + "DUMMY", animatorControllerLayer2, j);
 					}
 				}
 				break;
@@ -16730,11 +16045,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		categoryLayerList.GrabKeyboardFocus();
 	}
 
-	private static void InsertMapper()
+	private static void RefreshCategoryNames()
 	{
 		UnityEditor.Animations.AnimatorControllerLayer[] layers = ActiveController().layers;
 		HashSet<string> hashSet = new HashSet<string>();
-		foreach (string item in layers.SelectMany(ReadMapper))
+		foreach (string item in layers.SelectMany(GetLayerCategoryTags))
 		{
 			hashSet.Add(item);
 		}
@@ -16760,11 +16075,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				}
 				_ProducerReg = false;
 				float visitor = def.width / (float)array.Length;
-				string[] array2 = QueryMapper(currentLayerCategory.CategoryPath());
+				string[] array2 = SplitCategoryPath(currentLayerCategory.CategoryPath());
 				LayerPathNode[] array3 = array;
 				foreach (LayerPathNode layerPathNode in array3)
 				{
-					string[] array4 = QueryMapper(layerPathNode.CategoryPath());
+					string[] array4 = SplitCategoryPath(layerPathNode.CategoryPath());
 					bool skipcont;
 					if (skipcont = array2.Length >= array4.Length)
 					{
@@ -16781,7 +16096,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					Rect var = def.SliceLeft(visitor, isfield: true);
 					using (new GUIColorScope(GUIColorScope.ColoringType.BG, skipcont, EditorUtils.validColor, Color.gray))
 					{
-						if (EditorUtils.CancelQueue(var, layerPathNode.name, EditorStyles.toolbarButton))
+						if (EditorUtils.Button(var, layerPathNode.name, EditorStyles.toolbarButton))
 						{
 							if (currentLayerCategory != layerPathNode)
 							{
@@ -16789,12 +16104,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 							}
 							else
 							{
-								int num2 = layerPathNode.CategoryPath().LastIndexOf(PushInitializer(), StringComparison.Ordinal);
+								int num2 = layerPathNode.CategoryPath().LastIndexOf(GetCategoryDelimiter(), StringComparison.Ordinal);
 								currentLayerCategory = ((num2 > 0) ? (layerCategoryRoot.FindNode(layerPathNode.CategoryPath().Substring(0, num2)) ?? layerCategoryRoot) : layerCategoryRoot);
 							}
 							AddMapper();
 							categoryLayerList.index = 0;
-							EnableInitializer(StartMapper(isreference: true));
+							SetSelectedLayerIndex(GetSelectedLayerListIndex(isreference: true));
 						}
 					}
 				}
@@ -16802,45 +16117,48 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		});
 	}
 
-	private static string[] QueryMapper(string task)
+	private static string[] SplitCategoryPath(string task)
 	{
-		return task.Split(EditorUtils.Args<string>(PushInitializer()), StringSplitOptions.None);
+		return task.Split(EditorUtils.Args<string>(GetCategoryDelimiter()), StringSplitOptions.None);
 	}
 
 	private static void AddMapper()
 	{
-		_003C_003Ec__DisplayClass616_0 CS_0024_003C_003E8__locals9 = new _003C_003Ec__DisplayClass616_0();
-		CS_0024_003C_003E8__locals9.m_IteratorReg = ReadAnnotation();
-		if (CS_0024_003C_003E8__locals9.m_IteratorReg == null)
+		object m_IteratorReg = GetLayerControllerView();
+		if (m_IteratorReg == null)
 		{
 			return;
 		}
-		CS_0024_003C_003E8__locals9._PublisherReg = ((categoryLayerList == null || !categoryLayerList.HasSelection()) ? "" : ((LayerIndexEntry)categoryLayerList.list[categoryLayerList.index]).layer.name);
-		drawLayerCallback = CS_0024_003C_003E8__locals9.ReflectThread<ReorderableList.ElementCallbackDelegate>("OnDrawLayer");
-		selectLayerCallback = CS_0024_003C_003E8__locals9.ReflectThread<ReorderableList.SelectCallbackDelegate>("OnSelectLayer");
-		mouseUpLayerCallback = CS_0024_003C_003E8__locals9.ReflectThread<ReorderableList.SelectCallbackDelegate>("OnMouseUpLayer");
+		string _PublisherReg = ((categoryLayerList == null || !categoryLayerList.HasSelection()) ? "" : ((LayerIndexEntry)categoryLayerList.list[categoryLayerList.index]).layer.name);
+		drawLayerCallback = ReflectThread<ReorderableList.ElementCallbackDelegate>("OnDrawLayer");
+		selectLayerCallback = ReflectThread<ReorderableList.SelectCallbackDelegate>("OnSelectLayer");
+		mouseUpLayerCallback = ReflectThread<ReorderableList.SelectCallbackDelegate>("OnMouseUpLayer");
 		categoryLayerList = new ReorderableList(currentLayerCategory.layers, typeof(LayerIndexEntry), draggable: false, displayHeader: false, displayAddButton: false, displayRemoveButton: false)
 		{
-			drawElementBackgroundCallback = CS_0024_003C_003E8__locals9.ReflectThread<ReorderableList.ElementCallbackDelegate>("OnDrawLayerBackground"),
-			drawElementCallback = InvokeMapper,
-			onSelectCallback = FindMapper,
-			onMouseUpCallback = ExcludeMapper,
+			drawElementBackgroundCallback = ReflectThread<ReorderableList.ElementCallbackDelegate>("OnDrawLayerBackground"),
+			drawElementCallback = DrawCategoryLayerElement,
+			onSelectCallback = OnCategoryLayerSelected,
+			onMouseUpCallback = OnCategoryLayerMouseUp,
 			showDefaultBackground = false,
 			headerHeight = 0f,
 			footerHeight = 0f,
-			elementHeight = CloneInitializer()
+			elementHeight = GetLayerElementHeight()
 		};
-		if (!CS_0024_003C_003E8__locals9._PublisherReg.IsNullOrEmpty())
+		if (!_PublisherReg.IsNullOrEmpty())
 		{
-			int num = currentLayerCategory.layers.FindIndex((LayerIndexEntry l) => l.layer.name == CS_0024_003C_003E8__locals9._PublisherReg);
+			int num = currentLayerCategory.layers.FindIndex((LayerIndexEntry l) => l.layer.name == _PublisherReg);
 			if (num >= 0)
 			{
 				categoryLayerList.index = num;
 			}
 		}
+		T ReflectThread<T>(string methodName) where T : Delegate
+		{
+			return (T)Delegate.CreateDelegate(typeof(T), m_IteratorReg, layerControllerViewType.GetAnyMethod(methodName));
+		}
 	}
 
-	private static void InvokeMapper(Rect last, int mean_cont, bool createrule, bool bool_0)
+	private static void DrawCategoryLayerElement(Rect last, int mean_cont, bool createrule, bool bool_0)
 	{
 		if (mean_cont.IsValidIndex(currentLayerCategory.layers))
 		{
@@ -16852,38 +16170,38 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void FindMapper(ReorderableList res)
+	private static void OnCategoryLayerSelected(ReorderableList res)
 	{
-		InitMapper(selectLayerCallback);
+		InvokeUnityLayerSelectCallback(selectLayerCallback);
 	}
 
-	private static void ExcludeMapper(ReorderableList i)
+	private static void OnCategoryLayerMouseUp(ReorderableList i)
 	{
-		InitMapper(mouseUpLayerCallback);
+		InvokeUnityLayerSelectCallback(mouseUpLayerCallback);
 	}
 
-	private static void InitMapper(ReorderableList.SelectCallbackDelegate instance)
+	private static void InvokeUnityLayerSelectCallback(ReorderableList.SelectCallbackDelegate instance)
 	{
-		int index = StartMapper(isreference: true);
-		unityLayerList.index = index;
+		int selectedLayerListIndex = GetSelectedLayerListIndex(isreference: true);
+		unityLayerList.index = selectedLayerListIndex;
 		instance(unityLayerList);
 	}
 
-	private static UnityEditor.Animations.AnimatorControllerLayer VisitMapper()
+	private static UnityEditor.Animations.AnimatorControllerLayer GetSelectedLayer()
 	{
-		return DefineMapper(StartMapper());
+		return GetLayerAtListIndex(GetSelectedLayerListIndex());
 	}
 
-	private static UnityEditor.Animations.AnimatorControllerLayer DefineMapper(int sizelast)
+	private static UnityEditor.Animations.AnimatorControllerLayer GetLayerAtListIndex(int sizelast)
 	{
-		if (!RateInitializer())
+		if (!IsDefaultLayerView())
 		{
 			return currentLayerCategory.layers[sizelast].layer;
 		}
 		return (UnityEditor.Animations.AnimatorControllerLayer)unityLayerList.list[sizelast];
 	}
 
-	private static int StartMapper(bool isreference = false)
+	private static int GetSelectedLayerListIndex(bool isreference = false)
 	{
 		if (layerViewType == LayerViewViewType.DefaultView)
 		{
@@ -16900,7 +16218,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		return -1;
 	}
 
-	private static IEnumerable<string> ReadMapper(UnityEditor.Animations.AnimatorControllerLayer var1)
+	private static IEnumerable<string> GetLayerCategoryTags(UnityEditor.Animations.AnimatorControllerLayer var1)
 	{
 		IEnumerable<string> systemTags = var1.GetSystemTags();
 		foreach (string item in systemTags)
@@ -16918,7 +16236,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		if (unityLayerList == null)
 		{
-			object obj = ReadAnnotation();
+			object obj = GetLayerControllerView();
 			if (obj != null)
 			{
 				unityLayerList = (ReorderableList)layerListField.GetValue(obj);
@@ -16926,7 +16244,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void RemoveMapper()
+	private static void PatchStatePaste()
 	{
 		HarmonyPatchManager.MapReg(typeof(Unsupported), "PasteToStateMachineFromPasteboard", HarmonyPatchManager.InsertTests<AnimatorStateMachine, ChildAnimatorState[]>(PasteToStateMachineFromPasteboardPrefix), HarmonyPatchManager.PushReg<AnimatorStateMachine, ChildAnimatorState[]>(PasteToStateMachineFromPasteboardPost));
 	}
@@ -16947,7 +16265,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		AnimatorState[] array2 = array;
 		foreach (AnimatorState obj in array2)
 		{
-			string item = (obj.name = EditorUtils.ChangeRules(EditorUtils.StripNumberSuffix(obj.name), hashSet));
+			string item = (obj.name = EditorUtils.MakeNameUnique(EditorUtils.StripNumberSuffix(obj.name), hashSet));
 			hashSet.Add(item);
 		}
 		UnityEngine.Object[] objects = array;
@@ -16963,29 +16281,29 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			typeof(bool),
 			typeof(GenericMenu.MenuFunction)
 		});
-		advancedPopupMethod = typeof(EditorGUI).InsertList("AdvancedPopup", new Type[3]
+		advancedPopupMethod = typeof(EditorGUI).GetAnyMethod("AdvancedPopup", new Type[3]
 		{
 			typeof(Rect),
 			typeof(int),
 			typeof(string[])
 		});
-		getBuiltinSkinMethod = typeof(GUIUtility).DisableList("GetBuiltinSkin");
+		getBuiltinSkinMethod = typeof(GUIUtility).GetAnyMethod("GetBuiltinSkin");
 		layerEditorField = animatorControllerToolType.GetAnyField("m_LayerEditor");
 		previewAnimatorField = animatorControllerToolType.GetAnyField("m_PreviewAnimator");
 		liveLinkProperty = animatorControllerToolType.GetAnyProperty("liveLink");
 		selectedLayerIndexProperty = layerControllerViewType.GetAnyProperty("selectedLayerIndex");
-		layerRenameOverlay = new RenameOverlayWrapper(() => layerControllerViewType.GetMethod("get_renameOverlay").Invoke(ReadAnnotation(), null));
+		layerRenameOverlay = new RenameOverlayWrapper(() => layerControllerViewType.GetMethod("get_renameOverlay").Invoke(GetLayerControllerView(), null));
 		stateRenameOverlay = new RenameOverlayWrapper();
 		stateRenameOverlay.onEndRename = delegate(bool accepted)
 		{
 			if (accepted)
 			{
-				RestartAlgo(ActiveStateMachine(), selectedStates, stateRenameOverlay.Name());
+				RenameStates(ActiveStateMachine(), selectedStates, stateRenameOverlay.Name());
 			}
 		};
 	}
 
-	private static void AwakeMapper()
+	private static void PatchGenericMenu()
 	{
 		HarmonyPatchManager.MapReg(typeof(GenericMenu), "ShowAsContext", null, HarmonyPatchManager.NewReg<object>(ShowAsContextPost));
 	}
@@ -17001,27 +16319,27 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		graphNodeType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.Node, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		blendTreeNodeType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.AnimationBlendTree.Node, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		edgeGUIPatchType = EditorUtils.RequireQualifiedType("UnityEditor.Graphs.AnimationStateMachine.EdgeGUI, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-		entryNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.entryNode.ResolvedType().DisableList("MakeTransitionCallback");
-		anyStateNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.anyStateNode.ResolvedType().DisableList("MakeTransitionCallback");
-		stateNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.stateNode.ResolvedType().DisableList("MakeTransitionCallback");
-		stateMachineNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.stateMachineNode.ResolvedType().DisableList("MakeTransitionCallback");
-		findClosestEdgeMethod = edgeGUIPatchType.DisableList("FindClosestEdge");
-		genericMenuForStateMachineNodeMethod = stateMachineNodeBaseType.DisableList("GenericMenuForStateMachineNode");
+		entryNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.entryNode.ResolvedType().GetAnyMethod("MakeTransitionCallback");
+		anyStateNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.anyStateNode.ResolvedType().GetAnyMethod("MakeTransitionCallback");
+		stateNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.stateNode.ResolvedType().GetAnyMethod("MakeTransitionCallback");
+		stateMachineNodeMakeTransitionCallback = AnimatorGraphReflection.TypeResolvers.stateMachineNode.ResolvedType().GetAnyMethod("MakeTransitionCallback");
+		findClosestEdgeMethod = edgeGUIPatchType.GetAnyMethod("FindClosestEdge");
+		genericMenuForStateMachineNodeMethod = stateMachineNodeBaseType.GetAnyMethod("GenericMenuForStateMachineNode");
 		stateNodeStateField = AnimatorGraphReflection.TypeResolvers.stateNode.ResolvedType().GetAnyField("state");
 		blendTreeNodeMotionField = blendTreeNodeType.GetAnyField("motion");
 		blendTreeNodeChildrenField = blendTreeNodeType.GetAnyField("children");
 		blendTreeNodeParentProperty = blendTreeNodeType.GetAnyProperty("parent");
 	}
 
-	private static void FlushMapper()
+	private static void PatchGraphNodes()
 	{
 		HarmonyPatchManager.MapReg(stateMachineGraphType, "CreateNodeFromState", null, HarmonyPatchManager.NewReg<ChildAnimatorState>(CreateNodeFromStatePost));
 		HarmonyPatchManager.MapReg(stateMachineGraphType, "CreateNodeFromStateMachine", null, HarmonyPatchManager.PushReg<object, ChildAnimatorStateMachine>(CreateNodeFromStateMachinePost));
 		HarmonyPatchManager.MapReg(stateMachineGraphType, "CreateNodes", null, HarmonyPatchManager.NewReg<object>(CreateNodesPost));
 		HarmonyPatchManager.MapReg(stateMachineGraphGUIType, "AddStateEmptyCallback", HarmonyPatchManager.StopReg<object, object, bool>(AddEmptyStatePrefix));
 		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.stateNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(StateNodeUIPrefix), HarmonyPatchManager.MethodOf(StateNodeUIPost));
-		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.stateMachineNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(smethod_3), HarmonyPatchManager.MethodOf(MachineNodeUIPost));
-		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.entryNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(EntryStateNodeUIPrefix), HarmonyPatchManager.MethodOf(smethod_4));
+		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.stateMachineNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(MachineNodeUIPrefix), HarmonyPatchManager.MethodOf(MachineNodeUIPost));
+		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.entryNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(EntryStateNodeUIPrefix), HarmonyPatchManager.MethodOf(EntryStateNodeUIPost));
 		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.exitNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(ExitNodeUIPrefix), HarmonyPatchManager.MethodOf(ExitNodeUIPost));
 		HarmonyPatchManager.MapReg(AnimatorGraphReflection.TypeResolvers.anyStateNode, "NodeUI", HarmonyPatchManager.NewReg<Node>(smethod_5), HarmonyPatchManager.MethodOf(smethod_6));
 		HarmonyPatchManager.MapReg(edgeGUIPatchType, "EndSlotDragging", HarmonyPatchManager.MethodOf(EndSlotDraggingPrefix), HarmonyPatchManager.MethodOf(EndSlotDraggingPost));
@@ -17041,8 +16359,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			graphNodeRef.Node().color = (Styles.Color)EditorSettings.GetInstance().normalStateNodeColor.GetValue();
 		}
-		string[] array = InvokeAlgo(state2);
-		foreach (string text in array)
+		string[] stateTags = GetStateTags(state2);
+		foreach (string text in stateTags)
 		{
 			if (stateStylesByTag.ContainsKey(text))
 			{
@@ -17075,10 +16393,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 
 	private static bool AddEmptyStatePrefix(object __instance, object data)
 	{
-		AnimatorState animatorState = ActiveStateMachine().AddState(EditorSettings.GetInstance().defaultState.name, ((Vector2)data).PostPredicate(10));
-		QueryAlgo(animatorState);
+		AnimatorState animatorState = ActiveStateMachine().AddState(EditorSettings.GetInstance().defaultState.name, ((Vector2)data).RoundToNearest(10));
+		ApplyDefaultStateSettings(animatorState);
 		animatorState.motion = EditorSettings.GetInstance().defaultState.motion;
-		InterruptAlgo(wantfirst: false);
+		RebuildGraph(wantfirst: false);
 		return false;
 	}
 
@@ -17147,14 +16465,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 						offset = 80085f
 					};
 				}
-				object obj = ExcludeAnnotation();
-				stateMachineGraphType.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic).FirstOrDefault((MethodInfo m2) => m2.Name == "CreateEdges" && m2.GetParameters().Length == 3).Invoke(StartAnnotation(), new object[3]
+				object edgeGUI = GetEdgeGUI();
+				stateMachineGraphType.GetMethods(BindingFlags.Instance | BindingFlags.NonPublic).FirstOrDefault((MethodInfo m2) => m2.Name == "CreateEdges" && m2.GetParameters().Length == 3).Invoke(GetStateMachineGraph(), new object[3]
 				{
 					slotDragSourceNode,
 					config,
 					Activator.CreateInstance(AnimatorGraphReflection.TypeResolvers.transitionEditionContext.ResolvedType(), placeholderTransition, null, null, null, null)
 				});
-				edgeGUIPatchType.DisableList("EndDragging").Invoke(obj, null);
+				edgeGUIPatchType.GetAnyMethod("EndDragging").Invoke(edgeGUI, null);
 				current.Use();
 			}
 			else if (flag2 && current.clickCount == 2)
@@ -17163,7 +16481,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				{
 					slotDragSourceNode = config;
 					slotDragActive = true;
-					edgeGUIPatchType.DisableList("BeginSlotDragging").Invoke(ExcludeAnnotation(), new object[3]
+					edgeGUIPatchType.GetAnyMethod("BeginSlotDragging").Invoke(GetEdgeGUI(), new object[3]
 					{
 						config.inputSlots.First(),
 						true,
@@ -17224,7 +16542,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					new GUIContent("Edit BlendTree"),
 					false,
 					false,
-					new GenericMenu.MenuFunction(TestMapper)
+					new GenericMenu.MenuFunction(AddBlendTreeBreadcrumb)
 				});
 				menuItems.Insert(3, value);
 			}
@@ -17235,11 +16553,11 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			contextMenu.AddSeparator(string.Empty);
 			if (redirectTransitionsMode)
 			{
-				contextMenu.AddItem(new GUIContent("Redirect Transitions"), on: true, LoginAlgo);
+				contextMenu.AddItem(new GUIContent("Redirect Transitions"), on: true, ToggleRedirectTransitionsMode);
 			}
 			if (replicateTransitionsMode && !flag)
 			{
-				contextMenu.AddItem(new GUIContent("Replicate Transitions"), on: true, CreateAlgo);
+				contextMenu.AddItem(new GUIContent("Replicate Transitions"), on: true, ToggleReplicateTransitionsMode);
 			}
 			flag2 = true;
 		}
@@ -17250,14 +16568,14 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 				new GUIContent("Make Multiple Transitions"),
 				false,
 				makeMultipleTransitionsMode,
-				new GenericMenu.MenuFunction(MoveAlgo)
+				new GenericMenu.MenuFunction(ToggleMakeMultipleTransitionsMode)
 			});
 			menuItems.Insert(flag ? 0 : 1, value2);
 			flag2 = true;
 		}
 		if (next_task <= 1)
 		{
-			contextMenu.AddItem(new GUIContent("Pack into StateMachine"), on: false, CallAlgo);
+			contextMenu.AddItem(new GUIContent("Pack into StateMachine"), on: false, PackIntoStateMachine);
 			flag2 = true;
 		}
 		if (flag2)
@@ -17266,26 +16584,26 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 		if (next_task != 1)
 		{
-			contextMenu.AddItem(new GUIContent("Select Shared Transitions"), on: false, IncludeAlgo);
+			contextMenu.AddItem(new GUIContent("Select Shared Transitions"), on: false, SelectSharedTransitions);
 			if (!flag)
 			{
-				contextMenu.AddItem(new GUIContent("Select Out Transitions"), on: false, GetAlgo);
+				contextMenu.AddItem(new GUIContent("Select Out Transitions"), on: false, SelectOutTransitions);
 			}
 			if (next_task != 2 && next_task != 4)
 			{
-				contextMenu.AddItem(new GUIContent("Select In Transitions"), on: false, CalcAlgo);
+				contextMenu.AddItem(new GUIContent("Select In Transitions"), on: false, SelectInTransitions);
 			}
 		}
 		if (next_task <= 1)
 		{
 			if (next_task == 1)
 			{
-				contextMenu.AddItem(new GUIContent("Unpack StateMachine"), on: false, CancelAlgo);
+				contextMenu.AddItem(new GUIContent("Unpack StateMachine"), on: false, UnpackStateMachine);
 			}
 			contextMenu.AddSeparator(string.Empty);
-			contextMenu.AddItem(new GUIContent("Behaviours/Copy"), on: false, ReadAlgo);
-			contextMenu.AddItem(new GUIContent("Behaviours/Paste"), on: false, RemoveAlgo() ? new GenericMenu.MenuFunction(SelectAlgo) : null);
-			contextMenu.AddItem(new GUIContent("Behaviours/Remove"), on: false, InstantiateAlgo);
+			contextMenu.AddItem(new GUIContent("Behaviours/Copy"), on: false, CopyBehaviours);
+			contextMenu.AddItem(new GUIContent("Behaviours/Paste"), on: false, HasCopiedBehaviours() ? new GenericMenu.MenuFunction(PasteBehaviours) : null);
+			contextMenu.AddItem(new GUIContent("Behaviours/Remove"), on: false, RemoveBehaviours);
 			foreach (string styleMenuName in styleMenuNames)
 			{
 				string m_ProcReg = "ce_" + styleMenuName;
@@ -17317,21 +16635,21 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			EditorUtils.SetGuiState(text, n.position);
 		}
-		Rect value = EditorUtils.OrderQueue(text, Rect.zero);
+		Rect guiState = EditorUtils.GetGuiState(text, Rect.zero);
 		float x = 0f;
-		value.y = 0f;
-		value.x = x;
-		EditorUtils.HandleMultiDragAndDrop(value, delegate(IEnumerable<Motion> motions)
+		guiState.y = 0f;
+		guiState.x = x;
+		EditorUtils.HandleMultiDragAndDrop(guiState, delegate(IEnumerable<Motion> motions)
 		{
 			_003C_003Ec__DisplayClass670_1 _003C_003Ec__DisplayClass670_ = new _003C_003Ec__DisplayClass670_1();
-			object value2 = blendTreeNodeMotionField.GetValue(n);
-			_003C_003Ec__DisplayClass670_.visitorTests = value2 as UnityEditor.Animations.BlendTree;
+			object value = blendTreeNodeMotionField.GetValue(n);
+			_003C_003Ec__DisplayClass670_.visitorTests = value as UnityEditor.Animations.BlendTree;
 			if ((object)_003C_003Ec__DisplayClass670_.visitorTests == null)
 			{
-				object value3 = blendTreeNodeParentProperty.GetValue(n);
-				if (value3 != null)
+				object value2 = blendTreeNodeParentProperty.GetValue(n);
+				if (value2 != null)
 				{
-					IList list = (IList)blendTreeNodeChildrenField.GetValue(value3);
+					IList list = (IList)blendTreeNodeChildrenField.GetValue(value2);
 					int num = -1;
 					for (int i = 0; i < list.Count; i++)
 					{
@@ -17342,7 +16660,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 							break;
 						}
 					}
-					UnityEditor.Animations.BlendTree obj2 = (UnityEditor.Animations.BlendTree)blendTreeNodeMotionField.GetValue(value3);
+					UnityEditor.Animations.BlendTree obj2 = (UnityEditor.Animations.BlendTree)blendTreeNodeMotionField.GetValue(value2);
 					Undo.RecordObject(obj2, "DragNDrop Motion");
 					ChildMotion[] children = obj2.children;
 					children[num].motion = motions.First();
@@ -17372,12 +16690,12 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		UnityEditor.Animations.BlendTree algoTests = blendTreeNodeMotionField.GetValue(node) as UnityEditor.Animations.BlendTree;
 		if ((bool)algoTests)
 		{
-			contextMenu.AddItem("Add Root Tree".CreateResolver(), on: false, delegate
+			contextMenu.AddItem("Add Root Tree".ToContent(), on: false, delegate
 			{
 				string assetPath = AssetDatabase.GetAssetPath(algoTests);
 				if (string.IsNullOrWhiteSpace(assetPath))
 				{
-					DestroyAnnotation("Target tree is not saved to assets!");
+					LogErrorMessage("Target tree is not saved to assets!");
 				}
 				else
 				{
@@ -17430,7 +16748,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		CalculateMapper(0);
 	}
 
-	private static void smethod_3(Node __instance)
+	private static void MachineNodeUIPrefix(Node __instance)
 	{
 		ConnectMapper(__instance, 1);
 	}
@@ -17445,7 +16763,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		ConnectMapper(__instance, 2);
 	}
 
-	private static void smethod_4()
+	private static void EntryStateNodeUIPost()
 	{
 		CalculateMapper(2);
 	}
@@ -17470,7 +16788,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		CalculateMapper(4);
 	}
 
-	private static void TestMapper()
+	private static void AddBlendTreeBreadcrumb()
 	{
 		addBreadCrumbMethod.Invoke(AnimatorGraphReflection.GraphAccessors.Tool(), new object[2] { blendTreeBreadcrumbState, true });
 	}
@@ -17522,7 +16840,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return;
 		}
 		currentNodeSize = n.position.size;
-		if (VisitAlgo(__state))
+		if (HasCosmeticOnlyStyleTag(__state))
 		{
 			return;
 		}
@@ -17580,8 +16898,8 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 			return;
 		}
 		string text = $"{EditorSettings.GetInstance().lastAnimationPath}/{EditorSettings.GetInstance().lastAnimationName}.anim";
-		bool flag2;
-		string defaultName = Path.GetFileNameWithoutExtension((flag2 = AssetDatabase.IsValidFolder(EditorSettings.GetInstance().lastAnimationPath)) ? AssetDatabase.GenerateUniqueAssetPath(text) : text) + ".anim";
+		bool flag2 = AssetDatabase.IsValidFolder(EditorSettings.GetInstance().lastAnimationPath);
+		string defaultName = Path.GetFileNameWithoutExtension(flag2 ? AssetDatabase.GenerateUniqueAssetPath(text) : text) + ".anim";
 		string text2 = EditorUtility.SaveFilePanel("New Animation Path", flag2 ? ((string)EditorSettings.GetInstance().lastAnimationPath) : "Assets", defaultName, "anim");
 		if (string.IsNullOrWhiteSpace(text2))
 		{
@@ -17590,7 +16908,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		string projectRelativePath = FileUtil.GetProjectRelativePath(text2);
 		if (!projectRelativePath.StartsWith("Assets"))
 		{
-			RateAnnotation(isi: true, "Asset Path must be a folder within Assets!");
+			LogWarningIf(isi: true, "Asset Path must be a folder within Assets!");
 			return;
 		}
 		using (new EditorSettings.SettingsChangeScope())
@@ -17610,10 +16928,10 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		{
 			return;
 		}
-		bool flag;
-		if (!(flag = VisitAlgo(__state)))
+		bool flag = HasCosmeticOnlyStyleTag(__state);
+		if (!flag)
 		{
-			MapMapper(__state);
+			HandleStateDragAndDrop(__state);
 		}
 		GUIStyle value;
 		GUIStyle gUIStyle = (stateStylesByTag.TryGetValue(__state.tag, out value) ? value : defaultStateNodeStyle);
@@ -17681,7 +16999,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	private static void MapMapper(AnimatorState config)
+	private static void HandleStateDragAndDrop(AnimatorState config)
 	{
 		Event current = Event.current;
 		EventType type = current.type;
@@ -17749,7 +17067,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					{
 						if (data is AnimatorStateMachine animatorStateMachine)
 						{
-							animatorStateTransition2 = (animatorStateMachine.states.GetRules() ? definitionTests.transitions.Last() : definitionTests.AddTransition(animatorStateMachine));
+							animatorStateTransition2 = (animatorStateMachine.states.IsNullOrEmpty() ? definitionTests.transitions.Last() : definitionTests.AddTransition(animatorStateMachine));
 						}
 					}
 					else
@@ -17758,7 +17076,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					}
 					if (animatorStateTransition2 != null)
 					{
-						CopyTransitionSettings(AddInitializer().defaultTransition, animatorStateTransition2);
+						CopyTransitionSettings(GetSettings().defaultTransition, animatorStateTransition2);
 						animatorStateTransition2.canTransitionToSelf = true;
 					}
 				}
@@ -17789,9 +17107,9 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					}
 					else if (data is AnimatorStateMachine animatorStateMachine)
 					{
-						col = (animatorStateMachine.states.GetRules() ? RootStateMachine().anyStateTransitions.Last() : RootStateMachine().AddAnyStateTransition(animatorStateMachine));
+						col = (animatorStateMachine.states.IsNullOrEmpty() ? RootStateMachine().anyStateTransitions.Last() : RootStateMachine().AddAnyStateTransition(animatorStateMachine));
 					}
-					CopyTransitionSettings(AddInitializer().defaultTransition, col);
+					CopyTransitionSettings(GetSettings().defaultTransition, col);
 				}
 			});
 		}
@@ -17801,18 +17119,18 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		}
 	}
 
-	internal static void ValidateMapper()
+	internal static void PrimeParameterViewReflection()
 	{
 		parameterControllerViewType = Type.GetType("UnityEditor.Graphs.ParameterControllerView, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		parameterViewScrollField = parameterControllerViewType.GetField("m_ScrollPosition", BindingFlags.Instance | BindingFlags.NonPublic);
 	}
 
-	private static void CustomizeMapper()
+	private static void PatchParameterView()
 	{
 		HarmonyPatchManager.MapReg(parameterControllerViewType, "AddParameterMenu", null, HarmonyPatchManager.NewReg<object>(AddNewParameterPost));
 		HarmonyPatchManager.MapReg(parameterControllerViewType, "OnDrawParameter", HarmonyPatchManager.RestartTests<Rect, int, int>(DrawParameterPrefix), HarmonyPatchManager.NewReg<int>(DrawParameterPost));
 		HarmonyPatchManager.TestReg("UnityEditor.Graphs.ParameterControllerView+IntElement, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "OnSpecializedGUI", null, HarmonyPatchManager.NewReg<Rect>(IntElementGUIPost));
-		HarmonyPatchManager.TestReg("UnityEditor.Graphs.ParameterControllerView+FloatElement, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "OnSpecializedGUI", null, HarmonyPatchManager.NewReg<Rect>(smethod_8));
+		HarmonyPatchManager.TestReg("UnityEditor.Graphs.ParameterControllerView+FloatElement, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "OnSpecializedGUI", null, HarmonyPatchManager.NewReg<Rect>(FloatElementGUIPost));
 		HarmonyPatchManager.TestReg("UnityEditor.Graphs.ParameterControllerView, UnityEditor.Graphs, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null", "RenameEnd", HarmonyPatchManager.MethodOf(ParameterRenameEndPrefix), HarmonyPatchManager.MethodOf(ParameterRenameEndPost));
 	}
 
@@ -17835,34 +17153,34 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		UnityEngine.AnimatorControllerParameter m_RegTests = ActiveController().parameters[__state];
 		if (m_RegTests.type == UnityEngine.AnimatorControllerParameterType.Float)
 		{
-			AnimationClip m_PropertyTests = DefineInitializer();
-			bool flag = FindInitializer() != null && m_PropertyTests != null;
+			AnimationClip m_PropertyTests = GetActiveAnimationClip();
+			bool flag = GetAnimationWindow() != null && m_PropertyTests != null;
 			contextMenu.AddItem(new GUIContent("Animate"), on: false, flag ? ((GenericMenu.MenuFunction)delegate
 			{
 				EditorCurveBinding binding = EditorCurveBinding.FloatCurve("", typeof(Animator), m_RegTests.name);
-				if (!RateAnnotation(AnimationUtility.GetEditorCurve(m_PropertyTests, binding) != null, "Property \"" + m_RegTests.name + "\" already exists in the active animation clip \"" + m_PropertyTests.name + "\"."))
+				if (!LogWarningIf(AnimationUtility.GetEditorCurve(m_PropertyTests, binding) != null, "Property \"" + m_RegTests.name + "\" already exists in the active animation clip \"" + m_PropertyTests.name + "\"."))
 				{
 					AnimationUtility.SetEditorCurve(m_PropertyTests, binding, new AnimationCurve());
-					FindInitializer().Repaint();
+					GetAnimationWindow().Repaint();
 				}
 			}) : null);
 		}
 		contextMenu.AddSeparator(string.Empty);
 		contextMenu.AddItem(new GUIContent("Convert/Bool"), on: false, delegate
 		{
-			PublishAlgo(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Bool);
+			ConvertParameterType(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Bool);
 		});
 		contextMenu.AddItem(new GUIContent("Convert/Int"), on: false, delegate
 		{
-			PublishAlgo(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Int);
+			ConvertParameterType(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Int);
 		});
 		contextMenu.AddItem(new GUIContent("Convert/Float"), on: false, delegate
 		{
-			PublishAlgo(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Float);
+			ConvertParameterType(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Float);
 		});
 		contextMenu.AddItem(new GUIContent("Convert/Trigger"), on: false, delegate
 		{
-			PublishAlgo(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Trigger);
+			ConvertParameterType(ActiveController(), __state, UnityEngine.AnimatorControllerParameterType.Trigger);
 		});
 		contextMenu.ShowAsContext();
 	}
@@ -17895,26 +17213,26 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 					UnityEditor.Animations.AnimatorControllerLayer[] layers = ActiveController().layers;
 					for (int j = 0; j < layers.Length; j++)
 					{
-						PostAlgo(layers[j].stateMachine, text, text2, isord2: true);
+						ReplaceParameterInParameterDrivers(layers[j].stateMachine, text, text2, isord2: true);
 					}
-					CustomizeAnnotation("Renamed " + text + " to " + text2 + ".");
+					LogInfo("Renamed " + text + " to " + text2 + ".");
 				}
 			}
 		}
 		catch (Exception arg)
 		{
-			DestroyAnnotation($"WARNING! Automatic driver renaming failed\n{arg}");
+			LogErrorMessage($"WARNING! Automatic driver renaming failed\n{arg}");
 		}
 	}
 
 	private static void IntElementGUIPost(Rect rect)
 	{
-		CalcAnnotation(rect, EditorSettings.GetInstance().capitalParameterIndicator ? "I" : "i");
+		DrawParameterTypeLabel(rect, EditorSettings.GetInstance().capitalParameterIndicator ? "I" : "i");
 	}
 
-	private static void smethod_8(Rect rect)
+	private static void FloatElementGUIPost(Rect rect)
 	{
-		CalcAnnotation(rect, EditorSettings.GetInstance().capitalParameterIndicator ? "F" : "f");
+		DrawParameterTypeLabel(rect, EditorSettings.GetInstance().capitalParameterIndicator ? "F" : "f");
 	}
 
 	[CompilerGenerated]
@@ -17959,13 +17277,13 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		List<(string, string)> list = RegisterAnnotation("activatelicense");
 		LogoutAnnotation(list);
-		DisableVisitor(CallVisitor(list.ToArray())).QueryRules(delegate(JsonObject response)
+		DisableVisitor(CallVisitor(list.ToArray())).HandleTask(delegate(JsonObject response)
 		{
 			isActivatingLicense = false;
 			SortAnnotation(response, delegate
 			{
 				licenseKeyEntryRequired = false;
-				AddInitializer().a_HasSucceededLastVerification.SetValue(excludeparam: true);
+				GetSettings().a_HasSucceededLastVerification.SetValue(excludeparam: true);
 				WriteAnnotation(assetneeded: true);
 			});
 		}, delegate(Exception exception)
@@ -18213,7 +17531,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 		SerializedObject serializedObject = new SerializedObject(objs);
 		serializedObject.FindProperty("m_WriteDefaultValues").boolValue = istask;
 		serializedObject.ApplyModifiedProperties();
-		CustomizeAnnotation($"Set {num} States' Write Defaults to {istask}.");
+		LogInfo($"Set {num} States' Write Defaults to {istask}.");
 	}
 
 	[CompilerGenerated]
@@ -18239,7 +17557,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	{
 		if (parameterNames == null)
 		{
-			ConnectAnnotation();
+			RefreshParameterNames();
 			if (parameterNames == null)
 			{
 				return;
@@ -18349,7 +17667,7 @@ internal sealed class ControllerEditor : EditorWindow, IHasCustomMenu
 	[CompilerGenerated]
 	private static void SortMapper(AnimatorTransitionBase[] key, out List<AnimatorTransitionBase> counter, out List<AnimatorTransitionBase> helper, ref _003C_003Ec__DisplayClass384_0 asset2)
 	{
-		ComputeAlgo(key, asset2.listenerReg, asset2.m_GetterReg, asset2.m_InterceptorReg, out counter, out helper);
+		ConvertParameterInTransitions(key, asset2.listenerReg, asset2.m_GetterReg, asset2.m_InterceptorReg, out counter, out helper);
 	}
 
 	[CompilerGenerated]

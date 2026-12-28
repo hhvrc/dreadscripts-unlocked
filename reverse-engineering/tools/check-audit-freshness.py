@@ -25,8 +25,8 @@ from pathlib import Path
 # Anchored to this file, not to the working directory. It used to be a bare relative path,
 # which silently scanned nothing the moment the script moved -- reporting '0 files: 0 errors'
 # and looking like a pass.
-DEFAULT_ROOT = str(Path(__file__).resolve().parent.parent.parent
-                   / 'unity' / 'Assets')  # every com.dreadscripts.unlocked* package
+REPO = Path(__file__).resolve().parents[2]
+DEFAULT_ROOT = REPO / 'unity' / 'Assets'
 STAMP = 'Audit status: VERIFIED'
 LF = chr(10)
 CRLF = chr(13) + chr(10)
@@ -35,18 +35,18 @@ AUDIT_LINE = re.compile(r'^// Audit status:\s*VERIFIED.*$', re.M)
 
 
 def git(*args):
-    return subprocess.run(['git'] + list(args), capture_output=True,
-                          text=True, errors='replace').stdout
+    return subprocess.run(['git'] + list(args), cwd=REPO, capture_output=True,
+                          encoding='utf-8', errors='replace').stdout
 
 
 def stamp_commit(rel):
-    """Newest commit whose version of the file carries the stamp.
+    """Find the last signed-off audit line, including a renewed VERIFIED note.
 
-    `git log -S` alone is not enough: it reports any commit that changed the
-    number of occurrences, including a removal. Confirm the stamp is present.
+    Count-based pickaxe misses replacements. Match changed stamp lines and
+    check the resulting file to exclude commits that removed the stamp.
     """
-    for c in git('log', '--format=%H', '-S', STAMP, '--', rel).split():
-        if STAMP in git('show', f'{c}:{rel}'):
+    for c in git('log', '--format=%H', '-G', '^// Audit status: +VERIFIED([[:space:]]|$)', '--', rel).split():
+        if AUDIT_LINE.search(git('show', f'{c}:{rel}')):
             return c
     return None
 
@@ -85,7 +85,8 @@ def main():
             if not n.endswith('.cs'):
                 continue
             path = os.path.join(dirpath, n)
-            rel = path.replace(os.sep, '/')
+            # git show REV:path requires a repository-relative tree path.
+            rel = Path(path).resolve().relative_to(REPO).as_posix()
             with open(path, encoding='utf-8', errors='replace') as fh:
                 if STAMP not in fh.read():
                     continue
@@ -123,7 +124,7 @@ def main():
             rows.append((rel, stamped, 'code', delta))
 
     for rel, stamped, state, delta in rows:
-        name = os.path.relpath(rel, root)
+        name = os.path.relpath(REPO / rel, root)
         if stamped is None:
             print(f'{name}\n    ?      stamp text not found in history')
             continue

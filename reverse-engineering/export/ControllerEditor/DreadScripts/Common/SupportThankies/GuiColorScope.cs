@@ -13,32 +13,32 @@ internal sealed class GuiColorScope : IDisposable
 		All = 7
 	}
 
-	private readonly Color[] m_Page = new Color[3];
+	private readonly Color[] savedColors = new Color[3];
 
-	private readonly ColoringType resolver;
+	private readonly ColoringType channels;
 
-	private bool m_Predicate;
+	private bool captured;
 
 	private void Capture()
 	{
-		m_Predicate = true;
-		m_Page[0] = GUI.backgroundColor;
-		m_Page[1] = GUI.contentColor;
-		m_Page[2] = GUI.color;
+		captured = true;
+		savedColors[0] = GUI.backgroundColor;
+		savedColors[1] = GUI.contentColor;
+		savedColors[2] = GUI.color;
 	}
 
 	private void ApplyColor(Color asset)
 	{
 		Capture();
-		if (resolver.HasFlag(ColoringType.BG))
+		if (channels.HasFlag(ColoringType.BG))
 		{
 			GUI.backgroundColor = asset;
 		}
-		if (resolver.HasFlag(ColoringType.FG))
+		if (channels.HasFlag(ColoringType.FG))
 		{
 			GUI.contentColor = asset;
 		}
-		if (resolver.HasFlag(ColoringType.General))
+		if (channels.HasFlag(ColoringType.General))
 		{
 			GUI.color = asset;
 		}
@@ -46,25 +46,25 @@ internal sealed class GuiColorScope : IDisposable
 
 	internal GuiColorScope(ColoringType ident, Color selection)
 	{
-		resolver = ident;
+		channels = ident;
 		ApplyColor(selection);
 	}
 
 	public void Dispose()
 	{
-		if (m_Predicate)
+		if (captured)
 		{
-			if (resolver.HasFlag(ColoringType.BG))
+			if (channels.HasFlag(ColoringType.BG))
 			{
-				GUI.backgroundColor = m_Page[0];
+				GUI.backgroundColor = savedColors[0];
 			}
-			if (resolver.HasFlag(ColoringType.FG))
+			if (channels.HasFlag(ColoringType.FG))
 			{
-				GUI.contentColor = m_Page[1];
+				GUI.contentColor = savedColors[1];
 			}
-			if (resolver.HasFlag(ColoringType.General))
+			if (channels.HasFlag(ColoringType.General))
 			{
-				GUI.color = m_Page[2];
+				GUI.color = savedColors[2];
 			}
 		}
 	}

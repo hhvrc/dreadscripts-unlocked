@@ -6,19 +6,19 @@ namespace DreadScripts.ControllerEditor;
 
 internal class AutoSizedPopupWindow : EditorWindow
 {
-	private float factoryThread;
+	private float measuredWidth;
 
-	private float _AccountThread;
+	private float measuredHeight;
 
-	private int refThread;
+	private int guiPassCount;
 
-	private Vector2 m_StatusThread;
+	private Vector2 scrollPosition;
 
-	private bool _TokenThread;
+	private bool initialized;
 
-	private Action codeThread;
+	private Action drawContent;
 
-	private Action dicThread;
+	private Action measureContent;
 
 	private float invocationThread;
 
@@ -32,31 +32,31 @@ internal class AutoSizedPopupWindow : EditorWindow
 
 	public bool decoratorThread = true;
 
-	private static AutoSizedPopupWindow comparatorThread;
+	private static AutoSizedPopupWindow instance;
 
-	private void QueryRecord(Action value, Action col, float pool = 100f, float reference2 = 100f, bool countinfo3 = true, bool isspec4 = true, bool rejectinfo5 = true)
+	private void Initialize(Action value, Action col, float pool = 100f, float reference2 = 100f, bool countinfo3 = true, bool isspec4 = true, bool rejectinfo5 = true)
 	{
-		codeThread = value;
-		dicThread = col;
+		drawContent = value;
+		measureContent = col;
 		invocationThread = pool;
 		m_RoleThread = reference2;
 		paramThread = countinfo3;
 		_ModelThread = isspec4;
 		tokenizerThread = rejectinfo5;
-		_TokenThread = true;
+		initialized = true;
 	}
 
 	public void OnGUI()
 	{
-		if (_TokenThread)
+		if (initialized)
 		{
 			Event current = Event.current;
-			using (new ScrollViewScope(ref m_StatusThread))
+			using (new ScrollViewScope(ref scrollPosition))
 			{
 				EventType type = current.type;
 				bool flag;
 				bool flag2;
-				switch (refThread)
+				switch (guiPassCount)
 				{
 				case 1:
 					flag = false;
@@ -71,7 +71,7 @@ internal class AutoSizedPopupWindow : EditorWindow
 					flag2 = false;
 					break;
 				}
-				refThread++;
+				guiPassCount++;
 				using (new GUILayout.VerticalScope(GUILayout.ExpandWidth(expand: false)))
 				{
 					if (flag)
@@ -82,13 +82,13 @@ internal class AutoSizedPopupWindow : EditorWindow
 						try
 						{
 							GUI.backgroundColor = (GUI.contentColor = (GUI.color = Color.clear));
-							if (dicThread != null)
+							if (measureContent != null)
 							{
-								dicThread();
+								measureContent();
 							}
 							else
 							{
-								codeThread();
+								drawContent();
 							}
 						}
 						finally
@@ -100,7 +100,7 @@ internal class AutoSizedPopupWindow : EditorWindow
 					}
 					else
 					{
-						codeThread();
+						drawContent();
 					}
 				}
 				if (type != EventType.Repaint)
@@ -111,14 +111,14 @@ internal class AutoSizedPopupWindow : EditorWindow
 				{
 					if (flag2)
 					{
-						base.position = new Rect(base.position.x, base.position.y, factoryThread, _AccountThread);
+						base.position = new Rect(base.position.x, base.position.y, measuredWidth, measuredHeight);
 					}
 				}
 				else
 				{
 					Rect lastRect = GUILayoutUtility.GetLastRect();
-					factoryThread = lastRect.width;
-					_AccountThread = lastRect.height;
+					measuredWidth = lastRect.width;
+					measuredHeight = lastRect.height;
 				}
 				return;
 			}
@@ -131,31 +131,31 @@ internal class AutoSizedPopupWindow : EditorWindow
 		Close();
 	}
 
-	internal static void AddRecord(Rect task, Action cont, Action temp, float col2 = 100f, float param3 = 100f, bool isselection4 = true, bool dores5 = true, bool isreference6 = true)
+	internal static void ShowAt(Rect task, Action cont, Action temp, float col2 = 100f, float param3 = 100f, bool isselection4 = true, bool dores5 = true, bool isreference6 = true)
 	{
-		if (comparatorThread != null)
+		if (instance != null)
 		{
 			try
 			{
-				comparatorThread.Close();
+				instance.Close();
 			}
 			catch
 			{
 				Debug.Log("Failed close");
 				try
 				{
-					UnityEngine.Object.DestroyImmediate(comparatorThread);
+					UnityEngine.Object.DestroyImmediate(instance);
 				}
 				catch
 				{
 					Debug.Log("Failed destroy??");
 				}
 			}
-			comparatorThread = null;
+			instance = null;
 		}
-		comparatorThread = ScriptableObject.CreateInstance<AutoSizedPopupWindow>();
-		comparatorThread.QueryRecord(cont, temp, col2, param3, isselection4, dores5, isreference6);
-		comparatorThread.ShowUtility();
-		comparatorThread.position = task;
+		instance = ScriptableObject.CreateInstance<AutoSizedPopupWindow>();
+		instance.Initialize(cont, temp, col2, param3, isselection4, dores5, isreference6);
+		instance.ShowUtility();
+		instance.position = task;
 	}
 }

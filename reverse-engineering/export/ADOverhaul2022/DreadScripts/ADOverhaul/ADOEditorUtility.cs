@@ -1,11 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using UnityEditor;
 using UnityEditor.AnimatedValues;
@@ -146,12 +144,16 @@ internal static class ADOEditorUtility
 		public void HandleResize(Rect ident, PositionFlag cust = PositionFlag.Right | PositionFlag.Left, PositionFlag c = PositionFlag.Middle, float counter2 = 4f)
 		{
 			Event current = Event.current;
-			if (!pendingReset)
+			if (pendingReset && current.type == EventType.MouseUp)
 			{
-				goto IL_0039;
+				if (GUIUtility.hotControl == controlID)
+				{
+					GUIUtility.hotControl = 0;
+				}
+				ResetSize();
+				current.Use();
+				pendingReset = false;
 			}
-			goto IL_04b2;
-			IL_0039:
 			float num = counter2 * 2f;
 			ResizeZone[] array = new ResizeZone[8]
 			{
@@ -206,172 +208,36 @@ internal static class ADOEditorUtility
 			};
 			bool flag = current.button == 0;
 			ResizeZone[] array2 = array;
-			int num2 = 0;
-			ResizeZone resizeZone = default(ResizeZone);
-			while (true)
+			for (int i = 0; i < array2.Length; i++)
 			{
-				Vector2 vector;
-				if (num2 >= array2.Length)
-				{
-					if (current.type != EventType.MouseDrag || GUIUtility.hotControl != controlID)
-					{
-						return;
-					}
-					PositionFlag position = array[activeZoneIndex].position;
-					vector = GUIUtility.GUIToScreenPoint(current.mousePosition) - lastMousePosition;
-					if (pendingReset)
-					{
-						if (!(vector.sqrMagnitude > new Vector2(15f, 15f).sqrMagnitude))
-						{
-							return;
-						}
-						pendingReset = false;
-					}
-					if (!(vector != Vector2.zero))
-					{
-						goto IL_07ac;
-					}
-					if (position > PositionFlag.Bottom)
-					{
-						switch (position)
-						{
-						case PositionFlag.TopRight:
-							rightOffset += vector.x;
-							if (!GetUniformResize())
-							{
-								topOffset -= vector.y;
-							}
-							else if (!c.HasFlag(PositionFlag.Left))
-							{
-								leftOffset -= vector.y;
-							}
-							else
-							{
-								rightOffset -= vector.y;
-							}
-							break;
-						case PositionFlag.TopLeft:
-							leftOffset -= vector.x;
-							if (GetUniformResize())
-							{
-								if (!c.HasFlag(PositionFlag.Bottom))
-								{
-									bottomOffset -= vector.x;
-								}
-								else
-								{
-									topOffset -= vector.x;
-								}
-							}
-							else
-							{
-								topOffset -= vector.y;
-							}
-							break;
-						case PositionFlag.BottomLeft:
-							leftOffset -= vector.x;
-							if (GetUniformResize())
-							{
-								if (c.HasFlag(PositionFlag.Bottom))
-								{
-									topOffset += vector.x;
-								}
-								else
-								{
-									bottomOffset += vector.x;
-								}
-							}
-							else
-							{
-								bottomOffset += vector.y;
-							}
-							break;
-						case PositionFlag.BottomRight:
-							rightOffset += vector.x;
-							if (GetUniformResize())
-							{
-								if (c.HasFlag(PositionFlag.Top))
-								{
-									bottomOffset += vector.x;
-								}
-								else
-								{
-									topOffset += vector.x;
-								}
-							}
-							else
-							{
-								bottomOffset += vector.y;
-							}
-							break;
-						}
-						goto IL_079b;
-					}
-					switch (position)
-					{
-					case PositionFlag.Right:
-						goto IL_04c3;
-					case PositionFlag.Left:
-						goto IL_0528;
-					case PositionFlag.Middle:
-					case PositionFlag.Middle | PositionFlag.Right:
-						goto IL_079b;
-					}
-				}
-				else
-				{
-					resizeZone = array2[num2];
-				}
+				ResizeZone resizeZone = array2[i];
 				if ((resizeZone.position & cust) < resizeZone.position)
 				{
-					goto IL_0492;
+					continue;
 				}
-				PositionFlag position2 = resizeZone.position;
-				if (position2 > PositionFlag.Bottom)
+				MouseCursor selection;
+				switch (resizeZone.position)
 				{
-					if (position2 > PositionFlag.TopLeft)
-					{
-						if (position2 == PositionFlag.BottomRight)
-						{
-							goto IL_03da;
-						}
-						if (position2 == PositionFlag.BottomLeft)
-						{
-							goto IL_03df;
-						}
-					}
-					else
-					{
-						if (position2 == PositionFlag.TopRight)
-						{
-							goto IL_03df;
-						}
-						if (position2 == PositionFlag.TopLeft)
-						{
-							goto IL_03da;
-						}
-					}
+				case PositionFlag.TopLeft:
+				case PositionFlag.BottomRight:
+					selection = MouseCursor.ResizeUpLeft;
+					break;
+				case PositionFlag.TopRight:
+				case PositionFlag.BottomLeft:
+					selection = MouseCursor.ResizeUpRight;
+					break;
+				case PositionFlag.Top:
+				case PositionFlag.Bottom:
+					selection = MouseCursor.ResizeVertical;
+					break;
+				default:
+					selection = MouseCursor.Arrow;
+					break;
+				case PositionFlag.Right:
+				case PositionFlag.Left:
+					selection = MouseCursor.ResizeHorizontal;
+					break;
 				}
-				else
-				{
-					switch (position2)
-					{
-					case PositionFlag.Middle:
-					case PositionFlag.Middle | PositionFlag.Right:
-						break;
-					case PositionFlag.Right:
-					case PositionFlag.Left:
-						goto IL_0406;
-					default:
-						goto end_IL_04a6;
-					}
-				}
-				MouseCursor selection = MouseCursor.Arrow;
-				goto IL_0409;
-				IL_07ac:
-				lastMousePosition = GUIUtility.GUIToScreenPoint(current.mousePosition);
-				return;
-				IL_0409:
 				AddCursorRect(resizeZone.rect, selection);
 				Rect rect = resizeZone.rect;
 				if (IsUnity2022)
@@ -389,89 +255,176 @@ internal static class ADOEditorUtility
 					lastMousePosition = GUIUtility.GUIToScreenPoint(current.mousePosition);
 					current.Use();
 				}
-				goto IL_0492;
-				IL_0492:
-				num2++;
-				continue;
-				IL_04c3:
-				rightOffset += vector.x;
-				if (GetUniformResize())
-				{
-					if (c.HasFlag(PositionFlag.Bottom))
-					{
-						topOffset += vector.x;
-					}
-					else
-					{
-						bottomOffset += vector.x;
-					}
-				}
-				goto IL_079b;
-				IL_03da:
-				selection = MouseCursor.ResizeUpLeft;
-				goto IL_0409;
-				IL_03df:
-				selection = MouseCursor.ResizeUpRight;
-				goto IL_0409;
-				IL_079b:
-				onResized?.Invoke();
-				goto IL_07ac;
-				IL_0528:
-				leftOffset -= vector.x;
-				if (GetUniformResize())
-				{
-					if (c.HasFlag(PositionFlag.Bottom))
-					{
-						topOffset -= vector.x;
-					}
-					else
-					{
-						bottomOffset -= vector.x;
-					}
-				}
-				goto IL_079b;
-				IL_0406:
-				selection = MouseCursor.ResizeHorizontal;
-				goto IL_0409;
-				continue;
-				end_IL_04a6:
-				break;
 			}
-			goto IL_04b2;
-			IL_04b2:
-			if (current.type == EventType.MouseUp)
+			if (current.type != EventType.MouseDrag || GUIUtility.hotControl != controlID)
 			{
-				if (GUIUtility.hotControl == controlID)
+				return;
+			}
+			PositionFlag position = array[activeZoneIndex].position;
+			Vector2 vector = GUIUtility.GUIToScreenPoint(current.mousePosition) - lastMousePosition;
+			if (pendingReset)
+			{
+				if (!(vector.sqrMagnitude > new Vector2(15f, 15f).sqrMagnitude))
 				{
-					GUIUtility.hotControl = 0;
+					return;
 				}
-				ResetSize();
-				current.Use();
 				pendingReset = false;
 			}
-			goto IL_0039;
+			if (vector != Vector2.zero)
+			{
+				switch (position)
+				{
+				case PositionFlag.Top:
+					topOffset -= vector.y;
+					if (GetUniformResize())
+					{
+						if (!c.HasFlag(PositionFlag.Left))
+						{
+							leftOffset -= vector.y;
+						}
+						else
+						{
+							rightOffset -= vector.y;
+						}
+					}
+					break;
+				case PositionFlag.Bottom:
+					bottomOffset += vector.y;
+					if (GetUniformResize())
+					{
+						if (c.HasFlag(PositionFlag.Left))
+						{
+							rightOffset += vector.y;
+						}
+						else
+						{
+							leftOffset += vector.y;
+						}
+					}
+					break;
+				case PositionFlag.Right:
+					rightOffset += vector.x;
+					if (GetUniformResize())
+					{
+						if (c.HasFlag(PositionFlag.Bottom))
+						{
+							topOffset += vector.x;
+						}
+						else
+						{
+							bottomOffset += vector.x;
+						}
+					}
+					break;
+				case PositionFlag.Left:
+					leftOffset -= vector.x;
+					if (GetUniformResize())
+					{
+						if (c.HasFlag(PositionFlag.Bottom))
+						{
+							topOffset -= vector.x;
+						}
+						else
+						{
+							bottomOffset -= vector.x;
+						}
+					}
+					break;
+				case PositionFlag.TopRight:
+					rightOffset += vector.x;
+					if (!GetUniformResize())
+					{
+						topOffset -= vector.y;
+					}
+					else if (!c.HasFlag(PositionFlag.Left))
+					{
+						leftOffset -= vector.y;
+					}
+					else
+					{
+						rightOffset -= vector.y;
+					}
+					break;
+				case PositionFlag.TopLeft:
+					leftOffset -= vector.x;
+					if (GetUniformResize())
+					{
+						if (!c.HasFlag(PositionFlag.Bottom))
+						{
+							bottomOffset -= vector.x;
+						}
+						else
+						{
+							topOffset -= vector.x;
+						}
+					}
+					else
+					{
+						topOffset -= vector.y;
+					}
+					break;
+				case PositionFlag.BottomLeft:
+					leftOffset -= vector.x;
+					if (GetUniformResize())
+					{
+						if (c.HasFlag(PositionFlag.Bottom))
+						{
+							topOffset += vector.x;
+						}
+						else
+						{
+							bottomOffset += vector.x;
+						}
+					}
+					else
+					{
+						bottomOffset += vector.y;
+					}
+					break;
+				case PositionFlag.BottomRight:
+					rightOffset += vector.x;
+					if (GetUniformResize())
+					{
+						if (c.HasFlag(PositionFlag.Top))
+						{
+							bottomOffset += vector.x;
+						}
+						else
+						{
+							topOffset += vector.x;
+						}
+					}
+					else
+					{
+						bottomOffset += vector.y;
+					}
+					break;
+				}
+				onResized?.Invoke();
+			}
+			lastMousePosition = GUIUtility.GUIToScreenPoint(current.mousePosition);
 		}
 
 		public static float GetHorizontalPivot(PositionFlag def, bool wantresult = false)
 		{
 			if (!wantresult)
 			{
-				if (def.CountProcess())
+				if (def.IsRight())
 				{
 					return 1f;
 				}
-				if (def.StartProcess())
+				if (def.IsLeft())
 				{
 					return 0f;
 				}
 			}
 			else
 			{
-				if (def.CountProcess())
+				if (def.IsRight())
 				{
 					return 0f;
 				}
-				if (def.StartProcess())
+				if (def.IsLeft())
 				{
 					return 1f;
 				}
@@ -481,8 +434,8 @@ internal static class ADOEditorUtility
 
 		public static float GetVerticalPivot(PositionFlag i, bool excludemap = false)
 		{
-			bool flag = i.RemoveProcess();
-			bool flag2 = i.ReflectProcess();
+			bool flag = i.IsTop();
+			bool flag2 = i.IsBottom();
 			if (excludemap)
 			{
 				if (flag)
@@ -520,28 +473,28 @@ internal static class ADOEditorUtility
 		public SceneViewPanel(SceneView ident, string result, float tag, int first2_end, float value3 = 20f, PositionFlag first4 = PositionFlag.BottomRight, ResizeHandle reference5 = null)
 			: this(ident, tag, first2_end + 2, value3, first4, reference5)
 		{
-			GUILayout.Label(result, MapRef().m_WriterSerializer);
+			GUILayout.Label(result, MapRef().centeredBoldRichLabel);
 			Separator(2, 0);
 		}
 
 		public SceneViewPanel(SceneView value, float visitor, int offsetdir, float res2 = 20f, PositionFlag ord3 = PositionFlag.BottomRight, ResizeHandle init4 = null)
 		{
 			Handles.BeginGUI();
-			Rect rect = value.AddStatus();
-			Rect filter = new Rect(rect)
+			Rect sceneViewGUIRect = value.GetSceneViewGUIRect();
+			Rect filter = new Rect(sceneViewGUIRect)
 			{
-				x = rect.x + 4f,
-				y = rect.y + 4f,
-				width = rect.width - 8f,
-				height = rect.height - 8f
+				x = sceneViewGUIRect.x + 4f,
+				y = sceneViewGUIRect.y + 4f,
+				width = sceneViewGUIRect.width - 8f,
+				height = sceneViewGUIRect.height - 8f
 			};
-			Rect rect2 = GetAnchoredRect(rect, visitor, offsetdir, res2, ord3, widthIsPercentage);
+			Rect rect = GetAnchoredRect(sceneViewGUIRect, visitor, offsetdir, res2, ord3, widthIsPercentage);
 			if (init4 != null)
 			{
-				rect2 = init4.GetResizedRect(rect2, ord3, filter);
-				init4.HandleResize(rect2, ord3.ResolveProcess(evaluateivk: true));
+				rect = init4.GetResizedRect(rect, ord3, filter);
+				init4.HandleResize(rect, ord3.GetOpposingFlags(evaluateivk: true));
 			}
-			area = ResetProcess(rect2);
+			area = DrawDefaultBorderedRect(rect);
 			if (IsUnity2022)
 			{
 				area.y += 46f;
@@ -576,10 +529,10 @@ internal static class ADOEditorUtility
 			last.width -= 8f;
 			float num = (loadfirst4 ? (cfg * last.width / 100f) : cfg);
 			float num2 = (float)column_dic * reg2;
-			bool flag = def3.CountProcess();
-			bool num3 = def3.StartProcess();
-			bool flag2 = def3.RemoveProcess();
-			bool flag3 = def3.ReflectProcess();
+			bool flag = def3.IsRight();
+			bool num3 = def3.IsLeft();
+			bool flag2 = def3.IsTop();
+			bool flag3 = def3.IsBottom();
 			float x = (num3 ? last.x : (flag ? (last.x + last.width - num) : (last.x + last.width / 2f - num / 2f)));
 			float y = (flag2 ? last.y : (flag3 ? (last.y + last.height - num2) : (last.y + last.height / 2f - num2 / 2f)));
 			result.x = x;
@@ -592,172 +545,172 @@ internal static class ADOEditorUtility
 
 	internal class Contents
 	{
-		internal readonly CachedIcon _ParameterSerializer = TrimmedIcon("CollabConflict Icon", "ds-icon-updateAvailable", "Update Available");
+		internal readonly CachedIcon updateAvailable = TrimmedIcon("CollabConflict Icon", "ds-icon-updateAvailable", "Update Available");
 
-		internal readonly CachedIcon m_AttrSerializer = TrimmedIcon("Refresh", "ds-icon-checkForUpdate", "Check For Update");
+		internal readonly CachedIcon checkForUpdate = TrimmedIcon("Refresh", "ds-icon-checkForUpdate", "Check For Update");
 
-		internal readonly CachedIcon _ObjectSerializer = TrimmedIcon("console.infoicon.sml", "ds-icon-announcement");
+		internal readonly CachedIcon announcement = TrimmedIcon("console.infoicon.sml", "ds-icon-announcement");
 
-		internal readonly CachedIcon m_ServiceSerializer = TrimmedIcon("console.warnicon.sml", "ds-icon-warning");
+		internal readonly CachedIcon warning = TrimmedIcon("console.warnicon.sml", "ds-icon-warning");
 
-		internal readonly CachedIcon reponseSerializer = TrimmedIcon("console.erroricon.sml", "ds-icon-error");
+		internal readonly CachedIcon error = TrimmedIcon("console.erroricon.sml", "ds-icon-error");
 
-		internal readonly CachedIcon m_SpecificationSerializer = TrimmedIcon("VerticalLayoutGroup Icon", "ds-icon-hamMenu");
+		internal readonly CachedIcon hamburgerMenu = TrimmedIcon("VerticalLayoutGroup Icon", "ds-icon-hamMenu");
 
-		internal readonly CachedIcon wrapperSerializer = TrimmedIcon("_Help", "ds-icon-help");
+		internal readonly CachedIcon help = TrimmedIcon("_Help", "ds-icon-help");
 
-		internal readonly GUIContent infoSerializer = IconContent("TestPassed", "Up to Date!");
+		internal readonly GUIContent upToDate = IconContent("TestPassed", "Up to Date!");
 
-		internal readonly GUIContent _ModelSerializer = IconContent("UnityEditor.InspectorWindow");
+		internal readonly GUIContent inspectorWindow = IconContent("UnityEditor.InspectorWindow");
 
-		internal readonly GUIContent _ConfigSerializer = IconContent("Refresh", "Reset");
+		internal readonly GUIContent reset = IconContent("Refresh", "Reset");
 
-		internal readonly GUIContent m_MockSerializer = IconContent("FolderOpened Icon", "Select a folder");
+		internal readonly GUIContent selectFolder = IconContent("FolderOpened Icon", "Select a folder");
 
-		internal readonly GUIContent stateSerializer = IconContent("editicon.sml");
+		internal readonly GUIContent edit = IconContent("editicon.sml");
 
-		internal readonly GUIContent fieldSerializer = IconContent("settings");
+		internal readonly GUIContent settingsGear = IconContent("settings");
 
-		internal readonly GUIContent advisorSerializer = IconContent("Selectable Icon");
+		internal readonly GUIContent selectable = IconContent("Selectable Icon");
 
-		internal readonly GUIContent m_ExporterSerializer = IconContent("eyeDropper.Large");
+		internal readonly GUIContent eyeDropper = IconContent("eyeDropper.Large");
 
-		internal readonly GUIContent _CreatorSerializer = IconContent("Toolbar Minus", "Remove selection from list");
+		internal readonly GUIContent removeSelection = IconContent("Toolbar Minus", "Remove selection from list");
 
-		internal readonly GUIContent m_DispatcherSerializer = IconContent("CollabCreate Icon");
+		internal readonly GUIContent create = IconContent("CollabCreate Icon");
 
-		internal readonly GUIContent connectionSerializer = IconContent("IN LockButton");
+		internal readonly GUIContent lockOff = IconContent("IN LockButton");
 
-		internal readonly GUIContent expressionSerializer = IconContent("IN LockButton on");
+		internal readonly GUIContent lockOn = IconContent("IN LockButton on");
 
-		internal readonly GUIContent decoratorSerializer = IconContent("d_scenepicking_pickable_hover@2x");
+		internal readonly GUIContent pickable = IconContent("d_scenepicking_pickable_hover@2x");
 
-		internal readonly GUIContent _ParamSerializer = IconContent("d_scenepicking_notpickable@2x");
+		internal readonly GUIContent notPickable = IconContent("d_scenepicking_notpickable@2x");
 
-		internal readonly GUIContent prototypeSerializer = IconContent("d_CustomTool@2x");
+		internal readonly GUIContent customTool = IconContent("d_CustomTool@2x");
 
-		internal readonly GUIContent baseSerializer = new GUIContent("X", "Clear");
+		internal readonly GUIContent clear = new GUIContent("X", "Clear");
 
-		internal readonly GUIContent m_RequestSerializer = new GUIContent("Handle Size", "The size multiplier of the custom ADO gizmos");
+		internal readonly GUIContent handleSizeLabel = new GUIContent("Handle Size", "The size multiplier of the custom ADO gizmos");
 
-		internal readonly GUIContent issuerSerializer = new GUIContent("Animated Foldouts", "Enable animated foldouts in the editor");
+		internal readonly GUIContent animatedFoldoutsLabel = new GUIContent("Animated Foldouts", "Enable animated foldouts in the editor");
 
-		internal readonly GUIContent _FacadeSerializer = new GUIContent("Show Name Labels", "Show names of transforms when toggling or selecting");
+		internal readonly GUIContent showNameLabelsLabel = new GUIContent("Show Name Labels", "Show names of transforms when toggling or selecting");
 
-		internal readonly GUIContent composerSerializer = new GUIContent("Label Color", "The color of text displayed in the scene view");
+		internal readonly GUIContent labelColorLabel = new GUIContent("Label Color", "The color of text displayed in the scene view");
 
-		internal readonly GUIContent annotationSerializer = new GUIContent("General Color", "The color of the handles used for editing");
+		internal readonly GUIContent generalColorLabel = new GUIContent("General Color", "The color of the handles used for editing");
 
-		internal readonly GUIContent m_CodeSerializer = new GUIContent("Active Color", "The color of handles that are selected");
+		internal readonly GUIContent activeColorLabel = new GUIContent("Active Color", "The color of handles that are selected");
 
-		internal readonly GUIContent _CallbackSerializer = new GUIContent("Inactive Color", "The color of handles that are not selected");
+		internal readonly GUIContent inactiveColorLabel = new GUIContent("Inactive Color", "The color of handles that are not selected");
 
-		internal readonly GUIContent _MessageSerializer = new GUIContent("Mixed Color", "The color of handles that are active in some of the currently selected PhysBones but not others");
+		internal readonly GUIContent mixedColorLabel = new GUIContent("Mixed Color", "The color of handles that are active in some of the currently selected PhysBones but not others");
 
-		internal readonly GUIContent policySerializer = new GUIContent("Selection Color", "The color of handles when selecting");
+		internal readonly GUIContent selectionColorLabel = new GUIContent("Selection Color", "The color of handles when selecting");
 
-		internal readonly GUIContent _MapperSerializer = new GUIContent("Function", "What you'd like to set up on the avatar");
+		internal readonly GUIContent functionLabel = new GUIContent("Function", "What you'd like to set up on the avatar");
 
-		internal readonly GUIContent mappingSerializer = new GUIContent("Property & Tip Overlay", "Displays the overlay for tooltips and property selection on the scene view");
+		internal readonly GUIContent editingOverlayLabel = new GUIContent("Property & Tip Overlay", "Displays the overlay for tooltips and property selection on the scene view");
 
-		internal readonly GUIContent queueSerializer = new GUIContent("Tooltips", "Displays tooltips on how to use the current tool");
+		internal readonly GUIContent tooltipsLabel = new GUIContent("Tooltips", "Displays tooltips on how to use the current tool");
 
 		internal Contents()
 		{
-			decoratorSerializer.tooltip = "Scene view clicks are allowed while editing.";
-			_ParamSerializer.tooltip = "Scene view clicks are ignored while editing.";
-			fieldSerializer.tooltip = "Open ADO Settings";
-			m_ExporterSerializer.tooltip = "Copy from another component of the same type";
-			advisorSerializer.tooltip = "Select through the scene view";
-			stateSerializer.tooltip = "Edit through the scene view";
+			pickable.tooltip = "Scene view clicks are allowed while editing.";
+			notPickable.tooltip = "Scene view clicks are ignored while editing.";
+			settingsGear.tooltip = "Open ADO Settings";
+			eyeDropper.tooltip = "Copy from another component of the same type";
+			selectable.tooltip = "Select through the scene view";
+			edit.tooltip = "Edit through the scene view";
 		}
 	}
 
 	internal class Styles
 	{
-		internal static readonly Color processorSerializer = new Color(0.357f, 0.357f, 0.357f);
+		internal static readonly Color lightSkinNoteColor = new Color(0.357f, 0.357f, 0.357f);
 
-		internal readonly GUILayoutOption[] _TokenizerSerializer = new GUILayoutOption[2]
+		internal readonly GUILayoutOption[] iconButtonSize = new GUILayoutOption[2]
 		{
 			GUILayout.Width(EditorGUIUtility.singleLineHeight),
 			GUILayout.Height(EditorGUIUtility.singleLineHeight)
 		};
 
-		internal readonly GUIStyle m_ExceptionSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle title = new GUIStyle(GUI.skin.label)
 		{
 			fontStyle = FontStyle.Bold,
 			fontSize = 18,
 			alignment = TextAnchor.MiddleLeft
 		};
 
-		internal readonly GUIStyle valueSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle subtitle = new GUIStyle(GUI.skin.label)
 		{
 			fontStyle = FontStyle.Bold,
 			fontSize = 14,
 			alignment = TextAnchor.MiddleLeft
 		};
 
-		internal readonly GUIStyle m_ErrorSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle boldLabel = new GUIStyle(GUI.skin.label)
 		{
 			fontStyle = FontStyle.Bold,
 			fontSize = 12,
 			alignment = TextAnchor.MiddleLeft
 		};
 
-		internal readonly GUIStyle m_ProducerSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle iconButton = new GUIStyle(GUI.skin.label)
 		{
 			padding = new RectOffset(1, 1, 1, 1),
 			fixedWidth = 18f,
 			fixedHeight = 18f
 		};
 
-		internal readonly GUIStyle templateSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle centeredRichLabel = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleCenter,
 			richText = true
 		};
 
-		internal readonly GUIStyle m_WriterSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle centeredBoldRichLabel = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleCenter,
 			fontStyle = FontStyle.Bold,
 			richText = true
 		};
 
-		internal readonly GUIStyle _ClassSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle tightLabel = new GUIStyle(GUI.skin.label)
 		{
 			padding = new RectOffset(),
 			margin = new RectOffset(1, 1, 1, 1)
 		};
 
-		internal readonly GUIStyle dicSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle wrappedBoldRichLabel = new GUIStyle(GUI.skin.label)
 		{
 			fontStyle = FontStyle.Bold,
 			richText = true,
 			wordWrap = true
 		};
 
-		internal readonly GUIStyle m_ContainerSerializer = new GUIStyle(GUI.skin.button)
+		internal readonly GUIStyle largeBoldButton = new GUIStyle(GUI.skin.button)
 		{
 			fontSize = 18,
 			fontStyle = FontStyle.Bold
 		};
 
-		internal readonly GUIStyle _SchemaSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle toggleLabel = new GUIStyle(GUI.skin.label)
 		{
 			name = "Toggle"
 		};
 
-		internal readonly GUIStyle _BridgeSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle richLabel = new GUIStyle(GUI.skin.label)
 		{
 			richText = true
 		};
 
-		internal readonly GUIStyle publisherSerializer = "AssetLabel";
+		internal readonly GUIStyle assetLabel = "AssetLabel";
 
-		internal readonly GUIStyle _MerchantSerializer = "in bigtitle";
+		internal readonly GUIStyle bigTitleBackground = "in bigtitle";
 
-		internal readonly GUIStyle m_ProcSerializer = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle noteLeft = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleLeft,
 			fontStyle = FontStyle.Italic,
@@ -765,11 +718,11 @@ internal static class ADOEditorUtility
 			fontSize = 11,
 			normal = 
 			{
-				textColor = (EditorGUIUtility.isProSkin ? Color.gray : processorSerializer)
+				textColor = (EditorGUIUtility.isProSkin ? Color.gray : lightSkinNoteColor)
 			}
 		};
 
-		internal readonly GUIStyle configurationMethod = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle noteCenter = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleCenter,
 			fontStyle = FontStyle.Italic,
@@ -777,11 +730,11 @@ internal static class ADOEditorUtility
 			fontSize = 11,
 			normal = 
 			{
-				textColor = (EditorGUIUtility.isProSkin ? Color.gray : processorSerializer)
+				textColor = (EditorGUIUtility.isProSkin ? Color.gray : lightSkinNoteColor)
 			}
 		};
 
-		internal readonly GUIStyle _IdentifierMethod = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle noteRight = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleRight,
 			fontStyle = FontStyle.Italic,
@@ -789,11 +742,11 @@ internal static class ADOEditorUtility
 			fontSize = 11,
 			normal = 
 			{
-				textColor = (EditorGUIUtility.isProSkin ? Color.gray : processorSerializer)
+				textColor = (EditorGUIUtility.isProSkin ? Color.gray : lightSkinNoteColor)
 			}
 		};
 
-		internal readonly GUIStyle m_AuthenticationMethod = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle noteLeftTight = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleLeft,
 			fontStyle = FontStyle.Italic,
@@ -801,12 +754,12 @@ internal static class ADOEditorUtility
 			fontSize = 11,
 			normal = 
 			{
-				textColor = (EditorGUIUtility.isProSkin ? Color.gray : processorSerializer)
+				textColor = (EditorGUIUtility.isProSkin ? Color.gray : lightSkinNoteColor)
 			},
 			contentOffset = new Vector2(-3f, 1.5f)
 		};
 
-		internal readonly GUIStyle _ContextMethod = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle linkNote = new GUIStyle(GUI.skin.label)
 		{
 			alignment = TextAnchor.MiddleLeft,
 			fontStyle = FontStyle.Italic,
@@ -814,7 +767,7 @@ internal static class ADOEditorUtility
 			fontSize = 11,
 			normal = 
 			{
-				textColor = (EditorGUIUtility.isProSkin ? Color.gray : processorSerializer)
+				textColor = (EditorGUIUtility.isProSkin ? Color.gray : lightSkinNoteColor)
 			},
 			name = "Toggle",
 			hover = 
@@ -823,15 +776,15 @@ internal static class ADOEditorUtility
 			}
 		};
 
-		internal readonly Color[] m_SerializerMethod = new Color[3] { errorColor, validColor, warningColor };
+		internal readonly Color[] validationColors = new Color[3] { errorColor, validColor, warningColor };
 
-		internal readonly GUIStyle methodMethod = new GUIStyle(GUI.skin.button)
+		internal readonly GUIStyle compactIconButton = new GUIStyle(GUI.skin.button)
 		{
 			margin = new RectOffset(0, 0, 2, 0),
 			padding = new RectOffset(1, 1, 1, 1)
 		};
 
-		internal readonly GUIStyle _ConsumerMethod = new GUIStyle(GUI.skin.label)
+		internal readonly GUIStyle sectionTitle = new GUIStyle(GUI.skin.label)
 		{
 			stretchWidth = true,
 			fontSize = 15,
@@ -840,7 +793,7 @@ internal static class ADOEditorUtility
 			fontStyle = FontStyle.Bold
 		};
 
-		internal readonly GUIStyle utilsMethod = new GUIStyle("RL FooterButton");
+		internal readonly GUIStyle footerButton = new GUIStyle("RL FooterButton");
 	}
 
 	internal enum EventCommands
@@ -914,7 +867,7 @@ internal static class ADOEditorUtility
 			Handles.SphereHandleCap(v.controlId, v.position, Quaternion.identity, v.size, EventType.Repaint);
 			if (!string.IsNullOrWhiteSpace(v.label))
 			{
-				FindStatus(v.label, v.position, v.size, v.labelStyle);
+				DrawWorldLabel(v.label, v.position, v.size, v.labelStyle);
 			}
 		}
 
@@ -1246,7 +1199,7 @@ internal static class ADOEditorUtility
 				}
 				catch (Exception exception)
 				{
-					UnityEngine.Debug.LogException(exception);
+					Debug.LogException(exception);
 					SessionState.EraseIntArray(item);
 				}
 			}
@@ -1626,65 +1579,6 @@ internal static class ADOEditorUtility
 	}
 
 	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass19_0<T> where T : UnityEngine.Object
-	{
-		public Func<T, bool> acceptConditions;
-
-		internal static object CancelState;
-
-		internal bool CalculateIterator(T c)
-		{
-			if (DeleteIterator((UnityEngine.Object)c, (UnityEngine.Object)null))
-			{
-				return acceptConditions?.Invoke(c) ?? true;
-			}
-			return false;
-		}
-
-		internal bool CalcIterator(T el)
-		{
-			return acceptConditions?.Invoke(el) ?? true;
-		}
-
-		internal static bool DeleteIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
-		{
-			return object_0 != object_1;
-		}
-
-		internal static bool PrepareState()
-		{
-			return CancelState == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass20_0<T> where T : UnityEngine.Object
-	{
-		public Func<T, bool> acceptConditions;
-
-		internal static object InstantiateState;
-
-		internal bool DefineIterator(T c)
-		{
-			if (DestroyIterator((UnityEngine.Object)c, (UnityEngine.Object)null))
-			{
-				return acceptConditions?.Invoke(c) ?? true;
-			}
-			return false;
-		}
-
-		internal static bool DestroyIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
-		{
-			return object_0 != object_1;
-		}
-
-		internal static bool VisitState()
-		{
-			return InstantiateState == null;
-		}
-	}
-
-	[CompilerGenerated]
 	private sealed class _003C_003Ec__DisplayClass24_0<T> where T : UnityEngine.Object
 	{
 		public T[] enumerable;
@@ -1702,42 +1596,15 @@ internal static class ADOEditorUtility
 				};
 				if (sp.FindLastIndex(_003C_003Ec__DisplayClass24_.MapIterator) < 0)
 				{
-					int num = VerifyIterator(sp) + 1;
-					SetIterator(sp, num);
-					InvokeIterator(SortIterator(sp, num - 1), (UnityEngine.Object)_003C_003Ec__DisplayClass24_.e);
+					InvokeIterator(sp.GetArrayElementAtIndex(++sp.arraySize - 1), (UnityEngine.Object)_003C_003Ec__DisplayClass24_.e);
 				}
 			}
-			ConcatIterator(CustomizeIterator(sp));
-		}
-
-		internal static int VerifyIterator(SerializedProperty serializedProperty_0)
-		{
-			return serializedProperty_0.arraySize;
-		}
-
-		internal static void SetIterator(SerializedProperty serializedProperty_0, int int_0)
-		{
-			serializedProperty_0.arraySize = int_0;
-		}
-
-		internal static SerializedProperty SortIterator(SerializedProperty serializedProperty_0, int int_0)
-		{
-			return serializedProperty_0.GetArrayElementAtIndex(int_0);
+			sp.serializedObject.ApplyModifiedProperties();
 		}
 
 		internal static void InvokeIterator(SerializedProperty serializedProperty_0, UnityEngine.Object object_0)
 		{
 			serializedProperty_0.objectReferenceValue = object_0;
-		}
-
-		internal static SerializedObject CustomizeIterator(SerializedProperty serializedProperty_0)
-		{
-			return serializedProperty_0.serializedObject;
-		}
-
-		internal static bool ConcatIterator(SerializedObject serializedObject_0)
-		{
-			return serializedObject_0.ApplyModifiedProperties();
 		}
 
 		internal static bool SetupState()
@@ -1755,17 +1622,7 @@ internal static class ADOEditorUtility
 
 		internal bool MapIterator(SerializedProperty e2, int _)
 		{
-			return CancelIterator(FillIterator(e2), (UnityEngine.Object)e);
-		}
-
-		static UnityEngine.Object FillIterator(SerializedProperty serializedProperty_0)
-		{
-			return serializedProperty_0.objectReferenceValue;
-		}
-
-		static bool CancelIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
-		{
-			return object_0 == object_1;
+			return e2.objectReferenceValue == e;
 		}
 
 		internal static bool ViewState()
@@ -1795,22 +1652,12 @@ internal static class ADOEditorUtility
 					SetupIterator(sp, num);
 				}
 			}
-			WriteIterator(SelectIterator(sp));
+			sp.serializedObject.ApplyModifiedProperties();
 		}
 
 		internal static void SetupIterator(SerializedProperty serializedProperty_0, int int_0)
 		{
 			serializedProperty_0.DeleteArrayElementAtIndex(int_0);
-		}
-
-		internal static SerializedObject SelectIterator(SerializedProperty serializedProperty_0)
-		{
-			return serializedProperty_0.serializedObject;
-		}
-
-		internal static bool WriteIterator(SerializedObject serializedObject_0)
-		{
-			return serializedObject_0.ApplyModifiedProperties();
 		}
 
 		internal static bool SortState()
@@ -1828,223 +1675,12 @@ internal static class ADOEditorUtility
 
 		internal bool MoveIterator(SerializedProperty e2, int i)
 		{
-			return CollectIterator(PublishIterator(e2), (UnityEngine.Object)e);
-		}
-
-		static UnityEngine.Object PublishIterator(SerializedProperty serializedProperty_0)
-		{
-			return serializedProperty_0.objectReferenceValue;
-		}
-
-		static bool CollectIterator(UnityEngine.Object object_0, UnityEngine.Object object_1)
-		{
-			return object_0 == object_1;
+			return e2.objectReferenceValue == e;
 		}
 
 		internal static bool FindState()
 		{
 			return CloneState == null;
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003CHandleTask_003Ed__18<T> : IAsyncStateMachine
-	{
-		public int _003C_003E1__state;
-
-		public AsyncTaskMethodBuilder<T> _003C_003Et__builder;
-
-		public Task<T> taskHandle;
-
-		public Action onComplete;
-
-		public Action<Exception> onFailure;
-
-		public Action OnCancelled;
-
-		public Action<T> onSuccess;
-
-		public Action onFinale;
-
-		private TaskAwaiter<T> _003C_003Eu__1;
-
-		private void MoveNext()
-		{
-			int num = _003C_003E1__state;
-			T result;
-			try
-			{
-				object obj;
-				try
-				{
-					TaskAwaiter<T> awaiter;
-					if (num == 0)
-					{
-						awaiter = _003C_003Eu__1;
-						_003C_003Eu__1 = default(TaskAwaiter<T>);
-						num = -1;
-						_003C_003E1__state = -1;
-					}
-					else
-					{
-						awaiter = taskHandle.GetAwaiter();
-						if (!awaiter.IsCompleted)
-						{
-							num = 0;
-							_003C_003E1__state = 0;
-							_003C_003Eu__1 = awaiter;
-							_003C_003Et__builder.AwaitUnsafeOnCompleted(ref awaiter, ref this);
-							return;
-						}
-					}
-					obj = awaiter.GetResult();
-				}
-				catch
-				{
-					obj = default(T);
-				}
-				if (smethod_0((Task)taskHandle))
-				{
-					if (onComplete != null)
-					{
-						try
-						{
-							onComplete();
-						}
-						catch (Exception exception_)
-						{
-							smethod_2(exception_);
-							throw;
-						}
-					}
-					if (smethod_3((Task)taskHandle) && !smethod_4((Task)taskHandle))
-					{
-						Exception ex = smethod_6((Exception)smethod_5((Task)taskHandle));
-						if (onFailure != null)
-						{
-							try
-							{
-								onFailure(ex);
-							}
-							catch (Exception ex2)
-							{
-								smethod_2(ex2);
-								throw ex2;
-							}
-						}
-						else
-						{
-							smethod_2(ex);
-						}
-					}
-					else if (!smethod_3((Task)taskHandle) && smethod_4((Task)taskHandle))
-					{
-						if (OnCancelled != null)
-						{
-							try
-							{
-								OnCancelled();
-							}
-							catch (Exception ex3)
-							{
-								smethod_2(ex3);
-								throw ex3;
-							}
-						}
-					}
-					else
-					{
-						try
-						{
-							onSuccess((T)obj);
-						}
-						catch (Exception ex4)
-						{
-							smethod_2(ex4);
-							throw ex4;
-						}
-					}
-					if (onFinale != null)
-					{
-						try
-						{
-							onFinale();
-						}
-						catch (Exception ex5)
-						{
-							smethod_2(ex5);
-							throw ex5;
-						}
-					}
-				}
-				else
-				{
-					smethod_1((object)"FATAL ERROR! Task not completed?");
-				}
-				result = (T)obj;
-			}
-			catch (Exception exception)
-			{
-				_003C_003E1__state = -2;
-				_003C_003Et__builder.SetException(exception);
-				return;
-			}
-			_003C_003E1__state = -2;
-			_003C_003Et__builder.SetResult(result);
-		}
-
-		void IAsyncStateMachine.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		private void SetStateMachine(IAsyncStateMachine stateMachine)
-		{
-			_003C_003Et__builder.SetStateMachine(stateMachine);
-		}
-
-		void IAsyncStateMachine.SetStateMachine(IAsyncStateMachine stateMachine)
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in SetStateMachine
-			this.SetStateMachine(stateMachine);
-		}
-
-		internal static bool smethod_0(Task task_0)
-		{
-			return task_0.IsCompleted;
-		}
-
-		internal static void smethod_1(object object_0)
-		{
-			UnityEngine.Debug.LogError(object_0);
-		}
-
-		internal static void smethod_2(Exception exception_0)
-		{
-			UnityEngine.Debug.LogException(exception_0);
-		}
-
-		internal static bool smethod_3(Task task_0)
-		{
-			return task_0.IsFaulted;
-		}
-
-		internal static bool smethod_4(Task task_0)
-		{
-			return task_0.IsCanceled;
-		}
-
-		internal static AggregateException smethod_5(Task task_0)
-		{
-			return task_0.Exception;
-		}
-
-		internal static Exception smethod_6(Exception exception_0)
-		{
-			return exception_0.GetBaseException();
 		}
 	}
 
@@ -2131,7 +1767,7 @@ internal static class ADOEditorUtility
 		new PhysBoneParameter("_Angle", AnimatorControllerParameterType.Float, "param_AngleValue")
 	};
 
-	internal static bool CountProcess(this PositionFlag item)
+	internal static bool IsRight(this PositionFlag item)
 	{
 		if (item.HasFlag(PositionFlag.Right) || item.HasFlag(PositionFlag.TopRight))
 		{
@@ -2140,7 +1776,7 @@ internal static class ADOEditorUtility
 		return item.HasFlag(PositionFlag.BottomRight);
 	}
 
-	internal static bool StartProcess(this PositionFlag item)
+	internal static bool IsLeft(this PositionFlag item)
 	{
 		if (!item.HasFlag(PositionFlag.Left) && !item.HasFlag(PositionFlag.TopLeft))
 		{
@@ -2149,7 +1785,7 @@ internal static class ADOEditorUtility
 		return true;
 	}
 
-	internal static bool RemoveProcess(this PositionFlag last)
+	internal static bool IsTop(this PositionFlag last)
 	{
 		if (!last.HasFlag(PositionFlag.Top) && !last.HasFlag(PositionFlag.TopLeft))
 		{
@@ -2158,7 +1794,7 @@ internal static class ADOEditorUtility
 		return true;
 	}
 
-	internal static bool ReflectProcess(this PositionFlag first)
+	internal static bool IsBottom(this PositionFlag first)
 	{
 		if (first.HasFlag(PositionFlag.Bottom) || first.HasFlag(PositionFlag.BottomLeft))
 		{
@@ -2167,7 +1803,7 @@ internal static class ADOEditorUtility
 		return first.HasFlag(PositionFlag.BottomRight);
 	}
 
-	public static PositionFlag ResolveProcess(this PositionFlag config, bool evaluateivk = false, bool ishelper = false)
+	public static PositionFlag GetOpposingFlags(this PositionFlag config, bool evaluateivk = false, bool ishelper = false)
 	{
 		PositionFlag positionFlag = config switch
 		{
@@ -2192,12 +1828,12 @@ internal static class ADOEditorUtility
 		return positionFlag;
 	}
 
-	internal static Rect ResetProcess(Rect item, float pred = 2f)
+	internal static Rect DrawDefaultBorderedRect(Rect item, float pred = 2f)
 	{
-		return GetProcess(item, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), pred);
+		return DrawBorderedRect(item, new Color(0.03f, 0.03f, 0.03f, 0.5f), new Color(0.137f, 0.137f, 0.137f, 0.5f), pred);
 	}
 
-	internal static Rect GetProcess(Rect reference, Color cfg, Color comp, float key2 = 3f)
+	internal static Rect DrawBorderedRect(Rect reference, Color cfg, Color comp, float key2 = 3f)
 	{
 		float num = key2 + 2f;
 		Rect position = reference;
@@ -2330,7 +1966,7 @@ internal static class ADOEditorUtility
 			}
 			catch (Exception exception)
 			{
-				UnityEngine.Debug.LogException(exception);
+				Debug.LogException(exception);
 			}
 		}
 		EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedCalls));
@@ -2347,7 +1983,7 @@ internal static class ADOEditorUtility
 		{
 			obj = default(T);
 		}
-		if (_003CHandleTask_003Ed__18<T>.smethod_0((Task)res))
+		if (res.IsCompleted)
 		{
 			if (var13 != null)
 			{
@@ -2355,33 +1991,33 @@ internal static class ADOEditorUtility
 				{
 					var13();
 				}
-				catch (Exception exception_)
+				catch (Exception exception)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_2(exception_);
+					Debug.LogException(exception);
 					throw;
 				}
 			}
-			if (_003CHandleTask_003Ed__18<T>.smethod_3((Task)res) && !_003CHandleTask_003Ed__18<T>.smethod_4((Task)res))
+			if (res.IsFaulted && !res.IsCanceled)
 			{
-				Exception ex = _003CHandleTask_003Ed__18<T>.smethod_6((Exception)_003CHandleTask_003Ed__18<T>.smethod_5((Task)res));
+				Exception baseException = res.Exception.GetBaseException();
 				if (res2 != null)
 				{
 					try
 					{
-						res2(ex);
+						res2(baseException);
 					}
-					catch (Exception ex2)
+					catch (Exception ex)
 					{
-						_003CHandleTask_003Ed__18<T>.smethod_2(ex2);
-						throw ex2;
+						Debug.LogException(ex);
+						throw ex;
 					}
 				}
 				else
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_2(ex);
+					Debug.LogException(baseException);
 				}
 			}
-			else if (!_003CHandleTask_003Ed__18<T>.smethod_3((Task)res) && _003CHandleTask_003Ed__18<T>.smethod_4((Task)res))
+			else if (!res.IsFaulted && res.IsCanceled)
 			{
 				if (task2 != null)
 				{
@@ -2389,10 +2025,10 @@ internal static class ADOEditorUtility
 					{
 						task2();
 					}
-					catch (Exception ex3)
+					catch (Exception ex2)
 					{
-						_003CHandleTask_003Ed__18<T>.smethod_2(ex3);
-						throw ex3;
+						Debug.LogException(ex2);
+						throw ex2;
 					}
 				}
 			}
@@ -2402,10 +2038,10 @@ internal static class ADOEditorUtility
 				{
 					attr((T)obj);
 				}
-				catch (Exception ex4)
+				catch (Exception ex3)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_2(ex4);
-					throw ex4;
+					Debug.LogException(ex3);
+					throw ex3;
 				}
 			}
 			if (selection4 != null)
@@ -2414,16 +2050,16 @@ internal static class ADOEditorUtility
 				{
 					selection4();
 				}
-				catch (Exception ex5)
+				catch (Exception ex4)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_2(ex5);
-					throw ex5;
+					Debug.LogException(ex4);
+					throw ex4;
 				}
 			}
 		}
 		else
 		{
-			_003CHandleTask_003Ed__18<T>.smethod_1((object)"FATAL ERROR! Task not completed?");
+			Debug.LogError("FATAL ERROR! Task not completed?");
 		}
 		return (T)obj;
 	}
@@ -2437,9 +2073,9 @@ internal static class ADOEditorUtility
 			{
 				GameObject obj = o as GameObject;
 				return ((object)obj == null) ? null : obj.GetComponent<T>();
-			}).FirstOrDefault((T c) => _003C_003Ec__DisplayClass19_0<T>.DeleteIterator((UnityEngine.Object)c, (UnityEngine.Object)null) && (control?.Invoke(c) ?? true)) : DragAndDrop.objectReferences.OfType<T>().FirstOrDefault((T el) => control?.Invoke(el) ?? true));
-			bool flag;
-			if (flag = val != null)
+			}).FirstOrDefault((T c) => c != null && (control?.Invoke(c) ?? true)) : DragAndDrop.objectReferences.OfType<T>().FirstOrDefault((T el) => control?.Invoke(el) ?? true));
+			bool flag = val != null;
+			if (flag)
 			{
 				vis2?.Invoke();
 				DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
@@ -2463,7 +2099,7 @@ internal static class ADOEditorUtility
 					GameObject obj = o as GameObject;
 					return ((object)obj == null) ? null : obj.GetComponent<T>();
 				})
-				where _003C_003Ec__DisplayClass20_0<T>.DestroyIterator((UnityEngine.Object)c, (UnityEngine.Object)null) && (rule?.Invoke(c) ?? true)
+				where c != null && (rule?.Invoke(c) ?? true)
 				select c).ToArray() : DragAndDrop.objectReferences.OfType<T>().ToArray());
 			bool flag;
 			if (flag = array.Length != 0)
@@ -2492,9 +2128,9 @@ internal static class ADOEditorUtility
 				continue;
 			}
 			Rect rect = ivk;
-			if (!flag.CountProcess())
+			if (!flag.IsRight())
 			{
-				if (!flag.StartProcess())
+				if (!flag.IsLeft())
 				{
 					rect.x += num;
 				}
@@ -2503,9 +2139,9 @@ internal static class ADOEditorUtility
 			{
 				rect.x += num * 2f;
 			}
-			if (!flag.ReflectProcess())
+			if (!flag.IsBottom())
 			{
-				if (!flag.RemoveProcess())
+				if (!flag.IsTop())
 				{
 					rect.y += num2;
 				}
@@ -2523,23 +2159,23 @@ internal static class ADOEditorUtility
 			reference.y += num4;
 			reference.width -= num3;
 			reference.height -= num3;
-			GetProcess(reference, Color.clear, Color.grey);
+			DrawBorderedRect(reference, Color.clear, Color.grey);
 			if (consumer.HasFlag(flag))
 			{
 				if (Event.current.type == EventType.Repaint)
 				{
 					if (!rect.Contains(Event.current.mousePosition))
 					{
-						GetProcess(rect, new Color(0.5f, 0.5f, 0.5f, 0.3f), Color.clear);
+						DrawBorderedRect(rect, new Color(0.5f, 0.5f, 0.5f, 0.3f), Color.clear);
 						continue;
 					}
 					info = flag;
-					GetProcess(rect, new Color(0.5f, 1f, 0.5f, 0.33f), Color.clear);
+					DrawBorderedRect(rect, new Color(0.5f, 1f, 0.5f, 0.33f), Color.clear);
 				}
 			}
 			else
 			{
-				GetProcess(rect, new Color(1f, 0.5f, 0.5f, 0.5f), Color.clear);
+				DrawBorderedRect(rect, new Color(1f, 0.5f, 0.5f, 0.5f), Color.clear);
 			}
 		}
 		return info;
@@ -2547,8 +2183,8 @@ internal static class ADOEditorUtility
 
 	internal static void ObjectListField<T>(SerializedProperty asset) where T : UnityEngine.Object
 	{
-		bool hasMultipleDifferentValues;
-		if (!(hasMultipleDifferentValues = asset.hasMultipleDifferentValues))
+		bool hasMultipleDifferentValues = asset.hasMultipleDifferentValues;
+		if (!hasMultipleDifferentValues)
 		{
 			for (int i = 0; i < asset.arraySize; i++)
 			{
@@ -2562,7 +2198,7 @@ internal static class ADOEditorUtility
 					using (new GUILayout.HorizontalScope())
 					{
 						EditorGUILayout.PropertyField(arrayElementAtIndex, GUIContent.none);
-						if (CallStatus(CustomizeRef()._CreatorSerializer, MapRef().m_ProducerSerializer))
+						if (ClickableButton(CustomizeRef().removeSelection, MapRef().iconButton))
 						{
 							asset.DeleteArrayElementAtIndex(i);
 						}
@@ -2577,7 +2213,7 @@ internal static class ADOEditorUtility
 		}
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.ExpandWidth(expand: true));
 		GUIContent content = (hasMultipleDifferentValues ? new GUIContent("Editing Multiple Lists", "Editing multiple lists with different values is not supported.") : new GUIContent("[Drag And Drop Or Click Here]"));
-		GUI.Label(controlRect, content, MapRef().configurationMethod);
+		GUI.Label(controlRect, content, MapRef().noteCenter);
 		if (hasMultipleDifferentValues)
 		{
 			return;
@@ -2587,14 +2223,14 @@ internal static class ADOEditorUtility
 		{
 			ShowObjectSelector(null, typeof(T), null, null, requirescol3: true, null, delegate(UnityEngine.Object o)
 			{
-				asset.CalculateStatus<T>(o.CustomizeStatus<T>());
+				asset.AddToArray<T>(o.CastOrGetComponent<T>());
 			});
 		}
 	}
 
-	internal static void CalculateStatus<T>(this SerializedProperty var1, params T[] elements) where T : UnityEngine.Object
+	internal static void AddToArray<T>(this SerializedProperty var1, params T[] elements) where T : UnityEngine.Object
 	{
-		var1.AddToArray(elements);
+		var1.AddToArray((IEnumerable<T>)elements);
 	}
 
 	internal static void AddToArray<T>(this SerializedProperty task, IEnumerable<T> ord) where T : UnityEngine.Object
@@ -2609,18 +2245,16 @@ internal static class ADOEditorUtility
 				_003C_003Ec__DisplayClass24_.e = array[i];
 				if (sp.FindLastIndex(_003C_003Ec__DisplayClass24_.MapIterator) < 0)
 				{
-					int num = _003C_003Ec__DisplayClass24_0<T>.VerifyIterator(sp) + 1;
-					_003C_003Ec__DisplayClass24_0<T>.SetIterator(sp, num);
-					_003C_003Ec__DisplayClass24_0<T>.InvokeIterator(_003C_003Ec__DisplayClass24_0<T>.SortIterator(sp, num - 1), (UnityEngine.Object)_003C_003Ec__DisplayClass24_.e);
+					_003C_003Ec__DisplayClass24_0<T>.InvokeIterator(sp.GetArrayElementAtIndex(++sp.arraySize - 1), (UnityEngine.Object)_003C_003Ec__DisplayClass24_.e);
 				}
 			}
-			_003C_003Ec__DisplayClass24_0<T>.ConcatIterator(_003C_003Ec__DisplayClass24_0<T>.CustomizeIterator(sp));
+			sp.serializedObject.ApplyModifiedProperties();
 		});
 	}
 
-	internal static void DeleteStatus<T>(this SerializedProperty var1, params T[] elements) where T : UnityEngine.Object
+	internal static void RemoveFromArray<T>(this SerializedProperty var1, params T[] elements) where T : UnityEngine.Object
 	{
-		var1.RemoveFromArray(elements);
+		var1.RemoveFromArray((IEnumerable<T>)elements);
 	}
 
 	internal static void RemoveFromArray<T>(this SerializedProperty v, IEnumerable<T> pred) where T : UnityEngine.Object
@@ -2639,16 +2273,16 @@ internal static class ADOEditorUtility
 					_003C_003Ec__DisplayClass26_0<T>.SetupIterator(sp, num);
 				}
 			}
-			_003C_003Ec__DisplayClass26_0<T>.WriteIterator(_003C_003Ec__DisplayClass26_0<T>.SelectIterator(sp));
+			sp.serializedObject.ApplyModifiedProperties();
 		});
 	}
 
-	internal static void DestroyStatus<T>(this SerializedProperty key, bool ispred, params T[] elements) where T : UnityEngine.Object
+	internal static void AddOrRemoveFromArray<T>(this SerializedProperty key, bool ispred, params T[] elements) where T : UnityEngine.Object
 	{
-		key.NewStatus(elements, ispred);
+		key.AddOrRemoveFromArray(elements, ispred);
 	}
 
-	internal static void NewStatus<T>(this SerializedProperty param, IEnumerable<T> counter, bool isfilter) where T : UnityEngine.Object
+	internal static void AddOrRemoveFromArray<T>(this SerializedProperty param, IEnumerable<T> counter, bool isfilter) where T : UnityEngine.Object
 	{
 		if (isfilter)
 		{
@@ -2732,7 +2366,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static T CustomizeStatus<T>(this UnityEngine.Object ident) where T : UnityEngine.Object
+	internal static T CastOrGetComponent<T>(this UnityEngine.Object ident) where T : UnityEngine.Object
 	{
 		if (!typeof(T).IsSubclassOf(typeof(Component)))
 		{
@@ -2917,7 +2551,7 @@ internal static class ADOEditorUtility
 		case SerializedPropertyType.Generic:
 		case SerializedPropertyType.Gradient:
 		case SerializedPropertyType.ManagedReference:
-			UnityEngine.Debug.LogWarning("Property type " + propertyType.ToString() + " does not support get value.");
+			Debug.LogWarning("Property type " + propertyType.ToString() + " does not support get value.");
 			return null;
 		}
 	}
@@ -2997,7 +2631,7 @@ internal static class ADOEditorUtility
 		case SerializedPropertyType.Gradient:
 		case SerializedPropertyType.FixedBufferSize:
 		case SerializedPropertyType.ManagedReference:
-			UnityEngine.Debug.LogWarning("Property type " + propertyType.ToString() + " does not support set value.");
+			Debug.LogWarning("Property type " + propertyType.ToString() + " does not support set value.");
 			break;
 		}
 	}
@@ -3029,12 +2663,12 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static bool InterruptStatus(string v, Color? connection = null)
+	internal static bool LinkButton(string v, Color? connection = null)
 	{
-		return ViewStatus(new GUIContent(v), connection);
+		return LinkButton(new GUIContent(v), connection);
 	}
 
-	internal static bool ViewStatus(GUIContent info, Color? selection = null)
+	internal static bool LinkButton(GUIContent info, Color? selection = null)
 	{
 		if (!selection.HasValue)
 		{
@@ -3044,7 +2678,7 @@ internal static class ADOEditorUtility
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.FG, selection.Value))
 			{
-				bool result = CallStatus(info, MapRef()._SchemaSerializer, GUILayout.ExpandWidth(expand: false));
+				bool result = ClickableButton(info, MapRef().toggleLabel, GUILayout.ExpandWidth(expand: false));
 				MarkAsLink(selection);
 				return result;
 			}
@@ -3079,47 +2713,47 @@ internal static class ADOEditorUtility
 		{
 			field = EditorGUIUtility.singleLineHeight;
 		}
-		bool result = GUILayout.Button(item, MapRef().m_ProducerSerializer, GUILayout.Width(cont), GUILayout.Height(field));
+		bool result = GUILayout.Button(item, MapRef().iconButton, GUILayout.Width(cont), GUILayout.Height(field));
 		AddLinkCursor();
 		return result;
 	}
 
-	internal static bool ForgotStatus(Rect asset, string map, GUIStyle dir = null)
+	internal static bool ClickableButton(Rect asset, string map, GUIStyle dir = null)
 	{
-		return RegisterStatus(asset, new GUIContent(map), dir);
+		return ClickableButton(asset, new GUIContent(map), dir);
 	}
 
-	internal static bool UpdateStatus(Rect value, string ord)
+	internal static bool ClickableButton(Rect value, string ord)
 	{
-		return RegisterStatus(value, new GUIContent(ord));
+		return ClickableButton(value, new GUIContent(ord), null);
 	}
 
-	internal static bool SearchStatus(Rect var1, GUIContent cust)
+	internal static bool ClickableButton(Rect var1, GUIContent cust)
 	{
-		return RegisterStatus(var1, cust);
+		return ClickableButton(var1, cust, null);
 	}
 
-	internal static bool LoginStatus(string value, GUIStyle counter = null, params GUILayoutOption[] options)
+	internal static bool ClickableButton(string value, GUIStyle counter = null, params GUILayoutOption[] options)
 	{
-		return CallStatus(new GUIContent(value), counter, options);
+		return ClickableButton(new GUIContent(value), counter, options);
 	}
 
-	internal static bool PatchStatus(string asset, params GUILayoutOption[] options)
+	internal static bool ClickableButton(string asset, params GUILayoutOption[] options)
 	{
-		return CallStatus(new GUIContent(asset), null, options);
+		return ClickableButton(new GUIContent(asset), null, options);
 	}
 
-	internal static bool CheckStatus(GUIContent first, params GUILayoutOption[] options)
+	internal static bool ClickableButton(GUIContent first, params GUILayoutOption[] options)
 	{
-		return CallStatus(first, null, options);
+		return ClickableButton(first, null, options);
 	}
 
-	internal static bool CallStatus(GUIContent param, GUIStyle attr = null, params GUILayoutOption[] options)
+	internal static bool ClickableButton(GUIContent param, GUIStyle attr = null, params GUILayoutOption[] options)
 	{
-		return PrepareStatus(isinstance: false, param, attr, options);
+		return ToggleButton(isinstance: false, param, attr, options);
 	}
 
-	internal static bool RegisterStatus(Rect spec, GUIContent pred, GUIStyle field = null)
+	internal static bool ClickableButton(Rect spec, GUIContent pred, GUIStyle field = null)
 	{
 		if (field == null)
 		{
@@ -3130,22 +2764,22 @@ internal static class ADOEditorUtility
 		return result;
 	}
 
-	internal static bool ChangeStatus(bool isitem, string ivk, GUIStyle rule = null, params GUILayoutOption[] options)
+	internal static bool ToggleButton(bool isitem, string ivk, GUIStyle rule = null, params GUILayoutOption[] options)
 	{
-		return PrepareStatus(isitem, new GUIContent(ivk), rule, options);
+		return ToggleButton(isitem, new GUIContent(ivk), rule, options);
 	}
 
-	internal static bool StopStatus(bool removev, string second, params GUILayoutOption[] options)
+	internal static bool ToggleButton(bool removev, string second, params GUILayoutOption[] options)
 	{
-		return PrepareStatus(removev, new GUIContent(second), null, options);
+		return ToggleButton(removev, new GUIContent(second), null, options);
 	}
 
-	internal static bool PushStatus(bool skipinstance, GUIContent cont, params GUILayoutOption[] options)
+	internal static bool ToggleButton(bool skipinstance, GUIContent cont, params GUILayoutOption[] options)
 	{
-		return PrepareStatus(skipinstance, cont, null, options);
+		return ToggleButton(skipinstance, cont, null, options);
 	}
 
-	internal static bool PrepareStatus(bool isinstance, GUIContent map, GUIStyle tag = null, params GUILayoutOption[] options)
+	internal static bool ToggleButton(bool isinstance, GUIContent map, GUIStyle tag = null, params GUILayoutOption[] options)
 	{
 		if (tag == null)
 		{
@@ -3204,7 +2838,7 @@ internal static class ADOEditorUtility
 		DeferredCursorRects.Push((GUIUtility.GUIToScreenRect(i), selection));
 	}
 
-	internal static void EnableStatus(Rect param, string reg, bool dotag = true, float ivk2 = 0f, float ident3 = 0f, bool nopred4 = true, GUIStyle spec5 = null)
+	internal static void DrawOverlayLabel(Rect param, string reg, bool dotag = true, float ivk2 = 0f, float ident3 = 0f, bool nopred4 = true, GUIStyle spec5 = null)
 	{
 		if (dotag && param.width > ivk2 + ident3)
 		{
@@ -3216,13 +2850,13 @@ internal static class ADOEditorUtility
 			{
 				param.x -= ident3 + 2.5f;
 			}
-			GUI.Label(param, reg, spec5 ?? (nopred4 ? MapRef().m_ProcSerializer : MapRef()._IdentifierMethod));
+			GUI.Label(param, reg, spec5 ?? (nopred4 ? MapRef().noteLeft : MapRef().noteRight));
 		}
 	}
 
-	internal static void AwakeStatus(string param, bool rejectcont = true, float pool = 0f, float visitor2 = 0f, bool haveparam3 = true)
+	internal static void DrawOverlayLabelOnLastRect(string param, bool rejectcont = true, float pool = 0f, float visitor2 = 0f, bool haveparam3 = true)
 	{
-		EnableStatus(GUILayoutUtility.GetLastRect(), param, rejectcont, pool, visitor2, haveparam3);
+		DrawOverlayLabel(GUILayoutUtility.GetLastRect(), param, rejectcont, pool, visitor2, haveparam3);
 	}
 
 	internal static void Separator(int param_count = 2, int minpred = 10)
@@ -3268,12 +2902,12 @@ internal static class ADOEditorUtility
 		}, (ParameterModifier[])null));
 	}
 
-	internal static string PopStatus(string var1, string attr, string[] proc, params GUILayoutOption[] layoutOptions)
+	internal static string TextFieldDropDown(string var1, string attr, string[] proc, params GUILayoutOption[] layoutOptions)
 	{
-		return InstantiateStatus(new GUIContent(var1), attr, proc, layoutOptions);
+		return TextFieldDropDown(new GUIContent(var1), attr, proc, layoutOptions);
 	}
 
-	internal static string InstantiateStatus(GUIContent instance, string ord, string[] template, params GUILayoutOption[] layoutOptins)
+	internal static string TextFieldDropDown(GUIContent instance, string ord, string[] template, params GUILayoutOption[] layoutOptins)
 	{
 		if (textFieldDropDownMethod() != null)
 		{
@@ -3283,7 +2917,7 @@ internal static class ADOEditorUtility
 		return ord;
 	}
 
-	internal static string RestartStatus(Rect task, string ivk, string consumer, string[] key2)
+	internal static string TextFieldDropDown(Rect task, string ivk, string consumer, string[] key2)
 	{
 		if (!(textFieldDropDownMethod() != null))
 		{
@@ -3400,7 +3034,7 @@ internal static class ADOEditorUtility
 		return false;
 	}
 
-	private static void ReflectStatus(Vector3 reference, Vector3 selection, Vector3 rule, int instance2_Position = -1, Color? def3 = null)
+	private static void DrawSpindle(Vector3 reference, Vector3 selection, Vector3 rule, int instance2_Position = -1, Color? def3 = null)
 	{
 		if (!def3.HasValue)
 		{
@@ -3427,12 +3061,12 @@ internal static class ADOEditorUtility
 		Graphics.DrawMeshNow(m_InstanceSerializer, matrix);
 	}
 
-	private static void ResolveStatus(Vector3 task, Quaternion counter, float control, int row_var12 = -1, Color? item3 = null)
+	private static void DrawSpindle(Vector3 task, Quaternion counter, float control, int row_var12 = -1, Color? item3 = null)
 	{
-		ResetStatus(Matrix4x4.TRS(task, counter, new Vector3(control, control, control)), row_var12, item3);
+		DrawSpindle(Matrix4x4.TRS(task, counter, new Vector3(control, control, control)), row_var12, item3);
 	}
 
-	private static void ResetStatus(Matrix4x4 res, int num_result = -1, Color? temp = null)
+	private static void DrawSpindle(Matrix4x4 res, int num_result = -1, Color? temp = null)
 	{
 		if (!temp.HasValue)
 		{
@@ -3586,7 +3220,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static void FindStatus(string info, Vector3 col, float template = 0f, GUIStyle selection2 = null)
+	internal static void DrawWorldLabel(string info, Vector3 col, float template = 0f, GUIStyle selection2 = null)
 	{
 		if (selection2 == null)
 		{
@@ -3604,12 +3238,12 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static Rect AddStatus(this SceneView param)
+	internal static Rect GetSceneViewGUIRect(this SceneView param)
 	{
-		return ValidateStatus(GUIUtility.ScreenToGUIRect(param.position));
+		return AdjustSceneViewRectForToolbar(GUIUtility.ScreenToGUIRect(param.position));
 	}
 
-	internal static Rect ValidateStatus(Rect reference)
+	internal static Rect AdjustSceneViewRectForToolbar(Rect reference)
 	{
 		if (!IsUnity2022)
 		{
@@ -3743,12 +3377,12 @@ internal static class ADOEditorUtility
 		switch (array.Length)
 		{
 		default:
-			UnityEngine.Debug.LogError("Multiple methods named " + token + " found in " + info.Name);
+			Debug.LogError("Multiple methods named " + token + " found in " + info.Name);
 			return null;
 		case 1:
 			return array[0];
 		case 0:
-			UnityEngine.Debug.LogError("Method " + token + " not found in " + info.Name);
+			Debug.LogError("Method " + token + " not found in " + info.Name);
 			return null;
 		}
 	}
@@ -3763,10 +3397,10 @@ internal static class ADOEditorUtility
 		case 1:
 			return array[0];
 		default:
-			UnityEngine.Debug.LogError("Multiple methods named " + counter + " found in " + setup.Name + " with parameter of type " + proc.Name);
+			Debug.LogError("Multiple methods named " + counter + " found in " + setup.Name + " with parameter of type " + proc.Name);
 			return null;
 		case 0:
-			UnityEngine.Debug.LogError("Method " + counter + " not found in " + setup.Name + " with parameter of type " + proc.Name);
+			Debug.LogError("Method " + counter + " not found in " + setup.Name + " with parameter of type " + proc.Name);
 			return null;
 		}
 	}
@@ -3779,12 +3413,12 @@ internal static class ADOEditorUtility
 		switch (array.Length)
 		{
 		case 0:
-			UnityEngine.Debug.LogError("Method " + vis + " not found in " + spec.Name + " with parameters of types " + string.Join(", ", pool.Select((Type ht) => ht.Name)));
+			Debug.LogError("Method " + vis + " not found in " + spec.Name + " with parameters of types " + string.Join(", ", pool.Select((Type ht) => ht.Name)));
 			return null;
 		case 1:
 			return array[0];
 		default:
-			UnityEngine.Debug.LogError("Multiple methods named " + vis + " found in " + spec.Name + " with parameters of types " + string.Join(", ", pool.Select((Type ht) => ht.Name)));
+			Debug.LogError("Multiple methods named " + vis + " found in " + spec.Name + " with parameters of types " + string.Join(", ", pool.Select((Type ht) => ht.Name)));
 			return null;
 		}
 	}
@@ -3797,12 +3431,12 @@ internal static class ADOEditorUtility
 		switch (array.Length)
 		{
 		case 0:
-			UnityEngine.Debug.LogError($"Method {ivk} not found in {i.Name} with {next_third} parameters");
+			Debug.LogError($"Method {ivk} not found in {i.Name} with {next_third} parameters");
 			return null;
 		case 1:
 			return array[0];
 		default:
-			UnityEngine.Debug.LogError($"Multiple methods named {ivk} found in {i.Name} with {next_third} parameters");
+			Debug.LogError($"Multiple methods named {ivk} found in {i.Name} with {next_third} parameters");
 			return null;
 		}
 	}
@@ -3867,7 +3501,7 @@ internal static class ADOEditorUtility
 					texture2D.Apply();
 					return texture2D;
 				}
-				UnityEngine.Debug.LogError("Trimmed texture has zero size.");
+				Debug.LogError("Trimmed texture has zero size.");
 				return null;
 			}
 		}

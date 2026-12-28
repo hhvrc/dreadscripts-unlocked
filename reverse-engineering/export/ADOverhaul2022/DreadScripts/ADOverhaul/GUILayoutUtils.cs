@@ -8,84 +8,84 @@ namespace DreadScripts.ADOverhaul;
 
 internal static class GUILayoutUtils
 {
-	private static readonly Color exporterMethod = new Color(0.33f, 0.33f, 0.33f);
+	private static readonly Color defaultLineColor = new Color(0.33f, 0.33f, 0.33f);
 
-	public static Type creatorMethod;
+	public static Type splitterGUILayoutType;
 
-	private static Type m_DispatcherMethod;
+	private static Type splitterStateType;
 
-	private static ConstructorInfo connectionMethod;
+	private static ConstructorInfo splitterStateConstructor;
 
-	private static MethodInfo m_ExpressionMethod;
+	private static MethodInfo beginSplitMethod;
 
-	private static MethodInfo _DecoratorMethod;
+	private static MethodInfo endLayoutGroupMethod;
 
 	[SpecialName]
-	public static Type RemoveIterator()
+	public static Type SplitterGUILayoutType()
 	{
-		return creatorMethod ?? (creatorMethod = Type.GetType("UnityEditor.SplitterGUILayout, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
+		return splitterGUILayoutType ?? (splitterGUILayoutType = Type.GetType("UnityEditor.SplitterGUILayout, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
 	}
 
 	[SpecialName]
-	public static Type ResolveIterator()
+	public static Type SplitterStateType()
 	{
-		return m_DispatcherMethod ?? (m_DispatcherMethod = Type.GetType("UnityEditor.SplitterState, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
+		return splitterStateType ?? (splitterStateType = Type.GetType("UnityEditor.SplitterState, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
 	}
 
 	[SpecialName]
-	public static ConstructorInfo GetIterator()
+	public static ConstructorInfo SplitterStateConstructor()
 	{
-		if (connectionMethod == null)
+		if (splitterStateConstructor == null)
 		{
-			connectionMethod = ResolveIterator().GetConstructor(new Type[1] { typeof(float[]) });
+			splitterStateConstructor = SplitterStateType().GetConstructor(new Type[1] { typeof(float[]) });
 		}
-		return connectionMethod;
+		return splitterStateConstructor;
 	}
 
 	[SpecialName]
-	public static MethodInfo ExcludeIterator()
+	public static MethodInfo BeginSplitMethod()
 	{
-		if (m_ExpressionMethod == null)
+		if (beginSplitMethod == null)
 		{
-			m_ExpressionMethod = RemoveIterator().GetMethod("BeginSplit", new Type[4]
+			beginSplitMethod = SplitterGUILayoutType().GetMethod("BeginSplit", new Type[4]
 			{
-				ResolveIterator(),
+				SplitterStateType(),
 				typeof(GUIStyle),
 				typeof(bool),
 				typeof(GUILayoutOption[])
 			});
 		}
-		return m_ExpressionMethod;
+		return beginSplitMethod;
 	}
 
 	[SpecialName]
-	public static MethodInfo ConnectIterator()
+	public static MethodInfo EndLayoutGroupMethod()
 	{
-		if (_DecoratorMethod == null)
+		if (endLayoutGroupMethod == null)
 		{
-			_DecoratorMethod = VisitIterator(typeof(GUILayoutUtility), "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
+			endLayoutGroupMethod = VisitIterator(typeof(GUILayoutUtility), "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
 		}
-		return _DecoratorMethod;
+		return endLayoutGroupMethod;
 	}
 
-	public static object SearchIterator(params float[] relativeSizes)
+	public static object CreateSplitterState(params float[] relativeSizes)
 	{
-		return GetIterator().Invoke(new object[1] { relativeSizes });
+		return SplitterStateConstructor().Invoke(new object[1] { relativeSizes });
 	}
 
-	public static void LoginIterator(object var1, GUIStyle counter = null, params GUILayoutOption[] options)
+	public static void BeginHorizontalSplit(object var1, GUIStyle counter = null, params GUILayoutOption[] options)
 	{
-		CheckIterator(var1, counter, iscomp: false, options);
+		BeginSplit(var1, counter, iscomp: false, options);
 	}
 
-	public static void PatchIterator(object reference, GUIStyle pred = null, params GUILayoutOption[] options)
+	public static void BeginVerticalSplit(object reference, GUIStyle pred = null, params GUILayoutOption[] options)
 	{
-		CheckIterator(reference, pred, iscomp: true, options);
+		BeginSplit(reference, pred, iscomp: true, options);
 	}
 
-	public static void CheckIterator(object var1, GUIStyle cfg = null, bool iscomp = true, params GUILayoutOption[] options)
+	public static void BeginSplit(object var1, GUIStyle cfg = null, bool iscomp = true, params GUILayoutOption[] options)
 	{
-		ExcludeIterator().Invoke(null, new object[4]
+		BeginSplitMethod().Invoke(null, new object[4]
 		{
 			var1,
 			cfg ?? GUIStyle.none,
@@ -94,28 +94,28 @@ internal static class GUILayoutUtils
 		});
 	}
 
-	public static void CallIterator()
+	public static void EndSplit()
 	{
-		ConnectIterator().Invoke(null, null);
+		EndLayoutGroupMethod().Invoke(null, null);
 	}
 
-	public static void RegisterIterator(string task)
+	public static void DrawTitle(string task)
 	{
-		ChangeIterator(new GUIContent(task));
+		DrawTitle(new GUIContent(task));
 	}
 
-	public static void ChangeIterator(GUIContent v)
+	public static void DrawTitle(GUIContent v)
 	{
 		EditorGUILayout.LabelField(v, EditorStyles.boldLabel);
-		PushIterator();
+		DrawHorizontalLine();
 		GUILayout.Space(7f);
 	}
 
-	public static void StopIterator(Rect param = default(Rect), Color token = default(Color))
+	public static void DrawVerticalLine(Rect param = default(Rect), Color token = default(Color))
 	{
 		if (token == default(Color))
 		{
-			token = exporterMethod;
+			token = defaultLineColor;
 		}
 		if (param == default(Rect))
 		{
@@ -126,11 +126,11 @@ internal static class GUILayoutUtils
 		EditorGUI.DrawRect(param, token);
 	}
 
-	public static void PushIterator(Color info = default(Color))
+	public static void DrawHorizontalLine(Color info = default(Color))
 	{
 		if (info == default(Color))
 		{
-			info = exporterMethod;
+			info = defaultLineColor;
 		}
 		float height = 1.5f;
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.Height(3.5f));
@@ -141,11 +141,11 @@ internal static class GUILayoutUtils
 		EditorGUI.DrawRect(controlRect, info);
 	}
 
-	public static void PrepareIterator(Rect reference = default(Rect), Color pol = default(Color), float dic = 1.5f)
+	public static void DrawUnderline(Rect reference = default(Rect), Color pol = default(Color), float dic = 1.5f)
 	{
 		if (pol == default(Color))
 		{
-			pol = exporterMethod;
+			pol = defaultLineColor;
 		}
 		if (reference == default(Rect))
 		{

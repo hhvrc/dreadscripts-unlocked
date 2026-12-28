@@ -90,7 +90,7 @@ internal sealed class ADOverhaul
 			}
 			using (new GUILayout.HorizontalScope(GUI.skin.box))
 			{
-				selectedFunction = (EasyDynamicsFunctions)(object)EditorGUILayout.EnumPopup(ADOEditorUtility.CustomizeRef()._MapperSerializer, selectedFunction);
+				selectedFunction = (EasyDynamicsFunctions)(object)EditorGUILayout.EnumPopup(ADOEditorUtility.CustomizeRef().functionLabel, selectedFunction);
 			}
 			EditorGUILayout.HelpBox("Under Development", MessageType.Info);
 		}
@@ -103,7 +103,7 @@ internal sealed class ADOverhaul
 				if (editorFoldout)
 				{
 					EditorGUI.indentLevel++;
-					AddSerializer().editorAnimatedFoldouts.DrawContent(ADOEditorUtility.CustomizeRef().issuerSerializer, null);
+					AddSerializer().editorAnimatedFoldouts.DrawContent(ADOEditorUtility.CustomizeRef().animatedFoldoutsLabel, null);
 					EditorGUI.indentLevel--;
 				}
 			}
@@ -115,18 +115,18 @@ internal sealed class ADOverhaul
 					EditorGUI.indentLevel++;
 					using (new GUILayout.HorizontalScope())
 					{
-						AddSerializer().onSceneNameLabels.DrawContent(ADOEditorUtility.CustomizeRef()._FacadeSerializer, null);
+						AddSerializer().onSceneNameLabels.DrawContent(ADOEditorUtility.CustomizeRef().showNameLabelsLabel, null);
 						if ((bool)AddSerializer().onSceneNameLabels)
 						{
 							AddSerializer().labelColor.DrawContent(GUIContent.none, true);
 						}
 					}
-					AddSerializer().generalColor.DrawContent(ADOEditorUtility.CustomizeRef().annotationSerializer, true);
-					AddSerializer().activeColor.DrawContent(ADOEditorUtility.CustomizeRef().m_CodeSerializer, true);
-					AddSerializer().inactiveColor.DrawContent(ADOEditorUtility.CustomizeRef()._CallbackSerializer, true);
-					AddSerializer().mixedColor.DrawContent(ADOEditorUtility.CustomizeRef()._MessageSerializer, true);
-					AddSerializer().selectionColor.DrawContent(ADOEditorUtility.CustomizeRef().policySerializer, true);
-					AddSerializer().handleSizeMultiplier.DrawFieldContent(ADOEditorUtility.CustomizeRef().m_RequestSerializer, true, null);
+					AddSerializer().generalColor.DrawContent(ADOEditorUtility.CustomizeRef().generalColorLabel, true);
+					AddSerializer().activeColor.DrawContent(ADOEditorUtility.CustomizeRef().activeColorLabel, true);
+					AddSerializer().inactiveColor.DrawContent(ADOEditorUtility.CustomizeRef().inactiveColorLabel, true);
+					AddSerializer().mixedColor.DrawContent(ADOEditorUtility.CustomizeRef().mixedColorLabel, true);
+					AddSerializer().selectionColor.DrawContent(ADOEditorUtility.CustomizeRef().selectionColorLabel, true);
+					AddSerializer().handleSizeMultiplier.DrawFieldContent(ADOEditorUtility.CustomizeRef().handleSizeLabel, true, null);
 					EditorGUI.indentLevel--;
 				}
 			}
@@ -148,13 +148,13 @@ internal sealed class ADOverhaul
 				}
 				using (new GUILayout.HorizontalScope())
 				{
-					AddSerializer().onSceneEditingOverlay.DrawContent(ADOEditorUtility.CustomizeRef().mappingSerializer, null);
+					AddSerializer().onSceneEditingOverlay.DrawContent(ADOEditorUtility.CustomizeRef().editingOverlayLabel, null);
 					using (new EditorGUI.DisabledScope(!AddSerializer().onSceneEditingOverlay))
 					{
 						AddSerializer().toolOverlayAlignment.DrawEnumPopup<ADOEditorUtility.PositionFlag>("Position", isb: false, null, Array.Empty<GUILayoutOption>());
 					}
 				}
-				AddSerializer().onSceneTooltip.DrawContent(ADOEditorUtility.CustomizeRef().queueSerializer, null);
+				AddSerializer().onSceneTooltip.DrawContent(ADOEditorUtility.CustomizeRef().tooltipsLabel, null);
 				EditorGUI.indentLevel--;
 			}
 		}
@@ -279,13 +279,13 @@ internal sealed class ADOverhaul
 			}
 			using (new GUILayout.HorizontalScope())
 			{
-				GUILayout.Label(ADOEditorUtility.CustomizeRef().reponseSerializer, ADOEditorUtility.MapRef().m_ProducerSerializer);
+				GUILayout.Label(ADOEditorUtility.CustomizeRef().error, ADOEditorUtility.MapRef().iconButton);
 				GUILayout.Label("An error has occurred! Do you want to report it?", EditorStyles.boldLabel);
-				if (ADOEditorUtility.PatchStatus("Ignore"))
+				if (ADOEditorUtility.ClickableButton("Ignore"))
 				{
 					Respond(moveinstance: false);
 				}
-				if (ADOEditorUtility.PatchStatus("Find Solution"))
+				if (ADOEditorUtility.ClickableButton("Find Solution"))
 				{
 					Respond(moveinstance: true);
 				}
@@ -367,13 +367,13 @@ internal sealed class ADOverhaul
 					{
 						using (new GUILayout.HorizontalScope(EditorStyles.helpBox))
 						{
-							GUILayout.Label(ADOEditorUtility.CustomizeRef().reponseSerializer, ADOEditorUtility.MapRef().m_ProducerSerializer);
+							GUILayout.Label(ADOEditorUtility.CustomizeRef().error, ADOEditorUtility.MapRef().iconButton);
 							using (new GUIColorScope(GUIColorScope.ColoringType.FG, ADOEditorUtility.errorColor))
 							{
 								GUILayout.Label("There was an issue contacting the server for a solution.");
 							}
 						}
-						if (ADOEditorUtility.PatchStatus("Cancel"))
+						if (ADOEditorUtility.ClickableButton("Cancel"))
 						{
 							BugReporterOpen(isi: false);
 						}
@@ -397,7 +397,7 @@ internal sealed class ADOverhaul
 						}
 						EditorGUILayout.Space();
 						EditorGUILayout.SelectableLabel(solution, GUI.skin.label, GUILayout.ExpandHeight(expand: false));
-						if (ADOEditorUtility.PatchStatus("Ok"))
+						if (ADOEditorUtility.ClickableButton("Ok"))
 						{
 							BugReporterOpen(isi: false);
 						}
@@ -418,13 +418,13 @@ internal sealed class ADOverhaul
 					}
 					using (new GUILayout.HorizontalScope())
 					{
-						if (ADOEditorUtility.PatchStatus("Cancel", GUILayout.ExpandWidth(expand: false)))
+						if (ADOEditorUtility.ClickableButton("Cancel", GUILayout.ExpandWidth(expand: false)))
 						{
 							BugReporterOpen(isi: false);
 						}
 						using (new EditorGUI.DisabledScope(isSendingBugReport))
 						{
-							if (!ADOEditorUtility.PatchStatus("Report Issue"))
+							if (!ADOEditorUtility.ClickableButton("Report Issue"))
 							{
 								return;
 							}
@@ -456,7 +456,7 @@ internal sealed class ADOverhaul
 						}
 					}
 				}
-				if (ADOEditorUtility.LoginStatus("Cancel", EditorStyles.toolbarButton))
+				if (ADOEditorUtility.ClickableButton("Cancel", EditorStyles.toolbarButton))
 				{
 					BugReporterOpen(isi: false);
 				}
@@ -930,7 +930,7 @@ internal sealed class ADOverhaul
 				using (new GUILayout.HorizontalScope())
 				{
 					SetValue((dir == null) ? EditorGUILayout.FloatField(spec, GetValue(), options) : EditorGUILayout.FloatField(spec, GetValue(), dir, options));
-					if (ispol && GUILayout.Button(ADOEditorUtility.CustomizeRef()._ConfigSerializer, ADOEditorUtility.MapRef()._ClassSerializer, GUILayout.Width(18f), GUILayout.Height(18f)))
+					if (ispol && GUILayout.Button(ADOEditorUtility.CustomizeRef().reset, ADOEditorUtility.MapRef().tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
 					{
 						QueryCollection();
 					}
@@ -954,7 +954,7 @@ internal sealed class ADOverhaul
 				using (new GUILayout.HorizontalScope())
 				{
 					SetValue(EditorGUILayout.Slider(instance, GetValue(), pol, consumer, options));
-					if (forcet2 && GUILayout.Button(ADOEditorUtility.CustomizeRef()._ConfigSerializer, ADOEditorUtility.MapRef()._ClassSerializer, GUILayout.Width(18f), GUILayout.Height(18f)))
+					if (forcet2 && GUILayout.Button(ADOEditorUtility.CustomizeRef().reset, ADOEditorUtility.MapRef().tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
 					{
 						QueryCollection();
 					}
@@ -1129,7 +1129,7 @@ internal sealed class ADOverhaul
 				{
 					GUILayout.Label(task, GUILayout.MaxWidth(117f));
 					SetValue(EditorGUILayout.Vector2Field(GUIContent.none, GetValue(), options));
-					if (GUILayout.Button(ADOEditorUtility.CustomizeRef()._ConfigSerializer, ADOEditorUtility.MapRef()._ClassSerializer, GUILayout.Width(18f), GUILayout.Height(18f)))
+					if (GUILayout.Button(ADOEditorUtility.CustomizeRef().reset, ADOEditorUtility.MapRef().tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
 					{
 						QueryCollection();
 					}
@@ -1280,7 +1280,7 @@ internal sealed class ADOverhaul
 				using (new GUILayout.HorizontalScope())
 				{
 					SetValue(EditorGUILayout.ColorField(key, GetValue(), options));
-					if (iscol && GUILayout.Button(ADOEditorUtility.CustomizeRef()._ConfigSerializer, ADOEditorUtility.MapRef()._ClassSerializer, GUILayout.Width(18f), GUILayout.Height(18f)))
+					if (iscol && GUILayout.Button(ADOEditorUtility.CustomizeRef().reset, ADOEditorUtility.MapRef().tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
 					{
 						QueryCollection();
 					}
@@ -1301,9 +1301,9 @@ internal sealed class ADOverhaul
 		[Serializable]
 		internal class ObjectReferenceSetting : SettingBase
 		{
-			internal readonly Action m_DatabaseIdentifier;
+			internal readonly Action onChange;
 
-			private readonly Type _HelperIdentifier;
+			private readonly Type objectType;
 
 			[SerializeField]
 			internal string guid;
@@ -1311,31 +1311,31 @@ internal sealed class ADOverhaul
 			[SerializeField]
 			internal long localID;
 
-			private string m_CandidateIdentifier;
+			private string defaultGuid;
 
-			private long m_ReaderIdentifier;
+			private long defaultLocalID;
 
-			private bool m_StubIdentifier;
+			private bool isCached;
 
-			private UnityEngine.Object rulesIdentifier;
+			private UnityEngine.Object cachedObject;
 
 			[SpecialName]
-			internal UnityEngine.Object ForgotPage()
+			internal UnityEngine.Object GetValue()
 			{
-				if (!m_StubIdentifier)
+				if (!isCached)
 				{
-					m_StubIdentifier = true;
-					rulesIdentifier = ConcatPage<UnityEngine.Object>(guid, localID);
+					isCached = true;
+					cachedObject = LoadAsset<UnityEngine.Object>(guid, localID);
 				}
-				return rulesIdentifier;
+				return cachedObject;
 			}
 
 			[SpecialName]
-			internal void UpdatePage(UnityEngine.Object i)
+			internal void SetValue(UnityEngine.Object i)
 			{
-				if (rulesIdentifier != i)
+				if (cachedObject != i)
 				{
-					rulesIdentifier = i;
+					cachedObject = i;
 					if (!(i == null))
 					{
 						AssetDatabase.TryGetGUIDAndLocalFileIdentifier(i, out guid, out localID);
@@ -1345,39 +1345,39 @@ internal sealed class ADOverhaul
 						guid = string.Empty;
 						localID = 0L;
 					}
-					m_DatabaseIdentifier?.Invoke();
+					onChange?.Invoke();
 					Save();
 				}
 			}
 
 			internal ObjectReferenceSetting(Type reference, string pred = "", long state_ID = 0L, Action ivk2 = null)
 			{
-				_HelperIdentifier = reference;
-				m_CandidateIdentifier = pred;
-				m_ReaderIdentifier = state_ID;
+				objectType = reference;
+				defaultGuid = pred;
+				defaultLocalID = state_ID;
 				guid = pred;
 				localID = state_ID;
-				m_DatabaseIdentifier = ivk2;
+				onChange = ivk2;
 			}
 
-			internal void InvokePage(string param, bool applymap = true, params GUILayoutOption[] options)
+			internal void Draw(string param, bool applymap = true, params GUILayoutOption[] options)
 			{
-				CustomizePage(new GUIContent(param), applymap, options);
+				DrawContent(new GUIContent(param), applymap, options);
 			}
 
-			internal void CustomizePage(GUIContent init, bool ispol = true, params GUILayoutOption[] options)
+			internal void DrawContent(GUIContent init, bool ispol = true, params GUILayoutOption[] options)
 			{
 				using (new GUILayout.HorizontalScope())
 				{
-					UpdatePage(EditorGUILayout.ObjectField(init, ForgotPage(), _HelperIdentifier, allowSceneObjects: false, options));
-					if (ispol && GUILayout.Button(ADOEditorUtility.CustomizeRef()._ConfigSerializer, ADOEditorUtility.MapRef()._ClassSerializer, GUILayout.Width(18f), GUILayout.Height(18f)))
+					SetValue(EditorGUILayout.ObjectField(init, GetValue(), objectType, allowSceneObjects: false, options));
+					if (ispol && GUILayout.Button(ADOEditorUtility.CustomizeRef().reset, ADOEditorUtility.MapRef().tightLabel, GUILayout.Width(18f), GUILayout.Height(18f)))
 					{
 						QueryCollection();
 					}
 				}
 			}
 
-			private static T ConcatPage<T>(string i, long ord_X) where T : UnityEngine.Object
+			private static T LoadAsset<T>(string i, long ord_X) where T : UnityEngine.Object
 			{
 				if (string.IsNullOrWhiteSpace(i))
 				{
@@ -1408,19 +1408,19 @@ internal sealed class ADOverhaul
 				return (T)obj;
 			}
 
-			internal T MapPage<T>() where T : UnityEngine.Object
+			internal T GetValue<T>() where T : UnityEngine.Object
 			{
-				return (T)ForgotPage();
+				return (T)GetValue();
 			}
 
 			internal override void QueryCollection()
 			{
-				UpdatePage(ConcatPage<UnityEngine.Object>(m_CandidateIdentifier, m_ReaderIdentifier));
+				SetValue(LoadAsset<UnityEngine.Object>(defaultGuid, defaultLocalID));
 			}
 
 			public static implicit operator bool(ObjectReferenceSetting init)
 			{
-				return init.ForgotPage();
+				return init.GetValue();
 			}
 		}
 
@@ -1695,46 +1695,46 @@ internal sealed class ADOverhaul
 
 	private sealed class ContactReceiverEditor : Editor
 	{
-		private static readonly AnimBool[] _GetterIdentifier = new AnimBool[3]
+		private static readonly AnimBool[] sectionFoldouts = new AnimBool[3]
 		{
 			new AnimBool(value: true),
 			new AnimBool(),
 			new AnimBool()
 		};
 
-		private static bool _ThreadIdentifier = true;
+		private static bool editorOverrideEnabled = true;
 
-		private ReorderableList m_AlgoIdentifier;
+		private ReorderableList collisionTagsList;
 
-		private SerializedProperty m_RoleIdentifier;
+		private SerializedProperty shapeType;
 
-		private SerializedProperty visitorIdentifier;
+		private SerializedProperty rootTransform;
 
-		private SerializedProperty invocationIdentifier;
+		private SerializedProperty radius;
 
-		private SerializedProperty m_ListenerIdentifier;
+		private SerializedProperty height;
 
-		private SerializedProperty m_ParserIdentifier;
+		private SerializedProperty position;
 
-		private SerializedProperty m_PrinterIdentifier;
+		private SerializedProperty rotation;
 
-		private SerializedProperty m_RepositoryIdentifier;
+		private SerializedProperty collisionTags;
 
-		private SerializedProperty m_DescriptorIdentifier;
+		private SerializedProperty allowSelf;
 
-		private SerializedProperty _StrategyIdentifier;
+		private SerializedProperty allowOthers;
 
-		private SerializedProperty globalIdentifier;
+		private SerializedProperty localOnly;
 
-		private SerializedProperty m_ManagerIdentifier;
+		private SerializedProperty receiverType;
 
-		private SerializedProperty m_WorkerIdentifier;
+		private SerializedProperty parameter;
 
-		private SerializedProperty m_ItemIdentifier;
+		private SerializedProperty minVelocity;
 
-		private static Type m_IndexerIdentifier;
+		private static Type targetComponentType;
 
-		private static Type poolIdentifier;
+		private static Type originalEditorType;
 
 		public override void OnInspectorGUI()
 		{
@@ -1749,19 +1749,19 @@ internal sealed class ADOverhaul
 					return;
 				}
 				base.serializedObject.Update();
-				ChangePage();
-				DrawFoldoutBox("Shape", _GetterIdentifier[0], null, delegate
+				CacheProperties();
+				DrawFoldoutBox("Shape", sectionFoldouts[0], null, delegate
 				{
-					DrawShapeProperties(AssetPage(), new SerializedProperty[6] { m_RoleIdentifier, visitorIdentifier, invocationIdentifier, m_ListenerIdentifier, m_ParserIdentifier, m_PrinterIdentifier }, RegisterPage, isres2: false);
+					DrawShapeProperties(AssetPage(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, isres2: false);
 				});
-				DrawFoldoutBox("Receiver", _GetterIdentifier[1], null, delegate
+				DrawFoldoutBox("Receiver", sectionFoldouts[1], null, delegate
 				{
 					DrawTargetAvatarSelector();
-					EditorGUILayout.PropertyField(m_ManagerIdentifier);
-					DrawAvatarParameterField(m_WorkerIdentifier);
-					if (m_ManagerIdentifier.hasMultipleDifferentValues || m_ManagerIdentifier.enumValueIndex == 1)
+					EditorGUILayout.PropertyField(receiverType);
+					DrawAvatarParameterField(parameter);
+					if (receiverType.hasMultipleDifferentValues || receiverType.enumValueIndex == 1)
 					{
-						EditorGUILayout.PropertyField(m_ItemIdentifier);
+						EditorGUILayout.PropertyField(minVelocity);
 					}
 					ContactReceiver contactReceiver = AssetPage() as ContactReceiver;
 					if (contactReceiver != null && Application.isPlaying && !base.serializedObject.isEditingMultipleObjects && !string.IsNullOrEmpty(contactReceiver.parameter))
@@ -1774,16 +1774,16 @@ internal sealed class ADOverhaul
 						EditorGUI.indentLevel--;
 					}
 				});
-				DrawFoldoutBox("Filtering", _GetterIdentifier[2], null, delegate
+				DrawFoldoutBox("Filtering", sectionFoldouts[2], null, delegate
 				{
 					DrawTargetAvatarSelector();
 					using (new GUILayout.HorizontalScope())
 					{
-						RegisterConfiguration(m_DescriptorIdentifier, m_DescriptorIdentifier.GetContent(), null);
-						RegisterConfiguration(_StrategyIdentifier, _StrategyIdentifier.GetContent(), null);
-						RegisterConfiguration(globalIdentifier, globalIdentifier.GetContent(), null);
+						DrawPropertyToggleButton(allowSelf, allowSelf.GetContent(), null);
+						DrawPropertyToggleButton(allowOthers, allowOthers.GetContent(), null);
+						DrawPropertyToggleButton(localOnly, localOnly.GetContent(), null);
 					}
-					m_AlgoIdentifier.DoLayoutList();
+					collisionTagsList.DoLayoutList();
 				});
 				base.serializedObject.ApplyModifiedProperties();
 				GetConfiguration();
@@ -1791,21 +1791,21 @@ internal sealed class ADOverhaul
 			}
 			else if (!isLicensed)
 			{
-				EnableConfiguration(PreparePage);
+				EnableConfiguration(ToggleEditor);
 			}
 		}
 
-		private void method_0()
+		private void OnSceneGUI()
 		{
 			DrawShapeHandles(AssetPage(), base.targets, 2, Color.cyan);
 		}
 
-		private void CallPage(Rect setup, int version_attr, bool isserv, bool isvis2)
+		private void DrawCollisionTag(Rect setup, int version_attr, bool isserv, bool isvis2)
 		{
-			DrawCollisionTagElement(m_RepositoryIdentifier, setup, version_attr);
+			DrawCollisionTagElement(collisionTags, setup, version_attr);
 		}
 
-		private void RegisterPage()
+		private void UpdateShapeCapabilities()
 		{
 			base.serializedObject.ApplyModifiedProperties();
 			bool flag = false;
@@ -1837,32 +1837,32 @@ internal sealed class ADOverhaul
 			SetShapeCapabilities(flag3, flag2, flag);
 		}
 
-		private void ChangePage()
+		private void CacheProperties()
 		{
-			visitorIdentifier = base.serializedObject.FindProperty("rootTransform");
-			m_RoleIdentifier = base.serializedObject.FindProperty("shapeType");
-			invocationIdentifier = base.serializedObject.FindProperty("radius");
-			m_ListenerIdentifier = base.serializedObject.FindProperty("height");
-			m_ParserIdentifier = base.serializedObject.FindProperty("position");
-			m_PrinterIdentifier = base.serializedObject.FindProperty("rotation");
-			m_RepositoryIdentifier = base.serializedObject.FindProperty("collisionTags");
-			m_DescriptorIdentifier = base.serializedObject.FindProperty("allowSelf");
-			_StrategyIdentifier = base.serializedObject.FindProperty("allowOthers");
-			globalIdentifier = base.serializedObject.FindProperty("localOnly");
-			m_ManagerIdentifier = base.serializedObject.FindProperty("receiverType");
-			m_WorkerIdentifier = base.serializedObject.FindProperty("parameter");
-			m_ItemIdentifier = base.serializedObject.FindProperty("minVelocity");
-			m_AlgoIdentifier = new ReorderableList(base.serializedObject, m_RepositoryIdentifier, draggable: true, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
+			rootTransform = base.serializedObject.FindProperty("rootTransform");
+			shapeType = base.serializedObject.FindProperty("shapeType");
+			radius = base.serializedObject.FindProperty("radius");
+			height = base.serializedObject.FindProperty("height");
+			position = base.serializedObject.FindProperty("position");
+			rotation = base.serializedObject.FindProperty("rotation");
+			collisionTags = base.serializedObject.FindProperty("collisionTags");
+			allowSelf = base.serializedObject.FindProperty("allowSelf");
+			allowOthers = base.serializedObject.FindProperty("allowOthers");
+			localOnly = base.serializedObject.FindProperty("localOnly");
+			receiverType = base.serializedObject.FindProperty("receiverType");
+			parameter = base.serializedObject.FindProperty("parameter");
+			minVelocity = base.serializedObject.FindProperty("minVelocity");
+			collisionTagsList = new ReorderableList(base.serializedObject, collisionTags, draggable: true, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
 			{
-				drawElementCallback = CallPage,
+				drawElementCallback = DrawCollisionTag,
 				drawHeaderCallback = DrawCollisionTagsHeader
 			};
 		}
 
 		private void OnEnable()
 		{
-			ResetFoldouts(_GetterIdentifier, Repaint);
-			MapConfiguration(RegisterPage);
+			ResetFoldouts(sectionFoldouts, Repaint);
+			MapConfiguration(UpdateShapeCapabilities);
 		}
 
 		private void OnDisable()
@@ -1871,7 +1871,7 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCContactReceiver/ADOverhaul/To Sender", false, 897)]
-		private static void StopPage(MenuCommand config)
+		private static void ConvertToSender(MenuCommand config)
 		{
 			if (MoveConfiguration())
 			{
@@ -1882,7 +1882,7 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCContactReceiver/ADOverhaul/To Collider", false, 898)]
-		private static void PushPage(MenuCommand key)
+		private static void ConvertToCollider(MenuCommand key)
 		{
 			if (MoveConfiguration())
 			{
@@ -1893,40 +1893,40 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCContactReceiver/ADOverhaul/Toggle Editor", false, 899)]
-		private static void PreparePage()
+		private static void ToggleEditor()
 		{
-			ReadPage(_ThreadIdentifier);
+			SetEditorOverride(editorOverrideEnabled);
 		}
 
-		internal static void ReadPage(bool insertasset = false)
+		internal static void SetEditorOverride(bool insertasset = false)
 		{
-			if (m_IndexerIdentifier == null)
+			if (targetComponentType == null)
 			{
-				m_IndexerIdentifier = ADOEditorUtility.FindType("VRCContactReceiver");
+				targetComponentType = ADOEditorUtility.FindType("VRCContactReceiver");
 			}
-			if (poolIdentifier == null)
+			if (originalEditorType == null)
 			{
-				poolIdentifier = ADOEditorUtility.FindType("VRCContactReceiverEditor");
+				originalEditorType = ADOEditorUtility.FindType("VRCContactReceiverEditor");
 			}
-			_ThreadIdentifier = !insertasset;
-			ADOEditorUtility.OverrideCustomEditor(m_IndexerIdentifier, _ThreadIdentifier ? typeof(ContactReceiverEditor) : poolIdentifier);
+			editorOverrideEnabled = !insertasset;
+			ADOEditorUtility.OverrideCustomEditor(targetComponentType, editorOverrideEnabled ? typeof(ContactReceiverEditor) : originalEditorType);
 		}
 
 		[CompilerGenerated]
 		private void TestPage()
 		{
-			DrawShapeProperties(AssetPage(), new SerializedProperty[6] { m_RoleIdentifier, visitorIdentifier, invocationIdentifier, m_ListenerIdentifier, m_ParserIdentifier, m_PrinterIdentifier }, RegisterPage, isres2: false);
+			DrawShapeProperties(AssetPage(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, isres2: false);
 		}
 
 		[CompilerGenerated]
 		private void InsertPage()
 		{
 			DrawTargetAvatarSelector();
-			EditorGUILayout.PropertyField(m_ManagerIdentifier);
-			DrawAvatarParameterField(m_WorkerIdentifier);
-			if (m_ManagerIdentifier.hasMultipleDifferentValues || m_ManagerIdentifier.enumValueIndex == 1)
+			EditorGUILayout.PropertyField(receiverType);
+			DrawAvatarParameterField(parameter);
+			if (receiverType.hasMultipleDifferentValues || receiverType.enumValueIndex == 1)
 			{
-				EditorGUILayout.PropertyField(m_ItemIdentifier);
+				EditorGUILayout.PropertyField(minVelocity);
 			}
 			ContactReceiver contactReceiver = AssetPage() as ContactReceiver;
 			if (contactReceiver != null && Application.isPlaying && !base.serializedObject.isEditingMultipleObjects && !string.IsNullOrEmpty(contactReceiver.parameter))
@@ -1946,11 +1946,11 @@ internal sealed class ADOverhaul
 			DrawTargetAvatarSelector();
 			using (new GUILayout.HorizontalScope())
 			{
-				RegisterConfiguration(m_DescriptorIdentifier, m_DescriptorIdentifier.GetContent(), null);
-				RegisterConfiguration(_StrategyIdentifier, _StrategyIdentifier.GetContent(), null);
-				RegisterConfiguration(globalIdentifier, globalIdentifier.GetContent(), null);
+				DrawPropertyToggleButton(allowSelf, allowSelf.GetContent(), null);
+				DrawPropertyToggleButton(allowOthers, allowOthers.GetContent(), null);
+				DrawPropertyToggleButton(localOnly, localOnly.GetContent(), null);
 			}
-			m_AlgoIdentifier.DoLayoutList();
+			collisionTagsList.DoLayoutList();
 		}
 
 		UnityEngine.Object AssetPage()
@@ -1961,33 +1961,33 @@ internal sealed class ADOverhaul
 
 	private sealed class ContactSenderEditor : Editor
 	{
-		private static readonly AnimBool[] _StructIdentifier = new AnimBool[2]
+		private static readonly AnimBool[] sectionFoldouts = new AnimBool[2]
 		{
 			new AnimBool(value: true),
 			new AnimBool()
 		};
 
-		private static bool _InterpreterIdentifier = true;
+		private static bool editorOverrideEnabled = true;
 
-		private ReorderableList _ParameterIdentifier;
+		private ReorderableList collisionTagsList;
 
-		private SerializedProperty attrIdentifier;
+		private SerializedProperty shapeType;
 
-		private SerializedProperty objectIdentifier;
+		private SerializedProperty rootTransform;
 
-		private SerializedProperty m_ServiceIdentifier;
+		private SerializedProperty radius;
 
-		private SerializedProperty _ReponseIdentifier;
+		private SerializedProperty height;
 
-		private SerializedProperty specificationIdentifier;
+		private SerializedProperty position;
 
-		private SerializedProperty _WrapperIdentifier;
+		private SerializedProperty rotation;
 
-		private SerializedProperty m_InfoIdentifier;
+		private SerializedProperty collisionTags;
 
-		private static Type m_ModelIdentifier;
+		private static Type targetComponentType;
 
-		private static Type m_ConfigIdentifier;
+		private static Type originalEditorType;
 
 		public override void OnInspectorGUI()
 		{
@@ -2002,17 +2002,17 @@ internal sealed class ADOverhaul
 					return;
 				}
 				base.serializedObject.Update();
-				CompareProperty();
-				DrawFoldoutBox("Shape", _StructIdentifier[0], null, delegate
+				CacheProperties();
+				DrawFoldoutBox("Shape", sectionFoldouts[0], null, delegate
 				{
-					DrawShapeProperties(LogoutProperty(), new SerializedProperty[6] { attrIdentifier, objectIdentifier, m_ServiceIdentifier, _ReponseIdentifier, specificationIdentifier, _WrapperIdentifier }, NewProperty, isres2: false);
+					DrawShapeProperties(LogoutProperty(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, isres2: false);
 				});
-				DrawFoldoutBox("Filtering", _StructIdentifier[1], null, delegate
+				DrawFoldoutBox("Filtering", sectionFoldouts[1], null, delegate
 				{
 					DrawTargetAvatarSelector();
 					using (new GUILayout.VerticalScope())
 					{
-						_ParameterIdentifier.DoLayoutList();
+						collisionTagsList.DoLayoutList();
 					}
 				});
 				base.serializedObject.ApplyModifiedProperties();
@@ -2021,21 +2021,21 @@ internal sealed class ADOverhaul
 			}
 			else if (!isLicensed)
 			{
-				EnableConfiguration(SortProperty);
+				EnableConfiguration(ToggleEditor);
 			}
 		}
 
-		private void method_0()
+		private void OnSceneGUI()
 		{
 			DrawShapeHandles(LogoutProperty(), base.targets, 1, Color.yellow);
 		}
 
-		private void DestroyProperty(Rect config, int length_b, bool requiresc, bool isvis2)
+		private void DrawCollisionTag(Rect config, int length_b, bool requiresc, bool isvis2)
 		{
-			DrawCollisionTagElement(m_InfoIdentifier, config, length_b);
+			DrawCollisionTagElement(collisionTags, config, length_b);
 		}
 
-		private void NewProperty()
+		private void UpdateShapeCapabilities()
 		{
 			base.serializedObject.ApplyModifiedProperties();
 			bool flag = false;
@@ -2067,26 +2067,26 @@ internal sealed class ADOverhaul
 			SetShapeCapabilities(flag3, flag2, flag);
 		}
 
-		private void CompareProperty()
+		private void CacheProperties()
 		{
-			objectIdentifier = base.serializedObject.FindProperty("rootTransform");
-			attrIdentifier = base.serializedObject.FindProperty("shapeType");
-			m_ServiceIdentifier = base.serializedObject.FindProperty("radius");
-			_ReponseIdentifier = base.serializedObject.FindProperty("height");
-			specificationIdentifier = base.serializedObject.FindProperty("position");
-			_WrapperIdentifier = base.serializedObject.FindProperty("rotation");
-			m_InfoIdentifier = base.serializedObject.FindProperty("collisionTags");
-			_ParameterIdentifier = new ReorderableList(base.serializedObject, m_InfoIdentifier, draggable: true, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
+			rootTransform = base.serializedObject.FindProperty("rootTransform");
+			shapeType = base.serializedObject.FindProperty("shapeType");
+			radius = base.serializedObject.FindProperty("radius");
+			height = base.serializedObject.FindProperty("height");
+			position = base.serializedObject.FindProperty("position");
+			rotation = base.serializedObject.FindProperty("rotation");
+			collisionTags = base.serializedObject.FindProperty("collisionTags");
+			collisionTagsList = new ReorderableList(base.serializedObject, collisionTags, draggable: true, displayHeader: true, displayAddButton: true, displayRemoveButton: false)
 			{
-				drawElementCallback = DestroyProperty,
+				drawElementCallback = DrawCollisionTag,
 				drawHeaderCallback = DrawCollisionTagsHeader
 			};
 		}
 
 		private void OnEnable()
 		{
-			ResetFoldouts(_StructIdentifier, Repaint);
-			MapConfiguration(NewProperty);
+			ResetFoldouts(sectionFoldouts, Repaint);
+			MapConfiguration(UpdateShapeCapabilities);
 		}
 
 		private void OnDisable()
@@ -2095,7 +2095,7 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCContactSender/ADOverhaul/To Receiver", false, 897)]
-		private static void VerifyProperty(MenuCommand var1)
+		private static void ConvertToReceiver(MenuCommand var1)
 		{
 			if (MoveConfiguration())
 			{
@@ -2106,7 +2106,7 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCContactSender/ADOverhaul/To Collider", false, 898)]
-		private static void SetProperty(MenuCommand def)
+		private static void ConvertToCollider(MenuCommand def)
 		{
 			if (MoveConfiguration())
 			{
@@ -2117,29 +2117,29 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCContactSender/ADOverhaul/Toggle Editor", false, 899)]
-		private static void SortProperty()
+		private static void ToggleEditor()
 		{
-			InvokeProperty(_InterpreterIdentifier);
+			SetEditorOverride(editorOverrideEnabled);
 		}
 
-		internal static void InvokeProperty(bool isinstance = false)
+		internal static void SetEditorOverride(bool isinstance = false)
 		{
-			if (m_ModelIdentifier == null)
+			if (targetComponentType == null)
 			{
-				m_ModelIdentifier = ADOEditorUtility.FindType("VRCContactSender");
+				targetComponentType = ADOEditorUtility.FindType("VRCContactSender");
 			}
-			if (m_ConfigIdentifier == null)
+			if (originalEditorType == null)
 			{
-				m_ConfigIdentifier = ADOEditorUtility.FindType("VRCContactSenderEditor");
+				originalEditorType = ADOEditorUtility.FindType("VRCContactSenderEditor");
 			}
-			_InterpreterIdentifier = !isinstance;
-			ADOEditorUtility.OverrideCustomEditor(m_ModelIdentifier, _InterpreterIdentifier ? typeof(ContactSenderEditor) : m_ConfigIdentifier);
+			editorOverrideEnabled = !isinstance;
+			ADOEditorUtility.OverrideCustomEditor(targetComponentType, editorOverrideEnabled ? typeof(ContactSenderEditor) : originalEditorType);
 		}
 
 		[CompilerGenerated]
 		private void CustomizeProperty()
 		{
-			DrawShapeProperties(LogoutProperty(), new SerializedProperty[6] { attrIdentifier, objectIdentifier, m_ServiceIdentifier, _ReponseIdentifier, specificationIdentifier, _WrapperIdentifier }, NewProperty, isres2: false);
+			DrawShapeProperties(LogoutProperty(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, isres2: false);
 		}
 
 		[CompilerGenerated]
@@ -2148,7 +2148,7 @@ internal sealed class ADOverhaul
 			DrawTargetAvatarSelector();
 			using (new GUILayout.VerticalScope())
 			{
-				_ParameterIdentifier.DoLayoutList();
+				collisionTagsList.DoLayoutList();
 			}
 		}
 
@@ -2183,9 +2183,9 @@ internal sealed class ADOverhaul
 
 		private SerializedProperty rotation;
 
-		private static Type m_BaseIdentifier;
+		private static Type colliderType;
 
-		private static Type _RequestIdentifier;
+		private static Type sdkColliderEditorType;
 
 		public override void OnInspectorGUI()
 		{
@@ -2193,7 +2193,7 @@ internal sealed class ADOverhaul
 			{
 				if (!isLicensed)
 				{
-					EnableConfiguration(TestProperty);
+					EnableConfiguration(ToggleEditorOverride);
 				}
 				return;
 			}
@@ -2205,13 +2205,13 @@ internal sealed class ADOverhaul
 				return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
 			})())
 			{
-				if (ReadConfiguration(base.targets))
+				if (DrawTestModeButton(base.targets))
 				{
 					InsertConfiguration();
 				}
 				DrawFoldoutBox("Shape", shapeFoldout[0], null, delegate
 				{
-					DrawShapeProperties(RestartProperty(), new SerializedProperty[8] { shapeType, rootTransform, radius, height, position, rotation, insideBounds, bonesAsSpheres }, EnableProperty, isres2: true);
+					DrawShapeProperties(RestartProperty(), new SerializedProperty[8] { shapeType, rootTransform, radius, height, position, rotation, insideBounds, bonesAsSpheres }, RecomputeShapeCapabilities, isres2: true);
 				});
 				if (TestConfiguration(base.serializedObject, base.targets))
 				{
@@ -2224,13 +2224,13 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		public void method_0()
+		public void OnSceneGUI()
 		{
 			DrawShapeHandles(RestartProperty(), base.targets, 0, Color.green);
 		}
 
 		[MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Move To Empty", false, 896)]
-		private static void PushProperty(MenuCommand config)
+		private static void MoveToEmpty(MenuCommand config)
 		{
 			if (MoveConfiguration())
 			{
@@ -2248,7 +2248,7 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/To Sender", false, 897)]
-		private static void PrepareProperty(MenuCommand i)
+		private static void ConvertToSender(MenuCommand i)
 		{
 			if (MoveConfiguration())
 			{
@@ -2259,7 +2259,7 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/To Receiver", false, 898)]
-		private static void ReadProperty(MenuCommand spec)
+		private static void ConvertToReceiver(MenuCommand spec)
 		{
 			if (MoveConfiguration())
 			{
@@ -2270,26 +2270,26 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Toggle Editor", false, 899)]
-		private static void TestProperty()
+		private static void ToggleEditorOverride()
 		{
-			InsertProperty(editorOverrideEnabled);
+			InstallEditorOverride(editorOverrideEnabled);
 		}
 
-		internal static void InsertProperty(bool isi = false)
+		internal static void InstallEditorOverride(bool isi = false)
 		{
-			if (m_BaseIdentifier == null)
+			if (colliderType == null)
 			{
-				m_BaseIdentifier = ADOEditorUtility.FindType("VRCPhysBoneCollider");
+				colliderType = ADOEditorUtility.FindType("VRCPhysBoneCollider");
 			}
-			if (_RequestIdentifier == null)
+			if (sdkColliderEditorType == null)
 			{
-				_RequestIdentifier = ADOEditorUtility.FindType("VRCPhysBoneColliderEditor");
+				sdkColliderEditorType = ADOEditorUtility.FindType("VRCPhysBoneColliderEditor");
 			}
 			editorOverrideEnabled = !isi;
-			ADOEditorUtility.OverrideCustomEditor(m_BaseIdentifier, editorOverrideEnabled ? typeof(PhysBoneColliderEditor) : _RequestIdentifier);
+			ADOEditorUtility.OverrideCustomEditor(colliderType, editorOverrideEnabled ? typeof(PhysBoneColliderEditor) : sdkColliderEditorType);
 		}
 
-		private void EnableProperty()
+		private void RecomputeShapeCapabilities()
 		{
 			base.serializedObject.ApplyModifiedProperties();
 			bool flag = false;
@@ -2336,7 +2336,7 @@ internal sealed class ADOverhaul
 		private void OnEnable()
 		{
 			ResetFoldouts(shapeFoldout, Repaint);
-			MapConfiguration(EnableProperty);
+			MapConfiguration(RecomputeShapeCapabilities);
 		}
 
 		public void OnDisable()
@@ -2347,7 +2347,7 @@ internal sealed class ADOverhaul
 		[CompilerGenerated]
 		private void DisableProperty()
 		{
-			DrawShapeProperties(RestartProperty(), new SerializedProperty[8] { shapeType, rootTransform, radius, height, position, rotation, insideBounds, bonesAsSpheres }, EnableProperty, isres2: true);
+			DrawShapeProperties(RestartProperty(), new SerializedProperty[8] { shapeType, rootTransform, radius, height, position, rotation, insideBounds, bonesAsSpheres }, RecomputeShapeCapabilities, isres2: true);
 		}
 
 		UnityEngine.Object RestartProperty()
@@ -2358,45 +2358,45 @@ internal sealed class ADOverhaul
 
 	private sealed class PhysBoneEditor : Editor
 	{
-		internal class AlgoAuthentication
+		internal class PropertyBinding
 		{
-			internal readonly string roleAuthentication;
+			internal readonly string label;
 
-			internal readonly SerializedProperty m_VisitorAuthentication;
+			internal readonly SerializedProperty valueProperty;
 
-			internal readonly SerializedProperty _InvocationAuthentication;
+			internal readonly SerializedProperty curveProperty;
 
-			internal readonly string m_ListenerAuthentication;
+			internal readonly string valuePropertyPath;
 
-			internal readonly string m_ParserAuthentication;
+			internal readonly string curvePropertyPath;
 
-			internal readonly bool printerAuthentication;
+			internal readonly bool hasCurve;
 
-			internal readonly float repositoryAuthentication;
+			internal readonly float minValue;
 
-			internal readonly float _DescriptorAuthentication;
+			internal readonly float maxValue;
 
-			internal readonly int m_StrategyAuthentication;
+			internal readonly int handleMode;
 
-			internal readonly bool _GlobalAuthentication;
+			internal readonly bool hasValue;
 
-			internal AlgoAuthentication(SerializedProperty res, SerializedProperty token, float temp = 0f, float token2 = 1f, int info3 = 0)
+			internal PropertyBinding(SerializedProperty res, SerializedProperty token, float temp = 0f, float token2 = 1f, int info3 = 0)
 				: this(res?.displayName, res, token, temp, token2, info3)
 			{
 			}
 
-			internal AlgoAuthentication(string init, SerializedProperty cfg, SerializedProperty comp, float visitor2 = 0f, float attr3 = 1f, int def4_length = 0)
+			internal PropertyBinding(string init, SerializedProperty cfg, SerializedProperty comp, float visitor2 = 0f, float attr3 = 1f, int def4_length = 0)
 			{
-				roleAuthentication = init;
-				m_VisitorAuthentication = cfg;
-				_InvocationAuthentication = comp;
-				_GlobalAuthentication = cfg != null;
-				m_ListenerAuthentication = (_GlobalAuthentication ? cfg.propertyPath : string.Empty);
-				printerAuthentication = comp != null;
-				m_ParserAuthentication = (printerAuthentication ? comp.propertyPath : string.Empty);
-				repositoryAuthentication = visitor2;
-				_DescriptorAuthentication = attr3;
-				m_StrategyAuthentication = def4_length;
+				label = init;
+				valueProperty = cfg;
+				curveProperty = comp;
+				hasValue = cfg != null;
+				valuePropertyPath = (hasValue ? cfg.propertyPath : string.Empty);
+				hasCurve = comp != null;
+				curvePropertyPath = (hasCurve ? comp.propertyPath : string.Empty);
+				minValue = visitor2;
+				maxValue = attr3;
+				handleMode = def4_length;
 			}
 		}
 
@@ -2446,71 +2446,71 @@ internal sealed class ADOverhaul
 
 			internal void DefineParams()
 			{
-				bool flag = _ErrorIdentifier.enumValueIndex == 1;
-				PostSingleton(0);
-				PostSingleton(1, new GUIContent(flag ? "Momentum" : "Spring", m_SchemaIdentifier.tooltip));
+				bool flag = integrationType.enumValueIndex == 1;
+				DrawBindingRow(0);
+				DrawBindingRow(1, new GUIContent(flag ? "Momentum" : "Spring", spring.tooltip));
 				if (flag)
 				{
-					PostSingleton(2);
+					DrawBindingRow(2);
 				}
-				PostSingleton(3);
-				PostSingleton(4);
-				PostSingleton(5);
-				if (configurationAuthentication != null)
+				DrawBindingRow(3);
+				DrawBindingRow(4);
+				DrawBindingRow(5);
+				if (immobileType != null)
 				{
-					EditorGUILayout.PropertyField(configurationAuthentication);
+					EditorGUILayout.PropertyField(immobileType);
 				}
 			}
 
 			internal void DestroyParams()
 			{
-				int enumValueIndex = _AccountAuthentication.enumValueIndex;
-				EditorGUILayout.PropertyField(_AccountAuthentication, new GUIContent("Type"));
+				int enumValueIndex = limitType.enumValueIndex;
+				EditorGUILayout.PropertyField(limitType, new GUIContent("Type"));
 				if (enumValueIndex <= 0)
 				{
 					return;
 				}
-				PostSingleton(7);
+				DrawBindingRow(7);
 				if (enumValueIndex == 3)
 				{
-					PostSingleton(8);
+					DrawBindingRow(8);
 				}
-				EditorGUILayout.PropertyField(regAuthentication);
+				EditorGUILayout.PropertyField(limitRotation);
 				using (new GUILayout.HorizontalScope())
 				{
 					EditorGUILayout.LabelField("Limit Rotation Curves");
-					UpdateSingleton(PhysBoneEditor.adapterAuthentication, "X", isproc: false);
-					UpdateSingleton(_ProxyAuthentication, "Y", isproc: false);
-					UpdateSingleton(m_RefAuthentication, "Z", isproc: false);
-					if (ADOEditorUtility.CallStatus(ADOEditorUtility.CustomizeRef().baseSerializer, GUI.skin.label, GUILayout.Width(14f)))
+					DrawCurveField(PhysBoneEditor.limitRotationXCurve, "X", isproc: false);
+					DrawCurveField(PhysBoneEditor.limitRotationYCurve, "Y", isproc: false);
+					DrawCurveField(limitRotationZCurve, "Z", isproc: false);
+					if (ADOEditorUtility.ClickableButton(ADOEditorUtility.CustomizeRef().clear, GUI.skin.label, GUILayout.Width(14f)))
 					{
-						SerializedProperty adapterAuthentication = PhysBoneEditor.adapterAuthentication;
-						SerializedProperty proxyAuthentication = _ProxyAuthentication;
-						AnimationCurve animationCurve = (m_RefAuthentication.animationCurveValue = new AnimationCurve());
-						AnimationCurve animationCurveValue = (proxyAuthentication.animationCurveValue = animationCurve);
-						adapterAuthentication.animationCurveValue = animationCurveValue;
+						SerializedProperty limitRotationXCurve = PhysBoneEditor.limitRotationXCurve;
+						SerializedProperty limitRotationYCurve = PhysBoneEditor.limitRotationYCurve;
+						AnimationCurve animationCurve = (limitRotationZCurve.animationCurveValue = new AnimationCurve());
+						AnimationCurve animationCurveValue = (limitRotationYCurve.animationCurveValue = animationCurve);
+						limitRotationXCurve.animationCurveValue = animationCurveValue;
 					}
 				}
 			}
 
 			internal void NewParams()
 			{
-				CallConfiguration(consumerAuthentication, "Allow Collsion", null, GUILayout.ExpandWidth(expand: false));
+				DrawPropertyToggleButton(allowCollision, "Allow Collsion", null, GUILayout.ExpandWidth(expand: false));
 			}
 
 			internal void CompareParams()
 			{
-				CallConfiguration(comparatorAuthentication, "Allow Grabbing", null, GUILayout.ExpandWidth(expand: false));
-				CallConfiguration(iteratorAuthentication, "Allow Posing", null, GUILayout.ExpandWidth(expand: false));
+				DrawPropertyToggleButton(allowGrabbing, "Allow Grabbing", null, GUILayout.ExpandWidth(expand: false));
+				DrawPropertyToggleButton(allowPosing, "Allow Posing", null, GUILayout.ExpandWidth(expand: false));
 			}
 
 			internal void VerifyParams()
 			{
-				ListSingleton(13);
-				ListSingleton(14);
-				if (_ValueIdentifier.enumValueIndex > 0)
+				DrawBindingRowIfPresent(13);
+				DrawBindingRowIfPresent(14);
+				if (version.enumValueIndex > 0)
 				{
-					ListSingleton(12);
+					DrawBindingRowIfPresent(12);
 				}
 			}
 
@@ -2526,15 +2526,15 @@ internal sealed class ADOverhaul
 
 			internal void InvokeParams()
 			{
-				CallConfiguration(m_FactoryAuthentication, "Show Gizmos", delegate
+				DrawPropertyToggleButton(showGizmos, "Show Gizmos", delegate
 				{
 					if ((bool)AddSerializer().globalGizmo)
 					{
-						AddSerializer().gizmosActive.SetValue(m_FactoryAuthentication.boolValue);
+						AddSerializer().gizmosActive.SetValue(showGizmos.boolValue);
 					}
 				}, GUILayout.ExpandWidth(expand: false));
-				bool flag;
-				string text = ((flag = AddSerializer().globalGizmo) ? "Global Setting" : "Local Setting");
+				bool flag = AddSerializer().globalGizmo;
+				string text = (flag ? "Global Setting" : "Local Setting");
 				using (new GUIColorScope(GUIColorScope.ColoringType.BG, flag, ADOEditorUtility.validColor, ADOEditorUtility.warningColor))
 				{
 					using (new ADOSettings.SettingsChangeScope(ApplyGlobalGizmoSettings))
@@ -2548,7 +2548,7 @@ internal sealed class ADOverhaul
 			{
 				if ((bool)AddSerializer().globalGizmo)
 				{
-					AddSerializer().gizmosActive.SetValue(m_FactoryAuthentication.boolValue);
+					AddSerializer().gizmosActive.SetValue(showGizmos.boolValue);
 				}
 			}
 
@@ -2556,8 +2556,8 @@ internal sealed class ADOverhaul
 			{
 				if (!AddSerializer().globalGizmo)
 				{
-					m_AttributeAuthentication.floatValue = EditorGUILayout.Slider("Bone Opacity", m_AttributeAuthentication.floatValue, 0f, 1f);
-					m_InstanceAuthentication.floatValue = EditorGUILayout.Slider("Limit Opacitiy", m_InstanceAuthentication.floatValue, 0f, 1f);
+					boneOpacity.floatValue = EditorGUILayout.Slider("Bone Opacity", boneOpacity.floatValue, 0f, 1f);
+					limitOpacity.floatValue = EditorGUILayout.Slider("Limit Opacitiy", limitOpacity.floatValue, 0f, 1f);
 				}
 				else
 				{
@@ -2636,112 +2636,6 @@ internal sealed class ADOverhaul
 		}
 
 		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass120_0
-		{
-			public VRCPhysBone m_TokenizerAuthentication;
-
-			public VRCPhysBone[] exceptionAuthentication;
-
-			public SerializedProperty valueAuthentication;
-
-			public SerializedProperty m_ErrorAuthentication;
-
-			public float producerAuthentication;
-
-			public float _TemplateAuthentication;
-
-			public SerializedObject m_WriterAuthentication;
-
-			public AlgoAuthentication _ClassAuthentication;
-
-			internal void OrderServer(ADOEditorUtility.BoneNode b, float m)
-			{
-				if (m != 0f)
-				{
-					Matrix4x4 matrix = b.matrix;
-					Vector4 column = matrix.GetColumn(3);
-					float comp = m_TokenizerAuthentication.radius * m;
-					EditorGUI.BeginChangeCheck();
-					float num = ADOEditorUtility.RadiusHandle(matrix.rotation, column, comp, !m_TokenizerAuthentication.showGizmos, AddSerializer().handleSizeMultiplier);
-					if (EditorGUI.EndChangeCheck())
-					{
-						float delta = num / m - m_TokenizerAuthentication.radius;
-						CalculateServer(b, delta);
-					}
-					ADOEditorUtility.FindStatus(comp.ToString("F2"), column);
-				}
-			}
-
-			internal void CalculateServer(ADOEditorUtility.BoneNode bone, float delta)
-			{
-				Event current = Event.current;
-				bool alt = current.alt;
-				if (exceptionAuthentication.Length != 1)
-				{
-					if (!alt)
-					{
-						VRCPhysBone[] array;
-						if (!current.shift)
-						{
-							array = exceptionAuthentication;
-							foreach (VRCPhysBone targetPhysbone in array)
-							{
-								CalcServer(targetPhysbone, delta);
-							}
-							return;
-						}
-						_003C_003Ec__DisplayClass120_1 _003C_003Ec__DisplayClass120_ = new _003C_003Ec__DisplayClass120_1
-						{
-							dicAuthentication = CalcServer(m_TokenizerAuthentication, delta)
-						};
-						array = exceptionAuthentication;
-						foreach (VRCPhysBone vRCPhysBone in array)
-						{
-							if (vRCPhysBone != m_TokenizerAuthentication)
-							{
-								DeleteServer(vRCPhysBone, _003C_003Ec__DisplayClass120_.MapServer);
-							}
-						}
-					}
-					else
-					{
-						CalcServer(m_TokenizerAuthentication, delta);
-					}
-				}
-				else if (!alt)
-				{
-					CalcServer(m_TokenizerAuthentication, delta);
-				}
-				else
-				{
-					FillSingleton(delta, bone, valueAuthentication, m_ErrorAuthentication, producerAuthentication, _TemplateAuthentication);
-					m_WriterAuthentication.ApplyModifiedProperties();
-				}
-			}
-
-			internal float CalcServer(VRCPhysBone targetPhysbone, float delta)
-			{
-				_003C_003Ec__DisplayClass120_2 _003C_003Ec__DisplayClass120_ = new _003C_003Ec__DisplayClass120_2
-				{
-					_PublisherAuthentication = this,
-					m_SchemaAuthentication = delta,
-					_BridgeAuthentication = 0f
-				};
-				DeleteServer(targetPhysbone, _003C_003Ec__DisplayClass120_.CancelServer);
-				return _003C_003Ec__DisplayClass120_._BridgeAuthentication;
-			}
-
-			internal void DeleteServer(VRCPhysBone targetPhysbone, Action<SerializedProperty> action)
-			{
-				SerializedObject serializedObject = new SerializedObject(targetPhysbone);
-				serializedObject.UpdateIfRequiredOrScript();
-				SerializedProperty obj = serializedObject.FindProperty(_ClassAuthentication.m_ListenerAuthentication);
-				action(obj);
-				serializedObject.ApplyModifiedProperties();
-			}
-		}
-
-		[CompilerGenerated]
 		private sealed class _003C_003Ec__DisplayClass120_1
 		{
 			public float dicAuthentication;
@@ -2754,27 +2648,11 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass120_2
-		{
-			public float m_SchemaAuthentication;
+		private static readonly AnimBool[] foldouts = new AnimBool[8];
 
-			public float _BridgeAuthentication;
+		private static object parameterReadoutSplitState;
 
-			public _003C_003Ec__DisplayClass120_0 _PublisherAuthentication;
-
-			internal void CancelServer(SerializedProperty sp)
-			{
-				sp.floatValue = Mathf.Clamp(sp.floatValue + m_SchemaAuthentication, _PublisherAuthentication.producerAuthentication, _PublisherAuthentication._TemplateAuthentication);
-				_BridgeAuthentication = sp.floatValue;
-			}
-		}
-
-		private static readonly AnimBool[] _AnnotationIdentifier = new AnimBool[8];
-
-		private static object m_CodeIdentifier;
-
-		private static bool _CallbackIdentifier = true;
+		private static bool editorOverrideEnabled = true;
 
 		private static VRCPhysBone[] selectedPhysBones;
 
@@ -2786,121 +2664,121 @@ internal sealed class ADOverhaul
 
 		private static byte[] membershipStates;
 
-		private static Editor m_ProcessorIdentifier;
+		private static Editor activeEditor;
 
-		private static readonly int _TokenizerIdentifier = GUIUtility.GetControlID("ADOToolSelectionDragControlID".GetHashCode(), FocusType.Passive);
+		private static readonly int toolSelectionDragControlId = GUIUtility.GetControlID("ADOToolSelectionDragControlID".GetHashCode(), FocusType.Passive);
 
-		private static readonly ADOEditorUtility.ResizeHandle m_ExceptionIdentifier = new ADOEditorUtility.ResizeHandle();
+		private static readonly ADOEditorUtility.ResizeHandle toolSelectionResizeHandle = new ADOEditorUtility.ResizeHandle();
 
-		private static SerializedProperty _ValueIdentifier;
+		private static SerializedProperty version;
 
-		private static SerializedProperty _ErrorIdentifier;
+		private static SerializedProperty integrationType;
 
-		private static SerializedProperty producerIdentifier;
+		private static SerializedProperty rootTransform;
 
-		private static SerializedProperty m_TemplateIdentifier;
+		private static SerializedProperty ignoreTransforms;
 
-		private static SerializedProperty _WriterIdentifier;
+		private static SerializedProperty endpointPosition;
 
-		private static SerializedProperty classIdentifier;
+		private static SerializedProperty multiChildType;
 
-		private static SerializedProperty _DicIdentifier;
+		private static SerializedProperty pull;
 
-		private static SerializedProperty _ContainerIdentifier;
+		private static SerializedProperty pullCurve;
 
-		private static SerializedProperty m_SchemaIdentifier;
+		private static SerializedProperty spring;
 
-		private static SerializedProperty bridgeIdentifier;
+		private static SerializedProperty springCurve;
 
-		private static SerializedProperty publisherIdentifier;
+		private static SerializedProperty stiffness;
 
-		private static SerializedProperty _MerchantIdentifier;
+		private static SerializedProperty stiffnessCurve;
 
-		private static SerializedProperty m_ProcIdentifier;
+		private static SerializedProperty immobile;
 
-		private static SerializedProperty configurationAuthentication;
+		private static SerializedProperty immobileType;
 
-		private static SerializedProperty _IdentifierAuthentication;
+		private static SerializedProperty immobileCurve;
 
-		private static SerializedProperty m_AuthenticationAuthentication;
+		private static SerializedProperty gravity;
 
-		private static SerializedProperty contextAuthentication;
+		private static SerializedProperty gravityCurve;
 
-		private static SerializedProperty _SerializerAuthentication;
+		private static SerializedProperty gravityFalloff;
 
-		private static SerializedProperty m_MethodAuthentication;
+		private static SerializedProperty gravityFalloffCurve;
 
-		private static SerializedProperty consumerAuthentication;
+		private static SerializedProperty allowCollision;
 
-		private static SerializedProperty m_UtilsAuthentication;
+		private static SerializedProperty collisionFilter;
 
-		private static SerializedProperty _PageAuthentication;
+		private static SerializedProperty radius;
 
-		private static SerializedProperty propertyAuthentication;
+		private static SerializedProperty radiusCurve;
 
-		private static SerializedProperty m_SingletonAuthentication;
+		private static SerializedProperty colliders;
 
-		private static SerializedProperty _AccountAuthentication;
+		private static SerializedProperty limitType;
 
-		private static SerializedProperty m_ParamsAuthentication;
+		private static SerializedProperty maxAngleX;
 
-		private static SerializedProperty importerAuthentication;
+		private static SerializedProperty maxAngleXCurve;
 
-		private static SerializedProperty serverAuthentication;
+		private static SerializedProperty maxAngleZ;
 
-		private static SerializedProperty m_WatcherAuthentication;
+		private static SerializedProperty maxAngleZCurve;
 
-		private static SerializedProperty regAuthentication;
+		private static SerializedProperty limitRotation;
 
-		private static SerializedProperty processAuthentication;
+		private static SerializedProperty limitRotationX;
 
-		private static SerializedProperty statusAuthentication;
+		private static SerializedProperty limitRotationY;
 
-		private static SerializedProperty m_ValAuthentication;
+		private static SerializedProperty limitRotationZ;
 
-		private static SerializedProperty adapterAuthentication;
+		private static SerializedProperty limitRotationXCurve;
 
-		private static SerializedProperty _ProxyAuthentication;
+		private static SerializedProperty limitRotationYCurve;
 
-		private static SerializedProperty m_RefAuthentication;
+		private static SerializedProperty limitRotationZCurve;
 
-		private static SerializedProperty comparatorAuthentication;
+		private static SerializedProperty allowGrabbing;
 
-		private static SerializedProperty _ProductAuthentication;
+		private static SerializedProperty grabFilter;
 
-		private static SerializedProperty iteratorAuthentication;
+		private static SerializedProperty allowPosing;
 
-		private static SerializedProperty m_PredicateAuthentication;
+		private static SerializedProperty poseFilter;
 
-		private static SerializedProperty _CollectionAuthentication;
+		private static SerializedProperty grabMovement;
 
-		private static SerializedProperty interceptorAuthentication;
+		private static SerializedProperty snapToHand;
 
-		private static SerializedProperty m_RegistryAuthentication;
+		private static SerializedProperty stretchMotion;
 
-		private static SerializedProperty _ClientAuthentication;
+		private static SerializedProperty stretchMotionCurve;
 
-		private static SerializedProperty m_ObserverAuthentication;
+		private static SerializedProperty maxStretch;
 
-		private static SerializedProperty broadcasterAuthentication;
+		private static SerializedProperty maxStretchCurve;
 
-		private static SerializedProperty m_EventAuthentication;
+		private static SerializedProperty maxSquish;
 
-		private static SerializedProperty m_RecordAuthentication;
+		private static SerializedProperty maxSquishCurve;
 
-		private static SerializedProperty resolverAuthentication;
+		private static SerializedProperty isAnimated;
 
-		private static SerializedProperty tagAuthentication;
+		private static SerializedProperty parameter;
 
-		private static SerializedProperty _FilterAuthentication;
+		private static SerializedProperty resetWhenDisabled;
 
-		private static SerializedProperty m_FactoryAuthentication;
+		private static SerializedProperty showGizmos;
 
-		private static SerializedProperty m_AttributeAuthentication;
+		private static SerializedProperty boneOpacity;
 
-		private static SerializedProperty m_InstanceAuthentication;
+		private static SerializedProperty limitOpacity;
 
-		private static AlgoAuthentication[] bindings;
+		private static PropertyBinding[] bindings;
 
 		private static GUIContent[] bindingLabels;
 
@@ -2918,18 +2796,18 @@ internal sealed class ADOverhaul
 
 		private static readonly string[] toolModeNames = new string[7] { "None", "End Position Edit", "Ignore Selection", "Ignore Copy", "Collision Selection", "Collision Copy", "Property Edit" };
 
-		private static int _DefinitionAuthentication = -1;
+		private static int activeEndpointSlider = -1;
 
-		private static Vector3 initializerAuthentication;
+		private static Vector3 endpointSliderDirection;
 
-		private static Type m_TokenAuthentication;
+		private static Type physBoneType;
 
-		private static Type getterAuthentication;
+		private static Type sdkPhysBoneEditorType;
 
-		private static bool threadAuthentication;
+		private static bool parameterReadoutSplitStateBuilt;
 
 		[SpecialName]
-		private static AlgoAuthentication activeBinding()
+		private static PropertyBinding activeBinding()
 		{
 			if (!isEditingProperty())
 			{
@@ -2955,7 +2833,7 @@ internal sealed class ADOverhaul
 		}
 
 		[SpecialName]
-		private static void ResetAccount(bool noinit)
+		private static void SetEditingEndpoints(bool noinit)
 		{
 			toolModes.SetSelected(1, noinit);
 		}
@@ -2967,7 +2845,7 @@ internal sealed class ADOverhaul
 		}
 
 		[SpecialName]
-		private static void ExcludeAccount(bool isinfo)
+		private static void SetSelectingIgnoreTransforms(bool isinfo)
 		{
 			toolModes.SetSelected(2, isinfo);
 		}
@@ -2979,7 +2857,7 @@ internal sealed class ADOverhaul
 		}
 
 		[SpecialName]
-		private static void FindAccount(bool updatelast)
+		private static void SetCopyingIgnoreTransforms(bool updatelast)
 		{
 			toolModes.SetSelected(3, updatelast);
 		}
@@ -2991,7 +2869,7 @@ internal sealed class ADOverhaul
 		}
 
 		[SpecialName]
-		private static void CreateAccount(bool loadlast)
+		private static void SetSelectingColliders(bool loadlast)
 		{
 			toolModes.SetSelected(4, loadlast);
 		}
@@ -3003,7 +2881,7 @@ internal sealed class ADOverhaul
 		}
 
 		[SpecialName]
-		private static void RunParams(bool updatelast)
+		private static void SetCopyingColliders(bool updatelast)
 		{
 			toolModes.SetSelected(5, updatelast);
 		}
@@ -3020,25 +2898,25 @@ internal sealed class ADOverhaul
 				{
 					return;
 				}
-				ConcatSingleton();
+				HandleShortcuts();
 				base.serializedObject.Update();
 				CacheProperties();
-				ReadConfiguration(selectedPhysBones);
+				DrawTestModeButton(selectedPhysBones);
 				EditorGUIUtility.labelWidth = 160f;
 				int num = 0;
-				AnimBool[] annotationIdentifier = _AnnotationIdentifier;
+				AnimBool[] array = foldouts;
 				num = 1;
-				DrawFoldoutBox("Transforms", annotationIdentifier[0], null, delegate
+				DrawFoldoutBox("Transforms", array[0], null, delegate
 				{
 					using (new GUILayout.HorizontalScope())
 					{
-						EditorGUILayout.PropertyField(producerIdentifier, new GUIContent("Root"));
+						EditorGUILayout.PropertyField(rootTransform, new GUIContent("Root"));
 						if (GUILayout.Button(new GUIContent("S", "Set to Self"), GUILayout.Width(18f), GUILayout.Height(18f)))
 						{
-							UnityEngine.Object[] array = base.targets;
-							for (int i = 0; i < array.Length; i++)
+							UnityEngine.Object[] array3 = base.targets;
+							for (int i = 0; i < array3.Length; i++)
 							{
-								VRCPhysBone vRCPhysBone = array[i] as VRCPhysBone;
+								VRCPhysBone vRCPhysBone = array3[i] as VRCPhysBone;
 								if ((bool)vRCPhysBone)
 								{
 									SerializedObject obj = new SerializedObject(vRCPhysBone);
@@ -3048,114 +2926,114 @@ internal sealed class ADOverhaul
 							}
 						}
 					}
-					ResetAccount(DrawPropertyWithEditToggle(_WriterIdentifier, isEditingEndpoints()));
-					EditorGUILayout.PropertyField(classIdentifier);
+					SetEditingEndpoints(DrawPropertyWithEditToggle(endpointPosition, isEditingEndpoints()));
+					EditorGUILayout.PropertyField(multiChildType);
 					using (new GUILayout.VerticalScope("box"))
 					{
 						using (new GUILayout.HorizontalScope())
 						{
 							GUILayout.Space(12f);
-							m_TemplateIdentifier.isExpanded = EditorGUILayout.Foldout(m_TemplateIdentifier.isExpanded, "Ignore Transforms", toggleOnLabelClick: true);
+							ignoreTransforms.isExpanded = EditorGUILayout.Foldout(ignoreTransforms.isExpanded, "Ignore Transforms", toggleOnLabelClick: true);
 							GUILayout.FlexibleSpace();
-							FindAccount(DrawIconToggle(isCopyingIgnoreTransforms(), ADOEditorUtility.CustomizeRef().m_ExporterSerializer));
+							SetCopyingIgnoreTransforms(DrawIconToggle(isCopyingIgnoreTransforms(), ADOEditorUtility.CustomizeRef().eyeDropper));
 							EditorGUI.BeginChangeCheck();
-							ExcludeAccount(DrawIconToggle(isSelectingIgnoreTransforms(), ADOEditorUtility.CustomizeRef().advisorSerializer));
+							SetSelectingIgnoreTransforms(DrawIconToggle(isSelectingIgnoreTransforms(), ADOEditorUtility.CustomizeRef().selectable));
 							if (EditorGUI.EndChangeCheck())
 							{
 								RefreshIgnoreTransformStates();
 							}
 						}
-						if (m_TemplateIdentifier.isExpanded)
+						if (ignoreTransforms.isExpanded)
 						{
 							EditorGUI.indentLevel++;
-							ADOEditorUtility.ObjectListField<Transform>(m_TemplateIdentifier);
+							ADOEditorUtility.ObjectListField<Transform>(ignoreTransforms);
 							EditorGUI.indentLevel--;
 						}
 					}
 				});
-				AnimBool[] annotationIdentifier2 = _AnnotationIdentifier;
+				AnimBool[] array2 = foldouts;
 				num = 2;
-				DrawFoldoutBox("Forces", annotationIdentifier2[1], ViewSingleton, delegate
+				DrawFoldoutBox("Forces", array2[1], DrawIntegrationTypeToggle, delegate
 				{
-					bool flag = _ErrorIdentifier.enumValueIndex == 1;
-					PostSingleton(0);
-					PostSingleton(1, new GUIContent(flag ? "Momentum" : "Spring", m_SchemaIdentifier.tooltip));
+					bool flag = integrationType.enumValueIndex == 1;
+					DrawBindingRow(0);
+					DrawBindingRow(1, new GUIContent(flag ? "Momentum" : "Spring", spring.tooltip));
 					if (flag)
 					{
-						PostSingleton(2);
+						DrawBindingRow(2);
 					}
-					PostSingleton(3);
-					PostSingleton(4);
-					PostSingleton(5);
-					if (configurationAuthentication != null)
+					DrawBindingRow(3);
+					DrawBindingRow(4);
+					DrawBindingRow(5);
+					if (immobileType != null)
 					{
-						EditorGUILayout.PropertyField(configurationAuthentication);
+						EditorGUILayout.PropertyField(immobileType);
 					}
 				});
-				DrawFoldoutBox("Limits", _AnnotationIdentifier[num++], null, delegate
+				DrawFoldoutBox("Limits", foldouts[num++], null, delegate
 				{
-					int enumValueIndex = _AccountAuthentication.enumValueIndex;
-					EditorGUILayout.PropertyField(_AccountAuthentication, new GUIContent("Type"));
+					int enumValueIndex = limitType.enumValueIndex;
+					EditorGUILayout.PropertyField(limitType, new GUIContent("Type"));
 					if (enumValueIndex > 0)
 					{
-						PostSingleton(7);
+						DrawBindingRow(7);
 						if (enumValueIndex == 3)
 						{
-							PostSingleton(8);
+							DrawBindingRow(8);
 						}
-						EditorGUILayout.PropertyField(regAuthentication);
+						EditorGUILayout.PropertyField(limitRotation);
 						using (new GUILayout.HorizontalScope())
 						{
 							EditorGUILayout.LabelField("Limit Rotation Curves");
-							UpdateSingleton(adapterAuthentication, "X", isproc: false);
-							UpdateSingleton(_ProxyAuthentication, "Y", isproc: false);
-							UpdateSingleton(m_RefAuthentication, "Z", isproc: false);
-							if (ADOEditorUtility.CallStatus(ADOEditorUtility.CustomizeRef().baseSerializer, GUI.skin.label, GUILayout.Width(14f)))
+							DrawCurveField(limitRotationXCurve, "X", isproc: false);
+							DrawCurveField(limitRotationYCurve, "Y", isproc: false);
+							DrawCurveField(limitRotationZCurve, "Z", isproc: false);
+							if (ADOEditorUtility.ClickableButton(ADOEditorUtility.CustomizeRef().clear, GUI.skin.label, GUILayout.Width(14f)))
 							{
-								SerializedProperty serializedProperty = adapterAuthentication;
-								SerializedProperty proxyAuthentication = _ProxyAuthentication;
-								AnimationCurve animationCurve = (m_RefAuthentication.animationCurveValue = new AnimationCurve());
-								AnimationCurve animationCurveValue = (proxyAuthentication.animationCurveValue = animationCurve);
+								SerializedProperty serializedProperty = limitRotationXCurve;
+								SerializedProperty serializedProperty2 = limitRotationYCurve;
+								AnimationCurve animationCurve = (limitRotationZCurve.animationCurveValue = new AnimationCurve());
+								AnimationCurve animationCurveValue = (serializedProperty2.animationCurveValue = animationCurve);
 								serializedProperty.animationCurveValue = animationCurveValue;
 							}
 						}
 					}
 				});
-				bool _ModelAuthentication = m_UtilsAuthentication != null;
+				bool _ModelAuthentication = collisionFilter != null;
 				Action dir = null;
 				if (!_ModelAuthentication)
 				{
 					dir = delegate
 					{
-						CallConfiguration(consumerAuthentication, "Allow Collsion", null, GUILayout.ExpandWidth(expand: false));
+						DrawPropertyToggleButton(allowCollision, "Allow Collsion", null, GUILayout.ExpandWidth(expand: false));
 					};
 				}
-				DrawFoldoutBox("Collisions", _AnnotationIdentifier[num++], dir, delegate
+				DrawFoldoutBox("Collisions", foldouts[num++], dir, delegate
 				{
-					PostSingleton(6);
+					DrawBindingRow(6);
 					if (_ModelAuthentication)
 					{
-						DrawSelfOthersToggles(consumerAuthentication, m_UtilsAuthentication);
+						DrawSelfOthersToggles(allowCollision, collisionFilter);
 					}
 					using (new GUILayout.VerticalScope(GUI.skin.box))
 					{
 						using (new GUILayout.HorizontalScope())
 						{
 							GUILayout.Space(12f);
-							m_SingletonAuthentication.isExpanded = EditorGUILayout.Foldout(m_SingletonAuthentication.isExpanded, "Colliders", toggleOnLabelClick: true);
+							colliders.isExpanded = EditorGUILayout.Foldout(colliders.isExpanded, "Colliders", toggleOnLabelClick: true);
 							GUILayout.FlexibleSpace();
-							RunParams(DrawIconToggle(isCopyingColliders(), ADOEditorUtility.CustomizeRef().m_ExporterSerializer));
+							SetCopyingColliders(DrawIconToggle(isCopyingColliders(), ADOEditorUtility.CustomizeRef().eyeDropper));
 							EditorGUI.BeginChangeCheck();
-							CreateAccount(DrawIconToggle(isSelectingColliders(), ADOEditorUtility.CustomizeRef().advisorSerializer));
+							SetSelectingColliders(DrawIconToggle(isSelectingColliders(), ADOEditorUtility.CustomizeRef().selectable));
 							if (EditorGUI.EndChangeCheck())
 							{
 								RefreshColliderStates();
 							}
 						}
-						if (m_SingletonAuthentication.isExpanded)
+						if (colliders.isExpanded)
 						{
 							EditorGUI.indentLevel++;
-							ADOEditorUtility.ObjectListField<VRCPhysBoneCollider>(m_SingletonAuthentication);
+							ADOEditorUtility.ObjectListField<VRCPhysBoneCollider>(colliders);
 							EditorGUI.indentLevel--;
 						}
 					}
@@ -3165,34 +3043,34 @@ internal sealed class ADOverhaul
 				{
 					dir2 = delegate
 					{
-						CallConfiguration(comparatorAuthentication, "Allow Grabbing", null, GUILayout.ExpandWidth(expand: false));
-						CallConfiguration(iteratorAuthentication, "Allow Posing", null, GUILayout.ExpandWidth(expand: false));
+						DrawPropertyToggleButton(allowGrabbing, "Allow Grabbing", null, GUILayout.ExpandWidth(expand: false));
+						DrawPropertyToggleButton(allowPosing, "Allow Posing", null, GUILayout.ExpandWidth(expand: false));
 					};
 				}
-				DrawFoldoutBox("Grab & Pose", _AnnotationIdentifier[num++], dir2, delegate
+				DrawFoldoutBox("Grab & Pose", foldouts[num++], dir2, delegate
 				{
 					if (_ModelAuthentication)
 					{
-						DrawSelfOthersToggles(comparatorAuthentication, _ProductAuthentication);
-						DrawSelfOthersToggles(iteratorAuthentication, m_PredicateAuthentication);
+						DrawSelfOthersToggles(allowGrabbing, grabFilter);
+						DrawSelfOthersToggles(allowPosing, poseFilter);
 					}
-					EditorGUILayout.PropertyField(_CollectionAuthentication);
-					EditorGUILayout.PropertyField(interceptorAuthentication);
+					EditorGUILayout.PropertyField(grabMovement);
+					EditorGUILayout.PropertyField(snapToHand);
 				});
-				DrawFoldoutBox("Stretch & Squish", _AnnotationIdentifier[num++], null, delegate
+				DrawFoldoutBox("Stretch & Squish", foldouts[num++], null, delegate
 				{
-					ListSingleton(13);
-					ListSingleton(14);
-					if (_ValueIdentifier.enumValueIndex > 0)
+					DrawBindingRowIfPresent(13);
+					DrawBindingRowIfPresent(14);
+					if (version.enumValueIndex > 0)
 					{
-						ListSingleton(12);
+						DrawBindingRowIfPresent(12);
 					}
 				});
-				DrawFoldoutBox("Options", _AnnotationIdentifier[num++], null, delegate
+				DrawFoldoutBox("Options", foldouts[num++], null, delegate
 				{
-					EditorGUILayout.PropertyField(_ValueIdentifier);
-					EditorGUILayout.PropertyField(resolverAuthentication);
-					EditorGUILayout.PropertyField(_FilterAuthentication);
+					EditorGUILayout.PropertyField(version);
+					EditorGUILayout.PropertyField(isAnimated);
+					EditorGUILayout.PropertyField(resetWhenDisabled);
 					DrawTargetAvatarSelector();
 					using (new GUILayout.HorizontalScope())
 					{
@@ -3217,18 +3095,18 @@ internal sealed class ADOverhaul
 								}
 							}
 							string[] proc = list.Select(_003C_003Ec.m_ManagerAuthentication.SetParams).Distinct().ToArray();
-							string stringValue = tagAuthentication.stringValue;
+							string stringValue = parameter.stringValue;
 							using (EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope())
 							{
-								stringValue = ADOEditorUtility.PopStatus("Parameter", stringValue, proc);
+								stringValue = ADOEditorUtility.TextFieldDropDown("Parameter", stringValue, proc);
 								if (changeCheckScope.changed)
 								{
-									tagAuthentication.stringValue = stringValue;
+									parameter.stringValue = stringValue;
 								}
 							}
-							using (new EditorGUI.DisabledScope((UnityEngine.Object)(object)selectedAvatar == null || string.IsNullOrEmpty(tagAuthentication.stringValue)))
+							using (new EditorGUI.DisabledScope((UnityEngine.Object)(object)selectedAvatar == null || string.IsNullOrEmpty(parameter.stringValue)))
 							{
-								if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().m_DispatcherSerializer))
+								if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().create))
 								{
 									GenericMenu genericMenu = new GenericMenu();
 									using (IEnumerator<VRCAvatarDescriptor.CustomAnimLayer> enumerator = selectedAvatar.baseAnimationLayers.Concat(selectedAvatar.specialAnimationLayers).GetEnumerator())
@@ -3247,7 +3125,7 @@ internal sealed class ADOverhaul
 													_003C_003Ec__DisplayClass108_2 _003C_003Ec__DisplayClass108_2 = new _003C_003Ec__DisplayClass108_2();
 													_003C_003Ec__DisplayClass108_2.advisorAuthentication = _003C_003Ec__DisplayClass108_;
 													_003C_003Ec__DisplayClass108_2._StateAuthentication = physBoneParameters[i];
-													_003C_003Ec__DisplayClass108_2._FieldAuthentication = tagAuthentication.stringValue + _003C_003Ec__DisplayClass108_2._StateAuthentication.suffix;
+													_003C_003Ec__DisplayClass108_2._FieldAuthentication = parameter.stringValue + _003C_003Ec__DisplayClass108_2._StateAuthentication.suffix;
 													if (!parameters.Any(_003C_003Ec__DisplayClass108_2.PatchImporter))
 													{
 														genericMenu.AddItem(new GUIContent($"{_003C_003Ec__DisplayClass108_2.advisorAuthentication.configAuthentication.type}/{_003C_003Ec__DisplayClass108_2._FieldAuthentication}"), on: false, _003C_003Ec__DisplayClass108_2.CheckImporter);
@@ -3262,7 +3140,7 @@ internal sealed class ADOverhaul
 						}
 						else
 						{
-							EditorGUILayout.PropertyField(tagAuthentication);
+							EditorGUILayout.PropertyField(parameter);
 						}
 					}
 					VRCPhysBone vRCPhysBone = base.target as VRCPhysBone;
@@ -3270,32 +3148,32 @@ internal sealed class ADOverhaul
 					{
 						using (new EditorGUILayout.HorizontalScope())
 						{
-							GUILayoutUtils.LoginIterator(m_CodeIdentifier, null);
+							GUILayoutUtils.BeginHorizontalSplit(parameterReadoutSplitState, null);
 							foreach (ADOEditorUtility.PhysBoneParameter item in ADOEditorUtility.physBoneParameters.Where(_003C_003Ec.m_ManagerAuthentication.SortParams))
 							{
 								using (new EditorGUILayout.VerticalScope())
 								{
 									GUILayout.Label(item.suffix, EditorStyles.boldLabel, GUILayout.ExpandWidth(expand: true));
-									GUILayoutUtils.PrepareIterator();
+									GUILayoutUtils.DrawUnderline();
 									GUILayout.Label(item.GetValueString(vRCPhysBone));
 								}
-								GUILayoutUtils.StopIterator();
+								GUILayoutUtils.DrawVerticalLine();
 							}
-							GUILayoutUtils.CallIterator();
+							GUILayoutUtils.EndSplit();
 						}
 					}
 				});
-				DrawFoldoutBox("Gizmos", _AnnotationIdentifier[num++], delegate
+				DrawFoldoutBox("Gizmos", foldouts[num++], delegate
 				{
-					CallConfiguration(m_FactoryAuthentication, "Show Gizmos", delegate
+					DrawPropertyToggleButton(showGizmos, "Show Gizmos", delegate
 					{
 						if ((bool)AddSerializer().globalGizmo)
 						{
-							AddSerializer().gizmosActive.SetValue(m_FactoryAuthentication.boolValue);
+							AddSerializer().gizmosActive.SetValue(showGizmos.boolValue);
 						}
 					}, GUILayout.ExpandWidth(expand: false));
-					bool flag;
-					string text = ((flag = AddSerializer().globalGizmo) ? "Global Setting" : "Local Setting");
+					bool flag = AddSerializer().globalGizmo;
+					string text = (flag ? "Global Setting" : "Local Setting");
 					using (new GUIColorScope(GUIColorScope.ColoringType.BG, flag, ADOEditorUtility.validColor, ADOEditorUtility.warningColor))
 					{
 						using (new ADOSettings.SettingsChangeScope(ApplyGlobalGizmoSettings))
@@ -3307,8 +3185,8 @@ internal sealed class ADOverhaul
 				{
 					if (!AddSerializer().globalGizmo)
 					{
-						m_AttributeAuthentication.floatValue = EditorGUILayout.Slider("Bone Opacity", m_AttributeAuthentication.floatValue, 0f, 1f);
-						m_InstanceAuthentication.floatValue = EditorGUILayout.Slider("Limit Opacitiy", m_InstanceAuthentication.floatValue, 0f, 1f);
+						boneOpacity.floatValue = EditorGUILayout.Slider("Bone Opacity", boneOpacity.floatValue, 0f, 1f);
+						limitOpacity.floatValue = EditorGUILayout.Slider("Limit Opacitiy", limitOpacity.floatValue, 0f, 1f);
 					}
 					else
 					{
@@ -3325,11 +3203,11 @@ internal sealed class ADOverhaul
 			}
 			else if (!isLicensed)
 			{
-				EnableConfiguration(SelectSingleton);
+				EnableConfiguration(ToggleEditorOverride);
 			}
 		}
 
-		private void method_0()
+		private void OnSceneGUI()
 		{
 			if (toolModes.activeIndex < 0)
 			{
@@ -3343,20 +3221,20 @@ internal sealed class ADOverhaul
 				boneChainTree.BuildChains();
 				if (isEditingEndpoints())
 				{
-					CustomizeSingleton(selectedPhysBones, boneChainTree);
+					DrawEndpointHandles(selectedPhysBones, boneChainTree);
 				}
 				if (isEditingProperty())
 				{
-					CancelSingleton(selectedPhysBones, boneChainTree, activeBinding());
+					DrawPropertyHandles(selectedPhysBones, boneChainTree, activeBinding());
 				}
 			}
 		}
 
-		private static void VerifySingleton(SceneView task)
+		private static void DuringSceneGUI(SceneView task)
 		{
 			ADOEditorUtility.BeginDeferredCursorRects();
-			ConcatSingleton();
-			SetSingleton(task);
+			HandleShortcuts();
+			DrawToolSelectionOverlay(task);
 			if (isSelectingColliders())
 			{
 				bool flag = AddSerializer().onSceneNameLabels;
@@ -3368,7 +3246,7 @@ internal sealed class ADOverhaul
 						VRCPhysBoneCollider _CreatorAuthentication = sceneColliders[_ExporterAuthentication];
 						ADOEditorUtility.SphereHandle first = ADOEditorUtility.SphereHandle.Create(_CreatorAuthentication.transform.TransformPoint(_CreatorAuthentication.position), flag ? _CreatorAuthentication.name : string.Empty, (float)AddSerializer().handleSizeMultiplier * 0.05f, handleControlIdBase + i, delegate
 						{
-							m_SingletonAuthentication.DestroyStatus<VRCPhysBoneCollider>(ADOEditorUtility.CycleToggleState(membershipStates, _ExporterAuthentication), _CreatorAuthentication);
+							colliders.AddOrRemoveFromArray<VRCPhysBoneCollider>(ADOEditorUtility.CycleToggleState(membershipStates, _ExporterAuthentication), _CreatorAuthentication);
 						});
 						first.onDraw = delegate(ADOEditorUtility.SphereHandle sc2)
 						{
@@ -3390,7 +3268,7 @@ internal sealed class ADOverhaul
 						int m_DispatcherAuthentication = num;
 						ADOEditorUtility.SphereHandle first2 = ADOEditorUtility.SphereHandle.Create(_ConnectionAuthentication.position, flag2 ? _ConnectionAuthentication.name : string.Empty, (float)AddSerializer().handleSizeMultiplier * 0.25f, handleControlIdBase + num, delegate
 						{
-							m_TemplateIdentifier.DestroyStatus<Transform>(ADOEditorUtility.CycleToggleState(membershipStates, m_DispatcherAuthentication), _ConnectionAuthentication);
+							ignoreTransforms.AddOrRemoveFromArray<Transform>(ADOEditorUtility.CycleToggleState(membershipStates, m_DispatcherAuthentication), _ConnectionAuthentication);
 						});
 						first2.onDraw = delegate(ADOEditorUtility.SphereHandle sc2)
 						{
@@ -3418,10 +3296,10 @@ internal sealed class ADOverhaul
 							{
 								array[j].colliders = scenePhysBones[_ExpressionAuthentication].colliders.ToList();
 							}
-							RunParams(updatelast: false);
-							if (m_ProcessorIdentifier != null)
+							SetCopyingColliders(updatelast: false);
+							if (activeEditor != null)
 							{
-								m_ProcessorIdentifier.Repaint();
+								activeEditor.Repaint();
 							}
 						}));
 					}
@@ -3444,10 +3322,10 @@ internal sealed class ADOverhaul
 							{
 								array[j].ignoreTransforms = scenePhysBones[_DecoratorAuthentication].ignoreTransforms.ToList();
 							}
-							FindAccount(updatelast: false);
-							if (m_ProcessorIdentifier != null)
+							SetCopyingIgnoreTransforms(updatelast: false);
+							if (activeEditor != null)
 							{
-								m_ProcessorIdentifier.Repaint();
+								activeEditor.Repaint();
 							}
 						}));
 					}
@@ -3462,9 +3340,9 @@ internal sealed class ADOverhaul
 			ADOEditorUtility.EndDeferredCursorRects();
 		}
 
-		private static void SetSingleton(SceneView info)
+		private static void DrawToolSelectionOverlay(SceneView info)
 		{
-			Rect ivk = info.AddStatus();
+			Rect sceneViewGUIRect = info.GetSceneViewGUIRect();
 			int num = toolModes.activeIndex;
 			if (num < 0)
 			{
@@ -3475,20 +3353,20 @@ internal sealed class ADOverhaul
 			{
 				ADOEditorUtility.PositionFlag enumValue = AddSerializer().toolSelectionOverlayAlignment.GetEnumValue<ADOEditorUtility.PositionFlag>();
 				bool flag2;
-				using (new ADOEditorUtility.SceneViewPanel(info, 250f, 34f, enumValue, m_ExceptionIdentifier))
+				using (new ADOEditorUtility.SceneViewPanel(info, 250f, 34f, enumValue, toolSelectionResizeHandle))
 				{
 					Rect lastRect;
 					using (new GUILayout.HorizontalScope())
 					{
 						using (new EditorGUI.DisabledScope(toolModes.activeIndex <= 0))
 						{
-							if (ADOEditorUtility.IconButton(AddSerializer().ignoreSceneClicks ? ADOEditorUtility.CustomizeRef()._ParamSerializer : ADOEditorUtility.CustomizeRef().decoratorSerializer))
+							if (ADOEditorUtility.IconButton(AddSerializer().ignoreSceneClicks ? ADOEditorUtility.CustomizeRef().notPickable : ADOEditorUtility.CustomizeRef().pickable))
 							{
 								AddSerializer().ignoreSceneClicks.Toggle();
 							}
 						}
 						GUILayout.FlexibleSpace();
-						GUILayout.Label("ADO Tool:", ADOEditorUtility.MapRef().m_WriterSerializer);
+						GUILayout.Label("ADO Tool:", ADOEditorUtility.MapRef().centeredBoldRichLabel);
 						lastRect = GUILayoutUtility.GetLastRect();
 						GUIContent content = new GUIContent(toolModeNames[num]);
 						float x = GUI.skin.label.CalcSize(content).x;
@@ -3520,36 +3398,36 @@ internal sealed class ADOverhaul
 							SceneView.RepaintAll();
 						}
 						GUILayout.FlexibleSpace();
-						if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().fieldSerializer))
+						if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().settingsGear))
 						{
 							ADOverhaulWindow.ShowWindow();
 						}
 					}
-					flag2 = ADOEditorUtility.HasMouseCapture(lastRect, _TokenizerIdentifier);
+					flag2 = ADOEditorUtility.HasMouseCapture(lastRect, toolSelectionDragControlId);
 					ADOEditorUtility.AddCursorRect(lastRect, MouseCursor.Pan);
 				}
 				if (flag2)
 				{
 					Handles.BeginGUI();
-					AddSerializer().toolSelectionOverlayAlignment.IntValue = (int)ADOEditorUtility.AnchorPicker(enumValue, ivk);
+					AddSerializer().toolSelectionOverlayAlignment.IntValue = (int)ADOEditorUtility.AnchorPicker(enumValue, sceneViewGUIRect);
 					Handles.EndGUI();
 				}
 			}
-			if (!flag || SortSingleton(info))
+			if (!flag || CheckGizmosEnabled(info))
 			{
-				InvokeSingleton(info);
+				DrawEditingOverlay(info);
 			}
 		}
 
-		private static bool SortSingleton(SceneView first)
+		private static bool CheckGizmosEnabled(SceneView first)
 		{
 			bool drawGizmos = first.drawGizmos;
 			if (!drawGizmos)
 			{
 				DrawTitledOverlay(first, "Gizmos Disabled", delegate
 				{
-					GUILayout.Label("Handles are hidden.", ADOEditorUtility.MapRef().m_WriterSerializer);
-					if (ADOEditorUtility.PatchStatus("Enable Gizmos"))
+					GUILayout.Label("Handles are hidden.", ADOEditorUtility.MapRef().centeredBoldRichLabel);
+					if (ADOEditorUtility.ClickableButton("Enable Gizmos"))
 					{
 						first.drawGizmos = true;
 					}
@@ -3558,7 +3436,7 @@ internal sealed class ADOverhaul
 			return drawGizmos;
 		}
 
-		private static void InvokeSingleton(SceneView value)
+		private static void DrawEditingOverlay(SceneView value)
 		{
 			if (!AddSerializer().onSceneEditingOverlay || toolModes.activeIndex <= 0)
 			{
@@ -3590,7 +3468,7 @@ internal sealed class ADOverhaul
 					string text = string.Concat((m_PrototypeAuthentication ? "Multi-" : "") + (_BaseAuthentication ? "Editing" : (m_RequestAuthentication ? "Copying" : "Selecting")), _IssuerAuthentication ? ":" : (facadeAuthentication ? " Ignore Transforms" : (_ComposerAuthentication ? " Colliders" : " End Position")));
 					ADOEditorUtility.IconSpacer();
 					GUILayout.FlexibleSpace();
-					GUILayout.Label(text, ADOEditorUtility.MapRef().m_WriterSerializer);
+					GUILayout.Label(text, ADOEditorUtility.MapRef().centeredBoldRichLabel);
 					annotationAuthentication = GUILayoutUtility.GetLastRect();
 					if (_IssuerAuthentication)
 					{
@@ -3612,27 +3490,27 @@ internal sealed class ADOverhaul
 			{
 				if (codeAuthentication)
 				{
-					GUILayout.Label("Press Enter or Escape to exit", ADOEditorUtility.MapRef().m_WriterSerializer);
+					GUILayout.Label("Press Enter or Escape to exit", ADOEditorUtility.MapRef().centeredBoldRichLabel);
 					if (_IssuerAuthentication || callbackAuthentication)
 					{
 						if (!m_PrototypeAuthentication)
 						{
 							if (_IssuerAuthentication)
 							{
-								GUILayout.Label("Hold Alt to edit the curve", ADOEditorUtility.MapRef().m_WriterSerializer);
+								GUILayout.Label("Hold Alt to edit the curve", ADOEditorUtility.MapRef().centeredBoldRichLabel);
 							}
 						}
 						else
 						{
-							GUILayout.Label("Hold Alt to edit the target physbone only", ADOEditorUtility.MapRef().m_WriterSerializer);
-							GUILayout.Label("Hold Shift to set the physbones to the same value", ADOEditorUtility.MapRef().m_WriterSerializer);
+							GUILayout.Label("Hold Alt to edit the target physbone only", ADOEditorUtility.MapRef().centeredBoldRichLabel);
+							GUILayout.Label("Hold Shift to set the physbones to the same value", ADOEditorUtility.MapRef().centeredBoldRichLabel);
 						}
 					}
 				}
 			}, pol, ivk);
 		}
 
-		private void CustomizeSingleton(VRCPhysBone[] res, ADOEditorUtility.BoneChainTree result)
+		private void DrawEndpointHandles(VRCPhysBone[] res, ADOEditorUtility.BoneChainTree result)
 		{
 			_003C_003Ec__DisplayClass116_0 vis = default(_003C_003Ec__DisplayClass116_0);
 			vis._MessageAuthentication = res;
@@ -3658,13 +3536,13 @@ internal sealed class ADOverhaul
 				}
 				int hotControl = GUIUtility.hotControl;
 				Vector3 direction;
-				if (hotControl == _DefinitionAuthentication)
+				if (hotControl == activeEndpointSlider)
 				{
-					direction = initializerAuthentication;
+					direction = endpointSliderDirection;
 				}
 				else
 				{
-					_DefinitionAuthentication = -1;
+					activeEndpointSlider = -1;
 					direction = vector - transform.position;
 					if (direction.magnitude < 0.01f)
 					{
@@ -3676,10 +3554,10 @@ internal sealed class ADOverhaul
 				Vector3 vector4 = Handles.Slider(vector, direction);
 				if (EditorGUI.EndChangeCheck())
 				{
-					if (hotControl != _DefinitionAuthentication)
+					if (hotControl != activeEndpointSlider)
 					{
-						_DefinitionAuthentication = hotControl;
-						initializerAuthentication = direction;
+						activeEndpointSlider = hotControl;
+						endpointSliderDirection = direction;
 					}
 					vector2 = vector4;
 					flag = true;
@@ -3691,7 +3569,7 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		private static void ConcatSingleton()
+		private static void HandleShortcuts()
 		{
 			Event current = Event.current;
 			if (current.type == EventType.Used || current.type != EventType.KeyDown)
@@ -3735,7 +3613,7 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		private static void MapSingleton(ADOEditorUtility.BoneChainTree def, AnimationCurve pred, Action<ADOEditorUtility.BoneNode, float> proc, bool isinstance2 = false)
+		private static void ForEachWeightedNode(ADOEditorUtility.BoneChainTree def, AnimationCurve pred, Action<ADOEditorUtility.BoneNode, float> proc, bool isinstance2 = false)
 		{
 			bool flag = pred == null || pred.length == 0;
 			foreach (ADOEditorUtility.BoneNode node in def.nodes)
@@ -3749,7 +3627,7 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		private static void FillSingleton(float last, ADOEditorUtility.BoneNode col, SerializedProperty proc, SerializedProperty selection2, float ident3 = 0f, float item4 = float.PositiveInfinity)
+		private static void AdjustCurveAtNode(float last, ADOEditorUtility.BoneNode col, SerializedProperty proc, SerializedProperty selection2, float ident3 = 0f, float item4 = float.PositiveInfinity)
 		{
 			AnimationCurve animationCurve = ((selection2.animationCurveValue == null || selection2.animationCurveValue.length < 2) ? new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 1f)) : selection2.animationCurveValue);
 			int num = -1;
@@ -3822,31 +3700,28 @@ internal sealed class ADOverhaul
 			selection2.animationCurveValue = animationCurve;
 		}
 
-		private static void CancelSingleton(VRCPhysBone[] instance, ADOEditorUtility.BoneChainTree result, AlgoAuthentication comp)
+		private static void DrawPropertyHandles(VRCPhysBone[] instance, ADOEditorUtility.BoneChainTree result, PropertyBinding comp)
 		{
-			_003C_003Ec__DisplayClass120_0 CS_0024_003C_003E8__locals28 = new _003C_003Ec__DisplayClass120_0();
-			CS_0024_003C_003E8__locals28.exceptionAuthentication = instance;
-			CS_0024_003C_003E8__locals28._ClassAuthentication = comp;
-			CS_0024_003C_003E8__locals28.m_TokenizerAuthentication = result.physBone;
-			if (CS_0024_003C_003E8__locals28.m_TokenizerAuthentication == null)
+			VRCPhysBone m_TokenizerAuthentication = result.physBone;
+			if (m_TokenizerAuthentication == null)
 			{
 				return;
 			}
-			CS_0024_003C_003E8__locals28.m_WriterAuthentication = new SerializedObject(CS_0024_003C_003E8__locals28.m_TokenizerAuthentication);
-			CS_0024_003C_003E8__locals28.m_WriterAuthentication.UpdateIfRequiredOrScript();
-			CS_0024_003C_003E8__locals28.valueAuthentication = CS_0024_003C_003E8__locals28.m_WriterAuthentication.FindProperty(CS_0024_003C_003E8__locals28._ClassAuthentication.m_ListenerAuthentication);
-			CS_0024_003C_003E8__locals28.m_ErrorAuthentication = CS_0024_003C_003E8__locals28.m_WriterAuthentication.FindProperty(CS_0024_003C_003E8__locals28._ClassAuthentication.m_ParserAuthentication);
-			CS_0024_003C_003E8__locals28.producerAuthentication = CS_0024_003C_003E8__locals28._ClassAuthentication.repositoryAuthentication;
-			CS_0024_003C_003E8__locals28._TemplateAuthentication = CS_0024_003C_003E8__locals28._ClassAuthentication._DescriptorAuthentication;
+			SerializedObject m_WriterAuthentication = new SerializedObject(m_TokenizerAuthentication);
+			m_WriterAuthentication.UpdateIfRequiredOrScript();
+			SerializedProperty valueAuthentication = m_WriterAuthentication.FindProperty(comp.valuePropertyPath);
+			SerializedProperty m_ErrorAuthentication = m_WriterAuthentication.FindProperty(comp.curvePropertyPath);
+			float producerAuthentication = comp.minValue;
+			float _TemplateAuthentication = comp.maxValue;
 			float num = AddSerializer().handleSizeMultiplier;
-			float num2 = Mathf.Clamp(HandleUtility.GetHandleSize(CS_0024_003C_003E8__locals28.m_TokenizerAuthentication.transform.position) * 0.05f * num, 0.02f * num, num * 2f);
+			float num2 = Mathf.Clamp(HandleUtility.GetHandleSize(m_TokenizerAuthentication.transform.position) * 0.05f * num, 0.02f * num, num * 2f);
 			_ = EditorStyles.boldLabel;
 			Color color = AddSerializer().generalColor;
 			Color color2 = Handles.color;
 			Handles.color = color;
-			AnimationCurve animationCurveValue = CS_0024_003C_003E8__locals28.m_ErrorAuthentication.animationCurveValue;
+			AnimationCurve animationCurveValue = m_ErrorAuthentication.animationCurveValue;
 			List<List<ADOEditorUtility.BoneNode>> chains = result.chains;
-			if (CS_0024_003C_003E8__locals28._ClassAuthentication.m_StrategyAuthentication != 1)
+			if (comp.handleMode != 1)
 			{
 				Vector3 vector = Vector3.zero;
 				Vector3[][] array = new Vector3[chains.Count][];
@@ -3870,20 +3745,20 @@ internal sealed class ADOverhaul
 						}
 						Vector3 up = Vector3.up;
 						float num3 = boneNode.EvaluateCurve(animationCurveValue);
-						float num4 = CS_0024_003C_003E8__locals28.valueAuthentication.floatValue * num3;
-						Vector3 vector4 = vector3 + up * (num * (num4 / CS_0024_003C_003E8__locals28._TemplateAuthentication));
+						float num4 = valueAuthentication.floatValue * num3;
+						Vector3 vector4 = vector3 + up * (num * (num4 / _TemplateAuthentication));
 						array[i][j] = vector4;
 						Handles.DrawDottedLine(vector3, vector4, 5f);
-						ADOEditorUtility.FindStatus(num4.ToString("F2"), vector4, num2 + 0.01f);
+						ADOEditorUtility.DrawWorldLabel(num4.ToString("F2"), vector4, num2 + 0.01f);
 						Vector3 vector5 = Handles.Slider(vector4, up, num2, Handles.DotHandleCap, 0f);
 						if (!(vector4 == vector5))
 						{
-							float num5 = (vector5.y - vector4.y) / num * CS_0024_003C_003E8__locals28._TemplateAuthentication;
+							float num5 = (vector5.y - vector4.y) / num * _TemplateAuthentication;
 							if (!(num3 >= 0f))
 							{
 								num5 *= -1f;
 							}
-							CS_0024_003C_003E8__locals28.CalculateServer(boneNode, num5);
+							CalculateServer(boneNode, num5);
 						}
 					}
 				}
@@ -3895,25 +3770,88 @@ internal sealed class ADOverhaul
 			}
 			else
 			{
-				MapSingleton(result, animationCurveValue, delegate(ADOEditorUtility.BoneNode b, float m)
+				ForEachWeightedNode(result, animationCurveValue, delegate(ADOEditorUtility.BoneNode b, float m)
 				{
 					if (m != 0f)
 					{
 						Matrix4x4 matrix = b.matrix;
 						Vector4 column = matrix.GetColumn(3);
-						float comp2 = CS_0024_003C_003E8__locals28.m_TokenizerAuthentication.radius * m;
+						float comp2 = m_TokenizerAuthentication.radius * m;
 						EditorGUI.BeginChangeCheck();
-						float num6 = ADOEditorUtility.RadiusHandle(matrix.rotation, column, comp2, !CS_0024_003C_003E8__locals28.m_TokenizerAuthentication.showGizmos, AddSerializer().handleSizeMultiplier);
+						float num6 = ADOEditorUtility.RadiusHandle(matrix.rotation, column, comp2, !m_TokenizerAuthentication.showGizmos, AddSerializer().handleSizeMultiplier);
 						if (EditorGUI.EndChangeCheck())
 						{
-							float delta = num6 / m - CS_0024_003C_003E8__locals28.m_TokenizerAuthentication.radius;
-							CS_0024_003C_003E8__locals28.CalculateServer(b, delta);
+							float delta = num6 / m - m_TokenizerAuthentication.radius;
+							CalculateServer(b, delta);
 						}
-						ADOEditorUtility.FindStatus(comp2.ToString("F2"), column);
+						ADOEditorUtility.DrawWorldLabel(comp2.ToString("F2"), column);
 					}
 				}, isinstance2: true);
 			}
 			Handles.color = color2;
+			float CalcServer(VRCPhysBone targetPhysbone, float delta)
+			{
+				float _BridgeAuthentication = 0f;
+				DeleteServer(targetPhysbone, delegate(SerializedProperty sp)
+				{
+					sp.floatValue = Mathf.Clamp(sp.floatValue + delta, producerAuthentication, _TemplateAuthentication);
+					_BridgeAuthentication = sp.floatValue;
+				});
+				return _BridgeAuthentication;
+			}
+			void CalculateServer(ADOEditorUtility.BoneNode bone, float delta)
+			{
+				Event current = Event.current;
+				bool alt = current.alt;
+				if (instance.Length != 1)
+				{
+					if (!alt)
+					{
+						if (!current.shift)
+						{
+							VRCPhysBone[] array3 = instance;
+							foreach (VRCPhysBone targetPhysbone in array3)
+							{
+								CalcServer(targetPhysbone, delta);
+							}
+						}
+						else
+						{
+							_003C_003Ec__DisplayClass120_1 _003C_003Ec__DisplayClass120_ = new _003C_003Ec__DisplayClass120_1();
+							_003C_003Ec__DisplayClass120_.dicAuthentication = CalcServer(m_TokenizerAuthentication, delta);
+							VRCPhysBone[] array3 = instance;
+							foreach (VRCPhysBone vRCPhysBone in array3)
+							{
+								if (vRCPhysBone != m_TokenizerAuthentication)
+								{
+									DeleteServer(vRCPhysBone, _003C_003Ec__DisplayClass120_.MapServer);
+								}
+							}
+						}
+					}
+					else
+					{
+						CalcServer(m_TokenizerAuthentication, delta);
+					}
+				}
+				else if (!alt)
+				{
+					CalcServer(m_TokenizerAuthentication, delta);
+				}
+				else
+				{
+					AdjustCurveAtNode(delta, bone, valueAuthentication, m_ErrorAuthentication, producerAuthentication, _TemplateAuthentication);
+					m_WriterAuthentication.ApplyModifiedProperties();
+				}
+			}
+			void DeleteServer(VRCPhysBone targetPhysbone, Action<SerializedProperty> action)
+			{
+				SerializedObject obj = new SerializedObject(targetPhysbone);
+				obj.UpdateIfRequiredOrScript();
+				SerializedProperty obj2 = obj.FindProperty(comp.valuePropertyPath);
+				action(obj2);
+				obj.ApplyModifiedProperties();
+			}
 		}
 
 		private static void SetPropertyEditTarget(int end_v)
@@ -3938,23 +3876,23 @@ internal sealed class ADOverhaul
 		}
 
 		[MenuItem("CONTEXT/VRCPhysBone/[ADO] Toggle Editor", false, 899)]
-		private static void SelectSingleton()
+		private static void ToggleEditorOverride()
 		{
-			WriteSingleton(_CallbackIdentifier);
+			InstallEditorOverride(editorOverrideEnabled);
 		}
 
-		internal static void WriteSingleton(bool issetup = false)
+		internal static void InstallEditorOverride(bool issetup = false)
 		{
-			if (m_TokenAuthentication == null)
+			if (physBoneType == null)
 			{
-				m_TokenAuthentication = ADOEditorUtility.FindType("VRCPhysBone");
+				physBoneType = ADOEditorUtility.FindType("VRCPhysBone");
 			}
-			if (getterAuthentication == null)
+			if (sdkPhysBoneEditorType == null)
 			{
-				getterAuthentication = ADOEditorUtility.FindType("VRCPhysBoneEditor");
+				sdkPhysBoneEditorType = ADOEditorUtility.FindType("VRCPhysBoneEditor");
 			}
-			_CallbackIdentifier = !issetup;
-			ADOEditorUtility.OverrideCustomEditor(m_TokenAuthentication, _CallbackIdentifier ? typeof(PhysBoneEditor) : getterAuthentication);
+			editorOverrideEnabled = !issetup;
+			ADOEditorUtility.OverrideCustomEditor(physBoneType, editorOverrideEnabled ? typeof(PhysBoneEditor) : sdkPhysBoneEditorType);
 		}
 
 		private static void RefreshColliderStates()
@@ -3970,8 +3908,8 @@ internal sealed class ADOverhaul
 					{
 						continue;
 					}
-					List<VRCPhysBoneColliderBase> colliders = vRCPhysBone.colliders;
-					if (colliders == null || !colliders.Contains(sceneColliders[j]))
+					List<VRCPhysBoneColliderBase> list = vRCPhysBone.colliders;
+					if (list == null || !list.Contains(sceneColliders[j]))
 					{
 						if (membershipStates[j] == 1 && !flag)
 						{
@@ -4011,8 +3949,8 @@ internal sealed class ADOverhaul
 						{
 							continue;
 						}
-						List<Transform> ignoreTransforms = vRCPhysBone.ignoreTransforms;
-						if (ignoreTransforms != null && ignoreTransforms.Contains(candidateTransforms[j]))
+						List<Transform> list = vRCPhysBone.ignoreTransforms;
+						if (list != null && list.Contains(candidateTransforms[j]))
 						{
 							if (membershipStates[j] == 0 && !flag)
 							{
@@ -4065,25 +4003,25 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		private static void CollectSingleton()
+		private static void BuildParameterReadoutSplitState()
 		{
-			if (!threadAuthentication)
+			if (!parameterReadoutSplitStateBuilt)
 			{
-				threadAuthentication = true;
+				parameterReadoutSplitStateBuilt = true;
 				float[] array = new float[ADOEditorUtility.physBoneParameters.Count((ADOEditorUtility.PhysBoneParameter p) => p.hasBackingField)];
 				for (int num = 0; num < array.Length; num++)
 				{
 					array[num] = 1f / (float)array.Length;
 				}
-				m_CodeIdentifier = GUILayoutUtils.SearchIterator(array);
+				parameterReadoutSplitState = GUILayoutUtils.CreateSplitterState(array);
 			}
 		}
 
 		private void OnEnable()
 		{
-			m_ProcessorIdentifier = this;
-			CollectSingleton();
-			ResetFoldouts(_AnnotationIdentifier, Repaint);
+			activeEditor = this;
+			BuildParameterReadoutSplitState();
+			ResetFoldouts(foldouts, Repaint);
 			ApplyGlobalGizmoSettings();
 			RefreshSceneAvatars(ref selectedAvatar, ref sceneAvatars);
 			RefreshAvatarTables();
@@ -4092,90 +4030,90 @@ internal sealed class ADOverhaul
 			sceneColliders = root.GetComponentsInChildren<VRCPhysBoneCollider>();
 			scenePhysBones = root.GetComponentsInChildren<VRCPhysBone>();
 			candidateTransforms = selectedPhysBones.SelectMany((VRCPhysBone pb) => pb.GetRootTransform().GetComponentsInChildren<Transform>()).ToArray();
-			SceneView.duringSceneGui -= VerifySingleton;
-			SceneView.duringSceneGui += VerifySingleton;
+			SceneView.duringSceneGui -= DuringSceneGUI;
+			SceneView.duringSceneGui += DuringSceneGUI;
 		}
 
 		private void OnDisable()
 		{
 			ExitTool();
-			SceneView.duringSceneGui -= VerifySingleton;
+			SceneView.duringSceneGui -= DuringSceneGUI;
 			Tools.hidden = false;
 		}
 
 		private void CacheProperties()
 		{
-			_ValueIdentifier = base.serializedObject.FindProperty("version");
-			_ErrorIdentifier = base.serializedObject.FindProperty("integrationType");
-			producerIdentifier = base.serializedObject.FindProperty("rootTransform");
-			m_TemplateIdentifier = base.serializedObject.FindProperty("ignoreTransforms");
-			_WriterIdentifier = base.serializedObject.FindProperty("endpointPosition");
-			classIdentifier = base.serializedObject.FindProperty("multiChildType");
-			_DicIdentifier = base.serializedObject.FindProperty("pull");
-			_ContainerIdentifier = base.serializedObject.FindProperty("pullCurve");
-			m_SchemaIdentifier = base.serializedObject.FindProperty("spring");
-			bridgeIdentifier = base.serializedObject.FindProperty("springCurve");
-			publisherIdentifier = base.serializedObject.FindProperty("stiffness");
-			_MerchantIdentifier = base.serializedObject.FindProperty("stiffnessCurve");
-			m_ProcIdentifier = base.serializedObject.FindProperty("immobile");
-			configurationAuthentication = base.serializedObject.FindProperty("immobileType");
-			_IdentifierAuthentication = base.serializedObject.FindProperty("immobileCurve");
-			m_AuthenticationAuthentication = base.serializedObject.FindProperty("gravity");
-			contextAuthentication = base.serializedObject.FindProperty("gravityCurve");
-			_SerializerAuthentication = base.serializedObject.FindProperty("gravityFalloff");
-			m_MethodAuthentication = base.serializedObject.FindProperty("gravityFalloffCurve");
-			consumerAuthentication = base.serializedObject.FindProperty("allowCollision");
-			m_UtilsAuthentication = base.serializedObject.FindProperty("collisionFilter");
-			_PageAuthentication = base.serializedObject.FindProperty("radius");
-			propertyAuthentication = base.serializedObject.FindProperty("radiusCurve");
-			m_SingletonAuthentication = base.serializedObject.FindProperty("colliders");
-			_AccountAuthentication = base.serializedObject.FindProperty("limitType");
-			m_ParamsAuthentication = base.serializedObject.FindProperty("maxAngleX");
-			importerAuthentication = base.serializedObject.FindProperty("maxAngleXCurve");
-			serverAuthentication = base.serializedObject.FindProperty("maxAngleZ");
-			m_WatcherAuthentication = base.serializedObject.FindProperty("maxAngleZCurve");
-			regAuthentication = base.serializedObject.FindProperty("limitRotation");
-			processAuthentication = regAuthentication.FindPropertyRelative("x");
-			statusAuthentication = regAuthentication.FindPropertyRelative("y");
-			m_ValAuthentication = regAuthentication.FindPropertyRelative("z");
-			adapterAuthentication = base.serializedObject.FindProperty("limitRotationXCurve");
-			_ProxyAuthentication = base.serializedObject.FindProperty("limitRotationYCurve");
-			m_RefAuthentication = base.serializedObject.FindProperty("limitRotationZCurve");
-			comparatorAuthentication = base.serializedObject.FindProperty("allowGrabbing");
-			iteratorAuthentication = base.serializedObject.FindProperty("allowPosing");
-			m_PredicateAuthentication = base.serializedObject.FindProperty("poseFilter");
-			_ProductAuthentication = base.serializedObject.FindProperty("grabFilter");
-			_CollectionAuthentication = base.serializedObject.FindProperty("grabMovement");
-			interceptorAuthentication = base.serializedObject.FindProperty("snapToHand");
-			m_RegistryAuthentication = base.serializedObject.FindProperty("stretchMotion");
-			_ClientAuthentication = base.serializedObject.FindProperty("stretchMotionCurve");
-			m_ObserverAuthentication = base.serializedObject.FindProperty("maxStretch");
-			broadcasterAuthentication = base.serializedObject.FindProperty("maxStretchCurve");
-			m_EventAuthentication = base.serializedObject.FindProperty("maxSquish");
-			m_RecordAuthentication = base.serializedObject.FindProperty("maxSquishCurve");
-			resolverAuthentication = base.serializedObject.FindProperty("isAnimated");
-			tagAuthentication = base.serializedObject.FindProperty("parameter");
-			_FilterAuthentication = base.serializedObject.FindProperty("resetWhenDisabled");
-			m_FactoryAuthentication = base.serializedObject.FindProperty("showGizmos");
-			m_AttributeAuthentication = base.serializedObject.FindProperty("boneOpacity");
-			m_InstanceAuthentication = base.serializedObject.FindProperty("limitOpacity");
-			bindings = new AlgoAuthentication[15]
+			version = base.serializedObject.FindProperty("version");
+			integrationType = base.serializedObject.FindProperty("integrationType");
+			rootTransform = base.serializedObject.FindProperty("rootTransform");
+			ignoreTransforms = base.serializedObject.FindProperty("ignoreTransforms");
+			endpointPosition = base.serializedObject.FindProperty("endpointPosition");
+			multiChildType = base.serializedObject.FindProperty("multiChildType");
+			pull = base.serializedObject.FindProperty("pull");
+			pullCurve = base.serializedObject.FindProperty("pullCurve");
+			spring = base.serializedObject.FindProperty("spring");
+			springCurve = base.serializedObject.FindProperty("springCurve");
+			stiffness = base.serializedObject.FindProperty("stiffness");
+			stiffnessCurve = base.serializedObject.FindProperty("stiffnessCurve");
+			immobile = base.serializedObject.FindProperty("immobile");
+			immobileType = base.serializedObject.FindProperty("immobileType");
+			immobileCurve = base.serializedObject.FindProperty("immobileCurve");
+			gravity = base.serializedObject.FindProperty("gravity");
+			gravityCurve = base.serializedObject.FindProperty("gravityCurve");
+			gravityFalloff = base.serializedObject.FindProperty("gravityFalloff");
+			gravityFalloffCurve = base.serializedObject.FindProperty("gravityFalloffCurve");
+			allowCollision = base.serializedObject.FindProperty("allowCollision");
+			collisionFilter = base.serializedObject.FindProperty("collisionFilter");
+			radius = base.serializedObject.FindProperty("radius");
+			radiusCurve = base.serializedObject.FindProperty("radiusCurve");
+			colliders = base.serializedObject.FindProperty("colliders");
+			limitType = base.serializedObject.FindProperty("limitType");
+			maxAngleX = base.serializedObject.FindProperty("maxAngleX");
+			maxAngleXCurve = base.serializedObject.FindProperty("maxAngleXCurve");
+			maxAngleZ = base.serializedObject.FindProperty("maxAngleZ");
+			maxAngleZCurve = base.serializedObject.FindProperty("maxAngleZCurve");
+			limitRotation = base.serializedObject.FindProperty("limitRotation");
+			limitRotationX = limitRotation.FindPropertyRelative("x");
+			limitRotationY = limitRotation.FindPropertyRelative("y");
+			limitRotationZ = limitRotation.FindPropertyRelative("z");
+			limitRotationXCurve = base.serializedObject.FindProperty("limitRotationXCurve");
+			limitRotationYCurve = base.serializedObject.FindProperty("limitRotationYCurve");
+			limitRotationZCurve = base.serializedObject.FindProperty("limitRotationZCurve");
+			allowGrabbing = base.serializedObject.FindProperty("allowGrabbing");
+			allowPosing = base.serializedObject.FindProperty("allowPosing");
+			poseFilter = base.serializedObject.FindProperty("poseFilter");
+			grabFilter = base.serializedObject.FindProperty("grabFilter");
+			grabMovement = base.serializedObject.FindProperty("grabMovement");
+			snapToHand = base.serializedObject.FindProperty("snapToHand");
+			stretchMotion = base.serializedObject.FindProperty("stretchMotion");
+			stretchMotionCurve = base.serializedObject.FindProperty("stretchMotionCurve");
+			maxStretch = base.serializedObject.FindProperty("maxStretch");
+			maxStretchCurve = base.serializedObject.FindProperty("maxStretchCurve");
+			maxSquish = base.serializedObject.FindProperty("maxSquish");
+			maxSquishCurve = base.serializedObject.FindProperty("maxSquishCurve");
+			isAnimated = base.serializedObject.FindProperty("isAnimated");
+			parameter = base.serializedObject.FindProperty("parameter");
+			resetWhenDisabled = base.serializedObject.FindProperty("resetWhenDisabled");
+			showGizmos = base.serializedObject.FindProperty("showGizmos");
+			boneOpacity = base.serializedObject.FindProperty("boneOpacity");
+			limitOpacity = base.serializedObject.FindProperty("limitOpacity");
+			bindings = new PropertyBinding[15]
 			{
-				new AlgoAuthentication(_DicIdentifier, _ContainerIdentifier),
-				new AlgoAuthentication(m_SchemaIdentifier, bridgeIdentifier),
-				new AlgoAuthentication(publisherIdentifier, _MerchantIdentifier),
-				new AlgoAuthentication(m_ProcIdentifier, _IdentifierAuthentication),
-				new AlgoAuthentication(m_AuthenticationAuthentication, contextAuthentication, -1f),
-				new AlgoAuthentication(_SerializerAuthentication, m_MethodAuthentication),
-				new AlgoAuthentication(_PageAuthentication, propertyAuthentication, 0f, float.PositiveInfinity, 1),
-				new AlgoAuthentication(m_ParamsAuthentication, importerAuthentication, 0f, 180f),
-				new AlgoAuthentication(serverAuthentication, m_WatcherAuthentication, 0f, 90f),
-				new AlgoAuthentication("Limit Rotation X", processAuthentication, adapterAuthentication, 0f, 360f),
-				new AlgoAuthentication("Limit Rotation Y", statusAuthentication, _ProxyAuthentication, 0f, 360f),
-				new AlgoAuthentication("Limit Rotation Z", m_ValAuthentication, m_RefAuthentication, 0f, 360f),
-				new AlgoAuthentication(m_RegistryAuthentication, _ClientAuthentication),
-				new AlgoAuthentication(m_ObserverAuthentication, broadcasterAuthentication, 0f, float.PositiveInfinity),
-				new AlgoAuthentication(m_EventAuthentication, m_RecordAuthentication)
+				new PropertyBinding(pull, pullCurve),
+				new PropertyBinding(spring, springCurve),
+				new PropertyBinding(stiffness, stiffnessCurve),
+				new PropertyBinding(immobile, immobileCurve),
+				new PropertyBinding(gravity, gravityCurve, -1f),
+				new PropertyBinding(gravityFalloff, gravityFalloffCurve),
+				new PropertyBinding(radius, radiusCurve, 0f, float.PositiveInfinity, 1),
+				new PropertyBinding(maxAngleX, maxAngleXCurve, 0f, 180f),
+				new PropertyBinding(maxAngleZ, maxAngleZCurve, 0f, 90f),
+				new PropertyBinding("Limit Rotation X", limitRotationX, limitRotationXCurve, 0f, 360f),
+				new PropertyBinding("Limit Rotation Y", limitRotationY, limitRotationYCurve, 0f, 360f),
+				new PropertyBinding("Limit Rotation Z", limitRotationZ, limitRotationZCurve, 0f, 360f),
+				new PropertyBinding(stretchMotion, stretchMotionCurve),
+				new PropertyBinding(maxStretch, maxStretchCurve, 0f, float.PositiveInfinity),
+				new PropertyBinding(maxSquish, maxSquishCurve)
 			};
 			if (bindingLabelsBuilt)
 			{
@@ -4187,10 +4125,10 @@ internal sealed class ADOverhaul
 			int key = 0;
 			for (int i = 0; i < bindings.Length; i++)
 			{
-				AlgoAuthentication algoAuthentication = bindings[i];
-				if (algoAuthentication._GlobalAuthentication)
+				PropertyBinding propertyBinding = bindings[i];
+				if (propertyBinding.hasValue)
 				{
-					list.Add(new GUIContent(algoAuthentication.roleAuthentication));
+					list.Add(new GUIContent(propertyBinding.label));
 					popupValueToBindingIndex.Add(key, i);
 					bindingIndexToPopupValue.Add(i, key++);
 				}
@@ -4214,40 +4152,40 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		private void ViewSingleton()
+		private void DrawIntegrationTypeToggle()
 		{
-			bool flag = _ErrorIdentifier.enumValueIndex == 1;
-			int positionmap = (_ErrorIdentifier.hasMultipleDifferentValues ? 2 : _ErrorIdentifier.enumValueIndex);
+			bool flag = integrationType.enumValueIndex == 1;
+			int positionmap = (integrationType.hasMultipleDifferentValues ? 2 : integrationType.enumValueIndex);
 			using EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope();
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, positionmap, ADOEditorUtility.MapRef().m_SerializerMethod))
+			using (new GUIColorScope(GUIColorScope.ColoringType.BG, positionmap, ADOEditorUtility.MapRef().validationColors))
 			{
 				flag = GUILayout.Toggle(flag, "Advanced", GUI.skin.button, GUILayout.ExpandWidth(expand: false));
 			}
 			if (changeCheckScope.changed)
 			{
-				_ErrorIdentifier.enumValueIndex = (flag ? 1 : 0);
+				integrationType.enumValueIndex = (flag ? 1 : 0);
 			}
 		}
 
-		private static void PostSingleton(int ID_key, GUIContent pol = null)
+		private static void DrawBindingRow(int ID_key, GUIContent pol = null)
 		{
-			AlgoAuthentication algoAuthentication = bindings[ID_key];
-			SerializedProperty visitorAuthentication = algoAuthentication.m_VisitorAuthentication;
-			SerializedProperty invocationAuthentication = algoAuthentication._InvocationAuthentication;
+			PropertyBinding propertyBinding = bindings[ID_key];
+			SerializedProperty valueProperty = propertyBinding.valueProperty;
+			SerializedProperty curveProperty = propertyBinding.curveProperty;
 			using (new GUILayout.HorizontalScope())
 			{
 				if (pol == null)
 				{
-					EditorGUILayout.PropertyField(visitorAuthentication);
+					EditorGUILayout.PropertyField(valueProperty);
 				}
 				else
 				{
-					EditorGUILayout.PropertyField(visitorAuthentication, pol);
+					EditorGUILayout.PropertyField(valueProperty, pol);
 				}
-				UpdateSingleton(invocationAuthentication, string.Empty);
-				using (new GUIColorScope(GUIColorScope.ColoringType.BG, isEditingProperty() && activeBinding() == algoAuthentication, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+				DrawCurveField(curveProperty, string.Empty);
+				using (new GUIColorScope(GUIColorScope.ColoringType.BG, isEditingProperty() && activeBinding() == propertyBinding, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
 				{
-					if (ADOEditorUtility.CallStatus(ADOEditorUtility.CustomizeRef().stateSerializer, ADOEditorUtility.MapRef().methodMethod, GUILayout.ExpandWidth(expand: false)))
+					if (ADOEditorUtility.ClickableButton(ADOEditorUtility.CustomizeRef().edit, ADOEditorUtility.MapRef().compactIconButton, GUILayout.ExpandWidth(expand: false)))
 					{
 						SetPropertyEditTarget(ID_key);
 					}
@@ -4255,25 +4193,25 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		private static void ListSingleton(int var1)
+		private static void DrawBindingRowIfPresent(int var1)
 		{
-			if (bindings[var1]._GlobalAuthentication)
+			if (bindings[var1].hasValue)
 			{
-				PostSingleton(var1);
+				DrawBindingRow(var1);
 			}
 		}
 
-		private static bool ForgotSingleton(bool countparam, SerializedProperty visitor, SerializedProperty template)
+		private static bool DrawPropertyWithCurveAndToggle(bool countparam, SerializedProperty visitor, SerializedProperty template)
 		{
 			using (new GUILayout.HorizontalScope())
 			{
 				EditorGUILayout.PropertyField(visitor);
-				UpdateSingleton(template, string.Empty);
-				return DrawIconToggle(countparam, ADOEditorUtility.CustomizeRef().stateSerializer);
+				DrawCurveField(template, string.Empty);
+				return DrawIconToggle(countparam, ADOEditorUtility.CustomizeRef().edit);
 			}
 		}
 
-		private static void UpdateSingleton(SerializedProperty i, string col, bool isproc = true)
+		private static void DrawCurveField(SerializedProperty i, string col, bool isproc = true)
 		{
 			if (!string.IsNullOrWhiteSpace(col))
 			{
@@ -4282,9 +4220,9 @@ internal sealed class ADOverhaul
 			EditorGUILayout.CurveField(i, Color.cyan, new Rect(0f, 0f, 1f, 1f), GUIContent.none, GUILayout.MaxWidth(85f));
 			if (i.animationCurveValue == null || i.animationCurveValue.length < 2)
 			{
-				GUI.Label(GUILayoutUtility.GetLastRect(), "///////////////////////////////", ADOEditorUtility.MapRef().m_ProcSerializer);
+				GUI.Label(GUILayoutUtility.GetLastRect(), "///////////////////////////////", ADOEditorUtility.MapRef().noteLeft);
 			}
-			if (isproc && ADOEditorUtility.CallStatus(ADOEditorUtility.CustomizeRef().baseSerializer, GUI.skin.label, GUILayout.Width(14f)))
+			if (isproc && ADOEditorUtility.ClickableButton(ADOEditorUtility.CustomizeRef().clear, GUI.skin.label, GUILayout.Width(14f)))
 			{
 				i.animationCurveValue = new AnimationCurve();
 			}
@@ -4315,7 +4253,7 @@ internal sealed class ADOverhaul
 					{
 						if (vRCPhysBone != vis._PolicyAuthentication)
 						{
-							EditProperty(vRCPhysBone, _WriterIdentifier.propertyPath, delegate(SerializedProperty sp)
+							EditProperty(vRCPhysBone, endpointPosition.propertyPath, delegate(SerializedProperty sp)
 							{
 								sp.vector3Value = _MapperAuthentication;
 							});
@@ -4337,7 +4275,7 @@ internal sealed class ADOverhaul
 		internal static Vector3 OffsetEndpoint(VRCPhysBone init, Vector3 map)
 		{
 			Vector3 m_ProcessorAuthentication = Vector3.zero;
-			EditProperty(init, _WriterIdentifier.propertyPath, delegate(SerializedProperty sp)
+			EditProperty(init, endpointPosition.propertyPath, delegate(SerializedProperty sp)
 			{
 				sp.vector3Value += map;
 				m_ProcessorAuthentication = sp.vector3Value;
@@ -4558,11 +4496,11 @@ internal sealed class ADOverhaul
 		{
 			using (new GUILayout.HorizontalScope())
 			{
-				bool ignorecaller;
-				string tooltip = ((ignorecaller = AddSerializer().hideToolsDuringTesting) ? "Native tools are hidden during test." : "Native tools are visible during test.");
-				using (new GUIColorScope(GUIColorScope.ColoringType.FG, ignorecaller, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+				bool flag = AddSerializer().hideToolsDuringTesting;
+				string tooltip = (flag ? "Native tools are hidden during test." : "Native tools are visible during test.");
+				using (new GUIColorScope(GUIColorScope.ColoringType.FG, flag, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
 				{
-					if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.CustomizeRef().prototypeSerializer)
+					if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.CustomizeRef().customTool)
 					{
 						tooltip = tooltip
 					}))
@@ -4572,7 +4510,7 @@ internal sealed class ADOverhaul
 					}
 				}
 				GUILayout.FlexibleSpace();
-				GUILayout.Label("Testing", ADOEditorUtility.MapRef().m_WriterSerializer);
+				GUILayout.Label("Testing", ADOEditorUtility.MapRef().centeredBoldRichLabel);
 				Rect lastRect = GUILayoutUtility.GetLastRect();
 				GUILayout.FlexibleSpace();
 				DrawSettingsButton();
@@ -4584,14 +4522,14 @@ internal sealed class ADOverhaul
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
 			{
-				if (ADOEditorUtility.PatchStatus("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
+				if (ADOEditorUtility.ClickableButton("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
 				{
 					ToggleTestMode();
 				}
 			}
 			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
 			{
-				if (ADOEditorUtility.PatchStatus("Restart"))
+				if (ADOEditorUtility.ClickableButton("Restart"))
 				{
 					RestartTestMode();
 				}
@@ -4600,7 +4538,7 @@ internal sealed class ADOverhaul
 			{
 				using (new EditorGUI.DisabledScope(!hasUnappliedTestChanges))
 				{
-					if (!ADOEditorUtility.PatchStatus("Apply All Changes"))
+					if (!ADOEditorUtility.ClickableButton("Apply All Changes"))
 					{
 						return;
 					}
@@ -4782,27 +4720,27 @@ internal sealed class ADOverhaul
 			return p.isFinished;
 		}
 
-		internal bool ResetServer(string v)
+		internal bool _003CCloneConfiguration_003Eb__530_0(string v)
 		{
 			return !string.IsNullOrWhiteSpace(v);
 		}
 
-		internal bool GetServer((bool, string) i)
+		internal bool _003CCloneConfiguration_003Eb__531_0((bool, string) i)
 		{
 			return !i.Item1;
 		}
 
-		internal string FlushServer((bool, string) i)
+		internal string _003CCloneConfiguration_003Eb__532_0((bool, string) i)
 		{
 			return i.Item2;
 		}
 
-		internal bool ExcludeServer((bool, string) i)
+		internal bool _003CCloneConfiguration_003Eb__533_0((bool, string) i)
 		{
 			return !i.Item1;
 		}
 
-		internal string InitServer((bool, string) i)
+		internal string _003CCloneConfiguration_003Eb__534_0((bool, string) i)
 		{
 			return i.Item2;
 		}
@@ -5150,285 +5088,6 @@ internal sealed class ADOverhaul
 		public HMACSHA1 _StructContext;
 	}
 
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass138_0
-	{
-		public bool m_InterpreterContext;
-
-		public string _ParameterContext;
-
-		public StringBuilder attrContext;
-
-		public string[] m_ObjectContext;
-
-		public string[] m_ServiceContext;
-
-		public string[] reponseContext;
-
-		public string[][] _SpecificationContext;
-
-		public StringBuilder _WrapperContext;
-
-		public CancellationTokenSource _InfoContext;
-
-		public ProcessRunner[] modelContext;
-
-		public bool _ConfigContext;
-
-		public Action m_MockContext;
-
-		internal string ConnectWatcher(string property, string[] extractedValues)
-		{
-			string text = extractedValues.FirstOrDefault(_003C_003Ec.m_ProcAuthentication.ResetServer);
-			if (!m_InterpreterContext)
-			{
-				_003C_003Ec__DisplayClass138_3 _003C_003Ec__DisplayClass138_ = new _003C_003Ec__DisplayClass138_3();
-				text = (InsertIdentifier(_ParameterContext, property, out _003C_003Ec__DisplayClass138_.m_AdvisorContext) ? (extractedValues.FirstOrDefault(_003C_003Ec__DisplayClass138_.StopReg) ?? text) : text);
-			}
-			attrContext.AppendLine(property + ": " + text);
-			return text;
-		}
-
-		internal void FindWatcher(string o)
-		{
-			m_ObjectContext[0] = o;
-		}
-
-		internal void AddWatcher(string o)
-		{
-			m_ObjectContext[1] = o;
-		}
-
-		internal void ValidateWatcher(string o)
-		{
-			m_ObjectContext[2] = o;
-		}
-
-		internal void CreateWatcher(string o)
-		{
-			m_ObjectContext[3] = o;
-		}
-
-		internal void IncludeWatcher(string o)
-		{
-			m_ServiceContext[0] = o;
-		}
-
-		internal void RevertWatcher(string o)
-		{
-			m_ServiceContext[1] = o;
-		}
-
-		internal void RunReg(string o)
-		{
-			m_ServiceContext[2] = o;
-		}
-
-		internal void OrderReg(string o)
-		{
-			m_ServiceContext[3] = o;
-		}
-
-		internal bool CalculateReg((List<string>, Dictionary<string, RangeInt>) cmdParsedOutput, string property, out string result)
-		{
-			if (!TestIdentifier(cmdParsedOutput, property, out var rule))
-			{
-				result = "Default String";
-				return false;
-			}
-			result = ConnectWatcher(property, rule);
-			return true;
-		}
-
-		internal bool CalcReg(string fullInfo, out string result, string[] properties)
-		{
-			result = string.Empty;
-			if (ReadIdentifier(fullInfo, properties[0], out var template))
-			{
-				(bool, string)[] array = new(bool, string)[properties.Length];
-				for (int i = 0; i < properties.Length; i++)
-				{
-					string result2;
-					bool item = CalculateReg(template, properties[i], out result2);
-					array[i] = (item, result2);
-				}
-				int num = Mathf.CeilToInt((float)array.Length / 2f);
-				if (array.Count(_003C_003Ec.m_ProcAuthentication.GetServer) < num)
-				{
-					result = string.Join(string.Empty, array.Select(_003C_003Ec.m_ProcAuthentication.FlushServer)).Replace(" ", string.Empty);
-					return true;
-				}
-				return false;
-			}
-			return false;
-		}
-
-		internal void DeleteReg()
-		{
-			try
-			{
-				CompareReg(isCMD: true);
-				SetReg();
-			}
-			catch (Exception exc)
-			{
-				VerifyReg(isCMD: true, exc);
-			}
-		}
-
-		internal bool DefineReg(string fullInfo, string property, out string result)
-		{
-			if (InsertIdentifier(fullInfo, property, out var filter))
-			{
-				result = ConnectWatcher(property, filter);
-				return true;
-			}
-			result = "Default String";
-			return false;
-		}
-
-		internal bool DestroyReg(string fullInfo, out string result, string[] properties)
-		{
-			result = string.Empty;
-			(bool, string)[] array = new(bool, string)[properties.Length];
-			for (int i = 0; i < properties.Length; i++)
-			{
-				string result2;
-				bool item = DefineReg(fullInfo, properties[i], out result2);
-				array[i] = (item, result2);
-			}
-			if (!array.All(_003C_003Ec.m_ProcAuthentication.ExcludeServer))
-			{
-				result = string.Join(string.Empty, array.Select(_003C_003Ec.m_ProcAuthentication.InitServer)).Replace(" ", string.Empty);
-				return true;
-			}
-			return false;
-		}
-
-		internal void NewReg()
-		{
-			try
-			{
-				CompareReg(isCMD: false);
-				SetReg();
-			}
-			catch (Exception exc)
-			{
-				VerifyReg(isCMD: false, exc);
-			}
-		}
-
-		internal void CompareReg(bool isCMD)
-		{
-			bool[] array = new bool[4];
-			for (int i = 0; i < 4; i++)
-			{
-				array[i] = (isCMD ? CalcReg(m_ObjectContext[i], out reponseContext[i], _SpecificationContext[i]) : DestroyReg(m_ServiceContext[i], out reponseContext[i], _SpecificationContext[i]));
-			}
-			bool num = array[0] || array[1];
-			bool flag = num;
-			if ((!num || !array[2]) && (!flag || !array[3]) && (!array[2] || !array[3]))
-			{
-				throw new Exception("Failed to gather hardware info through " + (isCMD ? "CMD" : "Shell"));
-			}
-		}
-
-		internal void VerifyReg(bool isCMD, Exception exc)
-		{
-			if (!isCMD)
-			{
-				isConfirmingTransfer = false;
-				isRequestingTransferCode = false;
-				isVerifyingLicense = false;
-				isActivatingLicense = false;
-			}
-			string text = (isCMD ? "CMD" : "Shell");
-			_WrapperContext.AppendLine("Failed " + text + " Parse");
-			_WrapperContext.AppendLine("Reason: " + exc.Message);
-			_WrapperContext.AppendLine(exc.StackTrace + Environment.NewLine);
-			string[] array = (isCMD ? m_ObjectContext : m_ServiceContext);
-			for (int i = 0; i < 4; i++)
-			{
-				_WrapperContext.AppendLine($"Info {i}:");
-				try
-				{
-					_WrapperContext.AppendLine(array[i]);
-				}
-				catch
-				{
-					_WrapperContext.AppendLine($"Missing Info {i}!");
-				}
-			}
-			if (!isCMD)
-			{
-				switch (EditorUtility.DisplayDialogComplex("Error!", "Generating HWID failed and cannot proceed!\nPlease try the 'Troubleshoot' instructions.\nIf troubleshooting didn't work, press 'Report'.", "Troubleshoot", "Close", "Report"))
-				{
-				case 0:
-					Application.OpenURL("https://dreadrith.com/HWIDHelp");
-					break;
-				case 2:
-				{
-					string text2 = "HWIDInfo";
-					string text3 = "Assets/" + text2;
-					if (EditorUtility.DisplayDialog("Reporting", "Pressing the 'Proceed' button below will generate the file '" + text2 + "' in Assets with your Hardware Information for debugging purposes. Please send that file to @Dreadrith#3238", "Ok", "Cancel"))
-					{
-						File.WriteAllText(text3, StopIdentifier(_WrapperContext.ToString()));
-						AssetDatabase.ImportAsset(text3);
-						EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(text3));
-					}
-					break;
-				}
-				}
-				isVerifyingLicense = false;
-				isActivatingLicense = false;
-				RepaintOpenWindowsDelayed();
-				return;
-			}
-			_InfoContext = new CancellationTokenSource();
-			_InfoContext.CancelAfter(10000);
-			PrepareIdentifier(modelContext, delegate
-			{
-				try
-				{
-					CompareReg(isCMD: false);
-					SetReg();
-				}
-				catch (Exception exc2)
-				{
-					VerifyReg(isCMD: false, exc2);
-				}
-			}, _InfoContext);
-		}
-
-		internal void SetReg()
-		{
-			EditorPrefs.SetString("DSLICINF", StopIdentifier(attrContext.ToString()));
-			if (_ConfigContext)
-			{
-				for (int i = 0; i < 4; i++)
-				{
-					reponseContext[i] += "\r\r";
-				}
-			}
-			string[] array = new string[3]
-			{
-				reponseContext[0] + reponseContext[1],
-				reponseContext[2],
-				reponseContext[3]
-			};
-			using (SHA1 sHA = SHA1.Create())
-			{
-				for (int j = 0; j < 3; j++)
-				{
-					array[j] = BitConverter.ToString(sHA.ComputeHash(Encoding.UTF8.GetBytes(array[j]))).Replace("-", "");
-				}
-			}
-			hardwareId = string.Join("-", array);
-			RestartConfiguration();
-			m_MockContext();
-		}
-	}
-
 	[StructLayout(LayoutKind.Auto)]
 	[CompilerGenerated]
 	private struct _003C_003Ec__DisplayClass138_1
@@ -5512,49 +5171,6 @@ internal sealed class ADOverhaul
 	private struct _003C_003Ec__DisplayClass54_0
 	{
 		public List<Transform> bridgeContext;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass66_0
-	{
-		public FieldInfo publisherContext;
-
-		internal async void CancelProcess()
-		{
-			try
-			{
-				int num = 0;
-				bool flag2;
-				while (true)
-				{
-					bool num2 = (bool)publisherContext.GetValue(null);
-					bool flag = num2;
-					flag2 = num2;
-					if (flag)
-					{
-						break;
-					}
-					await Task.Delay(200);
-					num++;
-					if (num > 30)
-					{
-						UnityEngine.Debug.LogError("Failed to apply ADO's custom editors automatically.");
-						break;
-					}
-				}
-				if (flag2)
-				{
-					PhysBoneEditor.WriteSingleton();
-					PhysBoneColliderEditor.InsertProperty();
-					ContactSenderEditor.InvokeProperty();
-					ContactReceiverEditor.ReadPage();
-				}
-			}
-			catch (Exception message)
-			{
-				UnityEngine.Debug.LogError(message);
-			}
-		}
 	}
 
 	[StructLayout(LayoutKind.Auto)]
@@ -5778,7 +5394,7 @@ internal sealed class ADOverhaul
 			{
 				using (new GUIColorScope(GUIColorScope.ColoringType.BG, serializedProperty3.boolValue, ADOEditorUtility.highlightColor, ADOEditorUtility.validColor))
 				{
-					serializedProperty3.boolValue = ADOEditorUtility.ChangeStatus(serializedProperty3.boolValue, serializedProperty3.boolValue ? "Inside Bounds" : "Outside Bounds", GUI.skin.button, GUILayout.ExpandWidth(expand: false));
+					serializedProperty3.boolValue = ADOEditorUtility.ToggleButton(serializedProperty3.boolValue, serializedProperty3.boolValue ? "Inside Bounds" : "Outside Bounds", GUI.skin.button, GUILayout.ExpandWidth(expand: false));
 				}
 			}
 		}
@@ -5824,7 +5440,7 @@ internal sealed class ADOverhaul
 				}
 				using (new GUIColorScope(GUIColorScope.ColoringType.BG, editingRotation, Color.green, Color.red))
 				{
-					editingRotation = GUILayout.Toggle(editingRotation, ADOEditorUtility.CustomizeRef().stateSerializer, ADOEditorUtility.MapRef().methodMethod, GUILayout.Width(18f), GUILayout.Height(18f));
+					editingRotation = GUILayout.Toggle(editingRotation, ADOEditorUtility.CustomizeRef().edit, ADOEditorUtility.MapRef().compactIconButton, GUILayout.Width(18f), GUILayout.Height(18f));
 				}
 			}
 		}
@@ -6082,16 +5698,16 @@ internal sealed class ADOverhaul
 	{
 		if (shapeHasRadius)
 		{
-			PatchConfiguration("Radius", ref editingRadius);
+			DrawColoredToggleButton("Radius", ref editingRadius);
 		}
 		if (shapeHasHeight)
 		{
-			PatchConfiguration("Height", ref editingHeight);
+			DrawColoredToggleButton("Height", ref editingHeight);
 		}
-		PatchConfiguration("Position", ref editingPosition);
+		DrawColoredToggleButton("Position", ref editingPosition);
 		if (shapeHasRotation)
 		{
-			PatchConfiguration("Rotation", ref editingRotation);
+			DrawColoredToggleButton("Rotation", ref editingRotation);
 		}
 	}
 
@@ -6102,8 +5718,8 @@ internal sealed class ADOverhaul
 			return;
 		}
 		Tools.hidden |= ADOSettings.Instance().hideToolsDuringTesting;
-		EditorApplication.playModeStateChanged -= FillConfiguration;
-		EditorApplication.playModeStateChanged += FillConfiguration;
+		EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+		EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
 		if (testRoot != null)
 		{
 			ADOEditorUtility.TransformHandles(testRoot.transform, counterinstall: true, skipthird: true, readparam2: false, usecaller3: false, ismap4: false, bool_0: true);
@@ -6112,11 +5728,11 @@ internal sealed class ADOverhaul
 		{
 			using (new GUILayout.HorizontalScope())
 			{
-				bool ignorecaller;
-				string tooltip = ((ignorecaller = AddSerializer().hideToolsDuringTesting) ? "Native tools are hidden during test." : "Native tools are visible during test.");
-				using (new GUIColorScope(GUIColorScope.ColoringType.FG, ignorecaller, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
+				bool flag = AddSerializer().hideToolsDuringTesting;
+				string tooltip = (flag ? "Native tools are hidden during test." : "Native tools are visible during test.");
+				using (new GUIColorScope(GUIColorScope.ColoringType.FG, flag, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
 				{
-					if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.CustomizeRef().prototypeSerializer)
+					if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.CustomizeRef().customTool)
 					{
 						tooltip = tooltip
 					}))
@@ -6126,7 +5742,7 @@ internal sealed class ADOverhaul
 					}
 				}
 				GUILayout.FlexibleSpace();
-				GUILayout.Label("Testing", ADOEditorUtility.MapRef().m_WriterSerializer);
+				GUILayout.Label("Testing", ADOEditorUtility.MapRef().centeredBoldRichLabel);
 				Rect lastRect = GUILayoutUtility.GetLastRect();
 				GUILayout.FlexibleSpace();
 				DrawSettingsButton();
@@ -6136,14 +5752,14 @@ internal sealed class ADOverhaul
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
 			{
-				if (ADOEditorUtility.PatchStatus("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
+				if (ADOEditorUtility.ClickableButton("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
 				{
 					ToggleTestMode();
 				}
 			}
 			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
 			{
-				if (ADOEditorUtility.PatchStatus("Restart"))
+				if (ADOEditorUtility.ClickableButton("Restart"))
 				{
 					RestartTestMode();
 				}
@@ -6152,7 +5768,7 @@ internal sealed class ADOverhaul
 			{
 				using (new EditorGUI.DisabledScope(!hasUnappliedTestChanges))
 				{
-					if (ADOEditorUtility.PatchStatus("Apply All Changes"))
+					if (ADOEditorUtility.ClickableButton("Apply All Changes"))
 					{
 						foreach (UnityEngine.Object item in cloneHasUnappliedChanges.Keys.ToList())
 						{
@@ -6460,7 +6076,7 @@ internal sealed class ADOverhaul
 			}
 		}
 		EditorGUI.PropertyField(rect, arrayElementAtIndex, GUIContent.none);
-		if (GUI.Button(position2, ADOEditorUtility.CustomizeRef()._CreatorSerializer, ADOEditorUtility.MapRef().utilsMethod))
+		if (GUI.Button(position2, ADOEditorUtility.CustomizeRef().removeSelection, ADOEditorUtility.MapRef().footerButton))
 		{
 			reference.DeleteArrayElementAtIndex(remove_FIELDAt);
 		}
@@ -6480,7 +6096,7 @@ internal sealed class ADOverhaul
 		RefreshAvatarTables();
 	}
 
-	private static void FillConfiguration(PlayModeStateChange spec)
+	private static void OnPlayModeStateChanged(PlayModeStateChange spec)
 	{
 		if (spec == PlayModeStateChange.ExitingEditMode && isTesting)
 		{
@@ -6549,10 +6165,45 @@ internal sealed class ADOverhaul
 	[DidReloadScripts]
 	private static void WriteConfiguration()
 	{
-		_003C_003Ec__DisplayClass66_0 _003C_003Ec__DisplayClass66_ = new _003C_003Ec__DisplayClass66_0();
 		Type type = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-		_003C_003Ec__DisplayClass66_.publisherContext = type.GetField("s_Initialized", BindingFlags.Static | BindingFlags.NonPublic);
-		_003C_003Ec__DisplayClass66_.CancelProcess();
+		FieldInfo publisherContext = type.GetField("s_Initialized", BindingFlags.Static | BindingFlags.NonPublic);
+		CancelProcess();
+		async void CancelProcess()
+		{
+			try
+			{
+				int num = 0;
+				bool flag2;
+				while (true)
+				{
+					bool num2 = (bool)publisherContext.GetValue(null);
+					bool flag = num2;
+					flag2 = num2;
+					if (flag)
+					{
+						break;
+					}
+					await Task.Delay(200);
+					num++;
+					if (num > 30)
+					{
+						UnityEngine.Debug.LogError("Failed to apply ADO's custom editors automatically.");
+						break;
+					}
+				}
+				if (flag2)
+				{
+					PhysBoneEditor.InstallEditorOverride();
+					PhysBoneColliderEditor.InstallEditorOverride();
+					ContactSenderEditor.SetEditorOverride();
+					ContactReceiverEditor.SetEditorOverride();
+				}
+			}
+			catch (Exception message)
+			{
+				UnityEngine.Debug.LogError(message);
+			}
+		}
 	}
 
 	internal static bool MoveConfiguration()
@@ -6716,7 +6367,7 @@ internal sealed class ADOverhaul
 		using (new GUILayout.HorizontalScope())
 		{
 			EditorGUILayout.PropertyField(def);
-			return DrawIconToggle(testtoken, ADOEditorUtility.CustomizeRef().stateSerializer);
+			return DrawIconToggle(testtoken, ADOEditorUtility.CustomizeRef().edit);
 		}
 	}
 
@@ -6724,37 +6375,37 @@ internal sealed class ADOverhaul
 	{
 		using (new GUIColorScope(GUIColorScope.ColoringType.BG, movefirst, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
 		{
-			movefirst = ADOEditorUtility.PrepareStatus(movefirst, vis, ADOEditorUtility.MapRef().methodMethod, GUILayout.Width(18f), GUILayout.Height(18f));
+			movefirst = ADOEditorUtility.ToggleButton(movefirst, vis, ADOEditorUtility.MapRef().compactIconButton, GUILayout.Width(18f), GUILayout.Height(18f));
 			return movefirst;
 		}
 	}
 
-	private static void PatchConfiguration(string v, ref bool cfg, params GUILayoutOption[] options)
+	private static void DrawColoredToggleButton(string v, ref bool cfg, params GUILayoutOption[] options)
 	{
-		CheckConfiguration(new GUIContent(v), ref cfg, options);
+		DrawColoredToggleButton(new GUIContent(v), ref cfg, options);
 	}
 
-	private static void CheckConfiguration(GUIContent item, ref bool pol, params GUILayoutOption[] options)
+	private static void DrawColoredToggleButton(GUIContent item, ref bool pol, params GUILayoutOption[] options)
 	{
 		using (new GUIColorScope(GUIColorScope.ColoringType.BG, pol, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
 		{
-			pol = ADOEditorUtility.PrepareStatus(pol, item, GUI.skin.button, options);
+			pol = ADOEditorUtility.ToggleButton(pol, item, GUI.skin.button, options);
 		}
 	}
 
-	private static void CallConfiguration(SerializedProperty init, string cont, Action dir = null, params GUILayoutOption[] options)
+	private static void DrawPropertyToggleButton(SerializedProperty init, string cont, Action dir = null, params GUILayoutOption[] options)
 	{
-		RegisterConfiguration(init, new GUIContent(cont), dir, options);
+		DrawPropertyToggleButton(init, new GUIContent(cont), dir, options);
 	}
 
-	private static void RegisterConfiguration(SerializedProperty def, GUIContent visitor, Action control = null, params GUILayoutOption[] options)
+	private static void DrawPropertyToggleButton(SerializedProperty def, GUIContent visitor, Action control = null, params GUILayoutOption[] options)
 	{
 		int positionmap = (def.hasMultipleDifferentValues ? 2 : (def.boolValue ? 1 : 0));
 		using EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope();
 		bool boolValue;
-		using (new GUIColorScope(GUIColorScope.ColoringType.BG, positionmap, ADOEditorUtility.MapRef().m_SerializerMethod))
+		using (new GUIColorScope(GUIColorScope.ColoringType.BG, positionmap, ADOEditorUtility.MapRef().validationColors))
 		{
-			boolValue = ADOEditorUtility.PrepareStatus(def.boolValue, visitor, GUI.skin.button, options);
+			boolValue = ADOEditorUtility.ToggleButton(def.boolValue, visitor, GUI.skin.button, options);
 		}
 		if (changeCheckScope.changed)
 		{
@@ -6858,17 +6509,17 @@ internal sealed class ADOverhaul
 		}
 	}
 
-	private static bool ReadConfiguration(IEnumerable<UnityEngine.Object> param)
+	private static bool DrawTestModeButton(IEnumerable<UnityEngine.Object> param)
 	{
 		using (new GUILayout.HorizontalScope())
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.BG, isTesting, ADOEditorUtility.errorColor))
 			{
-				bool isPlaying;
-				string asset = ((isPlaying = Application.isPlaying) ? "Editor is in PlayMode" : (isTesting ? "Stop Testing - ESC / Enter" : "Test PhysBones in Scene"));
+				bool isPlaying = Application.isPlaying;
+				string asset = (isPlaying ? "Editor is in PlayMode" : (isTesting ? "Stop Testing - ESC / Enter" : "Test PhysBones in Scene"));
 				using (new EditorGUI.DisabledScope(isPlaying))
 				{
-					if (ADOEditorUtility.PatchStatus(asset))
+					if (ADOEditorUtility.ClickableButton(asset))
 					{
 						ToggleTestMode();
 					}
@@ -6880,7 +6531,7 @@ internal sealed class ADOverhaul
 			}
 			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
 			{
-				if (ADOEditorUtility.PatchStatus("Restart", GUILayout.ExpandWidth(expand: false)))
+				if (ADOEditorUtility.ClickableButton("Restart", GUILayout.ExpandWidth(expand: false)))
 				{
 					RestartTestMode();
 				}
@@ -6891,7 +6542,7 @@ internal sealed class ADOverhaul
 			{
 				using (new EditorGUI.DisabledScope(!flag))
 				{
-					if (ADOEditorUtility.PatchStatus("Apply Changes", GUILayout.ExpandWidth(expand: false)))
+					if (ADOEditorUtility.ClickableButton("Apply Changes", GUILayout.ExpandWidth(expand: false)))
 					{
 						UnityEngine.Object[] array2 = array;
 						foreach (UnityEngine.Object obj in array2)
@@ -6918,8 +6569,8 @@ internal sealed class ADOverhaul
 		{
 			return false;
 		}
-		bool hasModifiedProperties;
-		if (hasModifiedProperties = reference.hasModifiedProperties)
+		bool hasModifiedProperties = reference.hasModifiedProperties;
+		if (hasModifiedProperties)
 		{
 			foreach (T item in reg)
 			{
@@ -6961,7 +6612,7 @@ internal sealed class ADOverhaul
 		EditorGUILayout.HelpBox("This is 'Avatar Dynamics Overhaul'. If you don't know what this is, you may have imported it from a package that shouldn't contain it. You can delete the editor script to revert back to original behaviour. Usually found in Packages > DreadScripts - Avatar Dynamics Overhaul. If this is the case, please notify the package creator about this.", MessageType.Warning);
 		using (new GUILayout.HorizontalScope())
 		{
-			if (ADOEditorUtility.LoginStatus("Locate", EditorStyles.toolbarButton))
+			if (ADOEditorUtility.ClickableButton("Locate", EditorStyles.toolbarButton))
 			{
 				UnityEngine.Object obj = AssetDatabase.LoadMainAssetAtPath("Packages/com.dreadscripts.avatardynamicsoverhaul");
 				UnityEngine.Debug.Log("Found through path: " + obj);
@@ -6982,11 +6633,11 @@ internal sealed class ADOverhaul
 					EditorGUIUtility.PingObject(obj);
 				}
 			}
-			if (ADOEditorUtility.LoginStatus("Info", EditorStyles.toolbarButton))
+			if (ADOEditorUtility.ClickableButton("Info", EditorStyles.toolbarButton))
 			{
 				Application.OpenURL("https://linktr.ee/Dreadrith");
 			}
-			if (ADOEditorUtility.LoginStatus("Switch Editor", EditorStyles.toolbarButton))
+			if (ADOEditorUtility.ClickableButton("Switch Editor", EditorStyles.toolbarButton))
 			{
 				ident();
 			}
@@ -7004,20 +6655,20 @@ internal sealed class ADOverhaul
 		}
 	}
 
-	private static void AwakeConfiguration()
+	private static void DrawFeedbackPanel()
 	{
 		DrawPanelHeader("Send Feedback for ADOverhaul", "If you have a suggestion, preference, or something to comment, please send it here!\nNote that the feedback is not anonymous. Abuse may result in blacklisting.");
 		feedbackPanelOpen = isLicensed;
 		feedbackText = EditorGUILayout.TextArea(feedbackText, GUILayout.MinHeight(54f));
 		using (new GUILayout.HorizontalScope())
 		{
-			if (ADOEditorUtility.LoginStatus("Cancel", EditorStyles.toolbarButton, GUILayout.ExpandWidth(expand: false)))
+			if (ADOEditorUtility.ClickableButton("Cancel", EditorStyles.toolbarButton, GUILayout.ExpandWidth(expand: false)))
 			{
 				feedbackPanelOpen = false;
 			}
 			using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(feedbackText) || isSendingFeedback))
 			{
-				if (ADOEditorUtility.LoginStatus("Send Feedback", EditorStyles.toolbarButton))
+				if (ADOEditorUtility.ClickableButton("Send Feedback", EditorStyles.toolbarButton))
 				{
 					if (feedbackText.Length > 2000)
 					{
@@ -7255,88 +6906,263 @@ internal sealed class ADOverhaul
 
 	private static void CloneConfiguration(Action v, bool ispred = false)
 	{
-		_003C_003Ec__DisplayClass138_0 CS_0024_003C_003E8__locals31 = new _003C_003Ec__DisplayClass138_0();
-		CS_0024_003C_003E8__locals31._ConfigContext = ispred;
-		CS_0024_003C_003E8__locals31.m_MockContext = v;
-		CS_0024_003C_003E8__locals31._SpecificationContext = new string[4][]
+		string[][] _SpecificationContext = new string[4][]
 		{
 			new string[3] { "Manufacturer", "Product", "SerialNumber" },
 			new string[1] { "ProcessorId" },
 			new string[1] { "SerialNumber" },
 			new string[4] { "Manufacturer", "PartNumber", "SerialNumber", "Capacity" }
 		};
-		CS_0024_003C_003E8__locals31.attrContext = new StringBuilder();
-		CS_0024_003C_003E8__locals31._WrapperContext = new StringBuilder();
-		CS_0024_003C_003E8__locals31._ParameterContext = EditorPrefs.GetString("DSLICINF", string.Empty);
-		CS_0024_003C_003E8__locals31.m_InterpreterContext = string.IsNullOrWhiteSpace(CS_0024_003C_003E8__locals31._ParameterContext);
-		if (!CS_0024_003C_003E8__locals31.m_InterpreterContext)
+		StringBuilder attrContext = new StringBuilder();
+		StringBuilder _WrapperContext = new StringBuilder();
+		string _ParameterContext = EditorPrefs.GetString("DSLICINF", string.Empty);
+		bool m_InterpreterContext = string.IsNullOrWhiteSpace(_ParameterContext);
+		if (!m_InterpreterContext)
 		{
 			try
 			{
-				CS_0024_003C_003E8__locals31._ParameterContext = PushIdentifier(CS_0024_003C_003E8__locals31._ParameterContext);
+				_ParameterContext = PushIdentifier(_ParameterContext);
 			}
 			catch
 			{
-				CS_0024_003C_003E8__locals31._ParameterContext = string.Empty;
-				CS_0024_003C_003E8__locals31.m_InterpreterContext = true;
+				_ParameterContext = string.Empty;
+				m_InterpreterContext = true;
 				EditorPrefs.DeleteKey("DSLICINF");
 			}
 		}
-		CS_0024_003C_003E8__locals31.m_ObjectContext = new string[4];
-		CS_0024_003C_003E8__locals31.m_ServiceContext = new string[4];
-		CS_0024_003C_003E8__locals31.reponseContext = new string[4];
+		string[] m_ObjectContext = new string[4];
+		string[] m_ServiceContext = new string[4];
+		string[] reponseContext = new string[4];
 		ProcessRunner[] reference = new ProcessRunner[4]
 		{
 			new ProcessRunner("wmic baseboard get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ObjectContext[0] = o;
+				m_ObjectContext[0] = o;
 			}, wantfilter: true),
 			new ProcessRunner("wmic cpu get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ObjectContext[1] = o;
+				m_ObjectContext[1] = o;
 			}, wantfilter: true),
 			new ProcessRunner("wmic diskdrive get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ObjectContext[2] = o;
+				m_ObjectContext[2] = o;
 			}, wantfilter: true),
 			new ProcessRunner("wmic memorychip get *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ObjectContext[3] = o;
+				m_ObjectContext[3] = o;
 			}, wantfilter: true)
 		};
-		CS_0024_003C_003E8__locals31.modelContext = new ProcessRunner[4]
+		ProcessRunner[] modelContext = new ProcessRunner[4]
 		{
 			new ProcessRunner("Get-CimInstance -class Win32_baseboard | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ServiceContext[0] = o;
+				m_ServiceContext[0] = o;
 			}),
 			new ProcessRunner("Get-CimInstance -class Win32_processor | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ServiceContext[1] = o;
+				m_ServiceContext[1] = o;
 			}),
 			new ProcessRunner("Get-CimInstance -class Win32_diskdrive | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ServiceContext[2] = o;
+				m_ServiceContext[2] = o;
 			}),
 			new ProcessRunner("Get-CimInstance -class win32_physicalmemory | Select *", delegate(string o)
 			{
-				CS_0024_003C_003E8__locals31.m_ServiceContext[3] = o;
+				m_ServiceContext[3] = o;
 			})
 		};
-		CS_0024_003C_003E8__locals31._InfoContext = new CancellationTokenSource();
-		CS_0024_003C_003E8__locals31._InfoContext.CancelAfter(10000);
+		CancellationTokenSource _InfoContext = new CancellationTokenSource();
+		_InfoContext.CancelAfter(10000);
 		PrepareIdentifier(reference, delegate
 		{
 			try
 			{
-				CS_0024_003C_003E8__locals31.CompareReg(isCMD: true);
-				CS_0024_003C_003E8__locals31.SetReg();
+				CompareReg(isCMD: true);
+				SetReg();
 			}
 			catch (Exception exc)
 			{
-				CS_0024_003C_003E8__locals31.VerifyReg(isCMD: true, exc);
+				VerifyReg(isCMD: true, exc);
 			}
-		}, CS_0024_003C_003E8__locals31._InfoContext);
+		}, _InfoContext);
+		bool CalcReg(string fullInfo, out string result, string[] properties)
+		{
+			result = string.Empty;
+			if (ReadIdentifier(fullInfo, properties[0], out var template))
+			{
+				(bool, string)[] array = new(bool, string)[properties.Length];
+				for (int i = 0; i < properties.Length; i++)
+				{
+					string result2;
+					bool item = CalculateReg(template, properties[i], out result2);
+					array[i] = (item, result2);
+				}
+				int num = Mathf.CeilToInt((float)array.Length / 2f);
+				if (array.Count(((bool, string) tuple) => !tuple.Item1) < num)
+				{
+					result = string.Join(string.Empty, array.Select(((bool, string) tuple) => tuple.Item2)).Replace(" ", string.Empty);
+					return true;
+				}
+				return false;
+			}
+			return false;
+		}
+		bool CalculateReg((List<string>, Dictionary<string, RangeInt>) cmdParsedOutput, string property, out string result)
+		{
+			if (!TestIdentifier(cmdParsedOutput, property, out var rule))
+			{
+				result = "Default String";
+				return false;
+			}
+			result = ConnectWatcher(property, rule);
+			return true;
+		}
+		void CompareReg(bool isCMD)
+		{
+			bool[] array = new bool[4];
+			for (int i = 0; i < 4; i++)
+			{
+				array[i] = (isCMD ? CalcReg(m_ObjectContext[i], out reponseContext[i], _SpecificationContext[i]) : DestroyReg(m_ServiceContext[i], out reponseContext[i], _SpecificationContext[i]));
+			}
+			bool flag = array[0] || array[1];
+			if ((!flag || !array[2]) && (!flag || !array[3]) && (!array[2] || !array[3]))
+			{
+				throw new Exception("Failed to gather hardware info through " + (isCMD ? "CMD" : "Shell"));
+			}
+		}
+		string ConnectWatcher(string property, string[] extractedValues)
+		{
+			string text = extractedValues.FirstOrDefault((string value) => !string.IsNullOrWhiteSpace(value));
+			if (!m_InterpreterContext)
+			{
+				_003C_003Ec__DisplayClass138_3 _003C_003Ec__DisplayClass138_ = new _003C_003Ec__DisplayClass138_3();
+				text = (InsertIdentifier(_ParameterContext, property, out _003C_003Ec__DisplayClass138_.m_AdvisorContext) ? (extractedValues.FirstOrDefault(_003C_003Ec__DisplayClass138_.StopReg) ?? text) : text);
+			}
+			attrContext.AppendLine(property + ": " + text);
+			return text;
+		}
+		bool DefineReg(string fullInfo, string property, out string result)
+		{
+			if (InsertIdentifier(fullInfo, property, out var filter))
+			{
+				result = ConnectWatcher(property, filter);
+				return true;
+			}
+			result = "Default String";
+			return false;
+		}
+		bool DestroyReg(string fullInfo, out string result, string[] properties)
+		{
+			result = string.Empty;
+			(bool, string)[] array = new(bool, string)[properties.Length];
+			for (int i = 0; i < properties.Length; i++)
+			{
+				string result2;
+				bool item = DefineReg(fullInfo, properties[i], out result2);
+				array[i] = (item, result2);
+			}
+			if (!array.All(((bool, string) tuple) => !tuple.Item1))
+			{
+				result = string.Join(string.Empty, array.Select(((bool, string) tuple) => tuple.Item2)).Replace(" ", string.Empty);
+				return true;
+			}
+			return false;
+		}
+		void SetReg()
+		{
+			EditorPrefs.SetString("DSLICINF", StopIdentifier(attrContext.ToString()));
+			if (ispred)
+			{
+				for (int i = 0; i < 4; i++)
+				{
+					reponseContext[i] += "\r\r";
+				}
+			}
+			string[] array = new string[3]
+			{
+				reponseContext[0] + reponseContext[1],
+				reponseContext[2],
+				reponseContext[3]
+			};
+			using (SHA1 sHA = SHA1.Create())
+			{
+				for (int j = 0; j < 3; j++)
+				{
+					array[j] = BitConverter.ToString(sHA.ComputeHash(Encoding.UTF8.GetBytes(array[j]))).Replace("-", "");
+				}
+			}
+			hardwareId = string.Join("-", array);
+			RestartConfiguration();
+			v();
+		}
+		void VerifyReg(bool isCMD, Exception exc)
+		{
+			if (!isCMD)
+			{
+				isConfirmingTransfer = false;
+				isRequestingTransferCode = false;
+				isVerifyingLicense = false;
+				isActivatingLicense = false;
+			}
+			string text = (isCMD ? "CMD" : "Shell");
+			_WrapperContext.AppendLine("Failed " + text + " Parse");
+			_WrapperContext.AppendLine("Reason: " + exc.Message);
+			_WrapperContext.AppendLine(exc.StackTrace + Environment.NewLine);
+			string[] array = (isCMD ? m_ObjectContext : m_ServiceContext);
+			for (int i = 0; i < 4; i++)
+			{
+				_WrapperContext.AppendLine($"Info {i}:");
+				try
+				{
+					_WrapperContext.AppendLine(array[i]);
+				}
+				catch
+				{
+					_WrapperContext.AppendLine($"Missing Info {i}!");
+				}
+			}
+			if (!isCMD)
+			{
+				switch (EditorUtility.DisplayDialogComplex("Error!", "Generating HWID failed and cannot proceed!\nPlease try the 'Troubleshoot' instructions.\nIf troubleshooting didn't work, press 'Report'.", "Troubleshoot", "Close", "Report"))
+				{
+				case 0:
+					Application.OpenURL("https://dreadrith.com/HWIDHelp");
+					break;
+				case 2:
+				{
+					string text2 = "HWIDInfo";
+					string text3 = "Assets/" + text2;
+					if (EditorUtility.DisplayDialog("Reporting", "Pressing the 'Proceed' button below will generate the file '" + text2 + "' in Assets with your Hardware Information for debugging purposes. Please send that file to @Dreadrith#3238", "Ok", "Cancel"))
+					{
+						File.WriteAllText(text3, StopIdentifier(_WrapperContext.ToString()));
+						AssetDatabase.ImportAsset(text3);
+						EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(text3));
+					}
+					break;
+				}
+				}
+				isVerifyingLicense = false;
+				isActivatingLicense = false;
+				RepaintOpenWindowsDelayed();
+			}
+			else
+			{
+				_InfoContext = new CancellationTokenSource();
+				_InfoContext.CancelAfter(10000);
+				PrepareIdentifier(modelContext, delegate
+				{
+					try
+					{
+						CompareReg(isCMD: false);
+						SetReg();
+					}
+					catch (Exception exc2)
+					{
+						VerifyReg(isCMD: false, exc2);
+					}
+				}, _InfoContext);
+			}
+		}
 	}
 
 	private static void ComputeConfiguration(JsonObject init)
@@ -7498,14 +7324,14 @@ internal sealed class ADOverhaul
 		{
 			using (new GUILayout.HorizontalScope(GUI.skin.box))
 			{
-				GUILayout.Label("License: " + (string.IsNullOrWhiteSpace(licenseVariant) ? "Personal" : licenseVariant), ADOEditorUtility.MapRef().m_ProcSerializer);
+				GUILayout.Label("License: " + (string.IsNullOrWhiteSpace(licenseVariant) ? "Personal" : licenseVariant), ADOEditorUtility.MapRef().noteLeft);
 				GUILayout.FlexibleSpace();
 			}
 			if (!string.IsNullOrWhiteSpace(licensedToDisplayName))
 			{
 				using (new GUILayout.HorizontalScope(GUI.skin.box))
 				{
-					GUILayout.Label("Authorized For: " + licensedToDisplayName, ADOEditorUtility.MapRef()._IdentifierMethod);
+					GUILayout.Label("Authorized For: " + licensedToDisplayName, ADOEditorUtility.MapRef().noteRight);
 					return;
 				}
 			}
@@ -7525,7 +7351,7 @@ internal sealed class ADOverhaul
 				BugReporter.DrawWindow();
 				return false;
 			}
-			AwakeConfiguration();
+			DrawFeedbackPanel();
 			return false;
 		}
 		if (Event.current.type == EventType.Repaint)
@@ -7556,7 +7382,7 @@ internal sealed class ADOverhaul
 				flag &= flag2 && !licenseCheckedThisSession;
 				using (new EditorGUI.DisabledScope(!flag2))
 				{
-					if (ADOEditorUtility.PatchStatus("Activate") || flag)
+					if (ADOEditorUtility.ClickableButton("Activate") || flag)
 					{
 						PopConfiguration();
 					}
@@ -7565,7 +7391,7 @@ internal sealed class ADOverhaul
 				return false;
 			}
 			DrawPanelHeader("Check for License", "This will check for whether you already have a license for your device");
-			if (ADOEditorUtility.LoginStatus(licenseCheckRetryOffered ? "Retry" : "Check", EditorStyles.toolbarButton))
+			if (ADOEditorUtility.ClickableButton(licenseCheckRetryOffered ? "Retry" : "Check", EditorStyles.toolbarButton))
 			{
 				AssetConfiguration(testkey: true);
 			}
@@ -7597,7 +7423,7 @@ internal sealed class ADOverhaul
 			disabledScope = new EditorGUI.DisabledScope(!FindConfiguration() || isRequestingTransferCode);
 			try
 			{
-				if (ADOEditorUtility.PatchStatus(isRequestingTransferCode ? "Sending Verification Code..." : "Send Verification Code"))
+				if (ADOEditorUtility.ClickableButton(isRequestingTransferCode ? "Sending Verification Code..." : "Send Verification Code"))
 				{
 					VerifyIdentifier();
 				}
@@ -7615,7 +7441,7 @@ internal sealed class ADOverhaul
 			EditorGUI.DisabledScope disabledScope = new EditorGUI.DisabledScope(!Regex.IsMatch(transferVerificationCode, "[0-9]{6}") || isConfirmingTransfer);
 			try
 			{
-				if (ADOEditorUtility.PatchStatus(isConfirmingTransfer ? "Transferring..." : "Transfer License"))
+				if (ADOEditorUtility.ClickableButton(isConfirmingTransfer ? "Transferring..." : "Transfer License"))
 				{
 					SetIdentifier();
 				}
@@ -7630,14 +7456,14 @@ internal sealed class ADOverhaul
 
 	private static void DrawPanelHeader(string var1, string ord)
 	{
-		using (new GUILayout.HorizontalScope(ADOEditorUtility.MapRef()._MerchantSerializer))
+		using (new GUILayout.HorizontalScope(ADOEditorUtility.MapRef().bigTitleBackground))
 		{
 			GUILayout.Label(string.Empty, GUILayout.Width(17f), GUILayout.Height(17f));
-			GUILayout.Label(var1, ADOEditorUtility.MapRef().m_WriterSerializer);
-			GUILayout.Label(new GUIContent(ADOEditorUtility.CustomizeRef()._ModelSerializer)
+			GUILayout.Label(var1, ADOEditorUtility.MapRef().centeredBoldRichLabel);
+			GUILayout.Label(new GUIContent(ADOEditorUtility.CustomizeRef().inspectorWindow)
 			{
 				tooltip = ord
-			}, ADOEditorUtility.MapRef().m_ProducerSerializer, GUILayout.Width(17f), GUILayout.Height(17f));
+			}, ADOEditorUtility.MapRef().iconButton, GUILayout.Width(17f), GUILayout.Height(17f));
 		}
 	}
 
@@ -7663,7 +7489,7 @@ internal sealed class ADOverhaul
 				}
 				GUI.SetNextControlName(text);
 				licenseKey = EditorGUILayout.TextField(string.Empty, licenseKey).Trim();
-				ADOEditorUtility.AwakeStatus("License Key", string.IsNullOrWhiteSpace(licenseKey), 80f);
+				ADOEditorUtility.DrawOverlayLabelOnLastRect("License Key", string.IsNullOrWhiteSpace(licenseKey), 80f);
 			}
 			if (!licenseCheckedThisSession && AddConfiguration() && !GetSerializer())
 			{
@@ -7710,7 +7536,7 @@ internal sealed class ADOverhaul
 		using (new GUILayout.HorizontalScope())
 		{
 			GUILayout.FlexibleSpace();
-			if (ADOEditorUtility.InterruptStatus(showingTransferPanel ? "Activate License" : "Transfer License"))
+			if (ADOEditorUtility.LinkButton(showingTransferPanel ? "Activate License" : "Transfer License"))
 			{
 				showingTransferPanel = !showingTransferPanel;
 			}
@@ -7785,7 +7611,7 @@ internal sealed class ADOverhaul
 	{
 		using (new GUIColorScope(GUIColorScope.ColoringType.BG, Color.clear))
 		{
-			if (GUILayout.Button(new GUIContent("Made By @Dreadrith ♡", "https://dreadrith.com/links"), ADOEditorUtility.MapRef()._ContextMethod))
+			if (GUILayout.Button(new GUIContent("Made By @Dreadrith ♡", "https://dreadrith.com/links"), ADOEditorUtility.MapRef().linkNote))
 			{
 				Application.OpenURL("https://dreadrith.com/links");
 			}
@@ -7905,15 +7731,15 @@ internal sealed class ADOverhaul
 		{
 			using (new GUILayout.HorizontalScope())
 			{
-				if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().m_SpecificationSerializer))
+				if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().hamburgerMenu))
 				{
 					ShowContextMenu(col);
 				}
-				if (!ADOSettings.Instance().u_updateHidden && updateAvailable && ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef()._ParameterSerializer))
+				if (!ADOSettings.Instance().u_updateHidden && updateAvailable && ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().updateAvailable))
 				{
 					updateFoldout.target = !updateFoldout.target;
 				}
-				GUILayout.Label("v" + version, ADOEditorUtility.MapRef().m_AuthenticationMethod, GUILayout.ExpandWidth(expand: false));
+				GUILayout.Label("v" + version, ADOEditorUtility.MapRef().noteLeftTight, GUILayout.ExpandWidth(expand: false));
 				if (first != null)
 				{
 					first();
@@ -8036,17 +7862,17 @@ internal sealed class ADOverhaul
 				{
 					using (new EditorGUI.DisabledScope(isDownloadingUpdate))
 					{
-						if (ADOEditorUtility.LoginStatus("Download Update", EditorStyles.toolbarButton))
+						if (ADOEditorUtility.ClickableButton("Download Update", EditorStyles.toolbarButton))
 						{
 							LogoutIdentifier();
 						}
 					}
 				}
-				if (flag2 && ADOEditorUtility.CallStatus(new GUIContent("Open Changelog", AddSerializer().u_updateChangelog), EditorStyles.toolbarButton))
+				if (flag2 && ADOEditorUtility.ClickableButton(new GUIContent("Open Changelog", AddSerializer().u_updateChangelog), EditorStyles.toolbarButton))
 				{
 					Application.OpenURL(AddSerializer().u_updateChangelog);
 				}
-				if (ADOEditorUtility.LoginStatus("Skip for Today", EditorStyles.toolbarButton))
+				if (ADOEditorUtility.ClickableButton("Skip for Today", EditorStyles.toolbarButton))
 				{
 					AddSerializer().u_updateHidden.SetValue(nores: true);
 				}
@@ -8064,8 +7890,8 @@ internal sealed class ADOverhaul
 		{
 			Rect _CallbackContext = EditorGUILayout.GetControlRect(GUILayout.ExpandWidth(expand: true), GUILayout.Height(24f));
 			Rect setup = _CallbackContext;
-			GUI.Label(setup.SliceLeft(24f, isres: true), ADOEditorUtility.CustomizeRef()._ObjectSerializer);
-			GUI.Label(setup, "Announcement", ADOEditorUtility.MapRef().m_ExceptionSerializer);
+			GUI.Label(setup.SliceLeft(24f, isres: true), ADOEditorUtility.CustomizeRef().announcement);
+			GUI.Label(setup, "Announcement", ADOEditorUtility.MapRef().title);
 			announcementFoldout.FadeGroup(delegate
 			{
 				_CallbackContext.height += 18f;
@@ -8073,11 +7899,11 @@ internal sealed class ADOverhaul
 				EditorGUILayout.HelpBox(AddSerializer().u_announcement, MessageType.Info);
 				using (new GUILayout.HorizontalScope())
 				{
-					if (!string.IsNullOrWhiteSpace(AddSerializer().u_announcementLink) && ADOEditorUtility.LoginStatus(AddSerializer().u_announcementLinkName, EditorStyles.toolbarButton))
+					if (!string.IsNullOrWhiteSpace(AddSerializer().u_announcementLink) && ADOEditorUtility.ClickableButton(AddSerializer().u_announcementLinkName, EditorStyles.toolbarButton))
 					{
 						Application.OpenURL(AddSerializer().u_announcementLink);
 					}
-					if (isLicensed && ADOEditorUtility.LoginStatus("Hide", EditorStyles.toolbarButton))
+					if (isLicensed && ADOEditorUtility.ClickableButton("Hide", EditorStyles.toolbarButton))
 					{
 						AddSerializer().u_announcementHidden.SetValue(nores: true);
 						AddSerializer().u_announcementHiddenDate.SetValue(DateTime.UtcNow.ToString(CultureInfo.InvariantCulture));
@@ -8232,7 +8058,7 @@ internal sealed class ADOverhaul
 		{
 			using (new GUILayout.HorizontalScope())
 			{
-				GUILayout.Label(v, ADOEditorUtility.MapRef()._ConsumerMethod);
+				GUILayout.Label(v, ADOEditorUtility.MapRef().sectionTitle);
 				dir?.Invoke();
 			}
 			if (ADOEditorUtility.ClickArea())
@@ -8255,7 +8081,7 @@ internal sealed class ADOverhaul
 			{
 				ADOEditorUtility.IconSpacer();
 				GUILayout.FlexibleSpace();
-				GUILayout.Label(reg, ADOEditorUtility.MapRef().m_WriterSerializer);
+				GUILayout.Label(reg, ADOEditorUtility.MapRef().centeredBoldRichLabel);
 				Rect lastRect = GUILayoutUtility.GetLastRect();
 				GUILayout.FlexibleSpace();
 				DrawSettingsButton();
@@ -8266,7 +8092,7 @@ internal sealed class ADOverhaul
 
 	internal static void DrawOverlay(SceneView ident, Func<Rect> result, Action consumer, float pol2, float ivk3)
 	{
-		Rect ivk4 = ident.AddStatus();
+		Rect sceneViewGUIRect = ident.GetSceneViewGUIRect();
 		ADOEditorUtility.PositionFlag enumValue = ADOSettings.Instance().toolOverlayAlignment.GetEnumValue<ADOEditorUtility.PositionFlag>();
 		bool flag;
 		using (new ADOEditorUtility.SceneViewPanel(ident, pol2, ivk3, enumValue, sceneViewPanelResizeHandle))
@@ -8283,14 +8109,14 @@ internal sealed class ADOverhaul
 		if (flag)
 		{
 			Handles.BeginGUI();
-			ADOSettings.Instance().toolOverlayAlignment.IntValue = (int)ADOEditorUtility.AnchorPicker(enumValue, ivk4);
+			ADOSettings.Instance().toolOverlayAlignment.IntValue = (int)ADOEditorUtility.AnchorPicker(enumValue, sceneViewGUIRect);
 			Handles.EndGUI();
 		}
 	}
 
 	internal static void DrawSettingsButton()
 	{
-		if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().fieldSerializer))
+		if (ADOEditorUtility.IconButton(ADOEditorUtility.CustomizeRef().settingsGear))
 		{
 			ADOverhaulWindow.ShowWindow();
 		}

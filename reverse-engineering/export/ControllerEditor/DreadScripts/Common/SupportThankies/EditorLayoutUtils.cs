@@ -8,46 +8,46 @@ namespace DreadScripts.Common.SupportThankies;
 
 internal static class EditorLayoutUtils
 {
-	private static readonly Color reg = new Color(0.33f, 0.33f, 0.33f);
+	private static readonly Color defaultLineColor = new Color(0.33f, 0.33f, 0.33f);
 
-	public static Type processor;
+	public static Type splitterGUILayoutType;
 
-	private static Type _Observer;
+	private static Type splitterStateType;
 
-	private static ConstructorInfo _Server;
+	private static ConstructorInfo splitterStateConstructor;
 
-	private static MethodInfo thread;
+	private static MethodInfo beginSplitMethod;
 
-	private static MethodInfo policy;
+	private static MethodInfo endLayoutGroupMethod;
 
 	[SpecialName]
 	public static Type SplitterGUILayoutType()
 	{
-		return processor ?? (processor = Type.GetType("UnityEditor.SplitterGUILayout, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
+		return splitterGUILayoutType ?? (splitterGUILayoutType = Type.GetType("UnityEditor.SplitterGUILayout, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
 	}
 
 	[SpecialName]
 	public static Type SplitterStateType()
 	{
-		return _Observer ?? (_Observer = Type.GetType("UnityEditor.SplitterState, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
+		return splitterStateType ?? (splitterStateType = Type.GetType("UnityEditor.SplitterState, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null"));
 	}
 
 	[SpecialName]
 	public static ConstructorInfo SplitterStateConstructor()
 	{
-		if (_Server == null)
+		if (splitterStateConstructor == null)
 		{
-			_Server = SplitterStateType().GetConstructor(new Type[1] { typeof(float[]) });
+			splitterStateConstructor = SplitterStateType().GetConstructor(new Type[1] { typeof(float[]) });
 		}
-		return _Server;
+		return splitterStateConstructor;
 	}
 
 	[SpecialName]
 	public static MethodInfo BeginSplitMethod()
 	{
-		if (thread == null)
+		if (beginSplitMethod == null)
 		{
-			thread = SplitterGUILayoutType().GetMethod("BeginSplit", new Type[4]
+			beginSplitMethod = SplitterGUILayoutType().GetMethod("BeginSplit", new Type[4]
 			{
 				SplitterStateType(),
 				typeof(GUIStyle),
@@ -55,17 +55,17 @@ internal static class EditorLayoutUtils
 				typeof(GUILayoutOption[])
 			});
 		}
-		return thread;
+		return beginSplitMethod;
 	}
 
 	[SpecialName]
 	public static MethodInfo EndLayoutGroupMethod()
 	{
-		if (policy == null)
+		if (endLayoutGroupMethod == null)
 		{
-			policy = typeof(GUILayoutUtility).GetMethod("EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
+			endLayoutGroupMethod = typeof(GUILayoutUtility).GetMethod("EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
 		}
-		return policy;
+		return endLayoutGroupMethod;
 	}
 
 	public static object CreateSplitterState(params float[] relativeSizes)
@@ -115,7 +115,7 @@ internal static class EditorLayoutUtils
 	{
 		if (reg == default(Color))
 		{
-			reg = EditorLayoutUtils.reg;
+			reg = defaultLineColor;
 		}
 		if (res == default(Rect))
 		{
@@ -130,7 +130,7 @@ internal static class EditorLayoutUtils
 	{
 		if (setup == default(Color))
 		{
-			setup = reg;
+			setup = defaultLineColor;
 		}
 		float height = 1.5f;
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.Height(3.5f));
@@ -145,7 +145,7 @@ internal static class EditorLayoutUtils
 	{
 		if (cust == default(Color))
 		{
-			cust = reg;
+			cust = defaultLineColor;
 		}
 		if (first == default(Rect))
 		{
