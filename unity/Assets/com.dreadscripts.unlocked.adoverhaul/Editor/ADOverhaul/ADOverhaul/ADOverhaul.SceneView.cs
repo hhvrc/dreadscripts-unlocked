@@ -1,20 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   CalculateConfiguration -> DrawShapeEditOverlay,       line 5657
-//   CalcConfiguration      -> DrawShapeEditToggles,       line 5687
-//   DeleteConfiguration    -> DrawTestModeOverlay,        line 5704
-//   DefineConfiguration    -> TickTestSimulation,         line 5784
-//   DestroyConfiguration   -> ResolvePhysBoneReflection,  line 5855
-//   NewConfiguration       -> ToggleTestMode,             line 5871
-//   CompareConfiguration   -> RestartTestMode,            line 5889
-//   VerifyConfiguration    -> StartTestMode,              line 5898
-//   SetConfiguration       -> StopTestMode,               line 5970
-//   SortConfiguration      -> SetShapeCapabilities,       line 5992
-//   CustomizeConfiguration -> DrawCollisionTagElement,    line 6034
-//   ConcatConfiguration    -> DrawCollisionTagsHeader,    line 6075
-//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6089
-//   InsertConfiguration    -> PromptForColliderRestart,   line 6579
-//   ViewIdentifier         -> the local function RecordClonePairs, line 8227
+//   DrawShapeEditOverlay -> DrawShapeEditOverlay, line 4554
+//   DrawShapeEditToggles -> DrawShapeEditToggles, line 4584
+//   DrawTestModeOverlay -> DrawTestModeOverlay, line 4601
+//   TickTestSimulation -> TickTestSimulation, line 4681
+//   ResolvePhysBoneReflection -> ResolvePhysBoneReflection, line 4752
+//   ToggleTestMode -> ToggleTestMode, line 4768
+//   RestartTestMode -> RestartTestMode, line 4786
+//   StartTestMode -> StartTestMode, line 4795
+//   StopTestMode -> StopTestMode, line 4879
+//   SetShapeCapabilities -> SetShapeCapabilities, line 4901
+//   DrawCollisionTagElement -> DrawCollisionTagElement, line 4943
+//   DrawCollisionTagsHeader -> DrawCollisionTagsHeader, line 4984
+//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 4998
+//   PromptForColliderRestart -> PromptForColliderRestart, line 5490
+//   RegisterTestClones -> the local function RecordClonePairs, line 4864
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -23,15 +23,14 @@
 // The region is export lines 5667-6089 of the outer ADOverhaul class and holds four things: the
 // shape-edit overlay (5667-5712), the PhysBone test-mode driver and its overlay (5714-6000), the
 // shape capability flags (6002-6019) and the two ReorderableList callbacks of the contact
-// "Collision Tags" list (6044-6089). InvokeConfiguration (6021) lies in the same range and
+// "Collision Tags" list (6044-6089). DrawEditableShapeProperty (6021) lies in the same range and
 // belongs to ADOverhaul.PhysBoneDrawing.cs.
 // The two lambdas DrawTestModeOverlay passes to DrawOverlay are named methods here:
 // DrawTestingHeader (export 5727-5751) and DrawTestModeButtons (5751-5791).
 // The fields are in ADOverhaul.State.cs. The shared overlay frame (DrawTitledOverlay 8076,
 // DrawOverlay 8093, DrawSettingsButton 8117) is in ADOverhaul.Menus.cs, and DrawToggleButton,
 // the export's DrawColoredToggleButton (6383), is in ADOverhaul.AvatarSelection.cs.
-// _003C_003Ec__DisplayClass54_0 (5171) and the ref parameter of ViewIdentifier are the capture of
-// one local List<Transform>, which is the clonesToSelect local again.
+// RegisterTestClones fills the local List<Transform> that is clonesToSelect here.
 // TransformHandles receives the same six flags in the same positions as the export (5725).
 // Scene-GUI registration: DrawShapeEditOverlay is subscribed only by SetShapeEditOverlayActive
 // (ADOverhaul.Lifecycle.cs). DrawTestModeOverlay is subscribed in StartTestMode and removed in
@@ -45,7 +44,7 @@
 // Only four members are still statement-level transcriptions: DrawShapeEditToggles,
 // ResolvePhysBoneReflection, DrawCollisionTagElement (minus its gate) and
 // DrawCollisionTagsHeader, plus StopTestModeOnEnteringPlayMode and PromptForColliderRestart,
-// whose bodies equal OnPlayModeStateChanged (6099-6105) and InsertConfiguration (6589-6604).
+// whose bodies equal OnPlayModeStateChanged (6099-6105) and PromptForColliderRestart (6589-6604).
 // Everything else was reworked after the original port. Per member:
 // 1. DrawShapeEditOverlay calls HandleShapeExit and SetToolsHidden(Shape, EditingShape) where
 //    the export writes Tools.hidden = true (5673). Row count and panel size are unchanged.
@@ -100,11 +99,11 @@
 // 2019 vs 2022
 // No divergence in the export region. DrawShapeEditOverlay (2019 line 5669),
 // DrawShapeEditToggles (5699), DrawTestModeOverlay (5716), RestartTestMode (5902), StopTestMode
-// (2019 PushSystem, 5983), SetShapeCapabilities (6005), DrawCollisionTagElement (6047),
-// DrawCollisionTagsHeader (6088), OnPlayModeStateChanged (6102) and ViewIdentifier (2019
-// DisableStruct, 8240) are identical apart from local names. StartTestMode (2019 DefineSystem,
-// 5911) and ResolvePhysBoneReflection (5868) differ only in the names of two fields.
-// ToggleTestMode (5884) has its last branch inverted. TickTestSimulation (2019 SelectSystem,
+// (5983), SetShapeCapabilities (6005), DrawCollisionTagElement (6047),
+// DrawCollisionTagsHeader (6088), OnPlayModeStateChanged (6102) and RegisterTestClones (8240)
+// are identical apart from local names. StartTestMode
+// (5911) and ResolvePhysBoneReflection (5868) differ only in the names of two fields.
+// ToggleTestMode (5884) has its last branch inverted. TickTestSimulation (2019 line
 // 5796) has the destroyed-component arm of the PhysBone loop and the enable arm of the collider
 // loop the other way round, with the same calls in the same order.
 //

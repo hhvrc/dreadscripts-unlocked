@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   TrackingControlEditor                    -> TrackingControlEditor,   line 284
-//     serializedObject                       -> serializedObject,        line 286
-//     head .. mouth                          -> NOT PORTED, lines 288-306 -- folded into properties
-//     properties                             -> properties,              line 308
-//     labels                                 -> labels,                  line 310
-//     .ctor(StateMachineBehaviour[])         -> .ctor,                   line 314
-//     SetAll                                 -> SetAll,                  line 331
-//     Draw                                   -> Draw,                    line 339
-//   PrintIndexer                             -> NOT PORTED, line 312 -- obfuscator scaffolding
-//   ResolveIndexer                           -> NOT PORTED, line 417 -- obfuscator scaffolding
+//   TrackingControlEditor                    -> TrackingControlEditor,   line 283
+//     serializedObject                       -> serializedObject,        line 285
+//     head .. mouth                          -> NOT PORTED, lines 287-305 -- folded into properties
+//     properties                             -> properties,              line 307
+//     labels                                 -> labels,                  line 309
+//     .ctor(StateMachineBehaviour[])         -> .ctor,                   line 313
+//     SetAll                                 -> SetAll,                  line 330
+//     Draw                                   -> Draw,                    line 338
+//   PrintIndexer                             -> NOT PORTED, line 311 -- obfuscator scaffolding
+//   ResolveIndexer                           -> NOT PORTED, line 416 -- obfuscator scaffolding
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -20,15 +20,9 @@
 // whether that field is null, are omitted. The field is never assigned anywhere in the assembly
 // and the method has no callers - obfuscator scaffolding.
 //
-// Draw was deferred when this file was written and landed on 2026-08-05; the type is complete.
-// All four of its blockers had in fact been ported already, under the English names that replaced
-// the obfuscated ones the note was written against: `m_AlgoAnnotation` is
-// ControllerEditor.selectedStates and `m_ConnectionAnnotation` is
-// ControllerEditor.allStatesHaveTrackingControl (both in ControllerEditor.State.cs), InvokeResolver
-// is EditorUtils.ForEach and ReflectPredicate is EditorUtils.RemoveBehaviourOfType (both in
-// EditorUtils.Behaviours.cs). Nothing new had to be derived. The remaining call targets the note
-// listed as already available - EditorUtils.Button, EditorUtils.styles, EditorUtils.Separator
-// (decompiled MapQueue), GUIColorScope and AnimatorTypeCache.TrackingControlType - were used as-is.
+// Draw uses ControllerEditor.selectedStates and ControllerEditor.allStatesHaveTrackingControl (both in
+// ControllerEditor.State.cs), and EditorUtils.ForEach and EditorUtils.RemoveBehaviourOfType (both in
+// EditorUtils.Behaviours.cs).
 //
 // The one change the port needed: the two ControllerEditor statics are `internal` rather than the
 // shipped `private`, because this type could reach a private static of the window when it was

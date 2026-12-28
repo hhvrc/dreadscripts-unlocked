@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static VisitPredicate       -> AddLayer,            line 3081
-//   static DefinePredicate      -> IsTagTransition,     line 3099
-//   static StartPredicate       -> AddTag,              line 3108
-//   static ReadPredicate        -> RemoveTag,           line 3119
-//   static SelectPredicate      -> HasTag,              line 3125
-//   static RemovePredicate      -> GetTags,             line 3141
-//   static InstantiatePredicate -> GetSystemTags,       line 3147
-//   static AwakePredicate       -> GetUserTags,         line 3154
-//   static ConnectPredicate     -> CopyParameters,      line 3208
+//   static AddLayer             -> AddLayer,            line 2871
+//   static IsTagTransition      -> IsTagTransition,     line 2889
+//   static AddTag               -> AddTag,              line 2898
+//   static RemoveTag            -> RemoveTag,           line 2909
+//   static HasTag               -> HasTag,              line 2915
+//   static GetTags              -> GetTags,             line 2931
+//   static GetSystemTags        -> GetSystemTags,       line 2937
+//   static GetUserTags          -> GetUserTags,         line 2944
+//   static CopyParameters       -> CopyParameters,      line 2998
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -21,8 +21,8 @@
 // tags without the prefix are whatever the user typed. GetSystemTags/GetUserTags are the two
 // halves of that split, and the '_' convention is the only thing distinguishing them.
 //
-// The deep-copy machinery this file used to carry (CopyLayer and the [CompilerGenerated] locals of
-// decompiled CalculatePredicate) was moved to EditorUtils.LayerCopying.cs in the port-reconciliation
+// The deep-copy machinery this file used to carry (CopyLayer and its local functions)
+// was moved to EditorUtils.LayerCopying.cs in the port-reconciliation
 // merges; the prose describing it went with it. What is left here is the tag helpers, AddLayer and
 // CopyParameters.
 //

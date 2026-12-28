@@ -1,13 +1,13 @@
 // Shared by both tools: Session-backed copies of trimmed editor icons.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   CachedIcon -> same, lines 1105-1219
-//   TrimmedIcon -> CachedIcon, line 3526
+//   CachedIcon  -> same, lines 1105-1219
+//   TrimmedIcon -> CachedIcon, line 3382
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/CachedTextureContent.cs
 //   CachedTextureContent -> CachedIcon, lines 8-129
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   CachedIcon -> same, line 7175
+//   CachedIcon -> same, line 7093
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

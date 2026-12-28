@@ -1,39 +1,39 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   shapeFoldout -> same, line 2153
-//   editorOverrideEnabled -> Inspector, line 2158
-//   rootTransform -> dissolved into ADOverhaul.DrawShapeProperties, line 2160
-//   shapeType -> dissolved into ADOverhaul.DrawShapeProperties, line 2162
-//   insideBounds -> dissolved into ADOverhaul.DrawShapeProperties, line 2164
-//   bonesAsSpheres -> dissolved into ADOverhaul.DrawShapeProperties, line 2166
-//   radius -> dissolved into ADOverhaul.DrawShapeProperties, line 2168
-//   height -> dissolved into ADOverhaul.DrawShapeProperties, line 2170
-//   position -> dissolved into ADOverhaul.DrawShapeProperties, line 2172
-//   rotation -> dissolved into ADOverhaul.DrawShapeProperties, line 2174
-//   colliderType -> Inspector, line 2176
-//   sdkColliderEditorType -> Inspector, line 2178
-//   OnInspectorGUI -> same, line 2180
-//   OnSceneGUI -> same, line 2217
-//   MoveToEmpty -> same, line 2223
-//   ConvertToSender -> same, line 2241
-//   ConvertToReceiver -> same, line 2252
-//   ToggleEditorOverride -> same, line 2263
-//   InstallEditorOverride -> InspectorOverride.SetEnabled, line 2268, in ADOverhaul.InspectorInstall.cs
-//   RecomputeShapeCapabilities -> SetShapeCapabilities, line 2282, in ADOverhaul.SceneView.cs
-//   CacheProperties -> dissolved into ADOverhaul.DrawShapeProperties, line 2314
-//   OnEnable -> same, line 2326
-//   OnDisable -> same, line 2332
-//   DisableProperty -> the Shape foldout lambda in OnInspectorGUI, line 2338
-//   RestartProperty -> the inherited target property, line 2343
+//   shapeFoldout -> same, line 2095
+//   editorOverrideEnabled -> Inspector, line 2100
+//   rootTransform -> dissolved into ADOverhaul.DrawShapeProperties, line 2102
+//   shapeType -> dissolved into ADOverhaul.DrawShapeProperties, line 2104
+//   insideBounds -> dissolved into ADOverhaul.DrawShapeProperties, line 2106
+//   bonesAsSpheres -> dissolved into ADOverhaul.DrawShapeProperties, line 2108
+//   radius -> dissolved into ADOverhaul.DrawShapeProperties, line 2110
+//   height -> dissolved into ADOverhaul.DrawShapeProperties, line 2112
+//   position -> dissolved into ADOverhaul.DrawShapeProperties, line 2114
+//   rotation -> dissolved into ADOverhaul.DrawShapeProperties, line 2116
+//   colliderType -> Inspector, line 2118
+//   sdkColliderEditorType -> Inspector, line 2120
+//   OnInspectorGUI -> same, line 2122
+//   OnSceneGUI -> same, line 2159
+//   MoveToEmpty -> same, line 2165
+//   ConvertToSender -> same, line 2183
+//   ConvertToReceiver -> same, line 2194
+//   ToggleEditorOverride -> same, line 2205
+//   InstallEditorOverride -> InspectorOverride.SetEnabled, line 2210, in ADOverhaul.InspectorInstall.cs
+//   RecomputeShapeCapabilities -> SetShapeCapabilities, line 2224, in ADOverhaul.SceneView.cs
+//   CacheProperties -> dissolved into ADOverhaul.DrawShapeProperties, line 2256
+//   OnEnable -> same, line 2268
+//   OnDisable -> same, line 2274
+//   the Shape lambda in OnInspectorGUI -> the Shape section in OnInspectorGUI
+//   TargetObject -> the inherited target property, line 2279
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // NOT PORTED
-// The licence gate that opens OnInspectorGUI (lines 2192-2199: FlushConfiguration, isLicensed,
-// EnableConfiguration) and the inline keyed-hash comparison wrapping the rest of the body (lines
-// 2202-2206). The MoveConfiguration guard on the three context commands (lines 2235, 2253, 2264) is
-// the same gate. GetConfiguration (line 7321, the licence and authorised-for labels) is replaced by
+// The licence gate that opens OnInspectorGUI (lines 2192-2199: DrawLicenseGate, isLicensed,
+// DrawUnlicensedNotice) and the inline keyed-hash comparison wrapping the rest of the body (lines
+// 2202-2206). The RequireLicense guard on the three context commands (lines 2235, 2253, 2264) is
+// the same gate. DrawLicenseHolderInfo (line 7321, the licence and authorised-for labels) is replaced by
 // the Common LicenseFooter.
 //
 // DELIBERATE DEVIATION
@@ -59,7 +59,7 @@
 //   to ADOverhaul.MultiObjectApply, which sets it only for clones in a running test and also for scene
 //   handle edits. The export calls DrawToolHeader
 //   with no arguments. The port adds a "Switch Editor" entry, which the export only offered through
-//   the unlicensed EnableConfiguration path.
+//   the unlicensed DrawUnlicensedNotice path.
 // - ToggleEditorOverride and the three override fields are folded into one InspectorOverride.
 //
 // 2019 vs 2022
@@ -71,7 +71,7 @@
 // Matches the export statement for statement: OnSceneGUI (DrawShapeHandles with kind 0 and
 // Color.green), OnDisable, the ResetFoldouts call in OnEnable, the four MenuItem paths and
 // priorities 896-899, the "Shape" foldout title and the order test toolbar, restart prompt, foldout,
-// apply, repaint, footer, tool header, announcement banner. MapConfiguration (line 6091) and
+// apply, repaint, footer, tool header, announcement banner. InitializeShapeInspector (line 6091) and
 // ADOverhaul.BeginShapeInspectorSession run the same four steps in the same order.
 //
 // Audit status: VERIFIED -- every member of lines 2161-2357 and the helpers it calls were compared with

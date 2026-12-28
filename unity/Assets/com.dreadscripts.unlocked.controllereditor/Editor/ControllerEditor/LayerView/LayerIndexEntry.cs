@@ -2,14 +2,14 @@
 //
 // Ported region: the `private struct LayerIndexEntry` nested in the static ControllerEditor class.
 //
-//   LayerIndexEntry             -> LayerIndexEntry, lines 3159-3182
-//   layer                       -> layer, line 3161
-//   layerIndex                  -> layerIndex, line 3163
-//   .ctor(value, next_cfg)      -> LayerIndexEntry(layer, layerIndex), line 3167
-//   implicit operator           -> implicit operator AnimatorControllerLayer, line 3173
-//   NewProduct                  -> NOT PORTED, line 3165 -- obfuscator scaffolding: a private
+//   LayerIndexEntry             -> LayerIndexEntry, lines 3099-3122
+//   layer                       -> layer, line 3101
+//   layerIndex                  -> layerIndex, line 3103
+//   .ctor(value, next_cfg)      -> LayerIndexEntry(layer, layerIndex), line 3107
+//   implicit operator           -> implicit operator AnimatorControllerLayer, line 3113
+//   NewProduct                  -> NOT PORTED, line 3105 -- obfuscator scaffolding: a private
 //                                  static object that is never assigned.
-//   LoginProduct()              -> NOT PORTED, line 3178 -- obfuscator scaffolding: returns
+//   LoginProduct()              -> NOT PORTED, line 3118 -- obfuscator scaffolding: returns
 //                                  `NewProduct == null`, always true, and has no caller.
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names

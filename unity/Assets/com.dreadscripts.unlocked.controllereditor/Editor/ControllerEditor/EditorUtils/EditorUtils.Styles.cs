@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   Styles -> same, lines 237-515
-//   stylesInstance -> same, line 2047
-//   styles -> same, line 6041
+//   Styles -> same, lines 236-514
+//   stylesInstance -> same, line 1837
+//   styles -> same, line 5956
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -12,7 +12,7 @@
 // compactButton, wrappedBoldRichLabel, largeButton, hugeButton, richLabel, richTextArea, assetLabel
 // and accentLinkLabel. inlineNoteRight and inlineNoteLeft are only assigned in the constructor, which
 // is dropped with them.
-// Read in the export: miniNote (ControllerEditor.cs line 9847, inside StartVisitor, which nothing
+// Read in the export: miniNote (ControllerEditor.cs line 9847, inside DrawCompactToolHeader, which nothing
 // calls, in C# or IL), wrappedRichLabel (lines 9965 and 10013), toggleLabel (EditorUtils.cs line 5463) and the TextFieldDropDown lookup with its cache
 // field (ControllerEditor.cs line 17600). Common EditorGuiUtils.TextFieldDropDown replaces the last.
 // The version label uses noteLeftTight here and in the export's live toolbar (line 9816). The two

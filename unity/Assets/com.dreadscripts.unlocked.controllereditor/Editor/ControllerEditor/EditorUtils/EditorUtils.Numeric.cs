@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static Flip           -> Flip(this ref bool),                   line 2475
-//   static IsBetween      -> IsBetween(this float, float, float),   line 2504
-//   static IsBetween      -> IsBetween(this int, int, int),         line 2513
-//   static IsValidIndex   -> IsValidIndex(this int, IList),         line 2522
-//   static IsValidIndex   -> IsValidIndex(this int, Array),         line 2531
-//   static IsOutside      -> IsOutside(this float, float, float),   line 2540
-//   static IsOutside      -> IsOutside(this int, int, int),         line 2549
-//   static RoundToNearest -> RoundToNearest(this float, int),       line 2558
-//   static RoundToNearest -> RoundToNearest(this int, int),         line 2563
+//   static Flip           -> Flip(this ref bool),                   line 2265
+//   static IsBetween      -> IsBetween(this float, float, float),   line 2294
+//   static IsBetween      -> IsBetween(this int, int, int),         line 2303
+//   static IsValidIndex   -> IsValidIndex(this int, IList),         line 2312
+//   static IsValidIndex   -> IsValidIndex(this int, Array),         line 2321
+//   static IsOutside      -> IsOutside(this float, float, float),   line 2330
+//   static IsOutside      -> IsOutside(this int, int, int),         line 2339
+//   static RoundToNearest -> RoundToNearest(this float, int),       line 2348
+//   static RoundToNearest -> RoundToNearest(this int, int),         line 2353
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
@@ -18,10 +18,6 @@
 // IsOutside is its complement except for NaN, where both can return false. It is kept as a separate method because the original
 // did. RoundToNearest(float, int) rounds to the nearest int first, then hands off to
 // RoundToNearest(int, int) for the multiple-of-step step, matching the chain the original had.
-//
-// The members' earlier obfuscated spellings, in the order listed, were AwakeResolver, MapResolver,
-// ValidateResolver, CustomizeResolver, RateResolver, DestroyResolver, GetResolver, CalcResolver and
-// IncludeResolver.
 //
 // Audit status: VERIFIED -- all nine bodies compared with the export and its IL on 2026-12-28, including
 // how the float range checks treat NaN. Nothing calls either float overload: the only call sites, in the

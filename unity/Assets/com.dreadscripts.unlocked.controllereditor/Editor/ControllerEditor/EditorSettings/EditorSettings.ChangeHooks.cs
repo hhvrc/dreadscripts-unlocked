@@ -5,7 +5,7 @@
 // EditorSettings passes to setting constructors:
 // * onMatchingOptionsChanged: RefreshSharedConditionEditors (lines 1196 and 11820).
 // * onGraphBackgroundChanged: ApplyGraphBackground (lines 1262, 1265, 1353, 1374 and 15049).
-// * onGraphRebuildRequested: PatchAlgo (lines 1268, 1271, 1308-1323 and 15292).
+// * onGraphRebuildRequested: RefreshGraph (lines 1268, 1271, 1308-1323 and 15292).
 // * onLayerListLayoutChanged: UpdateLayerElementHeight (lines 1305 and 7780).
 // * onCategoryViewReset: the layerViewType reset in displayCategoryView (lines 1289-1293).
 //

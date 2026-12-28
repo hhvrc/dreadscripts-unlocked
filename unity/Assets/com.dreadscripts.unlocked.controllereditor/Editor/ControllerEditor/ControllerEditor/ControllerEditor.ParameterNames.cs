@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ConnectAnnotation -> RefreshParameterNames, line 8389
+//   RefreshParameterNames -> RefreshParameterNames, line 6234
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -8,11 +8,10 @@
 // ======================================== NOTES ================================================
 //
 // This file exists to own one member, for the same reason ControllerEditor.CollapsibleSection.cs
-// does: `ConnectAnnotation` is the only writer of the three parameter-name caches, and it is called
+// does: `RefreshParameterNames` is the only writer of the three parameter-name caches, and it is called
 // from a region -- the selection-sync routine -- that belongs to another file. Porting it into
 // ControllerEditor.SelectionSync.cs would have meant that file claiming a decompiled member outside
-// its own region, so it is claimed here instead and exactly one file claims the member. It is now
-// RefreshParameterNames in the export too, at 8394; the MAP line said 9739 before the re-snapshot.
+// its own region, so it is claimed here instead and exactly one file claims the member.
 //
 // ControllerEditor.SelectionSync.cs deferred this call for as long as the ActiveController accessor
 // was unported. That accessor landed as the ActiveController property in

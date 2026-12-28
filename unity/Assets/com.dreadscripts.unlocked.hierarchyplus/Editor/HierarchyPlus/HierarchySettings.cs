@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/HierarchyPlus/DreadScripts/HierarchyPlus/SavedSettings.cs
 //
-//   mapper -> instance, line 735
+//   _data -> instance, line 735
 //   hiddenIconTypes -> hiddenIconTypes, line 739
 //   rowOddColor -> rowOddColor, line 745
 //   rowEvenColor -> rowEvenColor, line 748
@@ -25,74 +25,74 @@
 //   showTransformIcon -> showTransformIcon, line 805
 //   showNonBehaviourIcons -> showNonBehaviourIcons, line 808
 //   linkCursorOnHover -> linkCursorOnHover, line 811
-//   OrderReponse -> Instance, line 815
-//   ConnectReponse -> Instance, line 838
-//   CompareGetter -> Write, line 854
-//   CheckGetter -> Load, line 886
-//   ResetGetter -> Compress, line 969
-//   CancelGetter -> Decompress, line 986
-//   ExcludeGetter -> ColorsActive, line 1001
-//   TestGetter -> IconsActive, line 1010
-//   DefineGetter -> RowColoringActive, line 1019
-//   Invocation -> NOT PORTED, line 18 -- batched saving that nothing uses
-//   RefComposerFilter -> NOT PORTED, line 58 -- batched saving that nothing uses
-//   GetterDispatcherDic -> NOT PORTED, line 723 -- marks separately saved fields, and no field has it
-//   m_Task -> NOT PORTED, line 727 -- never set
-//   _Candidate -> NOT PORTED, line 729 -- part of batched saving
-//   _Writer -> NOT PORTED, line 731 -- part of batched saving
-//   _Tokenizer -> NOT PORTED, line 733 -- always empty, see GetterDispatcherDic
-//   m_Iterator -> NOT PORTED, line 737 -- only raised by ConcatGetter
-//   InitReponse -> NOT PORTED, line 821 -- part of batched saving
-//   UpdateReponse -> NOT PORTED, line 827 -- part of batched saving
-//   constructor -> NOT PORTED, line 847 -- only filled _Tokenizer
-//   CallGetter -> NOT PORTED, line 949 -- no button or menu clears the settings
-//   ConcatGetter -> NOT PORTED, line 957 -- only called by CallGetter
+//   GetSettings -> Instance, line 815
+//   GetData -> Instance, line 838
+//   Save -> Write, line 854
+//   Load -> Load, line 886
+//   CompressString -> Compress, line 969
+//   DecompressString -> Decompress, line 986
+//   GetColorsEnabled -> ColorsActive, line 1001
+//   GetIconsEnabled -> IconsActive, line 1010
+//   GetRowColoringEnabled -> RowColoringActive, line 1019
+//   SaveOnChange -> NOT PORTED, line 18 -- batched saving that nothing uses
+//   SavePauseScope -> NOT PORTED, line 58 -- batched saving that nothing uses
+//   NonSerializedSettingAttribute -> NOT PORTED, line 723 -- marks separately saved fields, and no field has it
+//   saveDisabled -> NOT PORTED, line 727 -- never set
+//   _pendingSave -> NOT PORTED, line 729 -- part of batched saving
+//   _savePaused -> NOT PORTED, line 731 -- part of batched saving
+//   nonSerializedFields -> NOT PORTED, line 733 -- always empty, see NonSerializedSettingAttribute
+//   onClear -> NOT PORTED, line 737 -- only raised by Clear
+//   GetSavePaused -> NOT PORTED, line 821 -- part of batched saving
+//   SetSavePaused -> NOT PORTED, line 827 -- part of batched saving
+//   constructor -> NOT PORTED, line 847 -- only filled nonSerializedFields
+//   AskClear -> NOT PORTED, line 949 -- no button or menu clears the settings
+//   Clear -> NOT PORTED, line 957 -- only called by AskClear
 //
 // The setting types are the shared ones in DreadScripts.Common:
 //
-//   MapperContextStructBuilder._value -> _value, line 106, in ValueSettings.cs
-//   MapperContextStructBuilder._Predicate -> NOT PORTED, line 108 -- no setting passes a change callback
-//   MapReponse -> value, line 111, in ValueSettings.cs
-//   InsertReponse -> value, line 117, in ValueSettings.cs
-//   MapperContextStructBuilder (constructor) -> BoolSetting, line 127, in ValueSettings.cs
-//   CloneReponse -> NOT PORTED, line 134 -- no callers
-//   LogoutReponse -> DrawCheckbox, line 139, in ValueSettings.cs
-//   ManageReponse -> DrawCheckbox, line 144, in ValueSettings.cs
-//   PopReponse -> DrawButton, line 156, in ValueSettings.cs
-//   RegisterReponse -> DrawButton, line 161, in ValueSettings.cs
-//   PrintReponse -> NOT PORTED, line 171 -- no callers
-//   AwakeReponse -> NOT PORTED, line 176 -- only called by PrintReponse
+//   SavedBool._value -> _value, line 106, in ValueSettings.cs
+//   SavedBool.OnChanged -> NOT PORTED, line 108 -- no setting passes a change callback
+//   GetValue -> value, line 111, in ValueSettings.cs
+//   SetValue -> value, line 117, in ValueSettings.cs
+//   SavedBool (constructor) -> BoolSetting, line 127, in ValueSettings.cs
+//   Toggle -> NOT PORTED, line 134 -- no callers
+//   DrawField -> DrawCheckbox, line 139, in ValueSettings.cs
+//   DrawField -> DrawCheckbox, line 144, in ValueSettings.cs
+//   DrawToggle -> DrawButton, line 156, in ValueSettings.cs
+//   DrawToggle -> DrawButton, line 161, in ValueSettings.cs
+//   DrawFoldout -> NOT PORTED, line 171 -- no callers
+//   DrawFoldout -> NOT PORTED, line 176 -- only called by the other overload
 //   implicit operator bool -> the BoolSetting conversion, line 181, in ValueSettings.cs
-//   MapperContextStructBuilder.PrintSpecification -> NOT PORTED, line 186 -- only colors have a reset button
-//   TestAttributeClass -> FloatSetting, line 193, in ValueSettings.cs
-//   Container._value -> _value, line 424, in ValueSettings.cs
-//   Container._Database -> NOT PORTED, line 426 -- no setting passes a change callback
-//   UpdateParameter -> Value, line 429, in ValueSettings.cs
-//   AddParameter -> Value, line 435, in ValueSettings.cs
-//   Container (constructor) -> StringSetting, line 445, in ValueSettings.cs
-//   Container.PrintSpecification -> NOT PORTED, line 452 -- only colors have a reset button
-//   Container.ToString -> NOT PORTED, line 457 -- no callers
-//   ReadParameter -> NOT PORTED, line 462 -- no callers
-//   QueryParameter -> Draw, line 467, in ValueSettings.cs
+//   SavedBool.Reset -> NOT PORTED, line 186 -- only colors have a reset button
+//   SavedFloat -> FloatSetting, line 193, in ValueSettings.cs
+//   SavedString._value -> _value, line 424, in ValueSettings.cs
+//   SavedString.OnChanged -> NOT PORTED, line 426 -- no setting passes a change callback
+//   GetValue -> Value, line 429, in ValueSettings.cs
+//   SetValue -> Value, line 435, in ValueSettings.cs
+//   SavedString (constructor) -> StringSetting, line 445, in ValueSettings.cs
+//   SavedString.Reset -> NOT PORTED, line 452 -- only colors have a reset button
+//   SavedString.ToString -> NOT PORTED, line 457 -- no callers
+//   DrawField -> NOT PORTED, line 462 -- no callers
+//   DrawField -> Draw, line 467, in ValueSettings.cs
 //   Container implicit operator string -> NOT PORTED, line 472 -- no callers
-//   CallbackResolverImporter.m_Class -> NOT PORTED, line 481 -- no setting passes a change callback
+//   SavedColor.OnChanged -> NOT PORTED, line 481 -- no setting passes a change callback
 //   r -> r, line 484, in CompositeSettings.cs
 //   g -> g, line 487, in CompositeSettings.cs
 //   b -> b, line 490, in CompositeSettings.cs
 //   a -> a, line 493, in CompositeSettings.cs
-//   ListParameter -> value, line 496, in CompositeSettings.cs
-//   CloneParameter -> value, line 502, in CompositeSettings.cs
-//   CallbackResolverImporter (component constructor) -> NOT PORTED, line 512 -- no callers
-//   CallbackResolverImporter (constructor) -> ColorSetting, line 523, in CompositeSettings.cs
-//   SetParameter -> NOT PORTED, line 533 -- no callers
-//   EnableParameter -> Draw, line 538, in CompositeSettings.cs
-//   CallbackResolverImporter.PrintSpecification -> Reset, line 554, in CompositeSettings.cs
+//   GetColor -> value, line 496, in CompositeSettings.cs
+//   SetColor -> value, line 502, in CompositeSettings.cs
+//   SavedColor (component constructor) -> NOT PORTED, line 512 -- no callers
+//   SavedColor (constructor) -> ColorSetting, line 523, in CompositeSettings.cs
+//   DrawField -> NOT PORTED, line 533 -- no callers
+//   DrawField -> Draw, line 538, in CompositeSettings.cs
+//   SavedColor.Reset -> Reset, line 554, in CompositeSettings.cs
 //   implicit operator Color -> the ColorSetting conversion, line 559, in CompositeSettings.cs
-//   DatabaseReponseContainer -> NOT PORTED, line 715 -- the base class only held the default for Reset
-//   Test -> NOT PORTED, line 75 -- icon groups that nothing uses
-//   Worker -> NOT PORTED, line 241 -- integer and enum setting that nothing uses
-//   ModelResolverImporter -> NOT PORTED, line 310 -- vector setting that nothing uses
-//   Object -> NOT PORTED, line 566 -- asset setting that only Test uses
+//   SavedValue -> NOT PORTED, line 715 -- the base class only held the default for Reset
+//   NameMatchGroup -> NOT PORTED, line 75 -- icon groups that nothing uses
+//   SavedInt -> NOT PORTED, line 241 -- integer and enum setting that nothing uses
+//   SavedVector -> NOT PORTED, line 310 -- vector setting that nothing uses
+//   SavedObject -> NOT PORTED, line 566 -- asset setting that only Test uses
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

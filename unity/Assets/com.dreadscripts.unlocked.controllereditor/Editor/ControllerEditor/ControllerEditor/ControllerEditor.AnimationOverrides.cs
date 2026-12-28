@@ -1,25 +1,25 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   GetAnimationWindow -> ActiveAnimationWindow, line 14356
-//   GetAnimationWindowState -> WindowState, line 14371
-//   SelectInitializer -> dissolved into AnimationBindingRoot, line 14400
-//   GetAnimationRootGameObject -> AnimationBindingRoot, line 14405
-//   GetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14419
-//   SetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14433
-//   GetPreviewAnimator -> dissolved into SetAnimationControllerFor, line 14439
-//   SetOverrideAnimationController -> SetAnimationControllerFor, line 14449
-//   PrimeAnimationWindowReflection -> dissolved into InstallAnimationOverrides, line 14472
-//   ApplyAnimationWindowFieldsPatch -> EnableAnimationFields, line 14489
-//   PatchAnimationWindow -> InstallAnimationOverrides, line 14497
-//   PlayControlsOnGUIPrefix -> DrawAnimationOverrides, line 14513
-//   InterruptIfOverridingControllerPrefix -> AllowAnimationPlayback, line 14832
-//   ShouldUpdateAnimationSelectionPrefix -> AllowAnimationSelection, line 14837
-//   GetEditorCurveValueTypePost -> EndAnimationBinding, line 14842
-//   CurvesPopupFetchDataPost -> EndAnimationBinding, line 14847
-//   GetEditorCurveValueTypePrefix -> BeginAnimationBinding, line 14852
-//   CurvesPopupFetchDataPrefix -> BeginPopupBinding, line 14857
-//   ShouldUpdateGameObjectSelectionPrefix -> AllowAnimationSelection, line 14862
-//   AnimationWindowSelectionItemGetRootGameObjectPrefix -> UseAnimationRoot, line 14872
+//   GetAnimationWindow -> ActiveAnimationWindow, line 12623
+//   GetAnimationWindowState -> WindowState, line 12638
+//   GetCurrentAnimationRoot -> dissolved into AnimationBindingRoot, line 12667
+//   GetAnimationRootGameObject -> AnimationBindingRoot, line 12672
+//   GetPreviewRoot -> dissolved into SetAnimationControllerFor, line 12686
+//   SetPreviewRoot -> dissolved into SetAnimationControllerFor, line 12700
+//   GetPreviewAnimator -> dissolved into SetAnimationControllerFor, line 12706
+//   SetOverrideAnimationController -> SetAnimationControllerFor, line 12716
+//   PrimeAnimationWindowReflection -> dissolved into InstallAnimationOverrides, line 12739
+//   ApplyAnimationWindowFieldsPatch -> EnableAnimationFields, line 12756
+//   PatchAnimationWindow -> InstallAnimationOverrides, line 12764
+//   PlayControlsOnGUIPrefix -> DrawAnimationOverrides, line 12780
+//   InterruptIfOverridingControllerPrefix -> AllowAnimationPlayback, line 13109
+//   ShouldUpdateAnimationSelectionPrefix -> AllowAnimationSelection, line 13114
+//   GetEditorCurveValueTypePost -> EndAnimationBinding, line 13119
+//   CurvesPopupFetchDataPost -> EndAnimationBinding, line 13124
+//   GetEditorCurveValueTypePrefix -> BeginAnimationBinding, line 13129
+//   CurvesPopupFetchDataPrefix -> BeginPopupBinding, line 13134
+//   ShouldUpdateGameObjectSelectionPrefix -> AllowAnimationSelection, line 13139
+//   AnimationWindowSelectionItemGetRootGameObjectPrefix -> UseAnimationRoot, line 13149
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -69,9 +69,9 @@
 // Every patched method, and every private field, property and method named here, exists exactly once
 // in the UnityEditor.CoreModule.dll reference assembly used for the export, so lookup by name is not
 // ambiguous.
-// TryInstallPatch replaces MapReg and TestReg (2617, 2630). The shipped First throws out of
+// TryInstallPatch replaces both PatchByName overloads (2617, 2630). The shipped First throws out of
 // PatchAnimationWindow on a missing method. Here the failure is recorded and the next hook installs.
-// DeferPatch and ApplyDeferredPatch match IncludeReg (2687) and its counterpart apart from error
+// DeferPatch and ApplyDeferredPatch match RegisterDeferredPatch (2687) and its counterpart apart from error
 // reporting, as HarmonyPatchManager.DeferredPatches.cs describes.
 // EditorUtils.OverlayLabel has the shipped width test, 2.5 offset and styles (EditorUtils 5699).
 // The two AnimationBindingRoot calls in HarmonyPatchManager.Graph.cs (RowCurves and AnimationDrop)

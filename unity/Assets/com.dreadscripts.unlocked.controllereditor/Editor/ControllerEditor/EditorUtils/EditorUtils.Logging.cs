@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static RunResolver     -> Colorize(string, Color),   line 2568
-//   static CloneResolver   -> Colorize(string, LogType), line 2573
-//   static LoginResolver   -> Log,                       line 2588
-//   static ReflectResolver -> LogColored,                line 2609
+//   static Colorize        -> Colorize(string, Color),   line 2358
+//   static Colorize        -> Colorize(string, LogType), line 2363
+//   static Log             -> Log,                       line 2378
+//   static LogColored      -> LogColored,                line 2399
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   editorOverrideEnabled -> Inspector, line 2645
-//   physBoneType -> Inspector, line 2793
-//   sdkPhysBoneEditorType -> Inspector, line 2795
-//   ToggleEditorOverride -> same, line 3869
-//   InstallEditorOverride -> InspectorOverride.SetEnabled, line 3874, in ADOverhaul.InspectorInstall.cs
+//   editorOverrideEnabled -> Inspector, line 2333
+//   physBoneType -> Inspector, line 2481
+//   sdkPhysBoneEditorType -> Inspector, line 2483
+//   ToggleEditorOverride -> same, line 3615
+//   InstallEditorOverride -> InspectorOverride.SetEnabled, line 3620, in ADOverhaul.InspectorInstall.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

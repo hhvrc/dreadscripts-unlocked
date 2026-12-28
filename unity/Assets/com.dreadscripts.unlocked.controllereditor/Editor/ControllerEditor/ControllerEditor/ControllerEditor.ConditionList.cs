@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   MapVisitor  -> RebuildConditionList, line 10602
-//   FillVisitor -> AddCondition, line 11646
+//   RebuildConditionList -> RebuildConditionList, line 8732
+//   OnAddCondition -> AddCondition, line 9885
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

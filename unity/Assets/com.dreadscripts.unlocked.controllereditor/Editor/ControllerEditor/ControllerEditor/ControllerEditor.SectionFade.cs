@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   IncludeAnnotation -> SeparatorIf, line 8521
+//   SeparatorIf       -> SeparatorIf, line 6366
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -15,13 +15,13 @@
 // show/hide wrapper the four sections are nested in". It is not. There is no wrapper, no animation
 // and no nesting: the shipped body is
 //
-//     internal static void IncludeAnnotation(bool calci)
+//     internal static void SeparatorIf(bool calci)
 //     {
-//         if (calci) EditorUtils.MapQueue();
+//         if (calci) EditorUtils.Separator();
 //     }
 //
 // -- a conditional call to the horizontal-rule helper, which is already ported as
-// EditorUtils.Separator (EditorUtils.Separators.cs, decompiled MapQueue at EditorUtils.cs line
+// EditorUtils.Separator (EditorUtils.Separators.cs, EditorUtils.cs line
 // 5933). The four sections are drawn as four flat, consecutive calls in OnGUI; this member only
 // draws the divider *between* two of them, and only when both sides of that divider are actually
 // visible, so a hidden section does not leave a stray rule behind. Window.cs is shared and is not
@@ -35,22 +35,21 @@
 // The call sites are (decompiled 8666-8671); all but the last are written out in
 // ControllerEditor.Window.cs's OnGUI:
 //
-//     ReflectVisitor();                                              // TRANSITION section
-//     IncludeAnnotation(parserAnnotation && (_Descriptor || EditorSettings.GetInstance()
+//     DrawTransitionSection();                                              // TRANSITION section
+//     SeparatorIf(transitionSectionVisible && (stateSectionVisible || EditorSettings.GetInstance()
 //                                            .editingController.GetValue()));
-//     DestroyVisitor();                                              // state section
-//     IncludeAnnotation(_Descriptor && EditorSettings.GetInstance().editingController.GetValue());
-//     ValidateVisitor();                                             // CONTROLLER section
-//     DefineVisitor();                                               // parameter section, deferred
+//     DrawStateSection();                                              // state section
+//     SeparatorIf(stateSectionVisible && EditorSettings.GetInstance().editingController.GetValue());
+//     DrawControllerSection();                                             // CONTROLLER section
+//     DrawToolFooter();                                               // parameter section, deferred
 //
 // The two section labels in capitals were the other way round here until this pass, repeating the
-// mislabel that ControllerEditor.Window.cs's header used to carry. ReflectVisitor (12529) draws the
-// transition section and ValidateVisitor (11806) draws the controller section; the two files that
+// mislabel that ControllerEditor.Window.cs's header used to carry. DrawTransitionSection draws the
+// transition section and DrawControllerSection draws the controller section; the two files that
 // port them, ControllerEditor.TransitionSection.cs and ControllerEditor.ControllerSection.cs, each
-// set out the evidence. The obfuscated names say nothing either way.
+// set out the evidence.
 //
-// where `parserAnnotation` is transitionSectionVisible and `_Descriptor` is stateSectionVisible in
-// this package's names (see ControllerEditor.State.cs). Those conditions belong to the call site,
+// The two flags are in ControllerEditor.State.cs. Those conditions belong to the call site,
 // not to this member, and are not reproduced here.
 //
 // The shipped signature takes no thickness/spacing arguments and so always draws the default rule:

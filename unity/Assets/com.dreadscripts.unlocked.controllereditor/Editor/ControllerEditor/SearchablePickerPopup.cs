@@ -1,23 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/SearchablePickerPopup.cs
 //   nested class PickerEntry -> unchanged,   lines 12-40
 //     index, value, isVisible -> unchanged
-//     extraData    -> content, line 18 -- every caller stored exactly one GUIContent
-//     constructor  -> PickerEntry(T, int),   line 30
+//     extraData -> content, line 18 -- every caller stored exactly one GUIContent
+//     constructor -> PickerEntry(T, int), line 30
 //     FirstExtra() -> NOT PORTED, line 25 -- content is read directly
-//     MapSystem    -> NOT PORTED, line 22 -- obfuscator scaffolding: an always-null static, and
-//     AddSystem()  -> NOT PORTED, line 36 -- the "is it still null" method that reads it
+//     MapSystem -> NOT PORTED, line 22 -- obfuscator scaffolding: an always-null static, and
+//     AddSystem() -> NOT PORTED, line 36 -- the "is it still null" method that reads it
 //   title, searchString, entries, drawEntry, onSelected, searchFilter, hasSearch, maxWidth,
 //   isFirstFrame, scrollPosition, entryRects -> unchanged,   lines 42-62
-//   entryStyle       -> unchanged,   lines 64-74
-//   WriteSystem      -> NOT PORTED, line 76 -- the outer class's own always-null static, and
-//   RemoveSystem()   -> NOT PORTED, line 190 -- its null-check; the same scaffolding as above
-//   constructor      -> SearchablePickerPopup,   line 78
-//   EnableSearch     -> unchanged,   line 87
-//   SortBy           -> unchanged,   line 93
-//   SetExtraData     -> NOT PORTED, line 98 -- callers assign content directly
-//   OnGUI            -> unchanged,   line 107
-//   GetWindowSize    -> unchanged,   line 175
-//   Show             -> NOT PORTED, line 185 -- replaced by ShowAtScreenRect, see the deviations
+//   entryStyle                               -> unchanged,   lines 64-74
+//   WriteSystem                              -> NOT PORTED, line 76 -- the outer class's own always-null static, and
+//   RemoveSystem()                           -> NOT PORTED, line 190 -- its null-check; the same scaffolding as above
+//   constructor                              -> SearchablePickerPopup,   line 78
+//   EnableSearch                             -> unchanged,   line 87
+//   SortBy                                   -> unchanged,   line 93
+//   SetExtraData                             -> NOT PORTED, line 98 -- callers assign content directly
+//   OnGUI                                    -> unchanged,   line 107
+//   GetWindowSize                            -> unchanged,   line 175
+//   Show                                     -> NOT PORTED, line 185 -- replaced by ShowAtScreenRect, see the deviations
 //   Parameters, renamed from the decompiler's placeholders and read off their use sites:
 //     PickerEntry ctor spec/cust_size  -> value/index
 //     ctor param/attr/third/reference2 -> title/items/drawEntry/onSelected
@@ -32,16 +32,10 @@
 // only occurrences of any of the four identifiers in the whole ControllerEditor export are their
 // own declarations and the two null-checks; nothing calls or assigns them.
 //
-// The three EditorUtils helpers this file calls have all landed, and are used here under their real
-// signatures rather than anticipated ones: ColorTexture (decompiled ReflectList) in
-// EditorUtils/EditorUtils.Textures.cs, Separator (decompiled MapQueue) in
-// EditorUtils/EditorUtils.Separators.cs, and the styles accessor (decompiled CalcError) in
-// EditorUtils/EditorUtils.Styles.cs. Two consequences for the call sites here: the separator call
-// passes no arguments, exactly as the decompiled `EditorUtils.MapQueue()` does, so it takes that
-// helper's own defaults; and styles is a property in the port, so the decompiled
-// `EditorUtils.styles()` call becomes a property read. An earlier note in this header said the
-// first two were still unported and named them under the names they were expected to take -- both
-// guesses turned out to match what landed, and the note went stale when those partials arrived.
+// The three EditorUtils helpers this file calls are ColorTexture in EditorUtils.Textures.cs, Separator in
+// EditorUtils.Separators.cs and the styles accessor in EditorUtils.Styles.cs. The separator call passes no
+// arguments, exactly as the export does, so it takes that helper's own defaults. styles is a property in
+// the port, so the decompiled `EditorUtils.styles()` call becomes a property read.
 //
 // ScrollViewScope was lifted into DreadScripts.Common by its own port, which is why this file has a
 // using for that namespace where the decompiled source has none. The two `base.editorWindow` uses

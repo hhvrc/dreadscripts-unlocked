@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CopyTransitionSettings -> CopyTransitionSettings, line 13863
+//   CopyTransitionSettings -> CopyTransitionSettings, line 12134
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -8,7 +8,7 @@
 // ==================================== NOTES ===================================================
 //
 // This file exists to own one member, on the same basis as ControllerEditor.CollapsibleSection.cs:
-// `CustomizeAlgo` sits in the decompiled file's transition-manipulation region, not in any section
+// `CopyTransitionSettings` sits in the decompiled file's transition-manipulation region, not in any section
 // body, and three separate ported files had already named it as their blocker --
 // ControllerEditor.TransitionSection.cs for the transition settings copy/paste buttons,
 // ControllerEditorWindow.cs and ControllerEditorWindow.Defaults.cs for applying the user's default
@@ -28,7 +28,7 @@
 // duration, offset, interruption source and ordering, mute, solo, and can-transition-to-self --
 // the same set the transition settings section draws.
 //
-// The neighbouring `RateAlgo` (line 14709), which is nothing but a two-way type test that forwards
+// The neighbouring `CopyStateTransitionSettings` (line 14709), which is nothing but a two-way type test that forwards
 // to this member when both transitions are state transitions, is not ported and is not claimed
 // here; no ported caller needs it yet.
 //

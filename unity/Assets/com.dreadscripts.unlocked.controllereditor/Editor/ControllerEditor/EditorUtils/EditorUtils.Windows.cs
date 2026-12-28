@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static structProperty -> windowTypeCache,      line 2013
-//   static PatchRules     -> UnmaximizeAllWindows, line 5309
-//   static InterruptRules -> FindWindow,           line 5321
-//   static ManageRules    -> TryFindWindow,        line 5339
-//   static PrintRules     -> FocusWindow,          line 5345
-//   static OrderPredicate   -> SaveToPrefs,        line 2858
-//   static ComparePredicate -> LoadFromPrefs,      line 2871
+//   static windowTypeCache -> windowTypeCache, line 1803
+//   static UnmaximizeAllWindows -> UnmaximizeAllWindows, line 5224
+//   static FindWindow -> FindWindow, line 5236
+//   static TryFindWindow -> TryFindWindow, line 5254
+//   static FocusWindow -> FocusWindow, line 5260
+//   static SaveToPrefs -> SaveToPrefs, line 2648
+//   static LoadFromPrefs -> LoadFromPrefs, line 2661
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

@@ -1,9 +1,9 @@
 // Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this type.
 // Reconstructed from both, which are identical apart from obfuscated names:
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//     PositionFlag -> PositionFlag, line 518
+//     PositionFlag -> PositionFlag, line 517
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//     PositionFlag -> PositionFlag, line 25
+//     PositionFlag -> PositionFlag, line 23
 // The ADOverhaul2019 build declares the same enum with the same values (line 25 there too).
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

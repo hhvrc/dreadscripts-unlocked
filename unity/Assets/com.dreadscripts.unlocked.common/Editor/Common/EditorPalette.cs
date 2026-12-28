@@ -1,22 +1,22 @@
 // Shared by both tools: Colors used by the editor controls.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   validColor -> Valid, line 1699
-//   errorColor -> Error, line 1701
-//   warningColor -> Warning, line 1703
-//   secondaryActionColor -> Secondary, line 1705
-//   highlightColor -> Highlight, line 1707
-//   cautionColor -> NOT PORTED, line 1709 -- no shipped reader
-//   accentColor -> NOT PORTED, line 1711 -- no shipped reader
+//   validColor -> Valid, line 1558
+//   errorColor -> Error, line 1560
+//   warningColor -> Warning, line 1562
+//   secondaryActionColor -> Secondary, line 1564
+//   highlightColor -> Highlight, line 1566
+//   cautionColor -> NOT PORTED, line 1568 -- no shipped reader
+//   accentColor -> NOT PORTED, line 1570 -- no shipped reader
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   infoColor -> NOT PORTED, line 2029 -- no shipped reader
-//   validColor -> Valid, line 2031
-//   errorColor -> Error, line 2033
-//   warningColor -> Warning, line 2035
-//   highlightColor -> Highlight, line 2037
-//   attentionColor -> NOT PORTED, line 2039 -- no shipped reader
-//   accentColor -> NOT PORTED, line 2041 -- read only by the unused accentLinkLabel style
-//   linkColor -> Secondary, line 2043
+//   infoColor -> NOT PORTED, line 1819 -- no shipped reader
+//   validColor -> Valid, line 1821
+//   errorColor -> Error, line 1823
+//   warningColor -> Warning, line 1825
+//   highlightColor -> Highlight, line 1827
+//   attentionColor -> NOT PORTED, line 1829 -- no shipped reader
+//   accentColor -> NOT PORTED, line 1831 -- read only by the unused accentLinkLabel style
+//   linkColor -> Secondary, line 1833
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

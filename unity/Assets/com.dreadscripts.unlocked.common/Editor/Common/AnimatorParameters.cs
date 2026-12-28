@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   AddParameterIfMissing -> TryAddParameter, line 1930
+//   AddParameterIfMissing -> TryAddParameter, line 1789
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   AddNewParameter -> AddNewParameter, line 3297
-//   GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float, out bool) -> TryAddParameter, line 3353
+//   AddNewParameter -> AddNewParameter, line 3207
+//   GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float, out bool) -> TryAddParameter, line 3263
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

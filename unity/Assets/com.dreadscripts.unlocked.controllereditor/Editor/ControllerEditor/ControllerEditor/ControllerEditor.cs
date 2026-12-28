@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   AddItemsToMenu -> same, line 7783
-//   GetAnnotation -> SetTabs, line 8475
+//   AddItemsToMenu -> same, line 5628
+//   SetAllSectionsExpanded -> SetTabs, line 6320
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -14,7 +14,7 @@
 // needed, because each setting requests a save itself. The ten settings are the same set as 8484-8511.
 //
 // NOTES
-// AddHelpLinks covers only the Documentation, extra link and Changelog items of ReadVisitor (export
+// AddHelpLinks covers only the Documentation, extra link and Changelog items of ShowContextMenu (export
 // 9852, items at 9887-9927). It is not claimed above because the rest of that method is not ported
 // here. The isLicensed test around the extra links and Changelog is gone, the Changelog URL points
 // at this repository instead of the vendor one, and the Samples/ submenu branch for more than one

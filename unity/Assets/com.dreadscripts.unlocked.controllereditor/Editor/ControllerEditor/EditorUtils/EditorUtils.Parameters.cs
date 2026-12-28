@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static RunError            -> MaxParameterCost (property), line 7483
-//   static recordProcessor     -> cachedMaxParameterCost,      line 2085
-//   static InterruptList       -> GetRemainingCost,            line 7516
-//   static PatchList           -> CalcSyncedTotalCost,         line 7500
-//   static MoveError           -> IsNetworkSynced,             line 7749
-//   static helperProcessor     -> networkSyncedField,          line 2087
-//   static m_ConsumerProcessor -> networkSyncedFieldResolved,  line 2089
-//   static ManageList          -> NOT PORTED, line 7530 -- RemoveInvalidParameters edits the asset in place and has no caller here
+//   static MaxParameterCost -> MaxParameterCost (property), line 7421
+//   static cachedMaxParameterCost -> cachedMaxParameterCost, line 1875
+//   static GetRemainingCost -> GetRemainingCost, line 7454
+//   static CalcSyncedTotalCost -> CalcSyncedTotalCost, line 7438
+//   static IsNetworkSynced -> IsNetworkSynced, line 7682
+//   static networkSyncedField -> networkSyncedField, line 1877
+//   static networkSyncedFieldResolved -> networkSyncedFieldResolved, line 1879
+//   static RemoveInvalidParameters -> NOT PORTED, line 7468 -- RemoveInvalidParameters edits the asset in place and has no caller here
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
@@ -22,7 +22,7 @@
 //     catch block turns into the 256 fallback.
 //
 // NOTES
-// RunError carries [SpecialName] in the export, so it was a property getter and is one again here.
+// MaxParameterCost carries [SpecialName] in the export, so it was a property getter and is one again here.
 // The HashSet replaces a list. Checking IsNetworkSynced before adding the name keeps the shipped rule
 // that an unsynced entry does not reserve its name.
 // GetRemainingCost has no caller in the package. AvatarTools reads MaxParameterCost directly.

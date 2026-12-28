@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   _AnnotationIdentifier -> foldouts,                     line 2641
-//   m_CodeIdentifier      -> parameterReadoutSplitState,   line 2643
-//   threadAuthentication  -> parameterReadoutSplitStateBuilt, line 2797
-//   OnInspectorGUI        -> unchanged,                    line 2879
-//   ConcatSingleton       -> HandleShortcuts,              line 3562
-//   CollectSingleton      -> BuildParameterReadoutSplitState, line 3996
-//   OnEnable              -> unchanged,                    line 4010
-//   OnDisable             -> unchanged,                    line 4027
-//   ViewSingleton         -> DrawIntegrationTypeToggle,    line 4145
-//   PostSingleton         -> DrawBindingRow,               line 4160
-//   ListSingleton         -> DrawBindingRowIfPresent,      line 4186
-//   ForgotSingleton       -> NOT PORTED, line 4194 -- DrawPropertyWithCurveAndToggle in the current snapshot, a variant of DrawBindingRow with no caller in either build
-//   UpdateSingleton       -> DrawCurveField,               line 4204
+//   foldouts -> foldouts, line 2329
+//   parameterReadoutSplitState -> parameterReadoutSplitState, line 2331
+//   parameterReadoutSplitStateBuilt -> parameterReadoutSplitStateBuilt, line 2485
+//   OnInspectorGUI -> unchanged, line 2567
+//   HandleShortcuts -> HandleShortcuts, line 3306
+//   BuildParameterReadoutSplitState -> BuildParameterReadoutSplitState, line 3742
+//   OnEnable -> unchanged, line 3756
+//   OnDisable -> unchanged, line 3773
+//   DrawIntegrationTypeToggle -> DrawIntegrationTypeToggle, line 3891
+//   DrawBindingRow -> DrawBindingRow, line 3906
+//   DrawBindingRowIfPresent -> DrawBindingRowIfPresent, line 3932
+//   DrawPropertyWithCurveAndToggle -> NOT PORTED, line 3940 -- DrawPropertyWithCurveAndToggle in the current snapshot, a variant of DrawBindingRow with no caller in either build
+//   DrawCurveField -> DrawCurveField, line 3950
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -38,19 +38,19 @@
 // validationColors (779); PlayableLayers() is the base layers followed by the special layers.
 //
 // NOT PORTED
-// The licence gate. The shipped OnInspectorGUI is `if (FlushConfiguration()) { if (!<inline HMAC
-// check>()) return; <the layout> } else if (!isLicensed) EnableConfiguration(ToggleEditorOverride);`
-// (2891-2900 and 3204-3207). FlushConfiguration (7341) draws the activation panel, and
-// EnableConfiguration (6606) draws its Locate, Info and Switch Editor buttons. All of it is
+// The licence gate. The shipped OnInspectorGUI is `if (DrawLicenseGate()) { if (!<inline HMAC
+// check>()) return; <the layout> } else if (!isLicensed) DrawUnlicensedNotice(ToggleEditorOverride);`
+// (2891-2900 and 3204-3207). DrawLicenseGate (7341) draws the activation panel, and
+// DrawUnlicensedNotice (6606) draws its Locate, Info and Switch Editor buttons. All of it is
 // dropped and the layout runs unconditionally.
-// GetConfiguration (7321), the "License: ..." and "Authorized For: ..." labels drawn before
+// DrawLicenseHolderInfo (7321), the "License: ..." and "Authorized For: ..." labels drawn before
 // DrawToolHeader (3201).
 // The `activeEditor = this` assignment in OnEnable (4022). The export's static scene callback
 // repaints through it (3300-3328); the port's instance callback does not need it.
 //
 // DELIBERATE DEVIATION
 // Each item below is a place where the body differs from both builds.
-// 1. footer.Draw() stands where GetConfiguration() was. LicenseFooter is new code in Common.
+// 1. footer.Draw() stands where DrawLicenseHolderInfo() was. LicenseFooter is new code in Common.
 // 2. DrawToolHeader gets an extra "Switch Editor" menu item that calls ToggleEditorOverride. The
 //    export passes no arguments here; its Switch Editor button was on the activation panel
 //    (6640), which is gone.

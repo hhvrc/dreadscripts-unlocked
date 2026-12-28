@@ -1,16 +1,16 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DrawStateSection                  -> DrawStateSection, line 10920
-//   GetVisitor                        -> DrawStateSelection, line 10944
-//   CalcVisitor                       -> DrawStateSettings, line 11222
-//   PrepareMapper                     -> DrawStateParameter, line 17551
-//   DrawParameterDriverElement        -> DrawCompactDriverRow, line 7968
-//   DrawParameterDriverHeader         -> DrawDriverControls, line 8110
-//   OnAddParameterDriver              -> AppendDriverParameter, line 8181
-//   IncludeVisitor                    -> dissolved into DrawBehaviours, line 11264
-//   DrawParameterDriverList           -> dissolved into DrawBehaviours, line 11313
-//   AlignSelectedNodesToMaxX          -> dissolved into AlignNodes, line 13435
-//   AlignSelectedNodesToMinY          -> dissolved into AlignNodes, line 13468
+//   DrawStateSection                  -> DrawStateSection, line 9085
+//   DrawSelectedStates                -> DrawStateSelection, line 9109
+//   DrawStateSettings                 -> DrawStateSettings, line 9382
+//   DrawStateParameterField           -> DrawStateParameter, line 9422
+//   DrawParameterDriverElement        -> DrawCompactDriverRow, line 5813
+//   DrawParameterDriverHeader         -> DrawDriverControls, line 5955
+//   OnAddParameterDriver              -> AppendDriverParameter, line 6026
+//   DrawStateSettingsPlaceholder      -> dissolved into DrawBehaviours, line 9503
+//   DrawParameterDriverList           -> dissolved into DrawBehaviours, line 9552
+//   AlignSelectedNodesToMaxX          -> dissolved into AlignNodes, line 11702
+//   AlignSelectedNodesToMinY          -> dissolved into AlignNodes, line 11735
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteAnnotation -> DrawCollapsibleSection, line 8567
+//   DrawCollapsibleSection -> DrawCollapsibleSection, line 6412
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // ======================================== NOTES ================================================
 //
-// This file exists to own one member. `DeleteAnnotation` is the collapsible-section helper that
+// This file exists to own one member. `DrawCollapsibleSection` is the collapsible-section helper that
 // every section root of the window is built out of -- ControllerEditor.StateSection.cs and
 // ControllerEditor.TransitionSection.cs both named it as their blocker, and both deferred it
 // rather than port it, because whichever of them had ported it would have been claiming a member
@@ -36,8 +36,8 @@
 // so none of the deobfuscator faults this package records elsewhere apply here.
 //
 // The rest of the small static GUI helpers surrounding this one in the decompiled file
-// (RunAnnotation 9882, CloneAnnotation 9891, LoginAnnotation 9900, ReflectAnnotation 9910,
-// CreateAnnotation 9945, NewAnnotation 9950) are not ported and are not claimed here -- this file
+// (TruncateWithEllipsis 9882, TruncateMiddle 9891, DrawVerticalSeparator 9900, DrawCenteredTitle 9910,
+// ObjectLinkButton 9945, ObjectLinkButton 9950) are not ported and are not claimed here -- this file
 // takes only the member its two blocked callers named.
 //
 // ================================ DELIBERATE DEVIATION =========================================

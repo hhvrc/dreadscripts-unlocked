@@ -1,14 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   SetDontSave -> same, line 2393
-//   SetHidden -> same, line 2408
-//   SetDontSaveRecursively -> same, line 2423
+//   SetDontSave -> same, line 2183
+//   SetHidden -> same, line 2198
+//   SetDontSaveRecursively -> same, line 2213
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // NOTES
-// Before the 561e9ec snapshot these three were obfuscated as InitResolver, VisitResolver and
-// DefineResolver.
 // HideFlags helpers on UnityEngine.Object. SetDontSave toggles the DontSaveInEditor|DontSaveInBuild
 // pair (the "temporary object" flags); SetHidden toggles HideInHierarchy|HideInInspector. Both are
 // null-tolerant no-ops, matching the original. SetDontSaveRecursively walks every child transform's

@@ -1,75 +1,75 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   EditorSettings.BoolSetting -> BoolSetting, line 508
-//   EditorSettings.BoolSetting.GetValue -> BoolSetting.value, line 516
-//   EditorSettings.BoolSetting.SetValue -> BoolSetting.value, line 522
-//   EditorSettings.BoolSetting.Toggle -> Toggle, line 539
-//   EditorSettings.BoolSetting.Draw(string) -> Draw, line 544
-//   EditorSettings.BoolSetting.Draw(GUIContent) -> Draw, line 549
-//   EditorSettings.BoolSetting.DrawButton(string) -> DrawButton, line 558
-//   EditorSettings.BoolSetting.DrawButton(GUIContent) -> DrawButton, line 563
-//   EditorSettings.BoolSetting.Reset -> Reset, line 578
-//   EditorSettings.FloatSetting -> FloatSetting, line 585
-//   EditorSettings.FloatSetting.GetValue -> FloatSetting.Value, line 593
-//   EditorSettings.FloatSetting.SetValue -> FloatSetting.Value, line 599
-//   EditorSettings.FloatSetting.Draw(string, bool) -> DrawField, line 616
-//   EditorSettings.FloatSetting.Draw(string, float) -> DrawFieldWithLabelWidth, line 621
-//   EditorSettings.FloatSetting.Draw(GUIContent, bool) -> DrawField, line 628
-//   EditorSettings.FloatSetting.Draw(GUIContent, float) -> DrawFieldWithLabelWidth, line 644
-//   EditorSettings.FloatSetting.DrawSlider(string) -> DrawSlider, line 651
-//   EditorSettings.FloatSetting.DrawSlider(GUIContent) -> DrawSlider, line 656
-//   EditorSettings.FloatSetting.DrawNormalizedSlider(string) -> DrawNormalizedSlider, line 668
-//   EditorSettings.FloatSetting.DrawNormalizedSlider(GUIContent) -> DrawNormalizedSlider, line 673
-//   EditorSettings.FloatSetting.Reset -> Reset, line 678
-//   EditorSettings.EnumSetting -> EnumSetting, line 695
-//   EditorSettings.EnumSetting.IntValue -> IntValue, lines 698-708
-//   EditorSettings.EnumSetting.GetEnumValue -> GetEnumValue, line 715
-//   EditorSettings.EnumSetting.DrawIntField(GUIContent) -> DrawIntField, line 720
-//   EditorSettings.EnumSetting.DrawIntField(string) -> DrawIntField, line 729
-//   EditorSettings.EnumSetting.DrawEnumPopup(GUIContent) -> DrawEnumPopup, line 734
-//   EditorSettings.EnumSetting.DrawEnumPopup(string) -> DrawEnumPopup, line 743
-//   EditorSettings.EnumSetting.FromEnum -> FromEnum, line 748
-//   EditorSettings.StringSetting -> StringSetting, line 876
-//   EditorSettings.StringSetting.GetValue -> StringSetting.Value, line 884
-//   EditorSettings.StringSetting.SetValue -> StringSetting.Value, line 890
-//   EditorSettings.StringSetting.Draw(string) -> Draw, line 907
-//   EditorSettings.StringSetting.Draw(GUIContent) -> Draw, line 912
-//   EditorSettings.StringSetting.Reset -> Reset, line 928
-//   EditorSettings.StringSetting.ToString -> ToString, line 933
+//   EditorSettings.BoolSetting -> BoolSetting, line 507
+//   EditorSettings.BoolSetting.GetValue -> BoolSetting.value, line 515
+//   EditorSettings.BoolSetting.SetValue -> BoolSetting.value, line 521
+//   EditorSettings.BoolSetting.Toggle -> Toggle, line 538
+//   EditorSettings.BoolSetting.Draw(string) -> Draw, line 543
+//   EditorSettings.BoolSetting.Draw(GUIContent) -> Draw, line 548
+//   EditorSettings.BoolSetting.DrawButton(string) -> DrawButton, line 557
+//   EditorSettings.BoolSetting.DrawButton(GUIContent) -> DrawButton, line 562
+//   EditorSettings.BoolSetting.Reset -> Reset, line 577
+//   EditorSettings.FloatSetting -> FloatSetting, line 584
+//   EditorSettings.FloatSetting.GetValue -> FloatSetting.Value, line 592
+//   EditorSettings.FloatSetting.SetValue -> FloatSetting.Value, line 598
+//   EditorSettings.FloatSetting.Draw(string, bool) -> DrawField, line 615
+//   EditorSettings.FloatSetting.Draw(string, float) -> DrawFieldWithLabelWidth, line 620
+//   EditorSettings.FloatSetting.Draw(GUIContent, bool) -> DrawField, line 627
+//   EditorSettings.FloatSetting.Draw(GUIContent, float) -> DrawFieldWithLabelWidth, line 643
+//   EditorSettings.FloatSetting.DrawSlider(string) -> DrawSlider, line 650
+//   EditorSettings.FloatSetting.DrawSlider(GUIContent) -> DrawSlider, line 655
+//   EditorSettings.FloatSetting.DrawNormalizedSlider(string) -> DrawNormalizedSlider, line 667
+//   EditorSettings.FloatSetting.DrawNormalizedSlider(GUIContent) -> DrawNormalizedSlider, line 672
+//   EditorSettings.FloatSetting.Reset -> Reset, line 677
+//   EditorSettings.EnumSetting -> EnumSetting, line 694
+//   EditorSettings.EnumSetting.IntValue -> IntValue, lines 697-707
+//   EditorSettings.EnumSetting.GetEnumValue -> GetEnumValue, line 714
+//   EditorSettings.EnumSetting.DrawIntField(GUIContent) -> DrawIntField, line 719
+//   EditorSettings.EnumSetting.DrawIntField(string) -> DrawIntField, line 728
+//   EditorSettings.EnumSetting.DrawEnumPopup(GUIContent) -> DrawEnumPopup, line 733
+//   EditorSettings.EnumSetting.DrawEnumPopup(string) -> DrawEnumPopup, line 742
+//   EditorSettings.EnumSetting.FromEnum -> FromEnum, line 747
+//   EditorSettings.StringSetting -> StringSetting, line 875
+//   EditorSettings.StringSetting.GetValue -> StringSetting.Value, line 883
+//   EditorSettings.StringSetting.SetValue -> StringSetting.Value, line 889
+//   EditorSettings.StringSetting.Draw(string) -> Draw, line 906
+//   EditorSettings.StringSetting.Draw(GUIContent) -> Draw, line 911
+//   EditorSettings.StringSetting.Reset -> Reset, line 927
+//   EditorSettings.StringSetting.ToString -> ToString, line 932
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   ADOSettings.BoolSetting -> BoolSetting, line 795
-//   ADOSettings.BoolSetting.GetValue -> BoolSetting.value, line 803
-//   ADOSettings.BoolSetting.SetValue -> BoolSetting.value, line 809
-//   ADOSettings.BoolSetting.Toggle -> Toggle, line 826
-//   ADOSettings.BoolSetting.Draw -> Draw, line 831
-//   ADOSettings.BoolSetting.DrawContent -> Draw, line 836
-//   ADOSettings.BoolSetting.DrawButton -> DrawButton, line 848
-//   ADOSettings.BoolSetting.DrawButtonContent -> DrawButton, line 853
-//   ADOSettings.BoolSetting.QueryCollection -> Reset, line 868
-//   ADOSettings.FloatSetting -> FloatSetting, line 875
-//   ADOSettings.FloatSetting.GetValue -> FloatSetting.Value, line 883
-//   ADOSettings.FloatSetting.SetValue -> FloatSetting.Value, line 889
-//   ADOSettings.FloatSetting.DrawField -> DrawField, line 906
-//   ADOSettings.FloatSetting.DrawFieldWithLabelWidth -> DrawFieldWithLabelWidth, line 911
-//   ADOSettings.FloatSetting.DrawFieldContent -> DrawField, line 918
-//   ADOSettings.FloatSetting.DrawFieldWithLabelWidthContent -> DrawFieldWithLabelWidth, line 930
-//   ADOSettings.FloatSetting.DrawSlider -> DrawSlider, line 937
-//   ADOSettings.FloatSetting.DrawSliderContent -> DrawSlider, line 942
-//   ADOSettings.FloatSetting.DrawNormalizedSlider -> DrawNormalizedSlider, line 954
-//   ADOSettings.FloatSetting.DrawNormalizedSliderContent -> DrawNormalizedSlider, line 959
-//   ADOSettings.FloatSetting.QueryCollection -> Reset, line 964
-//   ADOSettings.EnumSetting -> EnumSetting, line 981
-//   ADOSettings.EnumSetting.IntValue -> IntValue, lines 984-994
-//   ADOSettings.EnumSetting.GetEnumValue -> GetEnumValue, line 1001
-//   ADOSettings.EnumSetting.DrawIntFieldContent -> DrawIntField, line 1006
-//   ADOSettings.EnumSetting.DrawIntField -> DrawIntField, line 1011
-//   ADOSettings.EnumSetting.DrawEnumPopupContent -> DrawEnumPopup, line 1016
-//   ADOSettings.EnumSetting.DrawEnumPopup -> DrawEnumPopup, line 1028
-//   ADOSettings.EnumSetting.FromEnum -> FromEnum, line 1033
-//   ADOSettings.StringSetting -> StringSetting, line 1161
-//   ADOSettings.StringSetting.GetValue -> StringSetting.Value, line 1169
-//   ADOSettings.StringSetting.SetValue -> StringSetting.Value, line 1175
-//   ADOSettings.StringSetting.QueryCollection -> Reset, line 1192
-//   ADOSettings.StringSetting.ToString -> ToString, line 1197
+//   ADOSettings.BoolSetting -> BoolSetting, line 794
+//   ADOSettings.BoolSetting.GetValue -> BoolSetting.value, line 802
+//   ADOSettings.BoolSetting.SetValue -> BoolSetting.value, line 808
+//   ADOSettings.BoolSetting.Toggle -> Toggle, line 825
+//   ADOSettings.BoolSetting.Draw -> Draw, line 830
+//   ADOSettings.BoolSetting.DrawContent -> Draw, line 835
+//   ADOSettings.BoolSetting.DrawButton -> DrawButton, line 847
+//   ADOSettings.BoolSetting.DrawButtonContent -> DrawButton, line 852
+//   ADOSettings.BoolSetting.Reset -> Reset, line 867
+//   ADOSettings.FloatSetting -> FloatSetting, line 874
+//   ADOSettings.FloatSetting.GetValue -> FloatSetting.Value, line 882
+//   ADOSettings.FloatSetting.SetValue -> FloatSetting.Value, line 888
+//   ADOSettings.FloatSetting.DrawField -> DrawField, line 905
+//   ADOSettings.FloatSetting.DrawFieldWithLabelWidth -> DrawFieldWithLabelWidth, line 910
+//   ADOSettings.FloatSetting.DrawFieldContent -> DrawField, line 917
+//   ADOSettings.FloatSetting.DrawFieldWithLabelWidthContent -> DrawFieldWithLabelWidth, line 929
+//   ADOSettings.FloatSetting.DrawSlider -> DrawSlider, line 936
+//   ADOSettings.FloatSetting.DrawSliderContent -> DrawSlider, line 941
+//   ADOSettings.FloatSetting.DrawNormalizedSlider -> DrawNormalizedSlider, line 953
+//   ADOSettings.FloatSetting.DrawNormalizedSliderContent -> DrawNormalizedSlider, line 958
+//   ADOSettings.FloatSetting.Reset -> Reset, line 963
+//   ADOSettings.EnumSetting -> EnumSetting, line 980
+//   ADOSettings.EnumSetting.IntValue -> IntValue, lines 983-993
+//   ADOSettings.EnumSetting.GetEnumValue -> GetEnumValue, line 1000
+//   ADOSettings.EnumSetting.DrawIntFieldContent -> DrawIntField, line 1005
+//   ADOSettings.EnumSetting.DrawIntField -> DrawIntField, line 1010
+//   ADOSettings.EnumSetting.DrawEnumPopupContent -> DrawEnumPopup, line 1015
+//   ADOSettings.EnumSetting.DrawEnumPopup -> DrawEnumPopup, line 1027
+//   ADOSettings.EnumSetting.FromEnum -> FromEnum, line 1032
+//   ADOSettings.StringSetting -> StringSetting, line 1160
+//   ADOSettings.StringSetting.GetValue -> StringSetting.Value, line 1168
+//   ADOSettings.StringSetting.SetValue -> StringSetting.Value, line 1174
+//   ADOSettings.StringSetting.Reset -> Reset, line 1191
+//   ADOSettings.StringSetting.ToString -> ToString, line 1196
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

@@ -1,21 +1,21 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   LayerPathNode             -> LayerPathNode, lines 3020-3157
-//     name       -> unchanged
-//     depth      -> unchanged
-//     fullPath   -> unchanged
-//     children   -> unchanged
-//     layers     -> unchanged
+//   LayerPathNode             -> LayerPathNode, lines 2960-3097
+//     name             -> unchanged
+//     depth            -> unchanged
+//     fullPath         -> unchanged
+//     children         -> unchanged
+//     layers           -> unchanged
 //     baseCategoryNode -> unchanged
-//   CategoryPath()            -> CategoryPath (restored to a property; see NOTES), line 3035
-//   .ctor(v, result, dirPtr)  -> LayerPathNode(name, fullPath, categoryDelimiter, baseCategoryName, depth), line 3040
-//   AddLayer(key, selection, positionc) -> AddLayer(path, layer, layerIndex), line 3047
-//   AddEntry(res)             -> AddEntry(entry),                      line 3072
-//   FindClosest(info)         -> FindClosest(path),                    line 3080
-//   FindNode(def)             -> FindNode(path),                       line 3097
-//   GetOrCreateBaseCategory() -> GetOrCreateBaseCategory,              line 3114
-//   WalkPath(param, selection, isres) -> WalkPath(path, action, includeSelf), line 3128
-//   StripRootPrefix(item)     -> StripRootPrefix(path) (now an instance method), line 3153
+//   CategoryPath() -> CategoryPath (restored to a property; see NOTES), line 2975
+//   .ctor(v, result, dirPtr) -> LayerPathNode(name, fullPath, categoryDelimiter, baseCategoryName, depth), line 2980
+//   AddLayer(key, selection, positionc) -> AddLayer(path, layer, layerIndex), line 2987
+//   AddEntry(res) -> AddEntry(entry), line 3012
+//   FindClosest(info) -> FindClosest(path), line 3020
+//   FindNode(def) -> FindNode(path), line 3037
+//   GetOrCreateBaseCategory() -> GetOrCreateBaseCategory, line 3054
+//   WalkPath(param, selection, isres) -> WalkPath(path, action, includeSelf), line 3068
+//   StripRootPrefix(item) -> StripRootPrefix(path) (now an instance method), line 3093
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

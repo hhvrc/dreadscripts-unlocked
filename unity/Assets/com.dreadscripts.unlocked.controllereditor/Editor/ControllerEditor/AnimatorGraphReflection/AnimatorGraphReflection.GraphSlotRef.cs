@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
-//   nested readonly struct GraphSlotRef -> GraphSlotRef, line 781
-//     slot        -> slot,        line 783
-//     Node()      -> Node,        line 788
-//     Edges()     -> Edges,       line 794
-//     constructor -> GraphSlotRef(Slot), line 799
-//   TestStruct    -> NOT PORTED, line 785 -- obfuscator scaffolding: a never-assigned object field,
+//   nested readonly struct GraphSlotRef -> GraphSlotRef, line 775
+//     slot        -> slot,        line 777
+//     Node()      -> Node,        line 782
+//     Edges()     -> Edges,       line 788
+//     constructor -> GraphSlotRef(Slot), line 793
+//   TestStruct    -> NOT PORTED, line 779 -- obfuscator scaffolding: a never-assigned object field,
 //                    read only by IncludeStruct below. It carries no behaviour.
-//   IncludeStruct -> NOT PORTED, line 804 -- obfuscator scaffolding: returns `TestStruct == null`,
+//   IncludeStruct -> NOT PORTED, line 798 -- obfuscator scaffolding: returns `TestStruct == null`,
 //                    a constant true, and nothing calls it.
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

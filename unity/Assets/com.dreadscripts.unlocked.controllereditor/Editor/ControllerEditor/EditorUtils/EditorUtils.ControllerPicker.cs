@@ -1,24 +1,24 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   enum   PathOption       -> PathOption,       line 1250
-//   enum   PlaneAxis        -> PlaneAxis,        line 1257
-//   struct ControllerPicker -> ControllerPicker, line 1265
-//     IsValid()             -> IsValid (property; [SpecialName] in the decompilation)
-//     Set(descriptor, layerType, allowNull)             -> Set, line 1287
-//     Set(descriptor, layerType, controller, allowNull) -> Set, line 1292
-//     Set(controller, allowNull)                        -> Set, line 1302
-//     Process()                                         -> Process, line 1310
-//     Draw(onSelected, label)                           -> Draw, line 1326
-//     OnControllerSelected(...)                         -> OnControllerSelected, line 1348
-//     OnControllerCreated(controller)                   -> OnControllerCreated, line 1363
+//   enum   PathOption       -> PathOption,       line 1249
+//   enum   PlaneAxis        -> PlaneAxis,        line 1256
+//   struct ControllerPicker -> ControllerPicker, line 1264
+//     IsValid() -> IsValid (property; [SpecialName] in the decompilation)
+//     Set(descriptor, layerType, allowNull) -> Set, line 1286
+//     Set(descriptor, layerType, controller, allowNull) -> Set, line 1291
+//     Set(controller, allowNull) -> Set, line 1301
+//     Process() -> Process, line 1309
+//     Draw(onSelected, label) -> Draw, line 1325
+//     OnControllerSelected(...) -> OnControllerSelected, line 1347
+//     OnControllerCreated(controller) -> OnControllerCreated, line 1362
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // The three members that the first pass on this file left out are ported now that what they call
 // exists. They reach the rest of EditorUtils as:
-//   ChangeList, line 7439 -> GetPlayableLayerController, Common/AvatarSelection.cs
-//   SortList,   line 7448 -> SetPlayableLayerController, EditorUtils.AvatarDescriptor.cs
-//   PopRules,   line 4078 -> AssetField<T>,              EditorUtils.Fields.cs
-//   CallRules,  line 4203 -> IsMissing,                  EditorUtils.Fields.cs
+//   GetPlayableLayerController, line 7357 -> GetPlayableLayerController, Common/AvatarSelection.cs
+//   SetPlayableLayerController,   line 7366 -> SetPlayableLayerController, EditorUtils.AvatarDescriptor.cs
+//   AssetField,   line 3997 -> AssetField<T>,              EditorUtils.Fields.cs
+//   IsMissing,  line 4122 -> IsMissing,                  EditorUtils.Fields.cs
 // The type is complete apart from the note below.
 //
 // Deliberately unported: the AssetCandidate / SelectCandidate() pair, line 1279 and 1369. That is

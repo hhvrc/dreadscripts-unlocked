@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class MotionRenamerWindow -> lifted to a top-level type, lines 3908-3984
-//     _ManagerMapper       -> motions
-//     _ItemMapper          -> newName
-//     _SpecificationMapper -> focusPending
-//   OnGUI                -> OnGUI,        line 3916
-//   OnLostFocus          -> OnLostFocus,  line 3980
+//   nested class MotionRenamerWindow -> lifted to a top-level type, lines 3846-3922
+//     motions      -> motions
+//     newName      -> newName
+//     focusPending -> focusPending
+//   OnGUI                -> OnGUI,        line 3854
+//   OnLostFocus          -> OnLostFocus,  line 3918
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //

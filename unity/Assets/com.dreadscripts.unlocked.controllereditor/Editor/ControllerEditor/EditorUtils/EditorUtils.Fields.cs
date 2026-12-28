@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CallRules    -> IsMissing(this UnityEngine.Object, out bool), line 4203
-//   static PopRules     -> AssetField<T>(string, ...),                   line 4078
-//   static ComputeRules -> AssetField<T>(GUIContent, ...),               line 4083
+//   static IsMissing    -> IsMissing(this UnityEngine.Object, out bool), line 4122
+//   static AssetField   -> AssetField<T>(string, ...),                   line 3997
+//   static AssetField   -> AssetField<T>(GUIContent, ...),               line 4002
 // IsMissing is named for what it returns rather than for the question it is usually asked: the
 // decompiled body returns true when the reference is *not* usable, and every call site branches on
 // that to pick placeholder text, so "IsAssigned" would read backwards at each of them.
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// PopRules and ComputeRules are an obfuscator-split overload pair -- the first does nothing but
+// The two AssetField methods are an overload pair -- the first does nothing but
 // wrap its label in a GUIContent and forward. Both entry points are kept. The export's three outside
 // callers pass a plain string: ControllerPicker.Draw (1342), ParameterCostTracker.Draw (1488) and
 // MenuClipboardState.Draw (1691). Only ControllerPicker is still in the package. tests/PORT-AUDIT.md
@@ -37,21 +37,21 @@
 //                                            delete-key clear and forwarding a null pick.
 //     cust7 / asset7       -> assetExtension file extension for assets created from this field.
 //                                            Null means "look it up from T" (decompiled
-//                                            CancelRules), which falls back to "asset".
+//                                            TryGetAssetExtension), which falls back to "asset".
 //
 //   The members the body calls and where each one lives now:
-//     VerifyResolver, line 2680   -> Expand,               EditorUtils.Rects.cs
-//     VerifyQueue, line 6094      -> the inline Delete and SoftDelete test in AssetField
-//     PrintRules, line 5345       -> FocusWindow,          EditorUtils.Windows.cs
-//     InstantiateRules, line 4595 -> Common.DropArea.Handle, Common/DropArea.cs
-//     MoveRules, line 4158        -> AssetButtons,         EditorUtils.AssetButtons.cs
-//     CancelRules, line 4210      -> TryGetAssetExtension, EditorUtils.AssetTypes.cs
-//     ConcatList, line 6483       -> Common.ObjectPicker.Show, through PickAsset in EditorUtils.AssetButtons.cs
-//     configurationProperty / _WrapperProcessor (lines 2031/2035) -> EditorPalette.Valid / EditorPalette.Warning,
+//     Expand, line 2470 -> Expand,               EditorUtils.Rects.cs
+//     DeletePressed, line 6009 -> the inline Delete and SoftDelete test in AssetField
+//     FocusWindow, line 5260 -> FocusWindow,          EditorUtils.Windows.cs
+//     HandleDragAndDrop, line 4514 -> Common.DropArea.Handle, Common/DropArea.cs
+//     AssetButtons, line 4077 -> AssetButtons,         EditorUtils.AssetButtons.cs
+//     TryGetAssetExtension, line 4129 -> TryGetAssetExtension, EditorUtils.AssetTypes.cs
+//     ShowObjectPicker, line 6398 -> Common.ObjectPicker.Show, through PickAsset in EditorUtils.AssetButtons.cs
+//     validColor / warningColor (lines 1821/1825) -> EditorPalette.Valid / EditorPalette.Warning,
 //                                    Common/EditorPalette.cs
 //
 // NOTES
-// Decompiled CallRules ends `return !flag | cfg;` -- never assigned, or destroyed. Unity's own null
+// Decompiled IsMissing ends `return !flag | cfg;` -- never assigned, or destroyed. Unity's own null
 // test is true in exactly those two cases, so IsMissing returns that directly.
 //
 // Audit status: VERIFIED -- both AssetField overloads and IsMissing compared again with current export

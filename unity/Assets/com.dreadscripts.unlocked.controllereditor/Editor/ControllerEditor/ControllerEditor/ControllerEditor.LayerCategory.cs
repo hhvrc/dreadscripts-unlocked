@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   GetLayerCategoryTags(AnimatorControllerLayer) -> GetCategoryTags, line 16216
-//   RebuildLayerCategories()                      -> BuildLayerTree, line 15965
-//   GetCategoryBaseName()                         -> dissolved into EditorSettings.Instance reads, line 15302
-//   GetCategoryDelimiter()                        -> dissolved into EditorSettings.Instance reads, line 15348
+//   GetLayerCategoryTags(AnimatorControllerLayer) -> GetCategoryTags, line 14493
+//   RebuildLayerCategories()                      -> BuildLayerTree, line 14242
+//   GetCategoryBaseName()                         -> dissolved into EditorSettings.Instance reads, line 13579
+//   GetCategoryDelimiter()                        -> dissolved into EditorSettings.Instance reads, line 13625
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.
@@ -17,7 +17,7 @@
 //
 // NOTES
 // HarmonyPatchManager.Graph.LayerPanel owns the rest of RebuildLayerCategories, the breadcrumb row
-// (RestartMapper, line 16059) and the list setup (AddMapper, line 16125). It rebuilds when
+// (DrawLayerCategoryTabs, line 16059) and the list setup (CreateCategoryLayerList, line 16125). It rebuilds when
 // LayerTreeChanged reports a change, instead of after each edit, and restores the open category with
 // FindNode, falling back to the root as the export does. RefreshCategoryNames (line 16048) is
 // evaluated when LayerMenu opens. LayerTreeChanged compares the delimiter, base name, sort flag, layer
@@ -34,7 +34,7 @@
 //
 // Audit status: VERIFIED -- GetCategoryTags was compared with lines 16221-16232, BuildLayerTree with
 // lines 15985-16037 and LayerPathNode with lines 3025-3162 (2026-12-28). They match apart from the
-// missing state machine case. RebuildLayerCategories, RestartMapper and AddMapper were compared with
+// missing state machine case. RebuildLayerCategories, DrawLayerCategoryTabs and CreateCategoryLayerList were compared with
 // LayerPanel. Whether GetDirtyCount changes on Undo is decided in native code; the export does not
 // rebuild on Undo. Not run in Unity.
 

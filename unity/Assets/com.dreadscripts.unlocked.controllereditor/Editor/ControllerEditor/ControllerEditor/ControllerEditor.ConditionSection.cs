@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   NewVisitor -> DrawTransitionConditions, line 11504
+//   DrawTransitionConditions -> DrawTransitionConditions, line 9743
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -57,8 +57,7 @@
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
 // Audit status: VERIFIED -- re-diffed 2026-12-27 statement for statement against the current
-// export, where the member is still NewVisitor at ControllerEditor.cs 11509-11549 (the MAP line
-// said 12672, a pre-re-snapshot number that no longer landed on a declaration):
+// export (DrawTransitionConditions, ControllerEditor.cs 11509-11549 at that time):
 // the box scope, the showMatchingOptions guard, all three DrawButton calls with their on/off labels
 // and their green/red colours, the change check and its RefreshSharedConditions call, the
 // disabled scope's predicate, the three-way list choice, the KeyDown filter and the down/up pair,

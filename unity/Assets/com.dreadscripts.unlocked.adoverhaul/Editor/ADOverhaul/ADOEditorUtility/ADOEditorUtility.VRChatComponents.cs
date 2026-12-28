@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   CompareVal -> AddShape, line 3537
-//   VerifyVal -> AddShape, line 3550
-//   SetVal -> AddShape, line 3562
-//   SortVal -> AddShape, line 3575
-//   InvokeVal -> AddShape, line 3587
-//   CustomizeVal -> AddShape, line 3599
+//   CopyToContactSender -> AddShape, line 3393
+//   CopyToContactSender -> AddShape, line 3406
+//   CopyToContactReceiver -> AddShape, line 3418
+//   CopyToContactReceiver -> AddShape, line 3431
+//   CopyToPhysBoneCollider -> AddShape, line 3443
+//   CopyToPhysBoneCollider -> AddShape, line 3455
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

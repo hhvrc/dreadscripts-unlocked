@@ -1,19 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static CalculateQueue -> OverlayLabel(string, ...), line 5715
-//   static TestQueue      -> OverlayLabel(string, ...), line 5720
+//   static OverlayLabel   -> OverlayLabel(string, ...), line 5630
+//   static OverlayLabel   -> OverlayLabel(string, ...), line 5635
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // NOTES
-// These are the layout overloads of the Rect label in EditorUtils.OverlayLabels.cs. CalculateQueue
-// has no draw parameter and forwards true, which is the default here, so the two collapse into one
-// method. Its other four parameters are TestQueue's minus draw, in the same order. The form kept is
-// TestQueue's, which all three shipped call sites use (ControllerEditor.cs 9501, 14529 and 14558). A
-// call written against CalculateQueue has to skip draw by name.
+// These are the layout overloads of the Rect label in EditorUtils.OverlayLabels.cs. The export has two.
+// The one without a draw parameter forwards true, which is the default here, so they collapse into one
+// method. The form kept is the one with draw, which all three shipped call sites use
+// (ControllerEditor.cs 9501, 14529 and 14558). A call written against the other has to skip draw by name.
 //
-// ADOverhaul has the same forward, AwakeStatus, now DrawOverlayLabelOnLastRect in the 2022 export of
+// ADOverhaul has the same forward, DrawOverlayLabelOnLastRect in the 2022 export of
 // ADOEditorUtility.cs. It is not ported there.
 //
 // Audit status: VERIFIED -- both forwards were compared with the current export, argument for argument.

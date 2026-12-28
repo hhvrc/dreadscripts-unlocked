@@ -1,17 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   RepaintOpenWindowsDelayed -> dissolved into ApplyCachedUpdateInfo, line 7586
-//   RepaintOpenWindows -> same, line 7591
-//   DrawCreditLink -> same, line 7600, in LicenseFooter.cs
-//   DrawToolHeader -> same, line 7718
-//   ShowContextMenu -> BuildMenu, line 7750, in LicenseFooter.cs
-//   DrawUpdateBanner -> same, line 7834
-//   DrawAnnouncementBanner -> same, line 7873
-//   ApplyCachedUpdateInfo -> same, line 7997
-//   DrawFoldoutBox -> same, line 8045
-//   DrawTitledOverlay -> same, line 8066
-//   DrawOverlay -> same, line 8083
-//   DrawSettingsButton -> same, line 8107
+//   RepaintOpenWindowsDelayed -> dissolved into ApplyCachedUpdateInfo, line 6784
+//   RepaintOpenWindows -> same, line 6789
+//   DrawCreditLink -> same, line 6798, in LicenseFooter.cs
+//   DrawToolHeader -> same, line 6918
+//   ShowContextMenu -> BuildMenu, line 6950, in LicenseFooter.cs
+//   DrawUpdateBanner -> same, line 7034
+//   DrawAnnouncementBanner -> same, line 7073
+//   ApplyCachedUpdateInfo -> same, line 7197
+//   DrawFoldoutBox -> same, line 7245
+//   DrawTitledOverlay -> same, line 7266
+//   DrawOverlay -> same, line 7283
+//   DrawSettingsButton -> same, line 7307
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

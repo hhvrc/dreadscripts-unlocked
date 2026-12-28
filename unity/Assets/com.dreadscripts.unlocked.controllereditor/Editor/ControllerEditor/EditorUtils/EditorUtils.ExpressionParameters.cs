@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   CloneParameter(VRCExpressionParameters.Parameter) -> Clone, line 7717
-//   CopyTo -> same, line 7724
-//   SetNetworkSynced -> NOT PORTED, line 7733 -- CopyTo was its only caller and now copies the field with the others
+//   CloneParameter(VRCExpressionParameters.Parameter) -> Clone, line 7650
+//   CopyTo -> same, line 7657
+//   SetNetworkSynced -> NOT PORTED, line 7666 -- CopyTo was its only caller and now copies the field with the others
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

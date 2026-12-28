@@ -1,30 +1,30 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   EasyDynamicsFunctions -> same, lines 36-41
-//   m_Param -> NOT PORTED, line 43 -- no reader in either build
-//   prototype -> NOT PORTED, line 45 -- no reader in either build
-//   banner -> same, line 47
-//   selectedFunction -> same, line 49
-//   m_Issuer -> NOT PORTED, line 51 -- no reader in either build
-//   facade -> NOT PORTED, line 53 -- no reader in either build
-//   m_Composer -> NOT PORTED, line 55 -- no reader in either build
-//   m_Annotation -> NOT PORTED, line 57 -- no reader in either build
-//   editorFoldout -> same, line 59
-//   handlesFoldout -> same, line 61
-//   overlayFoldout -> same, line 63
-//   ShowWindow -> same, line 66
-//   OnGUI -> same, line 71
-//   DrawEasyDynamicsGUI -> same, line 84
-//   DrawSettingsGUI -> same, line 97
-//   OnEnable -> same, line 161
+//   EasyDynamicsFunctions -> same, lines 35-40
+//   m_Param -> NOT PORTED, line 42 -- no reader in either build
+//   prototype -> NOT PORTED, line 44 -- no reader in either build
+//   banner -> same, line 46
+//   selectedFunction -> same, line 48
+//   m_Issuer -> NOT PORTED, line 50 -- no reader in either build
+//   facade -> NOT PORTED, line 52 -- no reader in either build
+//   m_Composer -> NOT PORTED, line 54 -- no reader in either build
+//   m_Annotation -> NOT PORTED, line 56 -- no reader in either build
+//   editorFoldout -> same, line 58
+//   handlesFoldout -> same, line 60
+//   overlayFoldout -> same, line 62
+//   ShowWindow -> same, line 65
+//   OnGUI -> same, line 70
+//   DrawEasyDynamicsGUI -> same, line 83
+//   DrawSettingsGUI -> same, line 96
+//   OnEnable -> same, line 160
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // DELIBERATE DEVIATION
 // The window is a top-level type. In the export it is nested in ADOverhaul (lines 35-166).
-// OnGUI is not gated. The export draws only when FlushConfiguration(this) reports a licence (line
-// 74) and draws the licence strip with GetConfiguration between the separator and the tool header
+// OnGUI is not gated. The export draws only when DrawLicenseGate(this) reports a licence (line
+// 74) and draws the licence strip with DrawLicenseHolderInfo between the separator and the tool header
 // (line 78). footer.Draw() stands in that position.
 // banner is a Common.ToolBanner instance field. The export holds a static
 // ADOEditorUtility.BannerDownloader built with the DreadBanner.png address, a flag and a cache

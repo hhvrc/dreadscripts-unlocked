@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   ClickArea -> same, line 2793
+//   ClickArea -> same, line 2648
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

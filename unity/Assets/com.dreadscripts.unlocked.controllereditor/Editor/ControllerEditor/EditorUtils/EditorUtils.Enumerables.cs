@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static CreateRules     -> ForEach(IEnumerable, Action<T>), line 4935
-//   static IncludeRules    -> LogEach,      line 4884
-//   static RunRules        -> Distinct,     line 4892
-//   static CloneRules      -> WhereNotNull, line 4905
-//   static LoginRules      -> Except,       line 4910
-//   static ReflectRules    -> Cast,         line 4922
-//   static NewRules        -> GetValueOrDefault, line 4943
-//   static GetRules        -> IsNullOrEmpty(T[]),  line 4858
-//   static CalcRules       -> IsNullOrEmpty(IList), line 4871
-//   static CheckRules      -> Args,         line 5113
+//   static ForEach           -> ForEach(IEnumerable, Action<T>), line 4850
+//   static LogEach           -> LogEach,      line 4799
+//   static Distinct          -> Distinct,     line 4807
+//   static WhereNotNull      -> WhereNotNull, line 4820
+//   static Except            -> Except,       line 4825
+//   static Cast              -> Cast,         line 4837
+//   static GetValueOrDefault -> GetValueOrDefault, line 4858
+//   static IsNullOrEmpty     -> IsNullOrEmpty(T[]),  line 4773
+//   static IsNullOrEmpty     -> IsNullOrEmpty(IList), line 4786
+//   static Args              -> Args,         line 5028
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //

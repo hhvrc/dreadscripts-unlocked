@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   AnchorPicker -> same, line 2119
+//   AnchorPicker -> same, line 1978
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
@@ -21,8 +21,7 @@
 // which run outside it and already registered immediately.
 //
 // 2019 vs 2022
-// The bodies agree (2019 line 2210). 2019 writes the two axis tests without inverted branches and
-// names the cursor and flag helpers CallManager and ListManager.
+// The bodies agree (2019 line 2210). 2019 writes the two axis tests without inverted branches.
 //
 // NOTES
 // PositionFlag, its anchor predicates and GetFlags live in DreadScripts.Common. The shipped IsRight,

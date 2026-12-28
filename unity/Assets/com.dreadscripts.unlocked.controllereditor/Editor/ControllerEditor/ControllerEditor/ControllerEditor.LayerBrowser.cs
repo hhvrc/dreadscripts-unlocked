@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   OnDrawLayerPrefix(ref Rect, ref int) -> DrawCompactLayer, line 15505
-//   IsLiveLinkEnabled()                  -> dissolved into LayerWeight, line 8252
-//   GetToolPreviewAnimator()             -> dissolved into LayerWeight, line 8262
+//   OnDrawLayerPrefix(ref Rect, ref int) -> DrawCompactLayer, line 13782
+//   IsLiveLinkEnabled()                  -> dissolved into LayerWeight, line 6097
+//   GetToolPreviewAnimator()             -> dissolved into LayerWeight, line 6107
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.
@@ -27,7 +27,7 @@
 // NOTES
 // DrawLayerBrowser and its foldout, name filter, weight sliders and row buttons have no counterpart
 // in the export. LayerCategories, CategoryPaths, InCategory and PickCategory are flat helpers for
-// that browser. InCategory also replaces the segment comparison in RestartMapper (lines 16078-16095)
+// that browser. InCategory also replaces the segment comparison in DrawLayerCategoryTabs (lines 16078-16095)
 // for LayerPanel. FileNewLayer carries the category naming and tagging from AddNewLayerPrefix
 // (lines 15803-15806 and 15815-15818); its caller is HarmonyPatchManager.AfterNewLayer.
 //

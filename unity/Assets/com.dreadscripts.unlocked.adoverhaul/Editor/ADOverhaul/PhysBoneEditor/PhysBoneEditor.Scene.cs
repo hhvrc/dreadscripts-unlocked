@@ -1,20 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   _003C_003Ec__DisplayClass120_1 -> dissolved into ApplyScalar, lines 2629-2639
-//   activeEditor -> sceneEditor, line 2657
-//   toolSelectionDragControlId -> sceneClickControl, line 2659
-//   toolSelectionResizeHandle -> selectorResize, line 2661
-//   activeEndpointSlider -> same, line 2789
-//   endpointSliderDirection -> same, line 2791
-//   OnSceneGUI -> same, line 3200
-//   DuringSceneGUI -> DrawSceneOverlay, line 3223
-//   DrawToolSelectionOverlay -> DrawSceneTools, line 3333
-//   CheckGizmosEnabled -> dissolved into DrawSceneTools, line 3412
-//   DrawEditingOverlay -> dissolved into DrawSceneTools, line 3429
-//   DrawEndpointHandles -> same, line 3503
-//   ForEachWeightedNode -> GetNodeWeight, line 3606
-//   AdjustCurveAtNode -> EditCurveAtDepth, line 3620
-//   DrawPropertyHandles -> DrawNodePropertyHandles, line 3693
+//   activeEditor -> sceneEditor, line 2345
+//   toolSelectionDragControlId -> sceneClickControl, line 2347
+//   toolSelectionResizeHandle -> selectorResize, line 2349
+//   activeEndpointSlider -> same, line 2477
+//   endpointSliderDirection -> same, line 2479
+//   OnSceneGUI -> same, line 2886
+//   DuringSceneGUI -> DrawSceneOverlay, line 2909
+//   DrawToolSelectionOverlay -> DrawSceneTools, line 3019
+//   CheckGizmosEnabled -> dissolved into DrawSceneTools, line 3098
+//   DrawEditingOverlay -> dissolved into DrawSceneTools, line 3115
+//   DrawEndpointHandles -> same, line 3189
+//   ForEachWeightedNode -> GetNodeWeight, line 3350
+//   AdjustCurveAtNode -> EditCurveAtDepth, line 3364
+//   DrawPropertyHandles -> DrawNodePropertyHandles, line 3437
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -108,7 +107,7 @@
 // - Radius handles: size and the next-radius arithmetic reduce to lines 3779-3784. Value graph: dot
 //   size clamp, dotted line 5, "F2" labels, label offset 0.01, polyline width 3.
 // - Drag dispatch when the dragged PhysBone is in the passed array: for one PhysBone, and for
-//   several with neither key, with Shift and with Alt, against lines 3802-3846 and DisplayClass120_1.
+//   several with neither key, with Shift and with Alt, against lines 3802-3846.
 // ApplyEndpointOffset, OffsetEndpoint and EditProperty (lines 4232, 4275, 4287) are owned by
 // PhysBoneEditor.EndpointEditing.cs.
 // BoneChainTree, BoneNode, SphereHandle, DrawSphereHandle and RadiusHandle were compared with

@@ -1,16 +1,16 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ExecuteSelectedControllerAction -> ApplyControllerAction, line 11871
-//   GetLayersForScope -> dissolved into ApplyControllerAction, line 11996
-//   GetStateMachinesForActionScope -> dissolved into ApplyControllerAction, line 12015
-//   CollectUsedParametersInLayer -> dissolved into CopySelectedLayers, line 12045
-//   CollectUsedParametersInStateMachine -> dissolved into CopySelectedLayers, line 12050
-//   ReplaceParameterInStateMachine -> RewriteParameters, line 12448
-//   ReplaceParameterInParameterDrivers -> RewriteBehaviours, line 12563
-//   RemoveParameterUsagesFromStateMachine -> dissolved into RewriteParameters, line 12621
-//   AppendSuffixToLayerParameters -> dissolved into CopySelectedLayers, line 12725
-//   AssetMapper -> dissolved into ApplyControllerAction, line 17624
-//   UpdateMapper -> dissolved into ApplyControllerAction, line 17638
+//   ExecuteSelectedControllerAction -> ApplyControllerAction, line 10110
+//   GetLayersForScope -> dissolved into ApplyControllerAction, line 10258
+//   GetStateMachinesForActionScope -> dissolved into ApplyControllerAction, line 10277
+//   CollectUsedParametersInLayer -> dissolved into CopySelectedLayers, line 10307
+//   CollectUsedParametersInStateMachine -> dissolved into CopySelectedLayers, line 10312
+//   ReplaceParameterInStateMachine -> RewriteParameters, line 10710
+//   ReplaceParameterInParameterDrivers -> RewriteBehaviours, line 10825
+//   RemoveParameterUsagesFromStateMachine -> dissolved into RewriteParameters, line 10883
+//   AppendSuffixToLayerParameters -> dissolved into CopySelectedLayers, line 10987
+//   MatchesActionSourceName -> dissolved into ApplyControllerAction, line 10232
+//   ParameterMatchesActionSource -> dissolved into ApplyControllerAction, line 10244
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

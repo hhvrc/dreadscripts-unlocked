@@ -1,11 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   nested class QuickToggleWindow, line 4144
-//   UtilityWindowBase<QuickToggleWindow>.OnCustomGUI -> OnCustomGUI, line 4645
+//   UtilityWindowBase<QuickToggleWindow>.OnCustomGUI -> OnCustomGUI, line 4310
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member name is
 // the durable reference.
 //
-// CreateFor in QuickToggleWindow.ClipWriting.cs builds the row callbacks corresponding to
-// AssetTests at line 4492. This file draws the window body.
+// CreateFor is in QuickToggleWindow.ClipWriting.cs and builds the row callbacks.
 //
 // DELIBERATE DEVIATION
 // After targetList.Draw() the port sets canConfirm from ValidTargets() and shows an info box when

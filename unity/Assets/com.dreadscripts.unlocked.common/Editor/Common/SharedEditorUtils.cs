@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   AddLinkCursor -> same, line 2885
-//   CallManager -> AddCursorRect, line 2897
-//   RemoveManager -> Separator, line 2938
-//   centeredBoldRichLabel -> CreateCenteredTitle, line 659, in ToolStyles.cs
-//   m_MappingTemplate -> NOT PORTED, line 1780 -- cursor deferral was removed
-//   deferringCursorRects -> NOT PORTED, line 1782 -- cursor deferral was removed
-//   BeginDeferredCursorRects -> NOT PORTED, line 2716 -- cursor deferral was removed
-//   ClearDeferredCursorRects -> NOT PORTED, line 2725 -- cursor deferral was removed
-//   EndDeferredCursorRects -> NOT PORTED, line 2730 -- cursor deferral was removed
+//   AddLinkCursor -> same, line 2640
+//   AddCursorRect -> AddCursorRect, line 2652
+//   Separator -> Separator, line 2693
+//   centeredBoldRichLabel -> CreateCenteredTitle, line 657, in ToolStyles.cs
+//   deferredCursorRects -> NOT PORTED, line 1539 -- cursor deferral was removed
+//   deferringCursorRects -> NOT PORTED, line 1541 -- cursor deferral was removed
+//   BeginDeferredCursorRects -> NOT PORTED, line 2471 -- cursor deferral was removed
+//   ClearDeferredCursorRects -> NOT PORTED, line 2480 -- cursor deferral was removed
+//   EndDeferredCursorRects -> NOT PORTED, line 2485 -- cursor deferral was removed
 //
 // Line numbers are relative to the decompiled snapshot at the time of the audit; the member
 // names are the durable reference.

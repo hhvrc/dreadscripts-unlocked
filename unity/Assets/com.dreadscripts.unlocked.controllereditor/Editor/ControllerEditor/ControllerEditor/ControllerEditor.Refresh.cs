@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   PatchAlgo()        -> RequestAnimatorRebuild, line 15287
-//   RebuildGraph(bool) -> RebuildAnimatorGraph, line 15292
+//   RefreshGraph()     -> RequestAnimatorRebuild, line 13564
+//   RebuildGraph(bool) -> RebuildAnimatorGraph, line 13569
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.
@@ -12,7 +12,7 @@
 // this from one queued EditorApplication.update callback instead:
 // * It covers every open Animator window and logs a failure per window. It skips the rebuild for a
 //   window without a controller. A request no longer waits for the graph to draw.
-// * PatchAlgo rebuilds immediately, including from settings callbacks. RequestAnimatorRebuild queues
+// * RefreshGraph rebuilds immediately, including from settings callbacks. RequestAnimatorRebuild queues
 //   the work and combines repeated requests. RefreshEdges calls RebuildAnimatorGraph directly when it
 //   needs the new edges in the same event.
 // * A rebuild always requests a repaint. RebuildGraph receives false, as in every export call.

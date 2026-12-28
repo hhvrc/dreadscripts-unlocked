@@ -1,19 +1,19 @@
 // Reconstructed from: reverse-engineering/export/HierarchyPlus/DreadScripts/HierarchyPlus/HierarchyPlus.cs
 //
-//   identifier -> scroll, line 157
-//   m_Attribute -> showColors, line 159
-//   _Policy -> showMainColors, line 161
-//   _Indexer -> showMiscColors, line 163
-//   _Order -> showComponents, line 165
-//   m_Account -> NOT PORTED, line 167 -- unused
-//   filter -> showHiddenTypes, line 169
-//   registry -> showRowColors, line 171
-//   RemoveInitializer -> Open, line 191
-//   OnGUI -> OnGUI, line 197
-//   WriteInitializer -> DrawCredit, line 350
-//   MoveInitializer -> the foldout in DrawHiddenTypes, line 549
-//   ValidateInitializer -> Foldout, line 554
-//   PatchInitializer -> DrawColor, line 559
+//   scroll -> scroll, line 146
+//   colorsFoldout -> showColors, line 148
+//   mainColorsFoldout -> showMainColors, line 150
+//   miscColorsFolddout -> showMiscColors, line 152
+//   iconsFoldout -> showComponents, line 154
+//   coloredItemsFoldout -> NOT PORTED, line 156 -- unused
+//   hiddenIconsFoldout -> showHiddenTypes, line 158
+//   rowShadingFolout -> showRowColors, line 160
+//   OpenSettings -> Open, line 180
+//   OnGUI -> OnGUI, line 186
+//   w_Credit -> DrawCredit, line 339
+//   Foldout -> the foldout in DrawHiddenTypes, line 554
+//   Foldout -> Foldout, line 559
+//   DrawColorSetting -> DrawColor, line 564
 //
 // Reconstructed from: reverse-engineering/packages/com.dreadscripts.hierarchyplus/Editor/HierarchyPlus.cs
 //

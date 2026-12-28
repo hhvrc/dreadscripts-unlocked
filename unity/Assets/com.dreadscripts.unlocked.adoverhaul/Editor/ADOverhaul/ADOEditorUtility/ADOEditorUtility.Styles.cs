@@ -2,8 +2,8 @@
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
 //   Styles -> same, lines 629-797
-//   _AttributeSerializer -> stylesInstance, line 1715
-//   MapRef -> the styles accessor, line 2950
+//   stylesInstance -> stylesInstance, line 1574
+//   styles -> the styles accessor, line 2805
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

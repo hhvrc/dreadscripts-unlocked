@@ -1,5 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   ColorTexture -> same, line 7133
+//   ColorTexture -> same, line 7051
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

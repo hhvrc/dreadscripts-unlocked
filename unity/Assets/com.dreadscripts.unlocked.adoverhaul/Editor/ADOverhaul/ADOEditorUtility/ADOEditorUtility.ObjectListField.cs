@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   ObjectListField -> same, line 2184
+//   ObjectListField -> same, line 2043
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
@@ -23,8 +23,7 @@
 // DuringSceneGUI. Both callers of this method are inspector code (ADOverhaul.cs lines 2949 and 3036).
 //
 // 2019 vs 2022
-// The bodies agree (2019 line 2269). 2019 writes the null-entry test without the inverted branch and
-// names the params overload of AddToArray as SetManager.
+// The bodies agree (2019 line 2269). 2019 writes the null-entry test without the inverted branch.
 //
 // Audit status: VERIFIED -- the body and all four replaced helpers diffed against both builds. Row
 // loop, null pruning with the index step back, both prompt strings, the multiple-values early return

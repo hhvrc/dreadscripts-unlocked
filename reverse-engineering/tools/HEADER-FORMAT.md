@@ -76,18 +76,12 @@ Two shorthands are allowed in the `<ported name>` column:
   `the styles accessor`, `lifted to a top-level type`, `dissolved into <member>`.
   The checker does not verify these, so prefer a real name where one exists.
 
-`<decompiled name>` is the identifier the member had in `reverse-engineering/export/` **at the
-time this file was ported**. It is deliberately not required to still match: once
-a name is chosen it gets written back into the rename maps, and the next
-re-snapshot shows the member under its new, English name. Refreshing every left
-column after every re-export would be permanent churn for no gain, and would
-break the join below, which older notes and commit messages are written against.
+`<decompiled name>` is the identifier the member has in the current `reverse-engineering/export/`.
+Update it together with the line number whenever a refreshed export renames the member. Notes and
+commit messages from before 2026-12-28 may use the older obfuscated names. The rename maps resolve
+those: obfuscated name in the key, current name in the value.
 
-So: treat the left column as a stable historical key, not a live pointer. If you
-need to find the member in the current snapshot and the name has moved, the
-rename maps resolve it — obfuscated name in the key, current name in the value.
-
-It is the join key: every `(decompiled file, line)` must be claimed exactly once
+The line number and the file together are the join key: every `(decompiled file, line)` must be claimed exactly once
 across the package. Duplicate claims are how a member ported twice under two
 different names gets caught — the C# compiler cannot see those.
 
@@ -135,13 +129,10 @@ correct, so the note must say what was checked.
 
 ## Line numbers after a re-snapshot
 
-`reverse-engineering/export/` was re-snapshotted in `561e9ec`, which renumbered every file and
-renamed some obfuscated members. The headers written before it were swept onto the new numbering in
-one pass, with the left column left as it was (see above for why).
+A refreshed export moves line numbers and can rename members. Update both columns of the MAP entries in
+the same change. `port-coverage.py --check-stale` reports a claim whose line no longer lands on a
+declaration as `stale`, per export file. That count is 0 after an update, so any nonzero value is new
+drift to fix. It does not compare names, so check those as well.
 
-A re-snapshot will move numbers again. `port-coverage.py` reports a claim whose line no longer lands
-on a declaration as `stale`, per export file. That count is 0 after the sweep, so any nonzero value
-is new drift to fix, not old debt.
-
-The 2026-12-28 refresh moved the MAP entries again. Line numbers in prose and audit notes were left
-alone and refer to the export at the time they were written.
+The last update was on 2026-12-28. Line numbers in prose and audit notes were left alone and refer to
+the export at the time they were written.

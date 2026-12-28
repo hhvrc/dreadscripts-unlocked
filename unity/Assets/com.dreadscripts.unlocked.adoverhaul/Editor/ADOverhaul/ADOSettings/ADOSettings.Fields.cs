@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   a_HasSucceededLastVerification -> NOT PORTED, line 1475 -- licensing-gate remnant, see ADOSettings.cs
-//   a_VerifyOnDisplay -> NOT PORTED, line 1478 -- licensing-gate remnant, see ADOSettings.cs
-//   a_VerifyOnProjectLoad -> NOT PORTED, line 1481 -- licensing-gate remnant, see ADOSettings.cs
+//   a_HasSucceededLastVerification -> NOT PORTED, line 1474 -- licensing-gate remnant, see ADOSettings.cs
+//   a_VerifyOnDisplay -> NOT PORTED, line 1477 -- licensing-gate remnant, see ADOSettings.cs
+//   a_VerifyOnProjectLoad -> NOT PORTED, line 1480 -- licensing-gate remnant, see ADOSettings.cs
 //
 // Every other field of export lines 1451-1560 keeps its decompiled name and its initialiser. The
 // entries below are the only ones whose shape changed:
@@ -42,8 +42,8 @@
 //
 // 2019 vs 2022
 // The same field list in the same order with the same defaults (2019 lines 1451-1559, the three
-// unported fields at 1484, 1487 and 1490). The only textual differences are the BoolSetting
-// parameter name and the gizmo callback's name, CancelProducer in 2019.
+// unported fields at 1484, 1487 and 1490). The only textual difference is the BoolSetting
+// parameter name.
 //
 // Audit status: VERIFIED -- re-diffed on 2026-12-27 against export lines 1451-1560 of the current
 // 2022 snapshot and 2019 lines 1450-1559: all 34 ported fields and the three unported ones were

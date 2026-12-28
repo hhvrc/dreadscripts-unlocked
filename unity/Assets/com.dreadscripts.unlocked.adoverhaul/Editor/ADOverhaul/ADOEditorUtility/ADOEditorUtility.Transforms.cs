@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   MapTransforms -> same, line 2438
-//   MapComponents -> same, line 2461
+//   MapTransforms -> same, line 2293
+//   MapComponents -> same, line 2316
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
@@ -17,7 +17,7 @@
 // maps the component to null. A negative ordinal is treated the same way.
 //
 // 2019 vs 2022
-// Both bodies agree (2019 lines 2515 and 2537, named VerifyManager and ConnectManager). 2019 inverts
+// Both bodies agree (2019 lines 2515 and 2537). 2019 inverts
 // the IsChildOf branch in each.
 //
 // NOTES

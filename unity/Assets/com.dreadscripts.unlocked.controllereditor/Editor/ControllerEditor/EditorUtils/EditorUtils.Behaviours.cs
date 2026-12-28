@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static ForEach   -> ForEach,                 line 2362
-//   static FindIndex     -> IndexOf,                 line 2370
-//   static TryFindIndex  -> TryGetIndex,             line 2387
-//   static IndexOfBehaviour   -> IndexOfBehaviour,        line 3414
-//   static RemoveBehaviourOfType -> RemoveBehaviourOfType,   line 3419
-//   static RemoveBehaviourAt  -> RemoveBehaviourAt,       line 3427
+//   static ForEach               -> ForEach,                 line 2152
+//   static FindIndex             -> IndexOf,                 line 2160
+//   static TryFindIndex          -> TryGetIndex,             line 2177
+//   static IndexOfBehaviour      -> IndexOfBehaviour,        line 3324
+//   static RemoveBehaviourOfType -> RemoveBehaviourOfType,   line 3329
+//   static RemoveBehaviourAt     -> RemoveBehaviourAt,       line 3337
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //

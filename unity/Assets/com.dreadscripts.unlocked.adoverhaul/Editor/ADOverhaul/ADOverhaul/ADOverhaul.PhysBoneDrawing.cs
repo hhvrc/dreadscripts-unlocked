@@ -1,24 +1,22 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   RunConfiguration    -> DrawShapeProperties, line 5348
-//   OrderConfiguration  -> DrawShapeHandles,    line 5443
-//   InvokeConfiguration -> dissolved into DrawShapeProperties, line 6011
-//   CollectIdentifier   -> the local function RadiusGrip, line 8116
-//   PrintIdentifier     -> the local function ResizeToRadius, line 8169
-//   InterruptIdentifier -> the local function HeightGrip, line 8183
-//   SearchConfiguration -> DrawPropertyWithEditToggle, line 6355, in ADOverhaul.AvatarSelection.cs
-//   LoginConfiguration  -> DrawIconToggle, line 6364, in ADOverhaul.AvatarSelection.cs
+//   DrawShapeProperties -> DrawShapeProperties, line 4141
+//   DrawShapeHandles -> DrawShapeHandles, line 4236
+//   DrawEditableShapeProperty -> dissolved into DrawShapeProperties, line 4920
+//   ApplyRadiusChange -> the local function RadiusGrip, line 4406
+//   OffsetRadiusAndHeight -> the local function ResizeToRadius, line 4455
+//   ApplyHeightChange -> the local function HeightGrip, line 4511
+//   DrawPropertyWithEditToggle -> DrawPropertyWithEditToggle, line 5264, in ADOverhaul.AvatarSelection.cs
+//   DrawIconToggle -> DrawIconToggle, line 5273, in ADOverhaul.AvatarSelection.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // NOTES
 // The two members draw a dynamics component's shape: the inspector block and the scene handles.
-// InvokeConfiguration (6021) is the row dispatcher whose only callers are the three consecutive
-// calls at 5425-5427; its switch is written out as the three rows. CollectIdentifier,
-// PrintIdentifier and InterruptIdentifier are compiler liftings of three local functions of
-// DrawShapeHandles and are local functions again. The four capture structs
-// (_003C_003Ec__DisplayClass46_0 to _3, export 5123-5169) are ordinary locals again.
+// DrawEditableShapeProperty (6021) is the row dispatcher whose only callers are the three consecutive
+// calls at 5425-5427; its switch is written out as the three rows. ApplyRadiusChange,
+// OffsetRadiusAndHeight and ApplyHeightChange are local functions of DrawShapeHandles, as in the export.
 // DrawPropertyWithEditToggle is called three times; DrawIconToggle only through it. Both belong
 // to ADOverhaul.AvatarSelection.cs, as do GetMaxLossyScale (6360) and DrawOptionalProperty (6417).
 // The snapshot type is Common's PhysBoneColliderSnapshot; the export's is the nested
@@ -93,10 +91,10 @@
 // private.
 //
 // 2019 vs 2022
-// No divergence. DrawShapeProperties (2019 line 5360), InvokeConfiguration (2019 InsertSystem,
-// 6024), PrintIdentifier (2019 CheckStruct, 8182) and InterruptIdentifier (2019 CancelStruct,
-// 8196) are identical apart from local names. DrawShapeHandles (5455) differs only in the order
-// of the three snapshot-construction cases. CollectIdentifier (2019 InitStruct, 8129) has the
+// No divergence. DrawShapeProperties (2019 line 5360), DrawEditableShapeProperty (6024),
+// OffsetRadiusAndHeight (8182) and ApplyHeightChange (8196)
+// are identical apart from local names. DrawShapeHandles (5455) differs only in the order
+// of the three snapshot-construction cases. ApplyRadiusChange (8129) has the
 // sphere test of its Shift branch inverted with the arms swapped. In the current snapshots both
 // builds render the position-handle switch as the same three plain cases.
 //

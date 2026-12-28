@@ -1,19 +1,16 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static AssetPredicate    -> ForEachState,      line 3695
-//   static ResolvePredicate  -> ForEachTransition, line 3529
+//   static ForEachState      -> ForEachState,      line 3605
+//   static ForEachTransition -> ForEachTransition, line 3439
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // NOTES
 // These are the leaf walkers of a small family. The others are in EditorUtils.ControllerTraversal.cs:
-// PushPredicate (3491, runs all three walkers in one pass), ViewPredicate (3507, the layers of a
-// controller), CollectPredicate (3516, nested state machines), PreparePredicate (3686, ForEachState
-// over a whole controller) and UpdatePredicate (3717, its short-circuiting counterpart).
-//
-// The obfuscator's names carry no information: AssetPredicate walks states and ResolvePredicate
-// walks transitions. Neither is a predicate and neither touches assets.
+// ForEachGraphElement (3491, runs all three walkers in one pass), ForEachRootStateMachine (3507, the layers of a
+// controller), ForEachStateMachine (3516, nested state machines), the ForEachState overload over a whole
+// controller (3686) and AnyState (3717, its short-circuiting counterpart).
 //
 // Audit status: VERIFIED -- both bodies were compared statement by statement with the current export,
 // including ForEachTransition's four transition cases in their shipped order (entry, any-state, state,

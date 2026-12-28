@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static itemProperty  -> lastAssetFolder,           line 1975
-//   static SetupRules    -> CreateAssetViaSavePanel,   line 4001
-//   static IncludeQueue  -> PingButton,                line 5820
-//   static MoveRules     -> AssetButtons,              line 4158
+//   static lastAssetFolder -> lastAssetFolder, line 1765
+//   static CreateAssetViaSavePanel -> CreateAssetViaSavePanel, line 3920
+//   static PingButton -> PingButton, line 5735
+//   static AssetButtons -> AssetButtons, line 4077
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -11,8 +11,8 @@
 // button drives. The plain button primitives they are built on (IconButton and friends) live in
 // Common/ToolStyles.cs and are not repeated here.
 //
-// The one warning below goes through the rich-text logging family -- CloneResolver / LoginResolver
-// at lines 2573 / 2588, ported as Colorize / Log -- which lives in EditorUtils.Logging.cs.
+// The one warning below goes through the rich-text logging family -- Colorize / Log
+// at lines 2573 / 2588 -- which lives in EditorUtils.Logging.cs.
 //
 // These members write to disk, so for the record: the only thing created is the one asset the user
 // names in the save panel, at the path they chose, via AssetDatabase.CreateAsset. Nothing is

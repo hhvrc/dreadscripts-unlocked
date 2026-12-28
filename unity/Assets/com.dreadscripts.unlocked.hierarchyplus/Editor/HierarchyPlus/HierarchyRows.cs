@@ -1,25 +1,24 @@
 // Reconstructed from: reverse-engineering/export/HierarchyPlus/DreadScripts/HierarchyPlus/HierarchyPlus.cs
 //
-//   _003C_003Ec__DisplayClass27_0 -> the locals of DrawIcons, line 134
-//   adapter -> generalColor, line 173
-//   _Request -> contentColor, line 175
-//   printer -> backgroundColor, line 177
-//   param -> NOT PORTED, line 179 -- only used by CalcInitializer
-//   InstantiateInitializer -> DrawRow, line 380
-//   IncludeInitializer -> RestoreColors, line 530
-//   DeleteInitializer -> DrawGameObjectIcon, line 581
-//   InterruptInitializer -> DrawComponentIcon, line 592
-//   RunInitializer -> the DrawIcon call in DrawComponentIcon, line 628
-//   PublishInitializer -> DrawIcon, line 650
-//   NewInitializer -> NOT PORTED, line 690 -- no callers
-//   CalcInitializer -> NOT PORTED, line 711 -- only called by NewInitializer
-//   PrepareInitializer -> NOT PORTED, line 724 -- no callers
-//   ReflectInitializer -> NOT PORTED, line 729 -- only called by PrepareInitializer
-//   DestroyInitializer -> Clicked, line 740
-//   ForgotInitializer -> NOT PORTED, line 759 -- no callers
-//   CountInitializer -> Install, line 778
-//   PushInitializer -> DrawLine, line 887
-//   FlushInitializer -> the TakeIconSlot function in DrawIcons, line 893
+//   colorScope -> generalColor, line 162
+//   colorScope2 -> contentColor, line 164
+//   colorScope3 -> backgroundColor, line 166
+//   _temporaryTexture -> NOT PORTED, line 168 -- only used by GenerateColorTexture
+//   OnHierarchyItemGUI -> DrawRow, line 369
+//   DisposeOfColorScopes -> RestoreColors, line 535
+//   DrawIconToggle -> DrawGameObjectIcon, line 586
+//   DrawIconToggle -> DrawComponentIcon, line 597
+//   DrawIcon -> the DrawIcon call in DrawComponentIcon, line 633
+//   DrawIcon -> DrawIcon, line 655
+//   GenerateColorTexture -> NOT PORTED, line 695 -- no callers
+//   GenerateColorTexture -> NOT PORTED, line 716 -- only called by the other overload
+//   GetDepth -> NOT PORTED, line 729 -- no callers
+//   GetDepth -> NOT PORTED, line 734 -- only called by the other overload
+//   LeftClicked -> Clicked, line 745
+//   RightClicked -> NOT PORTED, line 764 -- no callers
+//   InitializeGUI -> Install, line 783
+//   Line -> DrawLine, line 529
+//   CanDrawIcon -> the TakeIconSlot function in DrawIcons, line 516
 //
 // Reconstructed from: reverse-engineering/packages/com.dreadscripts.hierarchyplus/Editor/HierarchyPlus.cs
 //

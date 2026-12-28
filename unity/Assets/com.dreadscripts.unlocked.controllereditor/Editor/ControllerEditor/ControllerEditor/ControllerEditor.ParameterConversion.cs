@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ConvertParameterType(AnimatorController, int, AnimatorControllerParameterType) -> ConvertParameter, line 12815
-//   ConvertParameterInStateMachine -> dissolved into ConvertParameter, line 12911
-//   ConvertParameterInTransitions  -> dissolved into ConvertParameter, line 13011
-//   DrawParameterPost(int)         -> ParameterMenu, line 17142
-//   ChangeMapper                   -> dissolved into FloatUsage, line 17652
-//   SortMapper                     -> dissolved into ConvertParameter, line 17663
+//   ConvertParameterType(AnimatorController, int, AnimatorControllerParameterType) -> ConvertParameter, line 11077
+//   ConvertParameterInStateMachine -> dissolved into ConvertParameter, line 11178
+//   ConvertParameterInTransitions -> dissolved into ConvertParameter, line 11278
+//   DrawParameterPost(int) -> ParameterMenu, line 15428
+//   RecordBlendTreeParameterUse -> dissolved into FloatUsage, line 11121
+//   ConvertTransitionParameters -> dissolved into ConvertParameter, line 11272
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static ManageQueue  -> TryGetBones(animator, out map, bones),          line 6340
-//   static PrintQueue   -> TryGetBones(animator, useFallbacks, ...),       line 6346
-//   static SearchQueue  -> TryGetBones(animator, ..., out cancelled, ...), line 6352
-//   static RevertQueue  -> GetBoneTransformOrFallback,                     line 6389
-//   static OrderList    -> HasBone,                                        line 6413
-//   static CompareList  -> IsFinger,                                       line 6418
-//   static SetList      -> IsToes,                                         line 6427
-//   static PostList     -> IsLeft,                                         line 6436
-//   static SetupList    -> IsRight,                                        line 6441
-//   static EnableList   -> IsSided,                                        line 6446
-//   static PublishList  -> TryGetMirroredBoneIndex,                        line 6456
-//   static PopList      -> GetMirroredBoneIndex,                           line 6462
-//   static MoveList     -> TryGetMirroredBone,                             line 6472
+//   static TryGetBones -> TryGetBones(animator, out map, bones), line 6255
+//   static TryGetBones -> TryGetBones(animator, useFallbacks, ...), line 6261
+//   static TryGetBones -> TryGetBones(animator, ..., out cancelled, ...), line 6267
+//   static GetBoneTransformOrFallback -> GetBoneTransformOrFallback, line 6304
+//   static HasBone -> HasBone, line 6328
+//   static IsFinger -> IsFinger, line 6333
+//   static IsToes -> IsToes, line 6342
+//   static IsLeft -> IsLeft, line 6351
+//   static IsRight -> IsRight, line 6356
+//   static IsSided -> IsSided, line 6361
+//   static TryGetMirroredBoneIndex -> TryGetMirroredBoneIndex, line 6371
+//   static GetMirroredBoneIndex -> GetMirroredBoneIndex, line 6377
+//   static TryGetMirroredBone -> TryGetMirroredBone, line 6387
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

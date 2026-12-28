@@ -1,19 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ToggleMakeMultipleTransitionsMode -> StartMultiple, line 13227
-//   ApplyMakeMultipleTransitions -> FinishGraphEdit, line 13242
-//   ToggleSelectAllStates -> ToggleGraphSelection, line 13501
-//   CopyTransitionData -> dissolved into FinishGraphEdit, line 13832
-//   CloneAsAnyStateTransition -> AddMatchingAnyTransition, line 13848
-//   CloneAsEntryTransition -> AddMatchingEntryTransition, line 13856
-//   ToggleSelectAllTransitions -> ToggleGraphSelection, line 13887
-//   ToggleReplaceTransitionsDefault -> dissolved into TransitionMenu, line 13981
-//   ToggleRedirectTransitionsMode -> StartGraphEdit, line 13986
-//   ApplyRedirectTransitions -> FinishGraphEdit, line 13998
-//   ReverseTransitions -> same, line 14060
-//   ToggleReplicateTransitionsMode -> StartGraphEdit, line 14109
-//   ApplyReplicateTransitions -> FinishGraphEdit, line 14121
-//   ConvertFromToAnyStateTransitions -> ToggleAny, line 14147
+//   ToggleMakeMultipleTransitionsMode -> StartMultiple, line 11494
+//   ApplyMakeMultipleTransitions -> FinishGraphEdit, line 11509
+//   ToggleSelectAllStates -> ToggleGraphSelection, line 11768
+//   CopyTransitionData -> dissolved into FinishGraphEdit, line 12103
+//   CloneAsAnyStateTransition -> AddMatchingAnyTransition, line 12119
+//   CloneAsEntryTransition -> AddMatchingEntryTransition, line 12127
+//   ToggleSelectAllTransitions -> ToggleGraphSelection, line 12158
+//   ToggleReplaceTransitionsDefault -> dissolved into TransitionMenu, line 12247
+//   ToggleRedirectTransitionsMode -> StartGraphEdit, line 12252
+//   ApplyRedirectTransitions -> FinishGraphEdit, line 12264
+//   ReverseTransitions -> same, line 12326
+//   ToggleReplicateTransitionsMode -> StartGraphEdit, line 12375
+//   ApplyReplicateTransitions -> FinishGraphEdit, line 12387
+//   ConvertFromToAnyStateTransitions -> ToggleAny, line 12414
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -29,7 +29,7 @@
 // mute and solo. Shipped replace removes the source even when only Exit was chosen and an Any State
 // edge got no copy (14043). The port removes a source only when a copy was made.
 // Replicate: shipped adds the Any State copy to ActiveStateMachine (14135), where Unity does not draw
-// it in a child machine. The port adds it to the layer root. The per-state closure AddThread (6593)
+// it in a child machine. The port adds it to the layer root. The per-state callback
 // copies the whole transition onto a new one. The result is the same for every edge with a
 // destination or Exit. The port skips dangling edges.
 // Source kinds: TransitionEditionInfo reads isAnyStateTransition for its default flag too
@@ -46,7 +46,7 @@
 // an edge that no state of the open machine owns. Shipped copies the latter and leaves the original.
 // ToggleGraphSelection reads Selection. Shipped tests selectedStates and selectedStateTransitions,
 // which SyncSelection fills from it (7411, 7450). Neither recurses into child machines.
-// AddNodeCommands takes the clicked node. CalculateMapper takes a node kind index and reads the
+// AddNodeCommands takes the clicked node. ShowNodeContextMenu takes a node kind index and reads the
 // global selection (16521-16624).
 //
 // Finishing through the edge menu uses the replace choice of that right-click, which the (Replacing)
@@ -69,12 +69,12 @@
 // GraphKey and TransitionMenu port the KeyDown and ContextClick arms of GraphGUIContextMenuPrefix
 // (export 15158, arms at 15174-15234). That method is not claimed here because its hook and its
 // double-click arm are not in this file. The menu labels, order, separator and modifiers match.
-// AddNodeCommands is the entry point for the node menu built by CalculateMapper (export 16521),
+// AddNodeCommands is the entry point for the node menu built by ShowNodeContextMenu (export 16521),
 // which ControllerEditor.StateActions.cs claims. The insert index, order and separators match for
 // the items added here. GraphStatus has the three label strings of GraphGUIBottomBarPost (15258).
 //
 // Audit status: VERIFIED -- every mapped member was compared with export on 2026-12-28, including the
-// closures AddThread and QueryThread, IsExitOrDangling, CopyStateTransitionSettings, InvertCondition
+// inlined callbacks, IsExitOrDangling, CopyStateTransitionSettings, InvertCondition
 // and both Remove methods. No finding is open. This covers the ported part only: the Graph actions and
 // Parameters panels have no original. Not run in Unity.
 

@@ -1,18 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static IncludePredicate -> TryAddParameter, line 3353, in AnimatorParameters.cs
-//   static DestroyPredicate -> GetOrAddParameter(AnimatorController, AnimatorControllerParameter, out bool), line 3317
-//   static GetPredicate -> Clone(AnimatorControllerParameter), line 3335
-//   GetOrAddParameter(AnimatorController, AnimatorControllerParameter) -> NOT PORTED, line 3311 -- only discarded the out flag
-//   GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float) -> NOT PORTED, line 3347 -- only discarded the out flag and has no caller in the export
+//   static GetOrAddParameter -> TryAddParameter, line 3263, in AnimatorParameters.cs
+//   static GetOrAddParameter -> GetOrAddParameter(AnimatorController, AnimatorControllerParameter, out bool), line 3227
+//   static CloneParameter -> Clone(AnimatorControllerParameter), line 3245
+//   GetOrAddParameter(AnimatorController, AnimatorControllerParameter) -> NOT PORTED, line 3221 -- only discarded the out flag
+//   GetOrAddParameter(AnimatorController, string, AnimatorControllerParameterType, float) -> NOT PORTED, line 3257 -- only discarded the out flag and has no caller in the export
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // NOTES
-// IncludePredicate is the five-argument GetOrAddParameter. Its name lookup and creation are shared
+// The entry above is the five-argument GetOrAddParameter. Its name lookup and creation are shared
 // with ADOverhaul as Common TryAddParameter, which holds the claim on line 3353. The overload of the
 // same name in this file keeps the original signature and the type-mismatch warning.
-// The two overloads that are not ported were obfuscated as RatePredicate and CalcPredicate.
 // The template overload calls GetDefaultValue where the export repeats that switch inline.
 // Callers in the export: CopyLayers (line 3198) and CopyParameters (line 3216) use the template
 // overload, and ImportTemplateLayers (ControllerEditor.cs lines 12300-12310) uses the overload without

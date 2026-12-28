@@ -1,20 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   static ValidateEmbed(MenuCommand)   -> ValidateEmbed,               line 2220
-//   static EmbedMotion(MenuCommand)     -> EmbedMotion(MenuCommand),    line 2226
-//   static CanEmbed(AnimatorState)      -> CanEmbed,                    line 2231
-//   static EmbedMotion(AnimatorState)   -> EmbedMotion(AnimatorState),  line 2240
-//   static ValidateExtract(MenuCommand) -> ValidateExtract,             line 2262
-//   static CanExtract(AnimatorState)    -> CanExtract,                  line 2267
-//   static ExtractMotion(MenuCommand)   -> ExtractMotion(MenuCommand),  line 2277
-//   static ExtractMotion(AnimatorState) -> ExtractMotion(AnimatorState),line 2282
-//   static RemoveFromAsset(Motion)      -> NOT PORTED, line 2297 -- its two callers were rewritten; see DELIBERATE DEVIATION
-//   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2312
-//   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2323
-//   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2332
-//   static SanitizeFileName(string)     -> NOT PORTED, line 2358 -- duplicate of EditorUtils.SanitizeFileName; see NOT PORTED
-//   static IsEmbedded(Object)           -> IsEmbedded,                  line 2368
-//   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2382
+//   static ValidateEmbed(MenuCommand)   -> ValidateEmbed,               line 2219
+//   static EmbedMotion(MenuCommand)     -> EmbedMotion(MenuCommand),    line 2225
+//   static CanEmbed(AnimatorState)      -> CanEmbed,                    line 2230
+//   static EmbedMotion(AnimatorState)   -> EmbedMotion(AnimatorState),  line 2239
+//   static ValidateExtract(MenuCommand) -> ValidateExtract,             line 2261
+//   static CanExtract(AnimatorState)    -> CanExtract,                  line 2266
+//   static ExtractMotion(MenuCommand)   -> ExtractMotion(MenuCommand),  line 2276
+//   static ExtractMotion(AnimatorState) -> ExtractMotion(AnimatorState),line 2281
+//   static RemoveFromAsset(Motion)      -> NOT PORTED, line 2296 -- its two callers were rewritten; see DELIBERATE DEVIATION
+//   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2311
+//   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2322
+//   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2331
+//   static SanitizeFileName(string)     -> NOT PORTED, line 2357 -- duplicate of EditorUtils.SanitizeFileName; see NOT PORTED
+//   static IsEmbedded(Object)           -> IsEmbedded,                  line 2367
+//   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2381
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

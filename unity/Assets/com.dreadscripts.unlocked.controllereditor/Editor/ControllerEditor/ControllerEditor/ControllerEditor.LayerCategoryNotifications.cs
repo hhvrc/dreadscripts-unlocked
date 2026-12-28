@@ -5,10 +5,10 @@
 // window's graph when the cached one has gone stale, and the two change notifications the setters
 // fire. The native layer view maintains its own category tree.
 //
-//   InstantiateAnnotation -> PullControllerFromGraph,         line 8353
-//   DefineAnnotation      -> PullRootStateMachineFromGraph,   line 8305
-//   FlushAnnotation       -> RefreshExitTransitionNames,      line 8382
-//   RestartVisitor        -> RepaintContextViewers,           line 9655
+//   SyncCurrentController -> PullControllerFromGraph, line 6198
+//   SyncRootStateMachine -> PullRootStateMachineFromGraph, line 6150
+//   RefreshExitTransitionNames -> RefreshExitTransitionNames, line 6227
+//   RepaintTargetWindows -> RepaintContextViewers, line 7783
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -51,8 +51,8 @@
 // re-pulled until the next read of the property. The one reader, ControllerEditor.Window.cs's
 // exit-transition strip, tests `RootStateMachine &&` first, which is that next read.
 //
-// THE ActiveStateMachine PULL HAS MOVED. SyncActiveStateMachine (8353-8356, RemoveAnnotation at
-// port time) was ported here as PullActiveStateMachineFromGraph and is now inlined into the getter
+// THE ActiveStateMachine PULL HAS MOVED. SyncActiveStateMachine (8353-8356)
+// was ported here as PullActiveStateMachineFromGraph and is now inlined into the getter
 // in ControllerEditor.ControllerContext.cs, which carries its MAP entry.
 //
 // Audit status: VERIFIED -- re-audited 2026-12-27 against the current export after the two code

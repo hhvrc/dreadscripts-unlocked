@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CopyConditions -> CopyConditions, line 11840
-//   PasteConditions -> PasteConditions, line 11845
+//   CopyConditions  -> CopyConditions, line 10079
+//   PasteConditions -> PasteConditions, line 10084
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -13,7 +13,7 @@
 // visits selectedTransitionEdits (11861) as they are. Focus restricts both to one transition.
 // It does not append a ConditionMultiEditor row per pasted condition (11856, 11866). It calls
 // RefreshSharedConditions, which rebuilds the rows from the selection. The shipped tail is
-// BuildSharedConditionEditors, ChangeVisitor, MapVisitor (11871-11873). ChangeVisitor (11826) orders
+// BuildSharedConditionEditors, RefreshAllConditionEditors, RebuildConditionList (11871-11873). RefreshAllConditionEditors (11826) orders
 // rows by first appearance in the existing row list, so a transition that had no conditions before
 // the paste sorts last there and in selection order here.
 //
@@ -30,7 +30,7 @@
 // CopyConditions is equivalent for the same input rows. After paste, RefreshSharedConditions
 // rebuilds All in selectedTransitions order and intersects the rows for Shared. RebuildConditionList
 // recreates focused rows from the focused asset. For A initially empty and B populated, selected
-// in that order, All now shows A then B after paste. ChangeVisitor instead sees B's old row first
+// in that order, All now shows A then B after paste. RefreshAllConditionEditors instead sees B's old row first
 // and orders B before A. This is display order only. Both append conditions in clipboard order
 // within each target. Source trace only, without exercising the editor.
 

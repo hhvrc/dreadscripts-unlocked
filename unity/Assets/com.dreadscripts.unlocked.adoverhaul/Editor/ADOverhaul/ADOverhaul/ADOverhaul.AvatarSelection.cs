@@ -1,25 +1,25 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   MoveConfiguration -> NOT PORTED, line 6199 -- licence gate, it only reports whether a licence is active
-//   BuildLayerParameterOptions -> dissolved into DrawAvatarParameterField, line 6205
-//   SplitDigits -> dissolved into DrawAvatarParameterField, line 6221
-//   RefreshSceneAvatars -> same, line 6234
-//   DrawAvatarSelector -> same, line 6255
-//   DrawAvatarPopup -> DrawPopup, line 6264, in AvatarSelection.cs
-//   DrawAvatarWarnings -> same, line 6291
-//   DrawPrefabWarning -> same, line 6304
-//   GetMaxLossyScale -> same, line 6350
-//   DrawPropertyWithEditToggle -> same, line 6355
-//   DrawIconToggle -> same, line 6364
-//   DrawColoredToggleButton(string, ref bool, GUILayoutOption[]) -> DrawToggleButton(string, ref bool, GUILayoutOption[]), line 6373
-//   DrawColoredToggleButton(GUIContent, ref bool, GUILayoutOption[]) -> DrawToggleButton(GUIContent, ref bool, GUILayoutOption[]), line 6378
-//   DrawPropertyToggleButton(SerializedProperty, string, Action, GUILayoutOption[]) -> same, line 6386
-//   DrawPropertyToggleButton(SerializedProperty, GUIContent, Action, GUILayoutOption[]) -> same, line 6391
-//   DrawOptionalProperty -> same, line 6407
-//   DrawSelfOthersToggles -> same, line 6415
-//   DrawTargetAvatarSelector -> same, line 6444
-//   DrawAvatarParameterField -> same, line 6449
-//   PostIdentifier -> the local function ReportParameterAdd, line 8242
+//   RequireLicense -> NOT PORTED, line 5108 -- licence gate, it only reports whether a licence is active
+//   BuildLayerParameterOptions -> dissolved into DrawAvatarParameterField, line 5114
+//   SplitDigits -> dissolved into DrawAvatarParameterField, line 5130
+//   RefreshSceneAvatars -> same, line 5143
+//   DrawAvatarSelector -> same, line 5164
+//   DrawAvatarPopup -> DrawPopup, line 5173, in AvatarSelection.cs
+//   DrawAvatarWarnings -> same, line 5200
+//   DrawPrefabWarning -> same, line 5213
+//   GetMaxLossyScale -> same, line 5259
+//   DrawPropertyWithEditToggle -> same, line 5264
+//   DrawIconToggle -> same, line 5273
+//   DrawColoredToggleButton(string, ref bool, GUILayoutOption[]) -> DrawToggleButton(string, ref bool, GUILayoutOption[]), line 5282
+//   DrawColoredToggleButton(GUIContent, ref bool, GUILayoutOption[]) -> DrawToggleButton(GUIContent, ref bool, GUILayoutOption[]), line 5287
+//   DrawPropertyToggleButton(SerializedProperty, string, Action, GUILayoutOption[]) -> same, line 5295
+//   DrawPropertyToggleButton(SerializedProperty, GUIContent, Action, GUILayoutOption[]) -> same, line 5300
+//   DrawOptionalProperty -> same, line 5316
+//   DrawSelfOthersToggles -> same, line 5324
+//   DrawTargetAvatarSelector -> same, line 5353
+//   DrawAvatarParameterField -> same, line 5358
+//   LogParameterAddResult -> the local function ReportParameterAdd, line 5406
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

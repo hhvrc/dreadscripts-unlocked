@@ -1,10 +1,10 @@
 // Shared by both tools: Editor and SDK type resolution.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   FindType -> Find, line 2406
+//   FindType -> Find, line 2261
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   FindType -> Find, line 5076
-//   RequireType -> NOT PORTED, line 5066 -- its throwing lookup is not used by the current TypeResolver
+//   FindType -> Find, line 4991
+//   RequireType -> NOT PORTED, line 4981 -- its throwing lookup is not used by the current TypeResolver
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -18,7 +18,7 @@
 // shipped code lets that exception escape.
 //
 // 2019 vs 2022
-// Both ADOverhaul bodies search in the same order (2019 line 2489, still named ResolveManager).
+// Both ADOverhaul bodies search in the same order (2019 line 2489).
 //
 // NOTES
 // Type.GetType runs first. Within each assembly a full name wins over a simple name, and assemblies

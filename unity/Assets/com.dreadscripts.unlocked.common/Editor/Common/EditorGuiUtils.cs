@@ -11,30 +11,30 @@
 //   IsClicked -> NOT PORTED, line 143 -- used only by the excluded support window
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   DrawRoundedRect -> DrawRoundedBox, line 2171
-//   SliceLeft -> same, line 2750
-//   Button(Rect, string, GUIStyle) -> same, line 5503
-//   Button(string, GUIStyle, GUILayoutOption[]) -> same, line 5508
-//   Button(GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 5523
-//   Button(Rect, GUIContent, GUIStyle) -> same, line 5528
-//   ToggleButton(bool, string, GUIStyle, GUILayoutOption[]) -> same, line 5539
-//   textFieldDropDownMethod -> DropDown, line 5779
-//   ToggleButton(bool, GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 5554
-//   TextFieldDropDown(Rect, string, string, string[]) -> same, line 5805
-//   TrimTransparentBorder -> same, line 7053
+//   DrawRoundedRect -> DrawRoundedBox, line 1961
+//   SliceLeft -> same, line 2540
+//   Button(Rect, string, GUIStyle) -> same, line 5418
+//   Button(string, GUIStyle, GUILayoutOption[]) -> same, line 5423
+//   Button(GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 5438
+//   Button(Rect, GUIContent, GUIStyle) -> same, line 5443
+//   ToggleButton(bool, string, GUIStyle, GUILayoutOption[]) -> same, line 5454
+//   textFieldDropDownMethod -> DropDown, line 5694
+//   ToggleButton(bool, GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 5469
+//   TextFieldDropDown(Rect, string, string, string[]) -> same, line 5720
+//   TrimTransparentBorder -> same, line 6971
 //
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   DrawBorderedRect -> DrawRoundedBox, line 1836
-//   SliceLeft -> same, line 2340
-//   ClickableButton(string, GUIStyle, GUILayoutOption[]) -> Button, line 2736
-//   ClickableButton(GUIContent, GUIStyle, GUILayoutOption[]) -> Button, line 2751
-//   ClickableButton(Rect, GUIContent, GUIStyle) -> Button, line 2756
-//   ToggleButton(bool, string, GUIStyle, GUILayoutOption[]) -> same, line 2767
-//   ToggleButton(bool, GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 2782
-//   textFieldDropDownMethod -> DropDown, line 2894
-//   TextFieldDropDown(Rect, string, string, string[]) -> same, line 2920
-//   TrimTransparentBorder -> same, line 3444
-//   SolidColorTexture -> GetColorTexture, line 3511
+//   DrawBorderedRect -> DrawRoundedBox, line 1695
+//   SliceLeft -> same, line 2195
+//   ClickableButton(string, GUIStyle, GUILayoutOption[]) -> Button, line 2591
+//   ClickableButton(GUIContent, GUIStyle, GUILayoutOption[]) -> Button, line 2606
+//   ClickableButton(Rect, GUIContent, GUIStyle) -> Button, line 2611
+//   ToggleButton(bool, string, GUIStyle, GUILayoutOption[]) -> same, line 2622
+//   ToggleButton(bool, GUIContent, GUIStyle, GUILayoutOption[]) -> same, line 2637
+//   textFieldDropDownMethod -> DropDown, line 2749
+//   TextFieldDropDown(Rect, string, string, string[]) -> same, line 2775
+//   TrimTransparentBorder -> same, line 3300
+//   SolidColorTexture -> GetColorTexture, line 3367
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

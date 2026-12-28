@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ADOSettings                       -> ADOSettings, line 736
-//   [SpecialName] Instance()          -> instance (property), line 1570
-//   private ADOSettings()             -> ADOSettings(), line 1579
-//   [SpecialName] StateColors()       -> StateColors (property), line 1680
+//   ADOSettings                       -> ADOSettings, line 735
+//   [SpecialName] Instance()          -> instance (property), line 1569
+//   private ADOSettings()             -> ADOSettings(), line 1578
+//   [SpecialName] StateColors()       -> StateColors (property), line 1679
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -19,7 +19,7 @@
 // IsDeferred, SetDeferred and the deferral statics, export 1439-1443 and 1563-1577) lives in
 // Editor/Common/Settings/ and is not claimed here.
 // Decompiled call sites read GetValue() and SetValue(x) where the Common port exposes a value
-// property; AddSerializer() (export 8050) is the outer class's shorthand for Instance().
+// property; GetSettings() (export 8050) is the outer class's shorthand for Instance().
 //
 // DELIBERATE DEVIATION
 // The private constructor is empty. The export's constructor fills nonSerializedFields by
@@ -38,20 +38,15 @@
 //
 // NOT PORTED
 // Three BoolSettings that only drive the licence check: a_HasSucceededLastVerification (export
-// 1485), a_VerifyOnDisplay (1488) and a_VerifyOnProjectLoad (1491). ADOSettings.Fields.cs carries
-// their MAP entries. Every reader in the 2022 export is in the licence path: the response handlers
-// StartServer 4700, RemoveServer 4708, EnableWatcher 4921, DisableWatcher 4950, VisitWatcher 4972
-// and RateWatcher 5023; the two menu callbacks DeleteWatcher 4856-4857 and DefineWatcher
-// 4862-4863; DisableConfiguration 6707 and 6712 (the [InitializeOnLoadMethod] hook);
-// VisitConfiguration 6723; AssetConfiguration 6732 and 6808; PopConfiguration 6831; the two
-// "Verify/..." items of ShowContextMenu 7783-7791; and LoginIdentifier 8305. JsonUtility ignores
+// 1474), a_VerifyOnDisplay (1477) and a_VerifyOnProjectLoad (1480). ADOSettings.Fields.cs carries
+// their MAP entries. Every reader in the 2022 export is in the licence path: lines 5608 to 5632,
+// 5717, 5818 and 5843, and the two "Verify/..." menu items at 6973-6981. JsonUtility ignores
 // keys with no matching field, so a block written by the shipped build still loads.
 //
 // 2019 vs 2022
 // Same class in both builds (2019 lines 745-1693: Instance() 1579, constructor 1588, StateColors()
 // 1689). The members ported here are identical apart from parameter names. Save() has its two
-// arms in the opposite order in 2019 and names the suppression flag _ParamStruct where 2022 has
-// _ProxyIdentifier; neither is part of this file.
+// arms in the opposite order in 2019. It is not part of this file.
 //
 // Audit status: VERIFIED -- re-diffed on 2026-12-27 against export lines 746-747, 1447, 1580-1594
 // and 1690-1693 of the current 2022 snapshot and against 2019 lines 745, 1579-1593 and 1689-1692.

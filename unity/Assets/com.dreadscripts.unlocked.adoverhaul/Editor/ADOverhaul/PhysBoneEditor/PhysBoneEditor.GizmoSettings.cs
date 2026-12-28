@@ -3,16 +3,12 @@
 // Ported region: one member of the PhysBoneEditor class. Line numbers move with the snapshot; the
 // member name below is the durable reference.
 //
-//   ApplyGlobalGizmoSettings -> same, line 4131
+//   ApplyGlobalGizmoSettings -> same, line 3877
 //
 // NOTES
 // Added out of order, ahead of the rest of PhysBoneEditor's inspector: this is the change callback
 // on four of ADOSettings' settings fields (gizmosActive, globalGizmo, gizmoBoneOpacity,
 // gizmoLimitOpacity, decompiled 1484/1487/1526/1529), so ADOSettings cannot be ported without it.
-//
-// The decompiled member used to read InterruptSingleton here; that was the obfuscator's name, and
-// renames/ADOverhaul2022.json now maps it to ApplyGlobalGizmoSettings, so
-// reverse-engineering/export/ and this file agree on the identifier.
 //
 // WIRING. The four settings do not name this method in this package: they raise the assignable seam
 // ADOSettings.onGizmoSettingsChanged, declared in Editor/ADOverhaul/ADOSettings/ADOSettings.ChangeHooks.cs,
@@ -25,8 +21,8 @@
 //
 // 2019 vs 2022
 // The 2019 build has the same method, declared at line 4138 of
-// reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs. The obfuscator called it
-// CancelProducer there. The two are the same method, on five independent pieces of evidence:
+// reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs.
+// The two are the same method, on five independent pieces of evidence:
 //
 //   1. Same signature and accessibility on the same type: `internal static void`, no parameters, on
 //      PhysBoneEditor.

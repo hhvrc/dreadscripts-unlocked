@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   MoveAnnotation -> RefreshTrackingControlEditor, line 7884
+//   RefreshTrackingControlState -> RefreshTrackingControlEditor, line 5729
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -16,7 +16,7 @@
 // 9222 before the re-snapshot. Its export callers are the selection sync (7466) and
 // AddTrackingControlToSelectedStates (7927).
 //
-// `MoveAnnotation` moves nothing. What the body does is scan the selected states for VRChat's
+// `RefreshTrackingControlState` moves nothing. What the body does is scan the selected states for VRChat's
 // Animator Tracking Control behaviour and, only if *every* selected state has at least one, wrap the
 // whole set in one TrackingControlEditor so the ten tracking flags can be edited across the
 // selection at once.

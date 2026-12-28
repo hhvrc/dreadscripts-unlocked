@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static LogoutPredicate    -> DestroyAssetObject,      line 3843
-//   static PatchPredicate     -> IsSubAsset,              line 3869
-//   static InterruptPredicate -> AddSubAsset,             line 3875
-//   static SearchPredicate    -> LoadByGuid<T>(string, long),   line 3920
-//   static RevertPredicate    -> LoadByGuid<T>(string, string), line 3948
-//   static CompareRules       -> CloneSerialized,         line 3971
-//   static SetRules           -> CloneToAsset,            line 3983
-//   static PostRules          -> CloneAsSubAsset,         line 3994
-//   static PublishRules       -> AddNoteSubAsset,         line 4069
-//   static ConcatRules        -> IsNull,                  line 4198
+//   static DestroyAssetObject -> DestroyAssetObject,      line 3753
+//   static IsSubAsset         -> IsSubAsset,              line 3779
+//   static AddSubAsset        -> AddSubAsset,             line 3785
+//   static LoadAssetByGuid    -> LoadByGuid<T>(string, long),   line 3839
+//   static LoadAssetByGuid    -> LoadByGuid<T>(string, string), line 3867
+//   static CloneSerialized    -> CloneSerialized,         line 3890
+//   static CloneToAsset       -> CloneToAsset,            line 3902
+//   static CloneAsSubAsset    -> CloneAsSubAsset,         line 3913
+//   static AddNoteSubAsset    -> AddNoteSubAsset,         line 3988
+//   static IsNull             -> IsNull,                  line 4117
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -20,12 +20,12 @@
 //
 // NOTES
 //
-// The dirtying pair this file used to carry -- ManagePredicate/PrintPredicate (decompiled lines
-// 3890 and 3895) and the lifted MapError (line 8259) -- was removed when the parallel ports were
+// The dirtying pair this file used to carry -- SetDirty/MarkDirty (decompiled lines
+// 3890 and 3895) and TryRecordPrefabModifications (line 8259) -- was removed when the parallel ports were
 // reconciled. EditorUtils.Dirtying.cs and EditorUtils.SetDirty.cs took it over and have since been
 // removed as well. tests/PORT-AUDIT.md tracks what replaced them.
 //
-// CloneSerialized (decompiled CompareRules, line 3971) is declared here, and here only. It was
+// CloneSerialized (decompiled line 3971) is declared here, and here only. It was
 // claimed twice until 2026-08-05: EditorUtils.LayerCopying.cs carried an identical copy as a local
 // function of CopyLayer, put there while this file did not yet exist. That copy has been deleted
 // and its caller now resolves to this member, so the decompiled helper has one owner again.

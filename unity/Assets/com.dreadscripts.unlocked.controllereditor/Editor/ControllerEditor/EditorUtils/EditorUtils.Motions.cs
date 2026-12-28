@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static ListPredicate   -> ForEachClip(BlendTree),      line 3580
-//   static VerifyPredicate -> AnyClip(BlendTree),          line 3589
-//   static FillPredicate   -> ForEachBlendTree,            line 3614
-//   static WritePredicate  -> AnyBlendTree,                line 3623
-//   static ForgotPredicate -> ForEachMotion,               line 3632
-//   static StopPredicate   -> ForEachMotion(onTree, onClip), line 3645
-//   static CheckPredicate  -> AnyMotion,                   line 3658
+//   static ForEachClip      -> ForEachClip(BlendTree),      line 3490
+//   static AnyClip          -> AnyClip(BlendTree),          line 3499
+//   static ForEachBlendTree -> ForEachBlendTree,            line 3524
+//   static AnyBlendTree     -> AnyBlendTree,                line 3533
+//   static ForEachMotion    -> ForEachMotion,               line 3542
+//   static ForEachMotion    -> ForEachMotion(onTree, onClip), line 3555
+//   static AnyMotion        -> AnyMotion,                   line 3568
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

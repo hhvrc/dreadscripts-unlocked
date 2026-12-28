@@ -1,21 +1,21 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   OrderMapper(Rect, int)                  -> LayerMenu, line 15643
-//   DeleteContextLayer()                    -> dissolved into LayerCommand, line 15835
-//   DuplicateContextLayer()                 -> dissolved into LayerCommand and InsertLayer, line 15840
-//   CopyContextLayer()                      -> dissolved into LayerCommand, line 15852
-//   PasteContextLayer()                     -> dissolved into LayerCommand and InsertLayer, line 15857
-//   ShowAnimatorQuickInput(Action<object[]>) -> PickMaskAnimator, line 8435
-//   BuildLayerMaskGeneric()                 -> dissolved into LayerMenu, line 15872
-//   BuildLayerMaskFromAnimator()            -> dissolved into LayerMenu and PickMaskAnimator, line 15877
-//   OnLayerMaskAnimatorChosen(object[])     -> dissolved into PickMaskAnimator, line 15889
-//   BuildCumulativeMaskGeneric()            -> dissolved into LayerMenu, line 15899
-//   BuildCumulativeMaskFromMasks()          -> dissolved into LayerMenu and AssignMask, line 15904
-//   BuildCumulativeMaskFromAnimator()       -> dissolved into LayerMenu and PickMaskAnimator, line 15919
-//   OnCumulativeMaskAnimatorChosen(object[]) -> dissolved into PickMaskAnimator, line 15931
-//   CreateLayerMask(Transform)              -> dissolved into LayerMenu and AssignMask, line 15941
-//   CreateCumulativeMask(Transform)         -> dissolved into LayerMenu and AssignMask, line 15953
-//   RefreshCategoryNames()                  -> dissolved into LayerMenu, line 16043
+//   HandleLayerListInput(Rect, int)          -> LayerMenu, line 13920
+//   DeleteContextLayer()                     -> dissolved into LayerCommand, line 14112
+//   DuplicateContextLayer()                  -> dissolved into LayerCommand and InsertLayer, line 14117
+//   CopyContextLayer()                       -> dissolved into LayerCommand, line 14129
+//   PasteContextLayer()                      -> dissolved into LayerCommand and InsertLayer, line 14134
+//   ShowAnimatorQuickInput(Action<object[]>) -> PickMaskAnimator, line 6280
+//   BuildLayerMaskGeneric()                  -> dissolved into LayerMenu, line 14149
+//   BuildLayerMaskFromAnimator()             -> dissolved into LayerMenu and PickMaskAnimator, line 14154
+//   OnLayerMaskAnimatorChosen(object[])      -> dissolved into PickMaskAnimator, line 14166
+//   BuildCumulativeMaskGeneric()             -> dissolved into LayerMenu, line 14176
+//   BuildCumulativeMaskFromMasks()           -> dissolved into LayerMenu and AssignMask, line 14181
+//   BuildCumulativeMaskFromAnimator()        -> dissolved into LayerMenu and PickMaskAnimator, line 14196
+//   OnCumulativeMaskAnimatorChosen(object[]) -> dissolved into PickMaskAnimator, line 14208
+//   CreateLayerMask(Transform)               -> dissolved into LayerMenu and AssignMask, line 14218
+//   CreateCumulativeMask(Transform)          -> dissolved into LayerMenu and AssignMask, line 14230
+//   RefreshCategoryNames()                   -> dissolved into LayerMenu, line 14320
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.
@@ -23,7 +23,7 @@
 // DELIBERATE DEVIATION
 // The menu labels and order, the insertion point after the clicked layer, the animator picker fields
 // and the "Generated Masks/<controller>" destination match the export. Differences:
-// * The keyboard half of OrderMapper is HarmonyPatchManager.Graph.LayerShortcut.
+// * The keyboard half of HandleLayerListInput is HarmonyPatchManager.Graph.LayerShortcut.
 // * Category tags apply to the clicked layer. The export tags GetSelectedLayer, which can be another
 //   row, while its other commands use the clicked index. Here they all use the clicked row.
 // * Delete asks for confirmation and refuses the base layer and layers referenced by synced layers or

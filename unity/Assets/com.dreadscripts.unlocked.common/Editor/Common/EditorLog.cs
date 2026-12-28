@@ -1,14 +1,14 @@
 // Shared by both tools: Tool-specific logging with shared message formatting.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   Log -> Write, line 7622
-//   LogWarning -> NOT PORTED, line 7612 -- unused wrapper around Log
-//   LogError -> NOT PORTED, line 7617 -- unused wrapper around Log
-//   ThrowError -> NOT PORTED, line 7648 -- no shipped caller
+//   Log -> Write, line 6820
+//   LogWarning -> NOT PORTED, line 6810 -- unused wrapper around Log
+//   LogError -> NOT PORTED, line 6815 -- unused wrapper around Log
+//   ThrowError -> NOT PORTED, line 6846 -- no shipped caller
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   Log -> Write, line 9701
-//   LogWarning -> NOT PORTED, line 9691 -- unused wrapper around Log
-//   LogError -> NOT PORTED, line 9696 -- unused wrapper around Log
+//   Log -> Write, line 7829
+//   LogWarning -> NOT PORTED, line 7819 -- unused wrapper around Log
+//   LogError -> NOT PORTED, line 7824 -- unused wrapper around Log
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

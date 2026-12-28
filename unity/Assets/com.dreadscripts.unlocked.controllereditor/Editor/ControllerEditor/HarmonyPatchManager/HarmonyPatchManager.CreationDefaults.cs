@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   m_ComparatorVisitor            -> NOT PORTED, line 7098 -- cached MethodInfo of ApplyDefaultStateSettings
-//   ApplyDefaultStateSettings      -> ApplyStateDefaults, line 13525
-//   AddNewLayerPrefix              -> dissolved into SetLayerNodePositions, line 15794, in ControllerEditor.Templates.cs
-//   AddEmptyStatePrefix            -> AddEmptyState, line 16389
-//   HandleObjectDraggingTranspiler -> InjectDefaults, line 16398
-//   StateNodeConnectPost           -> dissolved into InjectDefaults, line 17049
-//   AnyStateNodeConnectPost        -> dissolved into InjectDefaults, line 17088
+//   applyDefaultStateSettingsMethod -> NOT PORTED, line 4943 -- cached MethodInfo of ApplyDefaultStateSettings
+//   ApplyDefaultStateSettings       -> ApplyStateDefaults, line 11792
+//   AddNewLayerPrefix               -> dissolved into SetLayerNodePositions, line 14071, in ControllerEditor.Templates.cs
+//   AddEmptyStatePrefix             -> AddEmptyState, line 14666
+//   HandleObjectDraggingTranspiler  -> InjectDefaults, line 14675
+//   StateNodeConnectPost            -> dissolved into InjectDefaults, line 15335
+//   AnyStateNodeConnectPost         -> dissolved into InjectDefaults, line 15374
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -65,7 +65,7 @@
 //    to still exist. That check rebuilds the panel's tree from the current layers, so nested base
 //    categories such as "A/Base" count and get "A/Base/New Layer" or the matching tag, as shipped.
 // 7. Failure handling. A missing type or callback is reported per callback through
-//    ReportPatchFailure. The shipped MapReg throws from Enumerable.First on a missing method.
+//    ReportPatchFailure. The shipped PatchByName throws from Enumerable.First on a missing method.
 // 8. InstallCreationDefaults subscribes RemoveAllPatches to beforeAssemblyReload. The shipped
 //    build has no such subscription.
 //

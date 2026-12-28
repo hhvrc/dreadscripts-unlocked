@@ -1,21 +1,21 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static ResetQueue   -> HandleScrollWheel, line 5678
-//   static ConnectQueue -> OverlayLabel,      line 5699
-//   static FlushQueue   -> OverlayLabel,      line 5694
+//   static HandleScrollWheel -> HandleScrollWheel, line 5593
+//   static OverlayLabel -> OverlayLabel, line 5614
+//   static OverlayLabel -> OverlayLabel, line 5609
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // NOTES
-// FlushQueue and ConnectQueue are collapsed into one method. FlushQueue's entire body is a call to
-// ConnectQueue passing true for the draw flag, which is already the parameter's default. Every other
-// parameter matches in the same order. A call written against FlushQueue has to skip draw by name, or
+// The export's two Rect overloads are collapsed into one method. The first one's entire body is a call to
+// the second passing true for the draw flag, which is already the parameter's default. Every other
+// parameter matches in the same order. A call written against the first has to skip draw by name, or
 // move its trailing arguments along one place.
 //
-// The layout overloads CalculateQueue and TestQueue are in EditorUtils.LayoutOverlayLabels.cs.
+// The layout overloads are in EditorUtils.LayoutOverlayLabels.cs.
 //
-// ADOverhaul has the same label logic in EnableStatus, now DrawOverlayLabel in the 2022 export of
+// ADOverhaul has the same label logic in DrawOverlayLabel in the 2022 export of
 // ADOEditorUtility.cs. It is not ported there.
 //
 // Audit status: VERIFIED -- both bodies were compared statement by statement with the current export,

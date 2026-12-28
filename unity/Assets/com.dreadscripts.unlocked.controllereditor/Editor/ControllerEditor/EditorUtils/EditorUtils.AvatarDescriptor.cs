@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static SortList      -> SetPlayableLayerController,    line 7448
-//   static ValidateError -> TryAssignLayerController,      line 8270
-//   static CallError     -> SetExpressionParameters,       line 7786
-//   static ReadError     -> SetExpressionsMenu,            line 8044
+//   static SetPlayableLayerController -> SetPlayableLayerController, line 7366
+//   static TryAssignLayerController -> TryAssignLayerController, line 7373
+//   static SetExpressionParameters -> SetExpressionParameters, line 7719
+//   static SetExpressionsMenu -> SetExpressionsMenu, line 7977
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// ValidateError is a local function of SetPlayableLayerController in the original. It captures the layer
+// TryAssignLayerController is a local function of SetPlayableLayerController in the original. It captures the layer
 // type, the controller and the descriptor. It is a private helper here and takes those three as parameters.
 //
-// Deliberately not ported from the same region: AssetList (line 7404, builds the parallel
-// name/type arrays for a playable-layer popup), RegisterList (line 7461, the write defaults mode of a
-// layer's controller), LogoutList (line 7466, descriptor lookup with a change callback), and the
-// asset-creating siblings ConcatError (line 7767) and its menu counterpart (line 8025), which create and save a new
+// Deliberately not ported from the same region: GetPopulatedPlayableLayers (line 7404, builds the parallel
+// name/type arrays for a playable-layer popup), GetWriteDefaultsMode (line 7461, the write defaults mode of a
+// layer's controller), GetContainingAvatar (line 7466, descriptor lookup with a change callback), and the
+// asset-creating siblings GetOrCreateExpressionParameters (line 7767) and its menu counterpart (line 8025), which create and save a new
 // parameters/menu asset when the descriptor has none. Those belong to other regions and can be added
 // when a call site needs them.
 //

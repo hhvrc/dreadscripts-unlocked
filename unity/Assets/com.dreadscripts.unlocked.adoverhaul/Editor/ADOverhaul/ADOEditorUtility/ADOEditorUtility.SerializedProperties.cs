@@ -1,17 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   AddToArray(SerializedProperty, T[]) -> NOT PORTED, line 2231 -- only forwards to the overload below
-//   AddToArray -> same, line 2236
-//   RemoveFromArray(SerializedProperty, T[]) -> NOT PORTED, line 2255 -- forwards to the overload below
-//   RemoveFromArray -> NOT PORTED, line 2260 -- PhysBoneEditor.SetMembership replaces it
-//   AddOrRemoveFromArray(bool, T[]) -> NOT PORTED, line 2280 -- PhysBoneEditor.SetMembership replaces it
-//   AddOrRemoveFromArray -> NOT PORTED, line 2285 -- PhysBoneEditor.SetMembership replaces it
-//   FindLastIndex -> same, line 2297
-//   ForEachTarget -> same, line 2317
-//   GetContent -> same, line 2493
-//   GetValue -> NOT PORTED, line 2498 -- no caller in either build
-//   SetValue -> NOT PORTED, line 2559 -- no caller in either build
+//   AddToArray(SerializedProperty, T[]) -> NOT PORTED, line 2090 -- only forwards to the overload below
+//   AddToArray -> same, line 2095
+//   RemoveFromArray(SerializedProperty, T[]) -> NOT PORTED, line 2112 -- forwards to the overload below
+//   RemoveFromArray -> NOT PORTED, line 2117 -- PhysBoneEditor.SetMembership replaces it
+//   AddOrRemoveFromArray(bool, T[]) -> NOT PORTED, line 2135 -- PhysBoneEditor.SetMembership replaces it
+//   AddOrRemoveFromArray -> NOT PORTED, line 2140 -- PhysBoneEditor.SetMembership replaces it
+//   FindLastIndex -> same, line 2152
+//   ForEachTarget -> same, line 2172
+//   GetContent -> same, line 2348
+//   GetValue -> NOT PORTED, line 2353 -- no caller in either build
+//   SetValue -> NOT PORTED, line 2414 -- no caller in either build
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

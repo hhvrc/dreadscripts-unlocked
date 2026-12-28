@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   CreateCurve(TangentMode, params (float, float)[]) -> same, line 3033
-//   CreateCurve(TangentMode, params Keyframe[]) -> NOT PORTED, line 3028 -- private overload with no caller in the export
-//   GetEffectiveLength -> same, line 3049
+//   CreateCurve(TangentMode, params (float, float)[]) -> same, line 2823
+//   CreateCurve(TangentMode, params Keyframe[]) -> NOT PORTED, line 2818 -- private overload with no caller in the export
+//   GetEffectiveLength -> same, line 2839
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   MapConfiguration     -> BeginShapeInspectorSession,  line 6081
-//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6089, in ADOverhaul.SceneView.cs
-//   CancelConfiguration  -> SetShapeEditOverlayActive,    line 6097
-//   LogoutConfiguration  -> RefreshAvatarTables,          line 6110
-//   SetupConfiguration   -> RefreshAvatarParameterNames,  line 6127
-//   SelectConfiguration  -> ResetFoldouts,                line 6139
+//   InitializeShapeInspector -> BeginShapeInspectorSession, line 4990
+//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 4998, in ADOverhaul.SceneView.cs
+//   SetShapeEditOverlayActive -> SetShapeEditOverlayActive, line 5006
+//   RefreshAvatarTables -> RefreshAvatarTables, line 5019
+//   RefreshAvatarParameterNames -> RefreshAvatarParameterNames, line 5036
+//   ResetFoldouts -> ResetFoldouts, line 5048
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -14,31 +14,31 @@
 // This file ports the avatar-refresh and shape-overlay plumbing of the outer ADOverhaul class,
 // export lines 6091-6163. Members of the same region that live elsewhere:
 // OnPlayModeStateChanged (6099) is in ADOverhaul.SceneView.cs, beside its only subscription.
-// WriteConfiguration (6166), the [DidReloadScripts] hook that waits for Unity's custom-editor
+// InstallEditorOverrides (6166), the [DidReloadScripts] hook that waits for Unity's custom-editor
 // table and re-installs the four replacement inspectors, is ADOverhaul.InspectorInstall.cs.
 // In the export, SetShapeEditOverlayActive is called with false from the three shape inspectors'
-// OnDisable (1870, 2094, 2344) and with true only from MapConfiguration (6093), which the same
+// OnDisable (1870, 2094, 2344) and with true only from InitializeShapeInspector (6093), which the same
 // three inspectors call from OnEnable (1865, 2089, 2339). In the port the two contact inspectors
 // share ContactEditor.cs, so there are two call sites of each.
 //
 // NOT PORTED
 // Both [InitializeOnLoadMethod] hooks of the class. Neither has a MAP entry here because neither
 // falls in this file's region; they are recorded here because this file is the lifecycle file.
-// DisableConfiguration (6704) is the licence gate. It calls RateConfiguration (6893), which loads
+// InitializeLicensing (6704) is the licence gate. It calls TryLoadLicenseKey (6893), which loads
 // the stored key from EditorPrefs "No1lKII9IzcBAbihub6nCg==LK" (6897), sets
 // licenseKeyEntryRequired and licenseCheckedThisSession, and, when a key is present and
-// a_VerifyOnProjectLoad is on, queues AssetConfiguration (6729). That path runs four `wmic ... get
+// a_VerifyOnProjectLoad is on, queues VerifyLicense (6729). That path runs four `wmic ... get
 // *` commands through ProcessRunner (6938-6950; ProcessRunner starts powershell.exe or cmd.exe
 // with /c, export 490-520), caches the result in EditorPrefs "DSLICINF" (6918, 7073), keeps an
 // install id in EditorPrefs "DreadScriptssid" (6883), adds a "HWID" field to the request (7233)
 // and posts to https://us-central1-dreadscripts-c6b62.cloudfunctions.net/receiveCommand (7593).
 // a_VerifyOnProjectLoad defaults to false (1491).
-// MapIdentifier (7921) is the update check. When the cached day is today (ConnectSerializer,
+// CheckForUpdateOnLoad (7921) is the update check. When the cached day is today (HasCheckedForUpdateToday,
 // 7723) and a version is cached it calls ApplyCachedUpdateInfo (8007), which is local. Otherwise
-// it queues CancelIdentifier (7939), which posts command "getdownloadinfo", the product id and
+// it queues CheckForUpdate (7939), which posts command "getdownloadinfo", the product id and
 // the tool version to the same endpoint and stores the reply in the u_* settings.
 // ApplyCachedUpdateInfo is ported in ADOverhaul.Menus.cs. No startup hook calls it in the port,
-// and ConnectSerializer and CancelIdentifier are not ported.
+// and HasCheckedForUpdateToday and CheckForUpdate are not ported.
 //
 // DELIBERATE DEVIATION
 // 1. SetShapeEditOverlayActive(false) calls SetToolsHidden(ToolOwner.Shape, false) where the
@@ -46,7 +46,7 @@
 //    the native tools only when no other owner, a PhysBone tool or a running preview, still wants
 //    them hidden.
 // 2. BeginShapeInspectorSession takes the inspector's SerializedObject and calls
-//    SetShapeCapabilities(shape). MapConfiguration takes an Action and invokes it at the same
+//    SetShapeCapabilities(shape). InitializeShapeInspector takes an Action and invokes it at the same
 //    point (6094). The three callbacks the export passes (UpdateShapeCapabilities 1808 and 2038,
 //    RecomputeShapeCapabilities 2292) differ only in the cast and are merged into
 //    SetShapeCapabilities in ADOverhaul.SceneView.cs.
@@ -61,10 +61,10 @@
 //    shape inspectors are lifted-out types.
 //
 // 2019 vs 2022
-// MapConfiguration (2019 ManageSystem, line 6094), OnPlayModeStateChanged (6102),
+// InitializeShapeInspector (2019 line 6094), OnPlayModeStateChanged (6102),
 // RefreshAvatarParameterNames (6142) and ResetFoldouts (6154) are identical apart from local
-// names. SetShapeEditOverlayActive (2019 ResolveSystem, 6110) and RefreshAvatarTables (2019
-// VerifySystem, 6123) have their two arms in the opposite order and are otherwise identical.
+// names. SetShapeEditOverlayActive (6110) and RefreshAvatarTables (6123) have their two arms in the
+// opposite order and are otherwise identical.
 //
 // Audit status: VERIFIED -- re-diffed on 2026-12-27: the five members declared here were compared
 // statement by statement with export lines 6091-6097 and 6107-6163 of the current 2022 snapshot

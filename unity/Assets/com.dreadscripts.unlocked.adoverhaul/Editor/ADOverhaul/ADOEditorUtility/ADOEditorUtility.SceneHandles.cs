@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   m_DatabaseSerializer -> radiusHandleHash, line 1723
-//   DrawSphereHandle -> same, line 3153
-//   TransformHandles -> same, line 3179
-//   RadiusHandle -> same, line 3256
+//   radiusHandleHash -> radiusHandleHash, line 1582
+//   DrawSphereHandle -> same, line 3008
+//   TransformHandles -> same, line 3034
+//   RadiusHandle -> same, line 3111
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

@@ -1,14 +1,14 @@
 // Shared by both tools: Avatar choices and playable layer lookup.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   TryGetAnimatorController -> GetPlayableLayerController, line 3638
+//   TryGetAnimatorController -> GetPlayableLayerController, line 3494
 //
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   DrawAvatarPopup -> DrawPopup, line 6264
-//   DrawPlayableLayerWarning -> DrawActionLayerWarning, line 6322
+//   DrawAvatarPopup -> DrawPopup, line 5173
+//   DrawPlayableLayerWarning -> DrawActionLayerWarning, line 5231
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   TryGetPlayableLayerController -> GetPlayableLayerController, line 7431
-//   GetPlayableLayerController -> same, line 7439
+//   TryGetPlayableLayerController -> GetPlayableLayerController, line 7349
+//   GetPlayableLayerController -> same, line 7357
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AvatarDescriptorHelper.cs
 // AvatarDescriptorHelper.cs maps DrawAvatarPopup at line 103. Its wrapper delegates to DrawPopup here.

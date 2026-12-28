@@ -3,9 +3,9 @@
 // ControllerEditor class, lines 437-1593. Lifted to a top-level type, as this package does with
 // every type the decompiled god-class carries as a nested member.
 //
-//   EditorSettings                    -> EditorSettings, line 437
-//   [SpecialName] GetInstance()       -> Instance (property), line 1485
-//   private EditorSettings()          -> EditorSettings(), line 1494
+//   EditorSettings                    -> EditorSettings, line 436
+//   [SpecialName] GetInstance()       -> Instance (property), line 1484
+//   private EditorSettings()          -> EditorSettings(), line 1493
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //

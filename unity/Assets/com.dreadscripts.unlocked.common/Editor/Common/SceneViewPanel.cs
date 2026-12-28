@@ -6,11 +6,11 @@
 //   Dispose -> Dispose, line 510
 //   GetAnchoredRect -> GetAnchoredRect, line 525
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   SceneViewPanel -> SceneViewPanel, lines 953-1026
-//   ctor(SceneView, string, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 961
-//   ctor(SceneView, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 968
-//   Dispose -> Dispose, line 993
-//   GetAnchoredRect -> GetAnchoredRect, line 1008
+//   SceneViewPanel -> SceneViewPanel, lines 952-1025
+//   ctor(SceneView, string, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 960
+//   ctor(SceneView, float, float, PositionFlag, ResizeHandle) -> SceneViewPanel, line 967
+//   Dispose -> Dispose, line 992
+//   GetAnchoredRect -> GetAnchoredRect, line 1007
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

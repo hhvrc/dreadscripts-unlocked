@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ResolveAlgo     -> InvertCondition(AnimatorCondition),       line 14311
-//   ListAlgo        -> InvertCondition(AnimatorCondition, bool), line 14316
-//   CollectAlgo     -> InvertMode,                               line 14298
-//   ResetAnnotation -> FindParameter,                            line 8367
-//   AwakeAnnotation -> NOT PORTED, line 8361 -- FindParameter minus its index; nothing calls it
+//   InvertConditionUsingSettings -> InvertCondition(AnimatorCondition), line 12578
+//   InvertCondition -> InvertCondition(AnimatorCondition, bool), line 12583
+//   InvertMode -> InvertMode, line 12565
+//   FindParameter -> FindParameter, line 6212
+//   FindParameterByName -> NOT PORTED, line 6206 -- FindParameter minus its index; nothing calls it
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
@@ -14,9 +14,7 @@
 // the caller stating whether to move the threshold; and the entry point that answers that question
 // from the user's settings.
 //
-// The names come from the behaviour, not from the obfuscated identifiers, which are noise even by
-// this assembly's standards: nothing here collects, lists or resolves anything, and ResetAnnotation
-// resets nothing -- it is a lookup.
+// The names come from the behaviour.
 //
 // ================================ DELIBERATE DEVIATION ========================================
 //
@@ -63,9 +61,9 @@
 // 7856, 7981, 10353, 11703-11704, 12063-12149 and 14332. In the port it is now also called from
 // ControllerEditor.ConditionRow.cs and ControllerEditor.ConditionMatching.cs. If a partial covering
 // the class's parameter caches lands, move it there and take its MAP entry with it rather than
-// porting it a second time. Its out-parameter-less wrapper (FindParameterByName, export 8366-8370,
-// `AwakeAnnotation` at port time) is not ported; it is this method with the index discarded, and no
-// call to it exists in the current export or in the port.
+// porting it a second time. Its out-parameter-less wrapper (FindParameterByName, export 8366-8370)
+// is not ported; it is this method with the index discarded, and no call to it exists in the
+// current export or in the port.
 //
 // THE CONTROLLER LOOKUP IS LIVE. An earlier revision of this header warned that FindParameter
 // returned null because ControllerEditor.ControllerContext.cs ported ActiveController without its

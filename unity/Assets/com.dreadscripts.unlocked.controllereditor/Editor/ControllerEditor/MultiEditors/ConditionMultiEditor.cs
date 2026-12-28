@@ -1,19 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ConditionMultiEditor                     -> ConditionMultiEditor,   line 109
-//     matched                                -> matched,                line 111
-//     condition                              -> condition,              line 113
-//     targets                                -> targets,                line 115
-//     mixedValues                            -> mixedValues,            line 117
-//     .ctor(AnimatorTransitionBase, int)     -> .ctor,                  line 119
-//     AddMatch                               -> AddMatch,               line 126
-//     ApplyToAll(AnimatorCondition)          -> ApplyToAll,             line 132
-//     ApplyToAll(Func<...>)                  -> ApplyToAll,             line 146
-//     SetParameter                           -> SetParameter,           line 160
-//     SetMode                                -> SetMode,                line 177
-//     SetThreshold                           -> SetThreshold,           line 194
-//     Invert                                 -> Invert,                 line 211
-//     RemoveFromAll                          -> RemoveFromAll,          line 217
-//     MarkMixedValues                        -> MarkMixedValues,        line 225
+//   ConditionMultiEditor                     -> ConditionMultiEditor,   line 108
+//     matched                                -> matched,                line 110
+//     condition                              -> condition,              line 112
+//     targets                                -> targets,                line 114
+//     mixedValues                            -> mixedValues,            line 116
+//     .ctor(AnimatorTransitionBase, int)     -> .ctor,                  line 118
+//     AddMatch                               -> AddMatch,               line 125
+//     ApplyToAll(AnimatorCondition)          -> ApplyToAll,             line 131
+//     ApplyToAll(Func<...>)                  -> ApplyToAll,             line 145
+//     SetParameter                           -> SetParameter,           line 159
+//     SetMode                                -> SetMode,                line 176
+//     SetThreshold                           -> SetThreshold,           line 193
+//     Invert                                 -> Invert,                 line 210
+//     RemoveFromAll                          -> RemoveFromAll,          line 216
+//     MarkMixedValues                        -> MarkMixedValues,        line 224
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -26,7 +26,7 @@
 // (lines 109-232) is ported here.
 //
 // Invert was deferred when this file was written and landed on 2026-08-05. Its blocker was the
-// window's condition-reversal helper, decompiled `ResolveAlgo` (line 15115), which was unported;
+// window's condition-reversal helper, decompiled `InvertConditionUsingSettings` (line 15115), which was unported;
 // it is now ControllerEditor.InvertCondition(AnimatorCondition), in
 // ControllerEditor/ControllerEditor.ConditionInversion.cs, together with the three members it in
 // turn needed. That file's header records the one accessibility change the call below required -- the
@@ -55,8 +55,8 @@
 // read, replace and write-back of the array; SetParameter, SetMode and SetThreshold (160-209) assign
 // one field on a struct copy where the shipped code rebuilds parameter, mode and threshold, and
 // those are the only three fields the shipped initialisers set. Invert's callee is
-// InvertConditionUsingSettings at line 14316 of the current snapshot, the member the note above
-// calls ResolveAlgo. RemoveFromAll is the deviation listed above. Not covered: that the indices a
+// InvertConditionUsingSettings, at line 14316 at that time.
+// RemoveFromAll is the deviation listed above. Not covered: that the indices a
 // row holds are still current when RemoveFromAll runs. Its one call site, in
 // ControllerEditor.ConditionRow.cs, rebuilds the rows straight afterwards, but the row builder was
 // not re-read on this pass.

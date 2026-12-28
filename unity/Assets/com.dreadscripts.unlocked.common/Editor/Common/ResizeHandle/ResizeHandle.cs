@@ -2,24 +2,24 @@
 // Reconstructed from both, which are identical apart from names and
 // branch rendering:
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//     ResizeHandle          -> ResizeHandle,          line 532
-//     activeZoneIndex       -> activeZoneIndex,       line 543
-//     lastMousePosition     -> lastMousePosition,     line 545
-//     controlId             -> resizeHint,            line 547
-//     onResize              -> onResized,             line 549
-//     left                  -> leftOffset,            line 551
-//     right                 -> rightOffset,           line 553
-//     top                   -> topOffset,             line 555
-//     bottom                -> bottomOffset,          line 557
-//     _RulesObserver        -> uniformResize,         line 559
-//     isDoubleClick         -> pendingReset,          line 561
-//     ResolveError          -> UniformResize (getter), line 564
-//     ListError             -> UniformResize (setter), line 570
-//     .ctor                 -> .ctor,                 line 598
-//     Reset                 -> ResetSize,             line 603
-//     Apply                 -> GetResizedRect,        line 612
-//     GetHorizontalPivot    -> GetHorizontalPivot,    line 896
-//     GetVerticalPivot      -> GetVerticalPivot,      line 923
+//     ResizeHandle          -> ResizeHandle,          line 531
+//     activeZoneIndex       -> activeZoneIndex,       line 542
+//     lastMousePosition     -> lastMousePosition,     line 544
+//     controlId             -> resizeHint,            line 546
+//     onResize              -> onResized,             line 548
+//     left                  -> leftOffset,            line 550
+//     right                 -> rightOffset,           line 552
+//     top                   -> topOffset,             line 554
+//     bottom                -> bottomOffset,          line 556
+//     uniformResize         -> uniformResize,         line 558
+//     isDoubleClick         -> pendingReset,          line 560
+//     GetUniformResize      -> UniformResize (getter), line 563
+//     SetUniformResize      -> UniformResize (setter), line 569
+//     .ctor                 -> .ctor,                 line 597
+//     Reset                 -> ResetSize,             line 602
+//     Apply                 -> GetResizedRect,        line 611
+//     GetHorizontalPivot    -> GetHorizontalPivot,    line 895
+//     GetVerticalPivot      -> GetVerticalPivot,      line 922
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //     ResizeHandle          -> ResizeHandle,          line 37
 //     activeZoneIndex       -> activeZoneIndex,       line 48

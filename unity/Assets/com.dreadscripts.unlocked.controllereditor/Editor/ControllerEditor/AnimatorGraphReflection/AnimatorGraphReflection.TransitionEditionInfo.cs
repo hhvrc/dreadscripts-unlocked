@@ -1,36 +1,36 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
 //
-//    TransitionEditionInfo -> unchanged, line 665
-//    m_DisplayNameRef -> unchanged, line 667
-//    m_FullNameRef -> unchanged, line 669
-//    sourceStateRef -> unchanged, line 671
-//    sourceStateMachineRef -> unchanged, line 673
-//    ownerStateMachineRef -> unchanged, line 675
-//    transitionRef -> unchanged, line 677
-//    isAnyStateTransitionRef -> unchanged, line 679
-//    isDefaultTransitionRef -> unchanged, line 681
-//    context -> unchanged, line 683
-//    edge -> unchanged, line 685
-//    transition -> unchanged, line 687
-//    stateTransition -> unchanged, line 689
-//    animatorTransition -> unchanged, line 691
-//    sourceState -> unchanged, line 693
-//    sourceStateMachine -> unchanged, line 695
-//    ownerStateMachine -> unchanged, line 697
-//    destinationState -> unchanged, line 699
-//    destinationStateMachine -> unchanged, line 701
-//    destinationType -> unchanged, line 703
-//    sourceType -> unchanged, line 705
-//    isAnyStateTransition -> unchanged, line 707
-//    isDefaultTransition -> unchanged, line 709
-//    isExplicitEntryTransition -> unchanged, line 711
-//    isExitTransition -> unchanged, line 713
-//    LogoutStruct -> NOT PORTED, line 715 -- obfuscator scaffolding: a static that is never assigned
-//    DisplayName() -> DisplayName, line 718
-//    FullName() -> FullName, line 724
-//    constructor -> TransitionEditionInfo(object, GraphEdgeRef), line 729
-//    Remove() -> Remove, line 750
-//    FindStruct() -> NOT PORTED, line 775 -- the null test on LogoutStruct; nothing calls it
+//    TransitionEditionInfo -> unchanged, line 659
+//    m_DisplayNameRef -> unchanged, line 661
+//    m_FullNameRef -> unchanged, line 663
+//    sourceStateRef -> unchanged, line 665
+//    sourceStateMachineRef -> unchanged, line 667
+//    ownerStateMachineRef -> unchanged, line 669
+//    transitionRef -> unchanged, line 671
+//    isAnyStateTransitionRef -> unchanged, line 673
+//    isDefaultTransitionRef -> unchanged, line 675
+//    context -> unchanged, line 677
+//    edge -> unchanged, line 679
+//    transition -> unchanged, line 681
+//    stateTransition -> unchanged, line 683
+//    animatorTransition -> unchanged, line 685
+//    sourceState -> unchanged, line 687
+//    sourceStateMachine -> unchanged, line 689
+//    ownerStateMachine -> unchanged, line 691
+//    destinationState -> unchanged, line 693
+//    destinationStateMachine -> unchanged, line 695
+//    destinationType -> unchanged, line 697
+//    sourceType -> unchanged, line 699
+//    isAnyStateTransition -> unchanged, line 701
+//    isDefaultTransition -> unchanged, line 703
+//    isExplicitEntryTransition -> unchanged, line 705
+//    isExitTransition -> unchanged, line 707
+//    LogoutStruct -> NOT PORTED, line 709 -- obfuscator scaffolding: a static that is never assigned
+//    DisplayName() -> DisplayName, line 712
+//    FullName() -> FullName, line 718
+//    constructor -> TransitionEditionInfo(object, GraphEdgeRef), line 723
+//    Remove() -> Remove, line 744
+//    FindStruct() -> NOT PORTED, line 769 -- the null test on LogoutStruct; nothing calls it
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

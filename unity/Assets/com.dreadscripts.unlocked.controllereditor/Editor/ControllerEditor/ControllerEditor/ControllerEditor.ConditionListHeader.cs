@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CalculateVisitor -> DrawConditionListHeader, line 10172
+//   DrawConditionListHeader -> DrawConditionListHeader, line 8302
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -56,16 +56,16 @@
 //
 // Three inverted tests, all ILSpy's rendering of a branch-if-true rather than anything the source
 // can have said:
-//   `if (!(focusedTransition.transition == null)) { A } else { B }`  -> `if (... != null) { A } else { B }`
-//   `if (!(focusedTransition.transition != null)) { B } else { A }`  -> the same, in the invert handler
+//   `if (!(focusedTransition.transition == null)) { A } else { B }` -> `if (... != null) { A } else { B }`
+//   `if (!(focusedTransition.transition != null)) { B } else { A }` -> the same, in the invert handler
 //   `(!showSharedConditions) ? "All Conditions" : "Shared Conditions"` -> the ternary the other way up
 // The conditions, arms and pairings are unchanged.
 //
 // The decompiled `EditorUtils.contents()` and `EditorUtils.styles()` are read as properties and
 // `focusedTransition.DisplayName()` as a property, per the decisions recorded in
 // EditorUtils.Contents.cs, EditorUtils.Styles.cs and AnimatorGraphReflection.TransitionEditionInfo.cs.
-// The shipped `EditorUtils.Button(Rect, GUIContent, GUIStyle)` (EditorUtils.cs 5528, `QueryQueue`
-// at port time) is called as `Common.EditorGuiUtils.Button(Rect, GUIContent, GUIStyle)`, whose body
+// The shipped `EditorUtils.Button(Rect, GUIContent, GUIStyle)` (EditorUtils.cs 5528)
+// is called as `Common.EditorGuiUtils.Button(Rect, GUIContent, GUIStyle)`, whose body
 // is the same three steps: default the style to GUI.skin.button, GUI.Button, AddLinkCursor(rect).
 //
 // The two copy/paste pairs share the private helper DrawConditionClipboardButtons, which has no

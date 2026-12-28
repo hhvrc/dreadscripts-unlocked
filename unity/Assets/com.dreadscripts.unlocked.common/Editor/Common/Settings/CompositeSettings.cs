@@ -5,26 +5,26 @@
 //
 // Member mapping. Each entry names the decompiled member, then the ported member, then the
 // ControllerEditor line and the ADOverhaul2022 line it was read from:
-//   VectorSetting                                       -> VectorSetting,                  765 / 1060
-//   VectorSetting.DeleteDefinition/CreateDefinition, GetValue/SetValue -> VectorSetting.value, 783 / 1078
-//   VectorSetting.IncludeDefinition / Initialize        -> VectorSetting constructor,      807 / 1102
-//   VectorSetting.RunDefinition / DrawVector2FieldContent -> DrawVector2Field(GUIContent, ...), 831 / 1126
-//   VectorSetting.CloneDefinition / DrawVector2Field    -> DrawVector2Field(string, ...),  844 / 1139
-//   VectorSetting.LoginDefinition / DrawVector3FieldContent -> DrawVector3Field(GUIContent, ...), 849 / 1144
-//   VectorSetting.ReflectDefinition / DrawVector3Field  -> DrawVector3Field(string, ...),  854 / 1149
-//   VectorSetting.Reset / QueryCollection               -> VectorSetting.Reset,            859 / 1154
-//   ColorSetting                                        -> ColorSetting,                   945 / 1219
-//   ColorSetting.GetValue/SetValue                      -> ColorSetting.value,             962 / 1236
-//   ColorSetting.Draw(string) / Draw                    -> ColorSetting.Draw(string, ...), 999 / 1273
-//   ColorSetting.Draw(GUIContent) / DrawContent         -> ColorSetting.Draw(GUIContent, ...), 1004 / 1278
-//   ColorSetting.Reset / QueryCollection                -> ColorSetting.Reset,             1016 / 1290
-//   ObjectReferenceSetting                              -> ObjectReferenceSetting,         1028 / 1302
-//   ObjectReferenceSetting.GetValue/SetValue, ForgotPage/UpdatePage -> .value,             1049 / 1323
-//   ObjectReferenceSetting.Draw(string) / InvokePage    -> Draw(string, ...),              1089 / 1363
-//   ObjectReferenceSetting.Draw(GUIContent) / CustomizePage -> Draw(GUIContent, ...),      1094 / 1368
-//   ObjectReferenceSetting.LoadAsset / ConcatPage       -> LoadAsset<T>,                   1106 / 1380
-//   ObjectReferenceSetting.GetValue / MapPage           -> GetValue<T>,                    1137 / 1411
-//   ObjectReferenceSetting.Reset / QueryCollection      -> ObjectReferenceSetting.Reset,   1142 / 1416
+//   VectorSetting -> VectorSetting, 764 / 1049
+//   VectorSetting.GetValue/SetValue -> VectorSetting.value, 782 / 1067
+//   VectorSetting.Initialize -> VectorSetting constructor, 806 / 1091
+//   VectorSetting.DrawVector2Field / DrawVector2FieldContent -> DrawVector2Field(GUIContent, ...), 830 / 1115
+//   VectorSetting.DrawVector2Field -> DrawVector2Field(string, ...), 843 / 1128
+//   VectorSetting.DrawVector3Field / DrawVector3FieldContent -> DrawVector3Field(GUIContent, ...), 848 / 1133
+//   VectorSetting.DrawVector3Field -> DrawVector3Field(string, ...), 853 / 1138
+//   VectorSetting.Reset -> VectorSetting.Reset, 858 / 1143
+//   ColorSetting -> ColorSetting, 944 / 1208
+//   ColorSetting.GetValue/SetValue -> ColorSetting.value, 961 / 1225
+//   ColorSetting.Draw(string) -> ColorSetting.Draw(string, ...), 998 / 1262
+//   ColorSetting.Draw(GUIContent) / DrawContent -> ColorSetting.Draw(GUIContent, ...), 1003 / 1267
+//   ColorSetting.Reset -> ColorSetting.Reset, 1015 / 1279
+//   ObjectReferenceSetting -> ObjectReferenceSetting, 1027 / 1291
+//   ObjectReferenceSetting.GetValue/SetValue -> .value, 1048 / 1312
+//   ObjectReferenceSetting.Draw(string) -> Draw(string, ...), 1088 / 1352
+//   ObjectReferenceSetting.Draw(GUIContent) / DrawContent -> Draw(GUIContent, ...), 1093 / 1357
+//   ObjectReferenceSetting.LoadAsset -> LoadAsset<T>, 1105 / 1369
+//   ObjectReferenceSetting.GetValue (generic) -> GetValue<T>, 1136 / 1400
+//   ObjectReferenceSetting.Reset -> ObjectReferenceSetting.Reset, 1141 / 1405
 // Line numbers are relative to the decompiled snapshot at the time of the audit; the type and
 // member names are the durable reference. Where the two sources named the same method differently,
 // ADOverhaul's names are used, and the string/GUIContent pairs are collapsed into overloads. The

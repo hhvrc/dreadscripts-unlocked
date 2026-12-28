@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   EditorSettings.SettingBase -> SettingBase, line 1153
-//   EditorSettings.SettingBase.defaultValue -> defaultValue, line 1155
-//   EditorSettings.SettingBase.Reset -> Reset, line 1157
-//   EditorSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1161
+//   EditorSettings.SettingBase -> SettingBase, line 1152
+//   EditorSettings.SettingBase.defaultValue -> defaultValue, line 1154
+//   EditorSettings.SettingBase.Reset -> Reset, line 1156
+//   EditorSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1160
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   ADOSettings.SettingBase -> SettingBase, line 1417
-//   ADOSettings.SettingBase.defaultValue -> defaultValue, line 1419
-//   ADOSettings.SettingBase.QueryCollection -> Reset, line 1421
-//   ADOSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1425
+//   ADOSettings.SettingBase -> SettingBase, line 1416
+//   ADOSettings.SettingBase.defaultValue -> defaultValue, line 1418
+//   ADOSettings.SettingBase.Reset -> Reset, line 1420
+//   ADOSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1424
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

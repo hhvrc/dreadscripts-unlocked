@@ -1,23 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   EditorSettings.SettingsChangeScope -> SettingsChangeScope, line 451
-//   EditorSettings.SettingsChangeScope.IsChanged -> changed, line 460
-//   EditorSettings.SettingsDeferScope -> SettingsDeferScope, line 491
-//   EditorSettings._InterpreterAlgo -> suppressSave, line 1406
-//   EditorSettings.pendingSave -> pendingSave, line 1408
-//   EditorSettings.deferred -> deferred, line 1410
-//   EditorSettings.GetDeferred -> deferred, line 1468
-//   EditorSettings.SetDeferred -> SetDeferred, line 1474
-//   EditorSettings.SaveSettings (deferral half) -> Save, line 1501
+//   EditorSettings.SettingsChangeScope -> SettingsChangeScope, line 450
+//   EditorSettings.SettingsChangeScope.IsChanged -> changed, line 459
+//   EditorSettings.SettingsDeferScope -> SettingsDeferScope, line 490
+//   EditorSettings.savingDisabled -> suppressSave, line 1405
+//   EditorSettings.pendingSave -> pendingSave, line 1407
+//   EditorSettings.deferred -> deferred, line 1409
+//   EditorSettings.GetDeferred -> deferred, line 1467
+//   EditorSettings.SetDeferred -> SetDeferred, line 1473
+//   EditorSettings.SaveSettings (deferral half) -> Save, line 1500
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   ADOSettings.SettingsChangeScope -> SettingsChangeScope, line 738
-//   ADOSettings.SettingsChangeScope.IsChanged -> changed, line 747
-//   ADOSettings.SettingsDeferScope -> SettingsDeferScope, line 778
-//   ADOSettings._ProxyIdentifier -> suppressSave, line 1429
-//   ADOSettings.savePending -> pendingSave, line 1431
-//   ADOSettings.deferred -> deferred, line 1433
-//   ADOSettings.IsDeferred -> deferred, line 1553
-//   ADOSettings.SetDeferred -> SetDeferred, line 1559
-//   ADOSettings.Save (deferral half) -> Save, line 1586
+//   ADOSettings.SettingsChangeScope -> SettingsChangeScope, line 737
+//   ADOSettings.SettingsChangeScope.IsChanged -> changed, line 746
+//   ADOSettings.SettingsDeferScope -> SettingsDeferScope, line 777
+//   ADOSettings.savingDisabled -> suppressSave, line 1428
+//   ADOSettings.savePending -> pendingSave, line 1430
+//   ADOSettings.deferred -> deferred, line 1432
+//   ADOSettings.IsDeferred -> deferred, line 1552
+//   ADOSettings.SetDeferred -> SetDeferred, line 1558
+//   ADOSettings.Save (deferral half) -> Save, line 1585
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

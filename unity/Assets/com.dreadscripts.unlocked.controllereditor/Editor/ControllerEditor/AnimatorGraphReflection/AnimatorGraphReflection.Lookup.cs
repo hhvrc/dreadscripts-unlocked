@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/AnimatorGraphReflection.cs
 //   the members declared directly on the type, after the nested types:
-//     FindNode(AnimatorState)                    -> FindNode,             line 810
-//     FindNode(AnimatorStateMachine)             -> FindNode,             line 815
-//     GetOwningStateMachine(AnimatorState)       -> GetOwningStateMachine, line 820
-//     GetOwningStateMachine(AnimatorStateMachine)-> GetOwningStateMachine, line 825
-//     GetOwningStateMachine(GraphNodeRef)        -> GetOwningStateMachine, line 830
+//     FindNode(AnimatorState)                     -> FindNode,             line 804
+//     FindNode(AnimatorStateMachine)              -> FindNode,             line 809
+//     GetOwningStateMachine(AnimatorState)        -> GetOwningStateMachine, line 814
+//     GetOwningStateMachine(AnimatorStateMachine) -> GetOwningStateMachine, line 819
+//     GetOwningStateMachine(GraphNodeRef)         -> GetOwningStateMachine, line 824
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //

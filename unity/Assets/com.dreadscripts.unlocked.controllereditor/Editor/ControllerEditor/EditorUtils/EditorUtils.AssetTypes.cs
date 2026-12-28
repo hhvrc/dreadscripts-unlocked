@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static m_SpecificationProperty -> assetExtensions,      line 1977
-//   static CancelRules             -> TryGetAssetExtension, line 4210
+//   static assetExtensions         -> assetExtensions,      line 1767
+//   static TryGetAssetExtension    -> TryGetAssetExtension, line 4129
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //

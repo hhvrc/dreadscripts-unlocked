@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   RenameStates -> RenameStates, line 13513
+//   RenameStates -> RenameStates, line 11780
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -11,7 +11,7 @@
 // assignment, so several states given one name are numbered. A state that already has the typed name
 // is skipped. All records share the export's "Rename States" label.
 //
-// DrawStateRename replaces the rename block of smethod_7 (lines 16944-16980) and the overlay setup at
+// DrawStateRename replaces the rename block of GraphGUINodeGUIPost (lines 16944-16980) and the overlay setup at
 // lines 16296-16303.
 //
 // A rename belongs to a state in one graph. The state survives a graph rebuild, which replaces every

@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   _MessageIdentifier -> selectedPhysBones, line 2647
-//   _PolicyIdentifier -> scenePhysBones, line 2649
-//   m_MapperIdentifier -> sceneColliders, line 2651
-//   mappingIdentifier -> candidateTransforms, line 2653
-//   m_QueueIdentifier -> membershipStates, line 2655, in PhysBoneEditor.MembershipStates.cs
+//   selectedPhysBones   -> selectedPhysBones, line 2335
+//   scenePhysBones      -> scenePhysBones, line 2337
+//   sceneColliders      -> sceneColliders, line 2339
+//   candidateTransforms -> candidateTransforms, line 2341
+//   membershipStates    -> membershipStates, line 2343, in PhysBoneEditor.MembershipStates.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -48,7 +48,7 @@
 //
 // NOT PORTED
 // OnInspectorGUI's licence gate, an inline Func<bool> that HMAC-SHA256s two outer-class strings
-// against a hard-coded key (export 2893-2900, cached copy _003C_003Ec.DeleteParams at 2441). It
+// against a hard-coded key (export 2893-2900). It
 // belongs to PhysBoneEditor.InspectorGUI.cs, which records it.
 //
 // 2019 vs 2022

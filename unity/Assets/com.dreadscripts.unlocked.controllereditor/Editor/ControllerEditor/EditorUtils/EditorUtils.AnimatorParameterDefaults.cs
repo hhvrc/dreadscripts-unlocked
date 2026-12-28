@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static MapPredicate -> GetDefaultValue, line 3268
-//   static ValidatePredicate -> SetDefaultValue, line 3279
+//   static GetDefaultValue -> GetDefaultValue, line 3178
+//   static SetDefaultValue -> SetDefaultValue, line 3189
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
 // NOTES
 // A parameter stores its default in one of three separate typed fields; these two pick the right one.
-// CustomizePredicate (AddNewParameter) is in Common/AnimatorParameters.cs.
+// AddNewParameter is in Common/AnimatorParameters.cs.
 // The export's SetDefaultValue also carries an empty case for the undefined enum value 2. It does
 // nothing there and falls out of the switch here, so it is not written out.
 // Neither member has a caller in the export: its template GetOrAddParameter overload (line 3317)

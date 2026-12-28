@@ -1,21 +1,21 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static UpdateRules   -> TryMakeNameUnique,    line 5259
-//   static ChangeRules   -> MakeNameUnique,       line 5265
-//   static SortRules     -> MakeNameUnique,       line 5271
-//   static RegisterRules  -> StripNumberSuffix,    line 5288
-//   static LogoutRules    -> TryGetTrailingNumber, line 5293
-//   static ConnectResolver -> OrEmpty,             line 2490
-//   static CalculateResolver -> Or,                line 2495
-//   static NewResolver    -> Humanize,             line 2630
-//   static ResetResolver  -> NOT PORTED, line 2480 -- IsNullOrEmpty only forwarded to string.IsNullOrEmpty; callers use that directly
-//   static FlushResolver  -> NOT PORTED, line 2485 -- IsNullOrWhiteSpace only forwarded to string.IsNullOrWhiteSpace; callers use that directly
+//   static TryMakeNameUnique -> TryMakeNameUnique, line 5174
+//   static MakeNameUnique -> MakeNameUnique, line 5180
+//   static MakeNameUnique -> MakeNameUnique, line 5186
+//   static StripNumberSuffix -> StripNumberSuffix, line 5203
+//   static TryGetTrailingNumber -> TryGetTrailingNumber, line 5208
+//   static OrEmpty -> OrEmpty, line 2280
+//   static Or -> Or, line 2285
+//   static Humanize -> Humanize, line 2420
+//   static IsNullOrEmpty -> NOT PORTED, line 2270 -- IsNullOrEmpty only forwarded to string.IsNullOrEmpty; callers use that directly
+//   static IsNullOrWhiteSpace -> NOT PORTED, line 2275 -- IsNullOrWhiteSpace only forwarded to string.IsNullOrWhiteSpace; callers use that directly
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // NOTES
-// ChangeRules and SortRules are ported as overloads of one name: they are the same operation, one
+// The two MakeNameUnique overloads are the same operation, one
 // taking the set of names already in use and the other the predicate that decides availability.
 // The text-width helper beside Humanize (line 2649) is a GUI measurement and lives in
 // EditorUtils.GuiContent.cs as GetTextWidth.

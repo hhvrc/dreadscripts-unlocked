@@ -3,10 +3,10 @@
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
 // Closest original methods, ADOverhaul2022 name and line / ControllerEditor name and line:
-//   GetConfiguration 7321 / RevertAnnotation 9330 -> Draw
-//   DrawToolHeader 7728 / DefineVisitor 9802      -> DrawToolbar
-//   ShowContextMenu 7760 / ReadVisitor 9852       -> BuildMenu
-//   DrawCreditLink 7610 / QueryVisitor 9680       -> DrawCreditLink
+//   DrawLicenseHolderInfo 6509 / DrawLicenseHolderInfo 7453 -> Draw
+//   DrawToolHeader 6918 / DrawToolFooter 7927 -> DrawToolbar
+//   ShowContextMenu 6950 / ShowContextMenu 7977 -> BuildMenu
+//   DrawCreditLink 6798 / DrawCreditLink 7803 -> DrawCreditLink
 //
 // Line numbers are relative to the decompiled snapshot at the time of the audit; the member
 // names are the durable reference.
@@ -24,7 +24,7 @@
 // InstalledVersion reads the package manifest. The originals drew a compiled-in version string.
 //
 // NOTES
-// ControllerEditor's compact toolbar, StartVisitor at 9835, has no caller in the export.
+// ControllerEditor's compact toolbar, DrawCompactToolHeader at 7960, has no caller in the export.
 //
 // Audit status: VERIFIED -- the eight original methods and their settings and inspector callers were
 // read against every method here. Row order, icon button, version label, flexible space and the

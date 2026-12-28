@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   IncludeTests -> DrawBehavioursAndCosmeticsTab, line 3330
+//   DrawBehavioursAndCosmeticsTab -> DrawBehavioursAndCosmeticsTab, line 3270
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

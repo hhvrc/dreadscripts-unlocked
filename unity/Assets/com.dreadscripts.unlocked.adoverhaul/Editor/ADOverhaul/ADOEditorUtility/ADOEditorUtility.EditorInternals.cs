@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   _StubSerializer -> customEditorAttributesType, line 1731
-//   rulesSerializer -> monoEditorTypeType, line 1733
-//   testsSerializer -> customMultiEditorsField, line 1735
-//   _DefinitionSerializer -> inspectorTypeField, line 1737
-//   _InitializerSerializer -> inspectorWindowType, line 1739
-//   _TokenSerializer -> refreshInspectorsMethod, line 1741
-//   OverrideCustomEditor -> same, line 3348
-//   RefreshInspectors -> same, line 3362
+//   customEditorAttributesType -> customEditorAttributesType, line 1590
+//   monoEditorTypeType -> monoEditorTypeType, line 1592
+//   customMultiEditorsField -> customMultiEditorsField, line 1594
+//   inspectorTypeField -> inspectorTypeField, line 1596
+//   inspectorWindowType -> inspectorWindowType, line 1598
+//   refreshInspectorsMethod -> refreshInspectorsMethod, line 1600
+//   OverrideCustomEditor -> same, line 3203
+//   RefreshInspectors -> same, line 3217
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

@@ -1,10 +1,10 @@
 // Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of this type.
 // Reconstructed from both:
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//     ResizeHandle.ResizeZone       -> ResizeZone,       line 534
-//     ResizeHandle.DoResizeHandles  -> HandleResize,     line 632
-//                                   -> BuildZones,       line 646 (the inline zone array)
-//                                   -> TryGetZoneCursor, line 707 (the inline cursor switch)
+//     ResizeHandle.ResizeZone       -> ResizeZone,       line 533
+//     ResizeHandle.DoResizeHandles  -> HandleResize,     line 631
+//                                   -> BuildZones,       line 645 (the inline zone array)
+//                                   -> TryGetZoneCursor, line 706 (the inline cursor switch)
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //     ResizeHandle.ResizeZone       -> ResizeZone,       line 39
 //     ResizeHandle.HandleResize     -> HandleResize,     line 144

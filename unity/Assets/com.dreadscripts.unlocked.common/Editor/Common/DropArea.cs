@@ -1,12 +1,12 @@
 // Shared by both tools: Drag targets and object picker component conversion.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   HandleDragAndDrop<T> -> Handle, line 2067
-//   HandleMultiDragAndDrop<T> -> Handle, line 2092
-//   CastOrGetComponent<T> -> AsComponentOrAsset, line 2369
+//   HandleDragAndDrop<T> -> Handle, line 1926
+//   HandleMultiDragAndDrop<T> -> Handle, line 1951
+//   CastOrGetComponent<T> -> AsComponentOrAsset, line 2224
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   HandleDragAndDrop<T> -> Handle, line 4595
-//   HandleMultiDragAndDrop<T> -> Handle, line 4620
+//   HandleDragAndDrop<T> -> Handle, line 4514
+//   HandleMultiDragAndDrop<T> -> Handle, line 4539
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

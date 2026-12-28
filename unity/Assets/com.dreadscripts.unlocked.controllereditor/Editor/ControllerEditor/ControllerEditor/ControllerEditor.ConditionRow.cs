@@ -1,15 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   TestVisitor    -> DrawConditionRow, line 10334
-//     _003C_003Ec__DisplayClass285_0 -> dissolved into DrawConditionRow
+//   DrawConditionElement -> DrawConditionRow, line 8464
 //     _IteratorDefinition       -> the local renaming
 //     publisherDefinition       -> the local controlName
 //     m_ConfigurationDefinition -> the local condition
 //     m_ProcDefinition          -> the local parameterChanged
-//     wrapperReg, _AnnotationReg, _VisitorReg, m_AlgoReg -> not ported, cached-delegate fields
 //     CompareServer             -> the local function DrawParameterNameField
-//     SetServer, PostServer, SetupServer -> the lambdas of the strict-match select button
-//     EnableServer, PublishServer, PopServer, ComputeServer -> the rest of the same three predicates
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -37,18 +33,8 @@
 // which is what lets the mode-coercion block below fix up a nonsensical mode (a Float condition
 // left on Equals, say) and have the fix committed by the same mechanism as a user edit.
 //
-// THE CLOSURE, AS THE SNAPSHOT NOW RENDERS IT. The current export no longer contains
-// `_003C_003Ec__DisplayClass285_0` as a type: its captured fields are rendered as locals of
-// DrawConditionElement and CompareServer as a local function at 10588-10604, inside the method's
-// own range. The display-class entry above therefore carries no line range any more -- the old one,
-// 6776-6846, now lands on unrelated field declarations -- and it and its members are sub-entries of
-// the method. The paragraph below describes the port-time rendering.
-//
-// THE CLOSURE. The decompiled body threads a compiler-generated display class through itself
-// because four of its locals are captured -- by the LINQ predicates in the two selection buttons
-// and by the parameter-name field, which is a captured method rather than a lambda. It is dissolved
-// here: the four fields become locals and CompareServer becomes a local function, which is what the
-// source must have been for the compiler to have emitted a display class with a method on it.
+// THE LOCAL FUNCTION. CompareServer, the parameter-name field, is a local function in the export
+// and here.
 //
 // THE THRESHOLD CONTROL NAMES. Each threshold field is given the control name "Threshold{n}" from a
 // counter that is incremented here and reset elsewhere per frame. Only Float and Int rows take a
@@ -80,7 +66,7 @@
 // contained.
 //
 // Four inverted tests are written the way round the source must have had them, all ILSpy renderings
-// of a branch-if-true: `(!num) ? Rect.zero : new Rect(source){...}`, `(!_Iterator) ? Rect.zero :
+// of a branch-if-true: `(!num) ? Rect.zero : new Rect(source){...}`, `(!conditionEditorTransitions) ? Rect.zero :
 // targetRect`, `(type != Trigger) ? 50 : 100` and `(type != Bool) ? 50 : 100`. The mode-coercion
 // block's `if (type <= Int || mode <= IfNot) { if (type != Float) { ... } else { ... } } else { ... }`
 // is written as the equivalent three-armed chain; the arms and their guards are unchanged.

@@ -10,10 +10,7 @@
 // NOTES
 // The callback itself is claimed by Editor/ADOverhaul/PhysBoneEditor/PhysBoneEditor.GizmoSettings.cs,
 // not here; this file only declares the seam it is assigned to, so it deliberately makes no MAP
-// claim on it. In the 2022 snapshot the method is declared at ADOverhaul.cs line 4414, under the
-// name ApplyGlobalGizmoSettings that renames/ADOverhaul2022.json now applies to the obfuscator's
-// InterruptSingleton; older revisions of this header cited that obfuscated name, and before the
-// reverse-engineering/export/ re-snapshot, line 4210.
+// claim on it. In the 2022 export the method is ApplyGlobalGizmoSettings in ADOverhaul.cs.
 //
 // WIRED UP. The seam is satisfied. PhysBoneEditor.ApplyGlobalGizmoSettings is ported, and the
 // declaration below carries it as the field's initialiser, so changing one of the four gizmo

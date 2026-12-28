@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 // Ported region: the settings fields of the nested `EditorSettings` class, lines 1165-1465.
 //
-//   parameterLabelStyle          -> parameterLabelStyle,          line 1404
-//   RebuildParameterLabelStyle() -> RebuildParameterLabelStyle,   line 1454
-//   a_VerifyOnDisplay -> NOT PORTED, line 1166 -- licensing-gate remnant, see EditorSettings.cs
-//   a_VerifyOnProjectLoad -> NOT PORTED, line 1169 -- licensing-gate remnant, see EditorSettings.cs
-//   a_HasSucceededLastVerification -> NOT PORTED, line 1452 -- licensing-gate remnant, see EditorSettings.cs
-//   GetStateCosmetics() -> NOT PORTED, line 1462 -- one-line wrapper, callers read stateCosmetics directly
+//   parameterLabelStyle -> parameterLabelStyle, line 1403
+//   RebuildParameterLabelStyle() -> RebuildParameterLabelStyle, line 1453
+//   a_VerifyOnDisplay -> NOT PORTED, line 1165 -- licensing-gate remnant, see EditorSettings.cs
+//   a_VerifyOnProjectLoad -> NOT PORTED, line 1168 -- licensing-gate remnant, see EditorSettings.cs
+//   a_HasSucceededLastVerification -> NOT PORTED, line 1451 -- licensing-gate remnant, see EditorSettings.cs
+//   GetStateCosmetics() -> NOT PORTED, line 1461 -- one-line wrapper, callers read stateCosmetics directly
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //

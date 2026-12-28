@@ -1,15 +1,15 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static AddRules      -> CreateBaseLayerMask,      line 4372
-//   static InvokeRules   -> CreateCombinedMask,       line 4397
-//   static FindRules     -> CreateMaskForLayer,       line 4410
-//   static ExcludeRules  -> EnsureRootTransformPath,  line 4468
-//   static InitRules     -> EnsureTransformPaths,     line 4478
-//   static VisitRules    -> AddTransformPath(mask, string), line 4492
-//   static DefineRules   -> MergeFrom,                line 4499
-//   static StartRules    -> GetTransformPaths,        line 4522
-//   static ReadRules     -> GetTransformPathSet,      line 4533
-//   static SelectRules   -> TryGetBodyPart,           line 4544
-//   static RemoveRules   -> CreateEmptyMask,          line 4585
+//   static CreateBaseLayerMask -> CreateBaseLayerMask, line 4291
+//   static CreateCombinedMask -> CreateCombinedMask, line 4316
+//   static CreateMaskForLayer -> CreateMaskForLayer, line 4329
+//   static EnsureRootTransformPath -> EnsureRootTransformPath, line 4387
+//   static EnsureTransformPaths -> EnsureTransformPaths, line 4397
+//   static AddTransformPath -> AddTransformPath(mask, string), line 4411
+//   static MergeFrom -> MergeFrom, line 4418
+//   static GetTransformPaths -> GetTransformPaths, line 4441
+//   static GetTransformPathSet -> GetTransformPathSet, line 4452
+//   static TryGetBodyPart -> TryGetBodyPart, line 4463
+//   static CreateEmptyMask -> CreateEmptyMask, line 4504
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //

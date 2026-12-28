@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ReadConfiguration    -> DrawTestModeToolbar,        line 6502
-//   TestConfiguration<T> -> ApplyModifiedProperties<T>, line 6556
+//   DrawTestModeButton         -> DrawTestModeToolbar,        line 5413
+//   ApplyModifiedProperties<T> -> ApplyModifiedProperties<T>, line 5467
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -39,8 +39,6 @@
 // Both shipped members are token-identical in the 2019 build (2019 lines 6517 and 6571).
 //
 // NOTES
-// ReadConfiguration is the name this member had when the file was ported. The current snapshot
-// calls it DrawTestModeButton.
 // PreviewBaseline, previewBaselines, CapturePreviewBaselines, StageTestValues,
 // RefreshPendingChanges, ApplyTestValues, CopyReferences, SameMissingReference, WriteReference,
 // TryResolveReference, CommitEdits, ChainOf, previewChains, RefreshSimulation, WatchUndo, RefreshAfterUndo,

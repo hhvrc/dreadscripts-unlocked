@@ -5,15 +5,15 @@
 //   SphereHandle.Draw -> Draw, line 855
 //   SphereHandle.GetDistances -> NOT PORTED, line 860 -- wrapper; DrawSphereHandle invokes distanceFunc directly
 //   SphereHandle.DrawDefault -> DrawDefault, line 865
-//   DrawWorldLabel -> DrawSceneLabel, line 3223
+//   DrawWorldLabel -> DrawSceneLabel, line 3078
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   HandleSphere -> SphereHandle, lines 1050-1114
-//   HandleSphere.distanceFunc -> distanceFunc, line 1070
-//   HandleSphere.Create -> Create, line 1076
-//   HandleSphere.Draw -> Draw, line 1091
-//   HandleSphere.GetDistances -> NOT PORTED, line 1096 -- wrapper; the shared type exposes distanceFunc
-//   HandleSphere.DrawDefault -> DrawDefault, line 1101
-//   DrawWorldLabel -> DrawSceneLabel, line 5956
+//   HandleSphere -> SphereHandle, lines 1049-1113
+//   HandleSphere.distanceFunc -> distanceFunc, line 1069
+//   HandleSphere.Create -> Create, line 1075
+//   HandleSphere.Draw -> Draw, line 1090
+//   HandleSphere.GetDistances -> NOT PORTED, line 1095 -- wrapper; the shared type exposes distanceFunc
+//   HandleSphere.DrawDefault -> DrawDefault, line 1100
+//   DrawWorldLabel -> DrawSceneLabel, line 5871
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

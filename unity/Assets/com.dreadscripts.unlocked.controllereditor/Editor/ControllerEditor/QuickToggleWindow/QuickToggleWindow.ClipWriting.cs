@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   AssetTests         -> CreateFor, line 4487
-//   ConcatProperty     -> DrawTargetHeader, line 4243
-//   CallProperty       -> the add callback in CreateFor, line 4258
-//   CancelProperty     -> DrawTarget, line 4263
-//   CountProperty      -> the property picker callback in DrawTargetValue, line 4381
-//   DisableProperty    -> the selection callback in PickComponent, line 4387
-//   InsertProperty     -> the drop branch in DrawTarget, line 4393
-//   QueryProperty      -> the scroll branch in DrawTarget, line 4403
-//   OnCustomConfirm    -> same, line 4735
-//   RegisterTests      -> NOT PORTED, line 4464 -- reads advancedQuickToggle, now read directly
-//   LogoutTests        -> NOT PORTED, line 4470 -- writes advancedQuickToggle, now set directly
-//   InterruptTests     -> NOT PORTED, line 4476 -- reads mergeQuickToggle, now read directly
-//   ManageTests        -> NOT PORTED, line 4482 -- writes mergeQuickToggle, now set directly
+//   CreateFor -> CreateFor, line 4122
+//   the header lambda in CreateFor -> DrawTargetHeader
+//   the add lambda in CreateFor -> the add callback in CreateFor
+//   the element lambda in CreateFor -> DrawTarget
+//   the property picker lambda in CreateFor -> the property picker callback in DrawTargetValue
+//   the type picker lambda in CreateFor -> the selection callback in PickComponent
+//   the drop lambda in CreateFor -> the drop branch in DrawTarget
+//   the scroll lambda in CreateFor -> the scroll branch in DrawTarget
+//   OnCustomConfirm -> same, line 4400
+//   GetAdvancedQuickToggle -> NOT PORTED, line 4099 -- reads advancedQuickToggle, now read directly
+//   SetAdvancedQuickToggle -> NOT PORTED, line 4105 -- writes advancedQuickToggle, now set directly
+//   GetMergeQuickToggle -> NOT PORTED, line 4111 -- reads mergeQuickToggle, now read directly
+//   SetMergeQuickToggle -> NOT PORTED, line 4117 -- writes mergeQuickToggle, now set directly
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

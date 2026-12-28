@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   WriteConfiguration -> InstallInspectorOverrides, line 6156
+//   InstallEditorOverrides -> InstallInspectorOverrides, line 5065
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -25,7 +25,7 @@
 // table. The parameter polarity is flipped: the export's argument means "use the SDK editor".
 //
 // 2019 vs 2022
-// WriteConfiguration and the four installers are token-identical in the 2019 build (2019 lines
+// InstallEditorOverrides and the four installers are token-identical in the 2019 build (2019 lines
 // 6171, 1903, 2130, 2282 and 3891).
 //
 // NOTES
@@ -40,7 +40,7 @@
 // VRChat SDK 3.10.7 declares the four SDK editors under the names used here, each with a CustomEditor
 // attribute for the exact component type and CanEditMultipleObjects, so each has a multi-edit entry.
 //
-// Audit status: VERIFIED -- WriteConfiguration (lines 6166-6207) and the four installers were compared
+// Audit status: VERIFIED -- InstallEditorOverrides (lines 6166-6207) and the four installers were compared
 // with this file in both builds. The four targets and their order match. Every difference is listed
 // above. The Unity and SDK behaviour was read from decompiled source, not run.
 

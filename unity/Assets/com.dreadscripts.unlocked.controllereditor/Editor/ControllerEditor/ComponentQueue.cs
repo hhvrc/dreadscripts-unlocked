@@ -1,33 +1,33 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ComponentQueue.cs
 //
-//   gameObject                           -> gameObject, line 11
-//   components                           -> components, line 13
-//   componentIndex                       -> componentIndex, line 15
-//   target                               -> target, line 17
-//   targetType                           -> targetType, line 19
-//   propertyNames                        -> propertyNames, line 21
-//   propertyIndex                        -> propertyIndex, line 23
-//   value                                -> value, line 25
-//   toggleableTypes                      -> toggleableTypes, line 27
-//   [SpecialName] IsValid()              -> IsValid (property), line 35
-//   [SpecialName] IsOn()                 -> IsOn (property), line 45
-//   [SpecialName] GameObject()           -> GameObject (property getter), line 51
+//   gameObject -> gameObject, line 11
+//   components -> components, line 13
+//   componentIndex -> componentIndex, line 15
+//   target -> target, line 17
+//   targetType -> targetType, line 19
+//   propertyNames -> propertyNames, line 21
+//   propertyIndex -> propertyIndex, line 23
+//   value -> value, line 25
+//   toggleableTypes -> toggleableTypes, line 27
+//   [SpecialName] IsValid() -> IsValid (property), line 35
+//   [SpecialName] IsOn() -> IsOn (property), line 45
+//   [SpecialName] GameObject() -> GameObject (property getter), line 51
 //   [SpecialName] GameObject(GameObject) -> GameObject (property setter), line 57
-//   [SpecialName] ComponentIndex()       -> ComponentIndex (property getter), line 67
-//   [SpecialName] ComponentIndex(int)    -> ComponentIndex (property setter), line 73
-//   [SpecialName] PropertyName()         -> PropertyName (property), line 84
-//   ComponentQueue()                     -> ComponentQueue(), line 93
-//   ComponentQueue(GameObject)           -> ComponentQueue(GameObject), line 99
-//   Next(bool)                           -> Next(bool), line 107
-//   Previous(bool)                       -> Previous(bool), line 117
-//   Refresh()                            -> Refresh(), line 127
-//   RefreshComponents()                  -> RefreshComponents(), line 155
-//   WrapComponentIndex()                 -> WrapComponentIndex(), line 160
-//   UpdateTarget()                       -> UpdateTarget(), line 179
-//   UpdateTarget.ComputePage             -> RefreshPropertyNames(), line 206
-//   UpdateTarget.ConcatPage              -> TrySelectProperty(string), line 225
-//   [SpecialName] IsToggleable()         -> IsToggleable (property), line 238
-//   IsToggleable(Type)                   -> folded into the IsToggleable property, line 244
+//   [SpecialName] ComponentIndex() -> ComponentIndex (property getter), line 67
+//   [SpecialName] ComponentIndex(int) -> ComponentIndex (property setter), line 73
+//   [SpecialName] PropertyName() -> PropertyName (property), line 84
+//   ComponentQueue() -> ComponentQueue(), line 93
+//   ComponentQueue(GameObject) -> ComponentQueue(GameObject), line 99
+//   Next(bool) -> Next(bool), line 107
+//   Previous(bool) -> Previous(bool), line 117
+//   Refresh() -> Refresh(), line 127
+//   RefreshComponents() -> RefreshComponents(), line 155
+//   WrapComponentIndex() -> WrapComponentIndex(), line 160
+//   UpdateTarget() -> UpdateTarget(), line 179
+//   UpdateTarget.ComputePage -> RefreshPropertyNames(), line 206
+//   UpdateTarget.ConcatPage -> TrySelectProperty(string), line 225
+//   [SpecialName] IsToggleable() -> IsToggleable (property), line 238
+//   the type test in IsToggleable -> folded into the IsToggleable property
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //

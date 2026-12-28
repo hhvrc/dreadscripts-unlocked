@@ -1,15 +1,15 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   Toggle -> same, line 2335
-//   ForEach -> same, line 2393
-//   And -> same, line 2401
+//   Toggle -> same, line 2190
+//   ForEach -> same, line 2248
+//   And -> same, line 2256
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
 // 2019 vs 2022
-// All three bodies agree (2019 lines 2418, 2476 and 2484). 2019 names And as ReadManager.
+// All three bodies agree (2019 lines 2418, 2476 and 2484).
 //
 // NOTES
 // CastOrGetComponent and GetFlags (2022 lines 2369 and 2383) used to be ported here as As and

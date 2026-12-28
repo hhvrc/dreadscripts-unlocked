@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteVisitor -> DrawSelectedTransitionList, line 11376
+//   DrawSelectedTransitions -> DrawSelectedTransitionList, line 9615
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -58,7 +58,7 @@
 // ControllerEditor ships a single build, so there is no second decompilation to diff this against.
 //
 // Audit status: VERIFIED -- re-diffed 2026-12-27 statement for statement against the current
-// export, where the member is still DeleteVisitor at ControllerEditor.cs 11381-11450 (the MAP line
+// export, where the member is still DrawSelectedTransitions at ControllerEditor.cs 11381-11450 (the MAP line
 // now says so): the two FlexibleSpace calls around the "Editing n Transitions"
 // label, the whole-selection deselect and its Except(), the disabled predicate, the ceil(count / 3f)
 // column height and the column-break bookkeeping, the null-transition filter, the per-row
@@ -73,7 +73,7 @@
 //     RefreshTransitionProperties(). The port no longer declares the state property bank that the
 //     first call rebinds, so only the transition half is left to run.
 // That range contains no `goto`, no residual `switch` dispatch, no `while (true)` and no unresolved
-// `smethod_N`. The MapVisitor (export 10607, RebuildConditionList here), RebuildTransitionInspector
+// `smethod_N`. The RebuildConditionList (export 10607), RebuildTransitionInspector
 // (13967) and SyncSelection (7338) callees belong to other files and are covered by their own
 // audits, not this one.
 

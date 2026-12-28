@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DrawControllerSection -> same, line 10641
-//   CustomizeVisitor -> DrawControllerInventory, line 10784
-//   RateVisitor -> dissolved into DrawControllerInventory, line 10888
-//   VerifyMapper -> CloseInventory, line 17496
-//   FillMapper -> dissolved into DrawControllerInventory, line 17505
-//   WriteMapper -> dissolved into DrawControllerInventory, line 17513
+//   DrawControllerSection -> same, line 8771
+//   DrawControllerTools -> DrawControllerInventory, line 8914
+//   DrawSubAssetRow -> dissolved into DrawControllerInventory, line 9053
+//   ResetAssetInventory -> CloseInventory, line 9028
+//   RefreshSubAssetPanel -> dissolved into DrawControllerInventory, line 9016
+//   RefreshWriteDefaultsPanel -> dissolved into DrawControllerInventory, line 9022
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -15,24 +15,24 @@
 // Controller Audit button after the inventory. Neither exists in the shipped method.
 // The two identical text field and popup blocks at 10697-10709 and 10716-10726 are one helper,
 // ParameterNameField.
-// DrawControllerInventory is a rewrite of CustomizeVisitor. The button row uses the toolbar style.
+// DrawControllerInventory is a rewrite of DrawControllerTools. The button row uses the toolbar style.
 // Cleanup is disabled when the asset is not open for edit and goes to ControllerAudit.Cleanup; the
-// shipped button calls SearchVisitor then VerifyMapper (10805-10808). CloseInventory closes both panels
-// and clears the tab as VerifyMapper does (17501-17507), but only after a cleanup that changed something.
+// shipped button calls RemoveUnusedSubAssets then ResetAssetInventory (10805-10808). CloseInventory closes both panels
+// and clears the tab as ResetAssetInventory does (17501-17507), but only after a cleanup that changed something.
 // The shipped button does it even when nothing was found. Undo and project changes call
 // InvalidateInventory, which only drops the cached list.
 // If both panel flags were set the port would draw Write Defaults and the shipped code the sub-asset
 // list (10811). Each toggle clears the other flag in both, and nothing else writes them.
 // The inventory is rebuilt when the controller changes. The shipped code rebuilds on toggle, after
 // cleanup, and when the controller is null with Write Defaults open (10842-10845).
-// Sub-asset rows: the hide toggle and delete button of RateVisitor (10906-10916) are drawn by
+// Sub-asset rows: the hide toggle and delete button of DrawSubAssetRow (10906-10916) are drawn by
 // ControllerAudit.DrawAssetActions and disabled for a main asset. IsSubAsset is not used because Unity
 // can report false for hidden sub-assets, which are the ones the hide toggle must reach. A destroyed entry is skipped;
 // the shipped code resets the tab to 0 and repaints (10921-10922).
 // Write Defaults columns: DrawCenteredTitle, the Space before it and DrawVerticalSeparator (10868)
 // are replaced by a bold label. Set All and the per-state buttons call ControllerAudit and then
 // ExitGUI. The per-state button is 22 wide; the shipped one does not expand (10861, 10881). The
-// state field is an ObjectField in place of CreateAnnotation.
+// state field is an ObjectField in place of ObjectLinkButton.
 //
 // NOTES
 // Matching export 10646-10787 in DrawControllerSection: the editingController test, the disabled
@@ -41,7 +41,7 @@
 // four terms of the Apply disable test. Apply, Cleanup, the Write Defaults buttons and the sub-asset
 // name buttons use Common.EditorGuiUtils.Button, a false-valued toggle with a link cursor like the
 // shipped EditorUtils.Button (5523, 5554). The licence predicate at 10656-10663 is not ported.
-// ForgotMapper (export 17526) and StopMapper (17538) are replaced by ControllerAudit.SetWriteDefaults
+// SetAllWriteDefaults (export 17526) and SetWriteDefaults (17538) are replaced by ControllerAudit.SetWriteDefaults
 // and ApplyWriteDefaults. See ControllerAudit.cs for both mappings and the state name comparison.
 // DrawDefaultsColumn and the inventoryOwner field have no export counterpart.
 //

@@ -15,8 +15,7 @@
 // not re-form, restored here as a read-only property.
 //
 // 2019 vs 2022
-// The class bodies agree (2019 lines 1296-1440). 2019 inverts the endpoint test in BuildNodes and
-// names the BoneNode fields rootTransform and isLeaf where 2022 has root and isEndBone.
+// The class bodies agree (2019 lines 1296-1440). 2019 inverts the endpoint test in BuildNodes.
 //
 // NOTES
 // Both shipped virtual end nodes use the same initializer and differ only in position. They are

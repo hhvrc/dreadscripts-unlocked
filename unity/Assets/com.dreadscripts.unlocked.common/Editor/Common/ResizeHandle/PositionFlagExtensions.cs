@@ -1,19 +1,18 @@
 // Shared by both tools: ADOverhaul and ControllerEditor shipped their own copy of these extensions.
 // Reconstructed from both, which are identical apart from obfuscated names:
 //   reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//     PrintPage       -> IsAnchoredRight,  line 2252
-//     SearchPage      -> IsAnchoredLeft,   line 2261
-//     RevertPage      -> IsAnchoredTop,    line 2270
-//     OrderResolver   -> IsAnchoredBottom, line 2279
-//     CompareResolver -> GetResizeEdges,   line 2287
+//     IncludesRight     -> IsAnchoredRight,  line 1895
+//     IncludesLeft      -> IsAnchoredLeft,   line 1904
+//     IncludesTop       -> IsAnchoredTop,    line 1913
+//     IncludesBottom    -> IsAnchoredBottom, line 1922
+//     GetResizableEdges -> GetResizeEdges,   line 1931
 //   reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//     CountProcess    -> IsAnchoredRight,  line 2133
-//     StartProcess    -> IsAnchoredLeft,   line 2142
-//     RemoveProcess   -> IsAnchoredTop,    line 2151
-//     ReflectProcess  -> IsAnchoredBottom, line 2160
-//     ResolveProcess  -> GetResizeEdges,   line 2169
-// The ADOverhaul2019 build declares the same five methods at lines 2135-2171
-// (PrintAccount / FindAccount / CollectAccount / ValidateAccount / RestartAccount) with identical
+//     IsRight          -> IsAnchoredRight,  line 1629
+//     IsLeft           -> IsAnchoredLeft,   line 1638
+//     IsTop            -> IsAnchoredTop,    line 1647
+//     IsBottom         -> IsAnchoredBottom, line 1656
+//     GetOpposingFlags -> GetResizeEdges,   line 1665
+// The ADOverhaul2019 build declares the same five methods at lines 1616-1652 with identical
 // bodies; there is no divergence between any of the three snapshots. The only textual difference is
 // in how ILSpy rendered two of the predicates: the right-edge one has its first two tests negated in
 // both ADOverhaul builds, and the bottom-edge one in the 2022 build only, where ControllerEditor and
@@ -30,7 +29,7 @@
 // order). GetResizeEdges was traced through the goto-and-nested-if binary search the decompiler
 // emitted in every snapshot: the eight single-value arms produce the edge sets recorded here, every
 // unmatched value lands on Middle, and the two filters are applied after the switch, on the shared
-// tail all arms jump to. Two corrections: ResolveProcess is at snapshot line 2169, not 2168, and the
+// tail all arms jump to. Two corrections: GetOpposingFlags is at snapshot line 2169, not 2168, and the
 // negation note above overstated itself -- ADOverhaul2019's bottom-edge predicate is un-negated like
 // ControllerEditor's, so only the 2022 build has both negated.
 

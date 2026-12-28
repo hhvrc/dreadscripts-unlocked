@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   (nested type ControllerEditor.HarmonyPatchManager)
-//   PatchSwapEntry -> PatchSwapEntry,                      line 2398
-//   m_SchemaAlgo   -> deferredPatches,                     line 2553
-//   IncludeReg     -> DeferPatch(string, Type, ...),       line 2682
-//   RunReg         -> DeferPatch(string, MethodInfo, ...), line 2689
-//   CloneReg       -> ApplyDeferredPatch,                  line 2703
+//   PatchSwapEntry -> PatchSwapEntry, line 2397
+//   deferredPatches -> deferredPatches, line 2491
+//   RegisterDeferredPatch -> DeferPatch(string, Type, ...), line 2622
+//   RegisterDeferredPatch -> DeferPatch(string, MethodInfo, ...), line 2629
+//   ApplyDeferredPatch -> ApplyDeferredPatch, line 2643
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference. See HarmonyPatchManager.cs for the type-level header.
 //
@@ -15,10 +15,10 @@
 //
 // DELIBERATE DEVIATION
 // Two failure paths report differently from the shipped build. What gets patched is unchanged.
-//   * RunReg wraps the trigger patch in try/catch and calls Debug.LogException. The port passes it
+//   * RegisterDeferredPatch wraps the trigger patch in try/catch and calls Debug.LogException. The port passes it
 //     to TryInstallPatch (HarmonyPatchManager.cs), so a failure sets patchingFailed, appends to
 //     patchErrorLog and logs a warning, which puts it in the window's patch-failure banner.
-//   * ApplyDeferredPatch calls RateReg(target, prefix, postfix, transpiler). RateReg's catch sets
+//   * ApplyDeferredPatch calls Patch(target, prefix, postfix, transpiler). Patch's catch sets
 //     patchingFailed and appends only ex.Message. The port inlines the same null-guarded
 //     HarmonyMethod construction against defaultHarmony and reports through ReportPatchFailure,
 //     which adds the key and the full exception text and also logs a warning.
@@ -26,12 +26,12 @@
 // Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against the current snapshot of
 // reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs,
 // after the two edits made since the a81abe4 stamp. PatchSwapEntry with its six fields and
-// constructor (2403-2427), deferredPatches (2558), IncludeReg (2687-2692) and the entry store in
-// RunReg (2696-2697) match statement for statement, as do the dictionary read and the Unpatch call
+// constructor (2403-2427), deferredPatches (2558), RegisterDeferredPatch (2687-2692) and the entry store in
+// RegisterDeferredPatch (2696-2697) match statement for statement, as do the dictionary read and the Unpatch call
 // in ApplyDeferredPatch (2710-2711). The two edited failure paths are the deviations listed above
-// and were read on both sides: RateReg (2645-2659) passes an empty id to GetHarmony (2779-2795),
+// and were read on both sides: Patch (2645-2659) passes an empty id to GetHarmony (2779-2795),
 // which returns defaultHarmony() for it, so the inlined defaultHarmony.Patch reaches the same
-// instance, and its three null guards match RateReg's. ConnectProduct (2417) is still read only by ViewProduct
+// instance, and its three null guards match Patch's. ConnectProduct (2417) is still read only by ViewProduct
 // (2431) and assigned nowhere in the export. `readonly` on deferredPatches remains the only other
 // difference. Not covered: whether a failed deferred patch actually shows in the banner at
 // runtime, which needs the editor.

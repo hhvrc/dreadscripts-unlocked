@@ -2,8 +2,8 @@
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
 //   Contents -> same, lines 546-627
-//   factorySerializer -> contentsInstance, line 1713
-//   CustomizeRef -> the contents accessor, line 2944
+//   contentsInstance -> contentsInstance, line 1572
+//   contents -> the contents accessor, line 2799
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

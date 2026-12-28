@@ -2,7 +2,7 @@
 //
 // The three [SpecialName] accessors GetFirstParameterType/GetMembers/GetMember were properties
 // before the obfuscator split them, and are properties (FirstParameterType/Members/Member) again
-// here. The decompile's [CompilerGenerated] FillRecord is the lambda inside Member.
+// here.
 //
 // DELIBERATE DEVIATION
 // Members casts element-wise (`.Cast<T>().ToArray()`) where the shipped build casts the whole

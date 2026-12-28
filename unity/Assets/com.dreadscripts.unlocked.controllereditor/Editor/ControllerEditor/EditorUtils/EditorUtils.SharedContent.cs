@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static m_CollectionProperty -> sharedContent, line 1969
-//   static CreateResolver       -> TempContent,   line 2619
-//   static DeleteResolver       -> TempContent,   line 2614
+//   static sharedContent        -> sharedContent, line 1759
+//   static ToContent            -> TempContent,   line 2409
+//   static ToContent            -> TempContent,   line 2404
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
 // DELIBERATE DEVIATION
-// sharedContent is internal in the export and private here. Only CreateResolver reads it there.
+// sharedContent is internal in the export and private here. Only ToContent reads it there.
 //
 // NOTES
-// Both resolvers are named ToContent in the current export. DeleteResolver only forwards an empty
-// tooltip and its flag, so the two collapse into one method. A call written against DeleteResolver
+// Both ToContent overloads are ported as one method. The two-argument one only forwards an empty
+// tooltip and its flag. A call written against it
 // becomes TempContent(text, copy: flag). The argument must be named, since it is the third parameter
 // here and was the second there.
 //

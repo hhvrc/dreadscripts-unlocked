@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ContactReceiverEditor.DrawCollisionTag       -> DrawCollisionTagRow, line 1793
-//   ContactReceiverEditor.UpdateShapeCapabilities -> dissolved into BeginContactSession, line 1798
-//   ContactReceiverEditor.CacheProperties        -> dissolved into BeginContactInspector, line 1830
-//   ContactReceiverEditor.OnDisable              -> OnDisable, line 1858
-//   ContactSenderEditor.DrawCollisionTag         -> DrawCollisionTagRow, line 2023
-//   ContactSenderEditor.UpdateShapeCapabilities  -> dissolved into BeginContactSession, line 2028
-//   ContactSenderEditor.CacheProperties          -> dissolved into BeginContactInspector, line 2060
-//   ContactSenderEditor.OnDisable                -> OnDisable, line 2082
+//   ContactReceiverEditor.DrawCollisionTag -> DrawCollisionTagRow, line 1792
+//   ContactReceiverEditor.UpdateShapeCapabilities -> dissolved into BeginContactSession, line 1797
+//   ContactReceiverEditor.CacheProperties -> dissolved into BeginContactInspector, line 1829
+//   ContactReceiverEditor.OnDisable -> OnDisable, line 1857
+//   ContactSenderEditor.DrawCollisionTag -> DrawCollisionTagRow, line 1981
+//   ContactSenderEditor.UpdateShapeCapabilities -> dissolved into BeginContactSession, line 1986
+//   ContactSenderEditor.CacheProperties -> dissolved into BeginContactInspector, line 2018
+//   ContactSenderEditor.OnDisable -> OnDisable, line 2040
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -21,8 +21,8 @@
 // which the two subclass headers claim.
 //
 // DELIBERATE DEVIATION
-// Licence gate. Both OnInspectorGUI bodies run only under FlushConfiguration() plus an inline
-// HMACSHA256 comparison, and otherwise draw EnableConfiguration(ToggleEditor). None of that is
+// Licence gate. Both OnInspectorGUI bodies run only under DrawLicenseGate() plus an inline
+// HMACSHA256 comparison, and otherwise draw DrawUnlicensedNotice(ToggleEditor). None of that is
 // here; the inspector always draws.
 // Collision tag list. CacheProperties builds a new ReorderableList on every OnInspectorGUI call.
 // ADOverhaul.CollisionTags keeps the list while the SerializedObject is unchanged. The four
@@ -36,10 +36,10 @@
 // as a callback into DrawShapeProperties(target, props, callback, false). Here the call is
 // DrawShapeProperties(serializedObject, isPhysBoneCollider: false) and the helper finds the
 // properties itself.
-// Footer. GetConfiguration() (the "License:" and "Authorized For:" boxes) is replaced by
+// Footer. DrawLicenseHolderInfo() (the "License:" and "Authorized For:" boxes) is replaced by
 // LicenseFooter.Draw().
 // Header menu. The export calls DrawToolHeader() with no arguments. "Switch Editor" exists there
-// only as a toolbar button in the unlicensed EnableConfiguration fallback (line 6640). Here it is
+// only as a toolbar button in the unlicensed DrawUnlicensedNotice fallback (line 6640). Here it is
 // an entry in the header menu.
 // EndContactInspector applies through ADOverhaul.CommitEdits, which also marks preview edits and
 // refreshes the contact's cached shape. The export only calls ApplyModifiedProperties.
@@ -56,7 +56,7 @@
 // classes in the 2022 and 2019 builds, and the shared helpers were followed into their bodies.
 // Matching: Update before the property lookup, the foldout titles and order, the avatar selector first
 // in Filtering, the horizontal and vertical scopes, applying properties before the footer, and
-// OnEnable and OnDisable. BeginShapeInspectorSession and MapConfiguration run the same four steps.
+// OnEnable and OnDisable. BeginShapeInspectorSession and InitializeShapeInspector run the same four steps.
 // SetShapeCapabilities gives the same three flags as both UpdateShapeCapabilities bodies: stopping at
 // the first capsule is equivalent because a capsule sets all three. DrawCollisionTagElement and
 // DrawCollisionTagsHeader match lines 6044-6089 apart from the licence check. The remaining

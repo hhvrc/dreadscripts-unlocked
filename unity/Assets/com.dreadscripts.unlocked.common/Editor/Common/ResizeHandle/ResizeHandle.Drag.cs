@@ -1,5 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   ResizeHandle.DoResizeHandles (drag switch) -> ApplyDragDelta, lines 763-890
+//   ResizeHandle.DoResizeHandles (drag switch) -> ApplyDragDelta, lines 762-889
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   ResizeHandle.HandleResize (drag switch) -> ApplyDragDelta, lines 275-402
 //

@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   Contents -> same, lines 29-235
-//   contentsInstance -> same, line 2045
-//   contents -> same, line 6035
+//   Contents -> same, lines 28-234
+//   contentsInstance -> same, line 1835
+//   contents -> same, line 5950
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -18,7 +18,7 @@
 // contentsInstance is private here and internal in the export, where only the accessor reads it.
 // Of the 50 fields here, 27 are read in both trees and 21 in neither. The last two have one reader each
 // in the export and none here:
-// - invalidPattern labels the patch failure banner in HarmonyPatchManager.LoginReg (ControllerEditor.cs
+// - invalidPattern labels the patch failure banner in HarmonyPatchManager.DrawPatchWarning (ControllerEditor.cs
 //   2746). ControllerEditor.Window.cs replaces that banner with a HelpBox and a retry button.
 //   HarmonyPatchManager.cs records what the replacement loses.
 // - sceneHierarchy is the menu tree button in MenuClipboardState.DrawCounter (1702). Nothing in the

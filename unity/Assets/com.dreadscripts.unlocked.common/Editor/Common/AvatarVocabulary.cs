@@ -1,11 +1,11 @@
 // Shared by both tools: VRChat parameter names and collision tags used in both editors.
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
-//   reservedAvatarParameters -> DynamicsParameters, line 1747
-//   defaultCollisionTags -> CollisionTags, line 1754
+//   reservedAvatarParameters -> DynamicsParameters, line 1606
+//   defaultCollisionTags -> CollisionTags, line 1613
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   reservedAvatarParameters -> ControllerParameters, line 2091
-//   defaultCollisionTags -> CollisionTags, line 2098
+//   reservedAvatarParameters -> ControllerParameters, line 1881
+//   defaultCollisionTags -> CollisionTags, line 1888
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

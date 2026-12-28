@@ -1,19 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   MethodVisitor                   -> ControllerAssetInventory,   line 36
-//     _SchemaVisitor                -> blendTrees,                 line 38
-//     broadcasterVisitor            -> behaviours,                 line 40
-//     _ProxyVisitor                 -> stateMachines,              line 42
-//     structVisitor                 -> transitions,                line 44
-//     m_ServiceVisitor              -> states,                     line 46
-//     stateVisitor                  -> others,                     line 48
-//     .ctor(AnimatorController)     -> .ctor,                      line 52
+//   ControllerAssetInventory        -> ControllerAssetInventory,   line 35
+//     blendTrees                    -> blendTrees,                 line 37
+//     behaviours                    -> behaviours,                 line 39
+//     stateMachines                 -> stateMachines,              line 41
+//     transitions                   -> transitions,                line 43
+//     states                        -> states,                     line 45
+//     otherAssets                   -> others,                     line 47
+//     .ctor(AnimatorController)     -> .ctor,                      line 51
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// "MethodVisitor" is an obfuscated name and the type has nothing to do with methods or with the
-// visitor pattern - it is a one-pass inventory of an animator controller's sub-assets, bucketed by
-// kind, so it is renamed here. Likewise every field carried a "...Visitor" suffix that only
-// described the obfuscation pass, not the contents; the buckets are named after what they hold.
+// A one-pass inventory of an animator controller's sub-assets, bucketed by kind. The buckets are
+// named after what they hold.
 // The type was a private nested type of the ControllerEditor window and is lifted to top level
 // here, matching the convention already used for PhysBoneEditor.
 //
@@ -24,17 +22,17 @@
 // DELIBERATE DEVIATION
 // --------------------
 // The decompiled constructor excludes the controller asset itself from `others` by comparing each
-// loaded sub-asset against the window's current controller (`LogoutMapper()`, line 8509), not
+// loaded sub-asset against the window's current controller (`ActiveController()`, line 8509), not
 // against the `instance` it was handed. This port compares against `instance`.
-//   * The two are the same object at the only call site: `_Service = new MethodVisitor(
-//     LogoutMapper())` (line 18360) is the sole construction in the assembly.
-//   * The static that backs `LogoutMapper()` lives in the not-yet-ported ControllerEditor window
+//   * The two are the same object at the only call site: `assetInventory = new ControllerAssetInventory(
+//     ActiveController())` (line 18360) is the sole construction in the assembly.
+//   * The static that backs `ActiveController()` lives in the not-yet-ported ControllerEditor window
 //     class, so referencing it here is not possible without stubbing it.
 // If the window's controller ever diverged from the argument, the original would keep the argument
 // controller in `others` and drop the window's controller instead; that situation cannot arise
 // today.
 //
-// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against `private struct MethodVisitor`
+// Audit status: VERIFIED -- re-diffed in full on 2026-12-27 against `private struct ControllerAssetInventory`
 // (lines 36-107) of the current snapshot of
 // reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs,
 // after ForTab was added since the a81abe4 stamp. Every MAP line (36, 38, 40, 42, 44, 46, 48, 52)
@@ -44,14 +42,13 @@
 // AnimatorStateMachine, else) all match. The port only flattens the decompiler's inverted, nested
 // if/else chain into a positive else-if ladder, which keeps the order. ForTab has no counterpart in
 // the struct. It lifts the bucket choice out of the shipped caller's switch on subAssetTabIndex
-// (lines 10814-10834), and its six arms were checked against that switch: 0 _ProxyVisitor, 1
-// m_ServiceVisitor, 2 structVisitor, 3 _SchemaVisitor, 4 broadcasterVisitor, 5 stateVisitor, which
-// are stateMachines, states, transitions, blendTrees, behaviours and others here. The shipped
+// (lines 10814-10834), and its six arms were checked against that switch: 0 stateMachines, 1
+// states, 2 transitions, 3 blendTrees, 4 behaviours, 5 otherAssets (others here). The shipped
 // switch has no default arm and draws nothing for other values, which the empty array reproduces.
 // The row drawing that consumes ForTab is in ControllerEditor.ControllerSection.cs and was not
 // compared on this pass. The deviation note still holds, at moved lines: the shipped constructor
-// compares against ActiveController() (line 81, declared at 7174, the member the note calls
-// LogoutMapper), and the sole construction is `new MethodVisitor(ActiveController())` at 17503.
+// compares against ActiveController() (line 81, declared at 7174), and the sole construction is
+// `new ControllerAssetInventory(ActiveController())` at 17503.
 // The 8509 and 18360 that note cites predate the current snapshot. DisableIndexer is still read
 // only by VerifyIndexer and assigned nowhere.
 

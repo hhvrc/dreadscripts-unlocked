@@ -1,26 +1,26 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static PatchResolver     -> SliceRight(this ref Rect, float, bool, float, bool, bool), line 2789
-//   static RegisterResolver  -> SliceTop(this ref Rect, float, bool, float, bool, bool),   line 2766
-//   static ChangeResolver    -> SliceLeftIf,                                               line 2741
-//   static LogoutResolver    -> SliceRightIf,                                              line 2780
-//   static VerifyResolver    -> Expand(this Rect, float),                                  line 2680
-//   static AssetResolver     -> ExpandUp,                                                  line 2728
-//   static UpdateResolver    -> ExpandDown,                                                line 2735
-//   static InterruptResolver -> WithWidth,                                                 line 2802
-//   static ManageResolver    -> WithHeight,                                                line 2808
-//   static PrintResolver     -> FitAspect,                                                 line 2814
-//   static ViewResolver      -> CollapseToRightEdge,                                       line 2658
-//   static CollectResolver   -> Shrink,                                                    line 2665
-//   static ResolveResolver   -> ShrinkHorizontally,                                        line 2670
-//   static ListResolver      -> ShrinkVertically,                                          line 2675
-//   static FillResolver      -> ExpandHorizontally,                                        line 2689
-//   static WriteResolver     -> ExpandVertically,                                          line 2696
-//   static ForgotResolver    -> MoveRight,                                                 line 2703
-//   static StopResolver      -> MoveDown,                                                  line 2709
-//   static CheckResolver     -> InsetLeft,                                                 line 2715
-//   static PrepareResolver   -> Widen,                                                     line 2722
-//   static SortResolver      -> SliceLeft, line 2750, in EditorGuiUtils.cs
+//   static SliceRight          -> SliceRight(this ref Rect, float, bool, float, bool, bool), line 2579
+//   static SliceTop            -> SliceTop(this ref Rect, float, bool, float, bool, bool),   line 2556
+//   static SliceLeftIf         -> SliceLeftIf,                                               line 2531
+//   static SliceRightIf        -> SliceRightIf,                                              line 2570
+//   static Expand              -> Expand(this Rect, float),                                  line 2470
+//   static ExpandUp            -> ExpandUp,                                                  line 2518
+//   static ExpandDown          -> ExpandDown,                                                line 2525
+//   static WithWidth           -> WithWidth,                                                 line 2592
+//   static WithHeight          -> WithHeight,                                                line 2598
+//   static FitAspect           -> FitAspect,                                                 line 2604
+//   static CollapseToRightEdge -> CollapseToRightEdge,                                       line 2448
+//   static Shrink              -> Shrink,                                                    line 2455
+//   static ShrinkHorizontally  -> ShrinkHorizontally,                                        line 2460
+//   static ShrinkVertically    -> ShrinkVertically,                                          line 2465
+//   static ExpandHorizontally  -> ExpandHorizontally,                                        line 2479
+//   static ExpandVertically    -> ExpandVertically,                                          line 2486
+//   static MoveRight           -> MoveRight,                                                 line 2493
+//   static MoveDown            -> MoveDown,                                                  line 2499
+//   static InsetLeft           -> InsetLeft,                                                 line 2505
+//   static Widen               -> Widen,                                                     line 2512
+//   static SliceLeft           -> SliceLeft, line 2540, in EditorGuiUtils.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

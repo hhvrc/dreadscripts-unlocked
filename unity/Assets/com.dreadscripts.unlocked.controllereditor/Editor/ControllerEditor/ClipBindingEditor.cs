@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   RefreshComponentTypes -> BindingTypes, line 11565
-//   GetShaderPropertyNames -> dissolved into DiscoverBindings, line 11574
-//   StripMaterialPrefix -> NOT PORTED, line 11600 -- no caller in the export
-//   GetAnimatablePropertyNames -> DiscoverBindings, line 11606
-//   HasAnimatableProperties -> NOT PORTED, line 11633 -- reads a cache the port does not keep
-//   AddBindingContextMenuItems -> AddBindingCommands, line 14660
-//   ModifyCurveBinding -> MoveBinding, line 14795
+//   RefreshComponentTypes -> BindingTypes, line 9804
+//   GetShaderPropertyNames -> dissolved into DiscoverBindings, line 9813
+//   StripMaterialPrefix -> NOT PORTED, line 9839 -- no caller in the export
+//   GetAnimatablePropertyNames -> DiscoverBindings, line 9845
+//   HasAnimatableProperties -> NOT PORTED, line 9872 -- reads a cache the port does not keep
+//   AddBindingContextMenuItems -> AddBindingCommands, line 12927
+//   ModifyCurveBinding -> MoveBinding, line 13072
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ParameterRenameWindow -> ParameterRenameWindow, line 3986
-//     ResolveTests  -> Open
-//     ListTests     -> Unique
-//   RefreshLayerTemplates              -> Templates, line 12239
-//   ShowTemplateParameterRenameWindow  -> OpenLayerTemplate, line 12269
-//   ImportTemplateLayers               -> AddTemplate, line 12289
-//   OnToolbarGUIPost                   -> DrawLayerTemplatePicker, line 15425
-//   AddNewLayerPrefix                  -> dissolved into SetLayerNodePositions, line 15794
+//   ParameterRenameWindow -> ParameterRenameWindow, line 3924
+//     CreateFor      -> Open
+//     MakeNameUnique -> Unique
+//   RefreshLayerTemplates              -> Templates, line 10501
+//   ShowTemplateParameterRenameWindow  -> OpenLayerTemplate, line 10531
+//   ImportTemplateLayers               -> AddTemplate, line 10551
+//   OnToolbarGUIPost                   -> DrawLayerTemplatePicker, line 13702
+//   AddNewLayerPrefix                  -> dissolved into SetLayerNodePositions, line 14071
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.
@@ -39,7 +39,7 @@
 // Turning off "Unique Parameters" in the rename window still makes the names unique, as in the export.
 //
 // NOTES
-// ListTests repeats two passes, over the sibling names and then the destination names. Unique tests one
+// The shipped MakeNameUnique repeats two passes, over the sibling names and then the destination names. Unique tests one
 // combined set. Both only move up the same number series, so they stop at the same first free name, and
 // MakeNameUnique and its helpers match export 5265-5307.
 // Rollback reverts the Undo group and deletes the standalone files it created. CopySelectedLayers

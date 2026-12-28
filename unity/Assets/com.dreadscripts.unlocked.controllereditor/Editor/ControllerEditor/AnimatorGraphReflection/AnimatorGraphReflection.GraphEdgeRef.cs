@@ -17,8 +17,7 @@
 //
 // NOTES
 // The [SpecialName] methods in the decompiled source are property accessors the deobfuscation pass
-// left as methods; they are restored to properties here. MoveSerializer (line 659) is the
-// compiler-generated body of the Transitions projection and has no separate port.
+// left as methods; they are restored to properties here.
 //
 // DELIBERATE DEVIATION
 // EdgeInfo asks the graph that owns the edge, from either slot's node. The export always asks

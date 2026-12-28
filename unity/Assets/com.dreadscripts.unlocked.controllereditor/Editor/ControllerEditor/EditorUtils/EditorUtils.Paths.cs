@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static RemoveList      -> EnsureDirectoryExists,   line 6790
-//   static InstantiateList -> PrepareAssetPath(string, bool, PathOption), line 6798
-//   static AwakeList       -> PrepareAssetPath(string, string, bool),     line 6849
-//   static ResetList       -> PrepareSiblingAssetPath, line 6862
-//   static FlushList       -> SanitizePath,            line 6877
-//   static ConnectList     -> SanitizeFolderPath,      line 6899
-//   static CalculateList   -> SanitizeFileName,        line 6911
-//   static OrderRules<T>   -> DuplicateAssetTo<T>,     line 3953
+//   static EnsureDirectoryExists -> EnsureDirectoryExists, line 6707
+//   static PrepareAssetPath -> PrepareAssetPath(string, bool, PathOption), line 6715
+//   static PrepareAssetPath -> PrepareAssetPath(string, string, bool), line 6766
+//   static PrepareSiblingAssetPath -> PrepareSiblingAssetPath, line 6779
+//   static SanitizePath -> SanitizePath, line 6794
+//   static SanitizeFolderPath -> SanitizeFolderPath, line 6816
+//   static SanitizeFileName -> SanitizeFileName, line 6828
+//   static CopyAssetToPath<T> -> DuplicateAssetTo<T>, line 3872
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.

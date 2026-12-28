@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   GetPopulatedPlayableLayers -> same, line 3611
-//   TryGetAnimatorController -> GetPlayableLayerController, line 3638, in AvatarSelection.cs
+//   GetPopulatedPlayableLayers -> same, line 3467
+//   TryGetAnimatorController -> GetPlayableLayerController, line 3494, in AvatarSelection.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

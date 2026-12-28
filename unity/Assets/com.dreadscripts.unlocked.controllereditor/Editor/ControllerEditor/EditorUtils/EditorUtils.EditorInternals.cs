@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   GetMenuItems -> same, line 6548
-//   genericMenuItemsField -> GenericMenuItems, line 2075
-//   genericMenuItemsFieldResolved -> NOT PORTED, line 2077 -- the binding is resolved once in a static initialiser
+//   GetMenuItems -> same, line 6463
+//   genericMenuItemsField -> GenericMenuItems, line 1865
+//   genericMenuItemsFieldResolved -> NOT PORTED, line 1867 -- the binding is resolved once in a static initialiser
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

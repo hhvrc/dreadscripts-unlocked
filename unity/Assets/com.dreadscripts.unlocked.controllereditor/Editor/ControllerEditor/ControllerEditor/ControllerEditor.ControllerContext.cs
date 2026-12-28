@@ -4,14 +4,14 @@
 // layer's state machine, and which sub-machine the graph has been navigated into. Almost every other
 // member of the god class starts by asking one of them.
 //
-//   ActiveController   -> ActiveController,   line 7169
-//   PatchMapper        -> the ActiveController setter,   line 7179
-//   RootStateMachine   -> RootStateMachine,   line 7189
-//   PrintMapper        -> the RootStateMachine setter,   line 7199
-//   ActiveStateMachine -> ActiveStateMachine, line 7209
-//   OrderInitializer   -> the ActiveStateMachine setter, line 7219
-//   RemoveAnnotation   -> dissolved into the ActiveStateMachine getter, line 8348
-//   SetStateMachinesPost -> SyncGraphContext, line 15105
+//   ActiveController -> ActiveController, line 5014
+//   SetCurrentController -> the ActiveController setter, line 5024
+//   RootStateMachine -> RootStateMachine, line 5034
+//   SetRootStateMachine -> the RootStateMachine setter, line 5044
+//   ActiveStateMachine -> ActiveStateMachine, line 5054
+//   SetActiveStateMachine -> the ActiveStateMachine setter, line 5064
+//   SyncActiveStateMachine -> dissolved into the ActiveStateMachine getter, line 6193
+//   SetStateMachinesPost -> SyncGraphContext, line 13382
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ApplyEndpointOffset -> same, line 4222
-//   OffsetEndpoint -> same, line 4265
-//   EditProperty -> same, line 4277
+//   ApplyEndpointOffset -> same, line 3244
+//   OffsetEndpoint -> same, line 3294
+//   EditProperty -> same, line 3286
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
@@ -15,18 +15,14 @@
 // leaves to the finalizer.
 //
 // 2019 vs 2022
-// All three bodies agree (2019 lines 4233, 4277 and 4289, named TestProducer, ResetProducer and
-// GetProducer). 2019 inverts the Shift branch.
+// All three bodies agree (2019 lines 4233, 4277 and 4289). 2019 inverts the Shift branch.
 //
 // NOTES
-// The shipped ApplyEndpointOffset takes a ref to the capture struct _003C_003Ec__DisplayClass116_0
-// (2022 line 2631). It holds the selection and the PhysBone under the handle and nothing else. Both
-// are ordinary parameters here.
+// The shipped ApplyEndpointOffset is a local function that captures the selection and the PhysBone
+// under the handle. Both are ordinary parameters here.
 // The shipped branches nest as length, then Alt, then Shift. Here they are one chain: Alt or a single
 // PhysBone first, then Shift, then the plain drag. The outcomes are the same in all four cases.
 // The caller DrawEndpointHandles (2022 line 3513) is ported in PhysBoneEditor.Scene.cs.
-// The snapshot marks OffsetEndpoint and EditProperty [CompilerGenerated] and internal. They are
-// private here.
 //
 // Audit status: VERIFIED -- all three members and the capture struct diffed against both builds after
 // the branch chain was flattened. The dragged-only, level and offset-all outcomes, the skip of the

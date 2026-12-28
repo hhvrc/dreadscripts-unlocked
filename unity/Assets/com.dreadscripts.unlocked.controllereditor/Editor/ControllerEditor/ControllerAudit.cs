@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   SearchVisitor -> Cleanup, line 12160
-//   ForgotMapper -> SetWriteDefaults, line 17521
-//   StopMapper -> ApplyWriteDefaults, line 17533
+//   RemoveUnusedSubAssets -> Cleanup, line 10422
+//   SetAllWriteDefaults -> SetWriteDefaults, line 9035
+//   SetWriteDefaults -> ApplyWriteDefaults, line 9045
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -12,9 +12,9 @@
 // The rest of the file is local and was added in dbfdbf6.
 // The "Controller Audit" window (Open, OpenFor, OnEnable, OnDisable, Refresh, Collect, OnGUI) has
 // no export counterpart. The static helpers do: ControllerEditor.ControllerSection.cs calls them
-// from the port of the export's controller panel. That file claims CustomizeVisitor (10789) and
-// RateVisitor (10893).
-// 1. DrawAssetActions covers the two icon buttons of RateVisitor (export line 10893). Visibility:
+// from the port of the export's controller panel. That file claims DrawControllerTools (10789) and
+// DrawSubAssetRow (10893).
+// 1. DrawAssetActions covers the two icon buttons of DrawSubAssetRow (export line 10893). Visibility:
 //    both record undo, flip HideInHierarchy and force-reimport the file; this also marks the
 //    asset dirty. Removal: the export asks
 //    "Delete <name>? Use cautiously! May result in unintended behavior!" and then calls
@@ -25,7 +25,7 @@
 //    Both buttons work on hidden assets, which is how Unity stores the graph objects it creates.
 //    IsRemovable compares with the main asset because AssetDatabase.IsSubAsset returned false for a
 //    hidden controller clip (tests/COVERAGE.md).
-// 2. Cleanup, UnusedAssets, RemoveUnused and BrokenTransitionOwners cover SearchVisitor (export line
+// 2. Cleanup, UnusedAssets, RemoveUnused and BrokenTransitionOwners cover RemoveUnusedSubAssets (export line
 //    12165). The export marks what it reaches by walking each layer's state machine (states,
 //    transitions that have a destination or exit, behaviours, motions, child machines) and destroys
 //    every other object in the controller file at once, with no prompt; then it rewrites the
@@ -40,7 +40,7 @@
 //    and no SaveAssets. Neither version repairs missing entries in state machine transitions. The
 //    export repairs only what the layers reach. This repairs every state and machine in the file.
 //    Bulk removal uses the same call as the export, Undo.DestroyObjectImmediate without
-//    RemoveObjectFromAsset (12181). Only the single-asset button of RateVisitor removes first.
+//    RemoveObjectFromAsset (12181). Only the single-asset button of DrawSubAssetRow removes first.
 //    Unity's own RemoveLayer and transition removal also destroy sub-assets with that call alone.
 //    Without SaveAssets the file on disk keeps the assets until the project is saved.
 //    Also kept, unlike the export: anything an open scene, the open prefab or an unsaved asset uses
@@ -48,8 +48,8 @@
 //    removed one at a time, assets named in the saved text of a behaviour whose script is
 //    missing, hidden objects that are not animator graph types (another tool may look them up without a
 //    reference), and everything when the controller is not the main asset of its file.
-// 3. SetWriteDefaults, BulkWriteDefaultsTargets and ApplyWriteDefaults cover ForgotMapper (export
-//    line 17526) and StopMapper (line 17538). Kept: states whose name contains "(wd on)" or
+// 3. SetWriteDefaults, BulkWriteDefaultsTargets and ApplyWriteDefaults cover SetAllWriteDefaults (export
+//    line 17526) and SetWriteDefaults (line 17538). Kept: states whose name contains "(wd on)" or
 //    "(wd off)", ignoring case, are skipped by the bulk action and not by the single toggle.
 //    Changed: a confirmation dialog, direct property writes with Undo.RecordObjects instead of a
 //    SerializedObject on m_WriteDefaultValues, only states that actually change are touched, and

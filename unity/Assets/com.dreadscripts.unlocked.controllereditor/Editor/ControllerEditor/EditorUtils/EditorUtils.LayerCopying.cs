@@ -1,17 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //
-//   static CalculatePredicate -> CopyLayer,                 line 3223
-//   static TestPredicate      -> CopyLayerSettings,         line 3252
-//   static InstantiateError   -> CopyLayer/Clone            (local function), line 8121
-//   static AwakeError         -> CopyLayer/CopyNestedTrees  (local function), line 8144
-//   static ResetError         -> CopyLayer/CloneAll         (local function), line 8162
-//   static FlushError         -> CopyLayer/CloneTransitions (local function), line 8173
-//   static ConnectError       -> CopyLayer/CopyMachineTree  (local function), line 8186
-//   static CalculateError     -> CopyLayer/RemapStates      (local function), line 8208
-//   static TestError          -> CopyLayer/RemapTransitions (local function), line 8234
-//   static CompareRules       -> CloneSerialized, line 3971, in EditorUtils.Assets.cs
-//   static ResetPredicate     -> NOT PORTED, line 3161 -- CopyLayers; its template import caller now uses CopySelectedLayers
-//   static FlushPredicate     -> NOT PORTED, line 3180 -- CopyLayersAndParameters; no caller in the export
+//   static CopyLayer -> CopyLayer, line 3013
+//   static CopyLayerSettings -> CopyLayerSettings, line 3162
+//   static GetOrCloneObject -> CopyLayer/Clone            (local function), line 3139
+//   static CloneEmbeddedBlendTrees -> CopyLayer/CopyNestedTrees  (local function), line 3036
+//   static CloneObjects -> CopyLayer/CloneAll         (local function), line 3052
+//   static CloneTransitions -> CopyLayer/CloneTransitions (local function), line 3105
+//   static CloneStateMachineHierarchy -> CopyLayer/CopyMachineTree  (local function), line 3061
+//   static CloneStatesRecursive -> CopyLayer/RemapStates      (local function), line 3081
+//   static CloneTransitionsRecursive -> CopyLayer/RemapTransitions (local function), line 3116
+//   static CloneSerialized -> CloneSerialized, line 3890, in EditorUtils.Assets.cs
+//   static CopyLayers -> NOT PORTED, line 2951 -- CopyLayers; its template import caller now uses CopySelectedLayers
+//   static CopyLayersAndParameters -> NOT PORTED, line 2970 -- CopyLayersAndParameters; no caller in the export
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
@@ -34,11 +34,8 @@
 //     follower added before its index was remapped (tests/COVERAGE.md, Synced layers).
 //
 // NOTES
-// The seven copy helpers are compiler-generated siblings in the export, each taking the by-ref capture
-// struct _003C_003Ec__DisplayClass128_0 (line 1863). That is the compiled form of local functions, so
-// they are local functions of CopyLayer here and the struct is not ported. Its fields map to locals:
-// iteratorObserver is clones, _ProcObserver is sources, m_PublisherObserver is destination,
-// configurationObserver is registerUndo, m_WrapperServer is source and annotationServer is copy.
+// The seven copy helpers are local functions of CopyLayer, as in the export. Captured locals:
+// iteratorObserver is clones, _ProcObserver is sources and annotationServer is copy.
 //
 // ControllerEditor.Actions handles layer selection and parameter mapping.
 // EditorUtils.AnimatorLayers.CopyParameters handles parameters-only copies.

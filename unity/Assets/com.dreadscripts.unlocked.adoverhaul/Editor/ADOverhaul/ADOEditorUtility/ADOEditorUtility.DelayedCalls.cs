@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOEditorUtility.cs
 //
-//   _IteratorSerializer -> delayedCalls, line 1687
-//   AddProcess -> DelayCall, line 1947
-//   ValidateProcess -> RunDelayedCalls, line 1958
+//   delayedActions  -> delayedCalls, line 1546
+//   DelayCall       -> DelayCall, line 1806
+//   RunDelayedCalls -> RunDelayedCalls, line 1817
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

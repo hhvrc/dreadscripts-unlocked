@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ReflectVisitor -> DrawTransitionSection, line 11361
-//   CreateVisitor -> DrawTransitionSettings, line 11447
-//   DeleteVisitor -> DrawSelectedTransitionList, line 11376, in ControllerEditor.TransitionList.cs
-//   NewVisitor -> DrawTransitionConditions, line 11504, in ControllerEditor.ConditionSection.cs
-//   DeleteAnnotation -> DrawCollapsibleSection, line 8567, in ControllerEditor.CollapsibleSection.cs
-//   CopyTransitionSettings -> CopyTransitionSettings, line 13863, in ControllerEditor.TransitionCopy.cs
-//   RebuildTransitionInspector -> RebuildTransitionInspector, line 13962, in ControllerEditor.InspectorRefresh.cs
-//   RefreshInspectorProperties -> dissolved into its callers, line 8415, in ControllerEditor.InspectorRefresh.cs
-//   ManageWrapper -> SyncSelection, line 7333, in ControllerEditor.SelectionSync.cs
+//   DrawTransitionSection -> DrawTransitionSection, line 9600
+//   DrawTransitionSettings -> DrawTransitionSettings, line 9686
+//   DrawSelectedTransitions -> DrawSelectedTransitionList, line 9615, in ControllerEditor.TransitionList.cs
+//   DrawTransitionConditions -> DrawTransitionConditions, line 9743, in ControllerEditor.ConditionSection.cs
+//   DrawCollapsibleSection -> DrawCollapsibleSection, line 6412, in ControllerEditor.CollapsibleSection.cs
+//   CopyTransitionSettings -> CopyTransitionSettings, line 12134, in ControllerEditor.TransitionCopy.cs
+//   RebuildTransitionInspector -> RebuildTransitionInspector, line 12228, in ControllerEditor.InspectorRefresh.cs
+//   RefreshInspectorProperties -> dissolved into its callers, line 6260, in ControllerEditor.InspectorRefresh.cs
+//   SyncSelection -> SyncSelection, line 5178, in ControllerEditor.SelectionSync.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -17,72 +17,56 @@
 //
 // THE FILE NAME WAS WRONG AND HAS BEEN CORRECTED. This file was commissioned as "ControllerSection"
 // on the strength of an older revision of ControllerEditor.Window.cs's header, which listed
-// `ReflectVisitor()` as "the controller/layer section". That description did not survive contact
+// `DrawTransitionSection()` as "the controller/layer section". That description did not survive contact
 // with the decompiled body. At the time of the port the member (export 11366 today, 12529 before
 // the re-snapshot) read
 //
-//     private void ReflectVisitor()
+//     private void DrawTransitionSection()
 //     {
-//         if (parserAnnotation && <licence predicate>)
+//         if (transitionSectionVisible && <licence predicate>)
 //         {
-//             string token = $"Transition Count: {_DefinitionAnnotation.Count}";
-//             DeleteAnnotation(DeleteVisitor,  token,                    ...showTransitionsCount, ...);
-//             DeleteAnnotation(CreateVisitor, "Transition Settings",     ...showTransitionSettings, ...);
-//             DeleteAnnotation(NewVisitor,    "Transition Conditions",   ...showTransitionConditions, ...);
+//             string token = $"Transition Count: {selectedTransitionEdits.Count}";
+//             DrawCollapsibleSection(DrawSelectedTransitions,  token,                    ...showTransitionsCount, ...);
+//             DrawCollapsibleSection(DrawTransitionSettings, "Transition Settings",     ...showTransitionSettings, ...);
+//             DrawCollapsibleSection(DrawTransitionConditions,    "Transition Conditions",   ...showTransitionConditions, ...);
 //         }
 //     }
 //
-// `parserAnnotation` is `transitionSectionVisible` in ControllerEditor.State.cs's rename table
-// (export 6903), `_DefinitionAnnotation` is `selectedTransitionEdits` (export 6695), and all
+// The section flag is `transitionSectionVisible`, the selection it draws is `selectedTransitionEdits`, and all
 // three settings it reads are the `showTransition*` ones. Every observable thing about the member
 // says transitions, not controllers or layers: it is the root of the window's TRANSITION section,
 // the first of the four sections OnGUI draws.
 //
 // So the ported member is DrawTransitionSection and this file is
-// ControllerEditor.TransitionSection.cs. The rename map took the name back, and the export now
-// declares the member as DrawTransitionSection as well. The sentence this note used to quote from
-// ControllerEditor.Window.cs's header is no longer in that header, so the quotation is dropped. The
-// paragraph is kept only because "ControllerSection" is the name this file is referred to by in
-// older notes and commit messages, and someone following one of those needs to land here rather
-// than on ControllerEditor.ControllerSection.cs, which is a different file drawing a different
-// section (DrawControllerSection, export 10646, `ValidateVisitor` at port time).
+// ControllerEditor.TransitionSection.cs. Older notes and commit messages call it "ControllerSection".
+// ControllerEditor.ControllerSection.cs is a different file drawing a different section
+// (DrawControllerSection).
 //
 // Nothing in this file draws a controller or a layer. If you came here looking for the layer list,
-// it remains unported and it is not ReflectVisitor.
-//
-// A note on the decompiled names in the MAP above. Four of them -- `ReflectVisitor`,
-// `CreateVisitor`, `DeleteAnnotation` and `ManageWrapper` -- no longer appear under those spellings
-// in `reverse-engineering/export/`: the ported names were fed back into the rename map, so the
-// snapshot now declares them as `DrawTransitionSection`, `DrawTransitionSettings`,
-// `DrawCollapsibleSection` and `SyncSelection`. `DeleteVisitor` and `NewVisitor` are still spelled
-// that way. The obfuscated spellings are kept in the left-hand column because they are the names
-// every other header in this package still joins on, and because the whole quoted body above is
-// only readable in the obfuscated vocabulary. Every line number in the MAP was re-pointed at the
-// current export on 2026-12-27; the numbers it carried before (12529, 12615, 12544, 12672, 9920,
-// 8676) predated the re-snapshot, and 12529 had come to rest on an unrelated statement.
+// it remains unported and it is not DrawTransitionSection.
 //
 // =========================== LICENCE GATE, NOT PORTED =========================================
 //
 // The shipped guard is a two-term conjunction: the section-visible flag AND an inline
 // `(Func<bool>)delegate { ... }` that recomputes an HMACSHA256 over the licence key and date/HWID
-// stamp and compares it against `m_ParamsAnnotation` (`licenseToken`). That second term is the
+// stamp and compares it against `licenseToken`. That second term is the
 // obfuscator's scattered licence test, the same block that appears verbatim in dozens of other
 // members of this assembly. It is dropped here on the package-wide basis: the vendor's validation
 // endpoint is gone, so the predicate can only ever evaluate false, and an unlicensed
-// ReflectVisitor draws nothing at all -- the entire transition section would be invisible to the
+// DrawTransitionSection draws nothing at all -- the entire transition section would be invisible to the
 // legitimate holders this restoration exists for. The ported guard keeps only the first term and
 // behaves as though the licence check passed.
 //
 // ==================================== NOTES, CONTINUED =========================================
 //
 // ALL THREE SUB-SECTIONS NOW DRAW. Earlier revisions of this header carried a PARTIAL PORT section
-// listing DeleteVisitor and NewVisitor as deferred with their blockers; both have landed and that
+// listing DrawSelectedTransitions and DrawTransitionConditions as deferred with their blockers; both have landed and that
 // section is deleted rather than left to rot beside the working code. What was blocking them, and
 // where each piece now lives, since the chain is the largest one this package has had:
 //
-//   DeleteVisitor (11381) is ControllerEditor.TransitionList.cs. Its blocker was MapVisitor
-//     (10607), now RebuildConditionList in ControllerEditor.ConditionList.cs.
-//   NewVisitor (11509) is ControllerEditor.ConditionSection.cs. Its blocker was UpdateVisitor
+//   DrawSelectedTransitions (11381) is ControllerEditor.TransitionList.cs. Its blocker was RebuildConditionList
+//     (10607), in ControllerEditor.ConditionList.cs.
+//   DrawTransitionConditions (11509) is ControllerEditor.ConditionSection.cs. Its blocker was RefreshSharedConditionEditors
 //     (11820), now RefreshSharedConditions in ControllerEditor.ConditionMatching.cs, and through it
 //     the same RebuildConditionList.
 //

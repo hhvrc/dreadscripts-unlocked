@@ -2,14 +2,14 @@
 // Ported region: the persistence half of the nested `EditorSettings` class, lines 1408-1592.
 //
 // SettingsPersistence.cs maps SaveSettings at line 1501 for deferral. WriteToPrefs handles serialization here.
-//   LoadSettings()             -> Load(), line 1533
-//   PromptClearSettings()      -> PromptClear(), line 1574
-//   ClearSettings()            -> Clear(), line 1582
-//   nonSerializedSettingFields -> nonSerializedSettingFields, line 1412
-//   instance                   -> instance, line 1414
-//   onSettingsCleared          -> onCleared, line 1416
-//   private EditorSettings() body -> CacheNonSerializedSettingFields(), line 1496
-//   "yOk0XCnENLMO6DIF8cYpSg==SettingsJSON" (inline at 1525, 1536 and 1538) -> prefsKey, line 1525
+//   LoadSettings() -> Load(), line 1532
+//   PromptClearSettings() -> PromptClear(), line 1573
+//   ClearSettings() -> Clear(), line 1581
+//   nonSerializedSettingFields -> nonSerializedSettingFields, line 1411
+//   instance -> instance, line 1413
+//   onSettingsCleared -> onCleared, line 1415
+//   private EditorSettings() body -> CacheNonSerializedSettingFields(), line 1495
+//   "yOk0XCnENLMO6DIF8cYpSg==SettingsJSON" (inline at 1525, 1536 and 1538) -> prefsKey, line 1524
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.
 //
@@ -17,7 +17,7 @@
 // The caching of the NonSerializedSetting fields is the whole body of the decompiled parameterless
 // constructor (1494-1499). EditorSettings.cs claims the constructor itself.
 //
-// The deferral half of SaveSettings (pendingSave, deferred and _InterpreterAlgo) and the envelope
+// The deferral half of SaveSettings (pendingSave, deferred and savingDisabled) and the envelope
 // format and parser are in DreadScripts.Common.SettingsPersistence, shared with ADOverhaul.
 // WriteToPrefs is subscribed to its onSave event by the static constructor in EditorSettings.cs.
 // Callers that used to call SaveSettings() call SettingsPersistence.Save().

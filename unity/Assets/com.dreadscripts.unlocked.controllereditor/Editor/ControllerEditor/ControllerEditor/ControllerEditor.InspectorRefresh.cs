@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   RefreshTransitionProperties() -> RefreshTransitionProperties, line 11546
-//   RebuildTransitionInspector()  -> RebuildTransitionInspector, line 13962
-//   RefreshInspectorProperties()  -> dissolved into its callers, line 8415
+//   RefreshTransitionProperties() -> RefreshTransitionProperties, line 9785
+//   RebuildTransitionInspector()  -> RebuildTransitionInspector, line 12228
+//   RefreshInspectorProperties()  -> dissolved into its callers, line 6260
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

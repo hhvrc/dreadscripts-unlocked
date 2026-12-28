@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   WriteVisitor   -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 11688
-//   ForgotVisitor  -> NOT PORTED, line 11734 -- a three-argument wrapper that discards the out array; its callers pass `out _` to the four-argument form
-//   StopVisitor    -> CurrentConditionEditors, line 11740
-//   CheckVisitor   -> IntersectConditionEditors, line 11753
-//   PrepareVisitor -> BuildConditionEditors, line 11780
-//   AssetVisitor   -> BuildSharedConditionEditors, line 11790
-//   UpdateVisitor  -> RefreshSharedConditions, line 11815
-//   ChangeVisitor  -> RebuildAllConditionEditors, line 11821
+//   CompareConditions -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 9927
+//   ConditionsMatch -> NOT PORTED, line 9973 -- a three-argument wrapper that discards the out array; its callers pass `out _` to the four-argument form
+//   GetDisplayedConditionEditors -> CurrentConditionEditors, line 9979
+//   IntersectConditionEditors -> IntersectConditionEditors, line 9992
+//   CreateConditionEditors -> BuildConditionEditors, line 10019
+//   BuildSharedConditionEditors -> BuildSharedConditionEditors, line 10029
+//   RefreshSharedConditionEditors -> RefreshSharedConditions, line 10054
+//   RefreshAllConditionEditors -> RebuildAllConditionEditors, line 10060
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -18,8 +18,7 @@
 // two AnimatorConditions are "the same condition", the three list builders on top of it, and the
 // two refresh entry points the rest of the region calls. Nothing here draws anything.
 //
-// The obfuscated names carry no information -- WriteVisitor writes nothing, AssetVisitor touches no
-// asset -- so every name below is derived from the body.
+// Every name below is derived from the body.
 //
 // UPDATEVISITOR NOW CARRIES ITS LINE NUMBER. Its MAP entry used to be a sub-entry with none, because
 // EditorSettings.ChangeHooks.cs claimed the same decompiled line for the settings seam
@@ -62,7 +61,7 @@
 // statements: rebuild the shared rows from selectedTransitions, then RebuildConditionList. Here it
 // first removes destroyed transitions from selectedTransitions and calls
 // RebuildAllConditionEditors, then does those two. Every shipped caller that wanted the
-// whole-selection rows current had to call ChangeVisitor itself, and several did not.
+// whole-selection rows current had to call RefreshAllConditionEditors itself, and several did not.
 //
 // RebuildAllConditionEditors REBUILDS FROM THE SELECTION, NOT FROM THE OLD ROWS. Shipped
 // (11826-11843) it walks the existing allConditionEditors, takes each row's first target

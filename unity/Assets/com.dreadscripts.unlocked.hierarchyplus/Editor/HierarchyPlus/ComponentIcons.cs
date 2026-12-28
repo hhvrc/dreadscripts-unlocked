@@ -1,21 +1,21 @@
 // Reconstructed from: reverse-engineering/export/HierarchyPlus/DreadScripts/HierarchyPlus/HierarchyPlus.cs
 //
-//   CustomLogType -> NOT PORTED, line 16 -- EditorLog uses LogType
-//   _Reponse -> typeIcons, line 141
-//   parameter -> customIcons, line 143
-//   dispatcher -> genericScriptIcons, line 145
-//   m_Configuration -> NOT PORTED, line 147 -- EditorGUIUtility.GetIconForObject is public in Unity 2022.3
-//   collection -> gameObjectIcon, line 149
-//   m_Specification -> missingScriptIcon, line 151
-//   m_Context -> defaultIcon, line 153
-//   composer -> NOT PORTED, line 155 -- FindIconFolder returns the path
-//   InvokeInitializer -> ForGameObject, line 633
-//   SelectInitializer -> ForComponent, line 664
-//   FillInitializer -> Refresh, line 786
-//   DisableInitializer -> FindIconFolder, line 794
-//   ChangeInitializer -> Refresh, line 811
-//   ResolveInitializer -> LoadCustomIcons, line 843
-//   ComputeInitializer -> Write, line 861, in EditorLog.cs
+//   CustomLogType -> NOT PORTED, line 14 -- EditorLog uses LogType
+//   iconCache -> typeIcons, line 130
+//   customIconCache -> customIcons, line 132
+//   defaultTextures -> genericScriptIcons, line 134
+//   GetGameObjectIconMethod -> NOT PORTED, line 136 -- EditorGUIUtility.GetIconForObject is public in Unity 2022.3
+//   gameObjectContent -> gameObjectIcon, line 138
+//   missingScriptContent -> missingScriptIcon, line 140
+//   defaultContent -> defaultIcon, line 142
+//   iconFolderPath -> NOT PORTED, line 144 -- FindIconFolder returns the path
+//   DrawIcon -> ForGameObject, line 638
+//   GetIcon -> ForComponent, line 669
+//   InitializeAll -> Refresh, line 791
+//   InitializeIconFolderPath -> FindIconFolder, line 799
+//   InitializeSpecialIcons -> Refresh, line 816
+//   InitializeCustomIcons -> LoadCustomIcons, line 848
+//   CustomLog -> Write, line 866, in EditorLog.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

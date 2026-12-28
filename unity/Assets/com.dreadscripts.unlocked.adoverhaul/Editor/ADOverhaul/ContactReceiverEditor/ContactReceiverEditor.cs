@@ -1,19 +1,17 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ContactReceiverEditor -> ContactReceiverEditor, lines 1686-1950
-//   sectionFoldouts       -> foldouts, line 1688
-//   editorOverrideEnabled -> Inspector, line 1695
-//   OnInspectorGUI        -> OnInspectorGUI, line 1729
-//   OnSceneGUI            -> OnSceneGUI, line 1788
-//   OnEnable              -> OnEnable, line 1852
-//   ConvertToSender       -> ConvertToSender, line 1864
-//   ConvertToCollider     -> ConvertToCollider, line 1875
-//   ToggleEditor          -> ToggleEditorOverride, line 1886
-//   SetEditorOverride     -> NOT PORTED, line 1891 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
-//   TestPage              -> NOT PORTED, line 1906 -- compiler-generated copy of the "Shape" lambda, drawn by ContactEditor.BeginContactInspector
-//   InsertPage            -> DrawReceiverSection, line 1912
-//   EnablePage            -> NOT PORTED, line 1934 -- compiler-generated copy of the "Filtering" lambda, drawn by ContactEditor.DrawFiltering
-//   AssetPage             -> NOT PORTED, line 1946 -- accessor returning base.target, inlined as target
+//   ContactReceiverEditor -> ContactReceiverEditor, lines 1685-1908
+//   sectionFoldouts -> foldouts, line 1687
+//   editorOverrideEnabled -> Inspector, line 1694
+//   OnInspectorGUI -> OnInspectorGUI, line 1728
+//   OnSceneGUI -> OnSceneGUI, line 1787
+//   OnEnable -> OnEnable, line 1851
+//   ConvertToSender -> ConvertToSender, line 1863
+//   ConvertToCollider -> ConvertToCollider, line 1874
+//   ToggleEditor -> ToggleEditorOverride, line 1885
+//   SetEditorOverride -> NOT PORTED, line 1890 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
+//   the Receiver lambda in OnInspectorGUI -> DrawReceiverSection
+//   TargetObject -> NOT PORTED, line 1904 -- accessor returning base.target, inlined as target
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -28,10 +26,10 @@
 // collider drops the receiver-only fields in both the export and the port.
 //
 // DELIBERATE DEVIATION
-// Licence gate. OnInspectorGUI (FlushConfiguration, the inline HMACSHA256 check and the
-// EnableConfiguration fallback) and both conversion commands (MoveConfiguration) are gated in the
+// Licence gate. OnInspectorGUI (the inline HMACSHA256 check, with DrawLicenseGate and
+// DrawUnlicensedNotice as fallbacks) and both conversion commands (RequireLicense) are gated in the
 // export. Nothing is gated here.
-// Conversions. The export body is obj.CompareVal(obj.gameObject) or obj.InvokeVal(obj.gameObject)
+// Conversions. The export body is CopyToContactSender or CopyToPhysBoneCollider on obj.gameObject,
 // followed by Undo.DestroyObjectImmediate(obj), with no shape or state check. Here both go through
 // ADOEditorUtility.ReplaceContact, which refuses persistent objects, preview mode and a
 // Box contact converting to a collider, wraps the pair in one Undo group, and also copies size,

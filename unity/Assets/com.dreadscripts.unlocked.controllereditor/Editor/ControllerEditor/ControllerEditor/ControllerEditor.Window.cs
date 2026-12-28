@@ -1,20 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   InterruptWrapper -> ShowWindow, line 7235
-//   OnGUI            -> OnGUI, line 7240
-//   OnFocus          -> OnFocus, line 7468
-//   PrintWrapper     -> OnUndoRedo, line 7473
-//   OnDisable        -> OnDisable, line 7479
-//   ResetTransitionModes -> dissolved into OnDisable through CancelGraphEdit, line 7487
-//   OnEnable         -> OnEnable, line 7494
+//   ShowWindow -> ShowWindow, line 5080
+//   OnGUI -> OnGUI, line 5085
+//   OnFocus -> OnFocus, line 5313
+//   RefreshConditionsAndRepaint -> OnUndoRedo, line 5318
+//   OnDisable -> OnDisable, line 5324
+//   ResetTransitionModes -> dissolved into OnDisable through CancelGraphEdit, line 5332
+//   OnEnable -> OnEnable, line 5339
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.
 //
 // PARTIAL PORT
 // * The licence check at the start of OnGUI (line 7247) is not ported.
-// * The feedback and update footer (DefineVisitor, line 7329) is not ported.
-// * HarmonyPatchManager.LoginReg (line 7330) is replaced by the patch failure message and retry button.
+// * The feedback and update footer (DrawToolFooter, line 7329) is not ported.
+// * HarmonyPatchManager.DrawPatchWarning (line 7330) is replaced by the patch failure message and retry button.
 //   The one automatic retry is kept. See HarmonyPatchManager.cs.
 //
 // DELIBERATE DEVIATION

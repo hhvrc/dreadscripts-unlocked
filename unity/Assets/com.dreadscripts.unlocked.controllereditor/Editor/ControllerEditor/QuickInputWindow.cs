@@ -1,22 +1,22 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/QuickInputWindow.cs
 //
-//   FieldType           -> same, lines 11-19
-//   m_ParamPolicy       -> inRow, line 21
-//   _ModelPolicy        -> values, line 23
-//   m_TokenizerPolicy   -> labels, line 25
-//   m_DecoratorPolicy   -> fieldTypes, line 27
-//   comparatorPolicy    -> rowToggles, line 29
-//   exceptionPolicy     -> onConfirm, line 31
-//   m_ObjectPolicy      -> validate, line 33
-//   m_UtilsPolicy       -> objectTypes, line 35
+//   FieldType -> same, lines 11-19
+//   inRow -> inRow, line 21
+//   values -> values, line 23
+//   labels -> labels, line 25
+//   fieldTypes -> fieldTypes, line 27
+//   rowToggles -> rowToggles, line 29
+//   onConfirm -> onConfirm, line 31
+//   validate -> validate, line 33
+//   objectTypes -> objectTypes, line 35
 //   UtilityWindowBase<>.title -> Title, line 37
-//   static CreateHelper -> Create, line 39
-//   NewHelper           -> SetValue, line 77
-//   PushHelper          -> SetObjectType, line 82
-//   ViewHelper          -> GetSize, line 94
-//   CollectHelper       -> ShowAt, line 99
+//   static Create -> Create, line 39
+//   SetValue -> SetValue, line 77
+//   SetObjectType -> SetObjectType, line 82
+//   GetSize -> GetSize, line 94
+//   ShowAt -> ShowAt, line 99
 //   UtilityWindowBase<>.OnCustomGUI -> OnCustomGUI, line 104
-//   OnCustomConfirm     -> same, line 183
+//   OnCustomConfirm -> same, line 183
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

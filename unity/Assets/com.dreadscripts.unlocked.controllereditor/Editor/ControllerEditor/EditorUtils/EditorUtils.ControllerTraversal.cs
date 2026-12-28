@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
-//   static ViewPredicate    -> ForEachRootStateMachine,                line 3507
-//   static CollectPredicate -> ForEachStateMachine,                    line 3516
-//   static PushPredicate    -> ForEachGraphElement,                    line 3491
-//   static PreparePredicate -> ForEachState(AnimatorController, ...),  line 3686
-//   static UpdatePredicate  -> AnyState(AnimatorController, ...),      line 3717
-//   static ChangePredicate  -> AnyState(AnimatorStateMachine, ...),    line 3730
-//   static NewPredicate     -> NOT PORTED, line 3482 -- Traverse; no caller found in the export or package
+//   static ForEachRootStateMachine -> ForEachRootStateMachine, line 3417
+//   static ForEachStateMachine -> ForEachStateMachine, line 3426
+//   static ForEachGraphElement -> ForEachGraphElement, line 3401
+//   static ForEachState -> ForEachState(AnimatorController, ...), line 3596
+//   static AnyState -> AnyState(AnimatorController, ...), line 3627
+//   static AnyState -> AnyState(AnimatorStateMachine, ...), line 3640
+//   static Traverse -> NOT PORTED, line 3392 -- Traverse; no caller found in the export or package
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
@@ -14,16 +14,14 @@
 // proper owner. This file is that owner: everything here either lifts a walk from one state machine
 // to a whole controller, or composes the leaf walkers.
 //
-// ChangePredicate is not in this pass's assigned set but is ported here because UpdatePredicate is
+// AnyState(AnimatorStateMachine) is ported here because AnyState(AnimatorController) is
 // nothing but a loop that calls it, and it was not ported anywhere else. It is the short-circuiting
 // counterpart of ForEachState, so the two are named as a pair: ForEachState / AnyState.
 //
-// NewPredicate, now Traverse in the export, loops over the layers and calls ForEachGraphElement. An
+// Traverse loops over the layers and calls ForEachGraphElement. An
 // earlier port lived in EditorUtils.AnimatorGraph.cs, which has since been removed. Recover it from Git
 // revision 306bc36 if a controller-level walk is needed.
 //
-// UpdatePredicate was a flattened `while (true)` in the snapshot this file was ported from. The current
-// export shows a plain loop over the layers that matches the version below.
 // Audit status: VERIFIED -- all six bodies compared again statement by statement with current export
 // EditorUtils.cs lines 3491-3527, 3686-3693 and 3717-3741, including AnyState(AnimatorStateMachine)'s
 // Where/Any self-reference guard and the order of its three exits. Compared from source only.
