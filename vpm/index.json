@@ -270,6 +270,30 @@
           ],
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.0/com.dreadscripts.unlocked.adoverhaul-0.4.0.zip",
           "zipSHA256": "76fb948de6dfce37c43eded957b2fb6bb4bb875d8652a5a1dc8a08759db9a297"
+        },
+        "0.4.1": {
+          "name": "com.dreadscripts.unlocked.adoverhaul",
+          "displayName": "DreadScripts - Avatar Dynamics Overhaul",
+          "version": "0.4.1",
+          "description": "Restored build of DreadScripts Avatar Dynamics Overhaul, a discontinued Unity Editor tool that replaces the inspectors for VRChat PhysBones and Contacts, reconstructed from the shipped assembly after the vendor's license server was permanently shut down. The original tools are the work of their author; this package is a community restoration and is not affiliated with or endorsed by them.",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.vrchat.avatars": "^3.0.0",
+            "com.dreadscripts.unlocked.common": "0.4.1"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "legacyPackages": [
+            "com.dreadscripts.unlocked"
+          ],
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.1/com.dreadscripts.unlocked.adoverhaul-0.4.1.zip",
+          "zipSHA256": "3fc391b359540993ad8243795aa91b87d69efc0e1b9d43ab4e9a308982e86907"
         }
       }
     },
@@ -494,6 +518,26 @@
           "legacyFiles": {},
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.0/com.dreadscripts.unlocked.common-0.4.0.zip",
           "zipSHA256": "4cba52396476eadec5f09f3fde000f3fe4dfdd547ed050ebac12ac9bf7816cea"
+        },
+        "0.4.1": {
+          "name": "com.dreadscripts.unlocked.common",
+          "displayName": "DreadScripts - Common",
+          "version": "0.4.1",
+          "description": "Editor code shared by the restored DreadScripts tools, Controller Editor, Avatar Dynamics Overhaul and HierarchyPlus. Installed automatically as a dependency of any of them; it adds nothing on its own. The original tools are the work of their author; this package is a community restoration and is not affiliated with or endorsed by them.",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.vrchat.avatars": "^3.0.0"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.1/com.dreadscripts.unlocked.common-0.4.1.zip",
+          "zipSHA256": "04ce54f43e1f461b7533576a3eca78e0690a1174ba5826fc6309ce7b1cb42706"
         }
       }
     },
@@ -762,6 +806,30 @@
           ],
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.0/com.dreadscripts.unlocked.controllereditor-0.4.0.zip",
           "zipSHA256": "13f604208a759ccada341b9d52dc18830f9feebc7d2625e9e9973b4e77b29ae2"
+        },
+        "0.4.1": {
+          "name": "com.dreadscripts.unlocked.controllereditor",
+          "displayName": "DreadScripts - Controller Editor",
+          "version": "0.4.1",
+          "description": "Restored build of DreadScripts Controller Editor, a discontinued Unity Editor tool for working with VRChat animator controllers, reconstructed from the shipped assembly after the vendor's license server was permanently shut down. The original tools are the work of their author; this package is a community restoration and is not affiliated with or endorsed by them.",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.vrchat.avatars": "^3.0.0",
+            "com.dreadscripts.unlocked.common": "0.4.1"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "legacyPackages": [
+            "com.dreadscripts.unlocked"
+          ],
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.1/com.dreadscripts.unlocked.controllereditor-0.4.1.zip",
+          "zipSHA256": "39b970f47f19fdc85159c373c4a0617700dc8d2d108a6d9d0196732b82419947"
         }
       }
     },
@@ -791,6 +859,31 @@
           ],
           "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.0/com.dreadscripts.unlocked.hierarchyplus-0.4.0.zip",
           "zipSHA256": "2bcf11012b2d080d80415be845c450799882ea71c1c62ba532494fae474f092f"
+        },
+        "0.4.1": {
+          "name": "com.dreadscripts.unlocked.hierarchyplus",
+          "displayName": "DreadScripts - HierarchyPlus",
+          "version": "0.4.1",
+          "description": "Port of DreadScripts HierarchyPlus, a Unity Editor tool that adds component icons, tag and layer labels, guide lines and row coloring to the Hierarchy window, including the features VRLabs added. The original tool is the work of its author, who released it under GPL-3.0; this package is a community port and is not affiliated with or endorsed by them or VRLabs.",
+          "license": "GPL-3.0-only",
+          "unity": "2022.3",
+          "type": "tool",
+          "author": {
+            "name": "HeavenVR",
+            "url": "https://github.com/hhvrc/dreadscripts-unlocked"
+          },
+          "gitDependencies": {},
+          "vpmDependencies": {
+            "com.dreadscripts.unlocked.common": "0.4.1"
+          },
+          "legacyFolders": {},
+          "legacyFiles": {},
+          "legacyPackages": [
+            "com.dreadscripts.hierarchyplus",
+            "dev.vrlabs.hierarchyplus"
+          ],
+          "url": "https://github.com/hhvrc/dreadscripts-unlocked/releases/download/v0.4.1/com.dreadscripts.unlocked.hierarchyplus-0.4.1.zip",
+          "zipSHA256": "32ad7e46efc5f1112b034b4c3c1f7d4ae1992f974a071c49e0c9ae89fe6514d2"
         }
       }
     }
