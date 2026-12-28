@@ -37,7 +37,8 @@
 // NOTES
 // ParseEntries is split from ReadEntries for HierarchyPlus. Its own save code is mapped in HierarchySettings.cs.
 //
-// Audit status: VERIFIED -- on 2026-12-28 both copies were diffed. Deferral, pending saves, suppression,
+// Audit status: VERIFIED -- on 2026-12-28 both copies were diffed, again after ParseEntries was split out. The split
+// changes nothing for the two tools, and HierarchyPlus loads with the same regex (SavedSettings.cs 902). Deferral, pending saves, suppression,
 // scope order, entry format and regex match. The other differences are listed above. Source comparison
 // only.
 

@@ -28,8 +28,8 @@
 // 5657 and 5725. Apart from the points above, all three builds agree.
 // The InternalsVisibleTo attributes belong to this package's assembly split.
 //
-// Audit status: VERIFIED -- all three methods match the 2019, 2022 and ControllerEditor copies apart
-// from the deferral. Disassembling Unity.exe 2022.3.22f1 on 2026-12-28 settled what it changes.
+// Audit status: VERIFIED -- all three methods were compared again on 2026-12-28 and match the 2019, 2022 and
+// ControllerEditor copies apart from the deferral. Disassembling Unity.exe 2022.3.22f1 on 2026-12-28 settled what it changes.
 // GUIView::ActivateChosenCursor takes the first registered rect under the pointer. ADOverhaul replays
 // deferred requests last one first, and the port registers in call order. Within one panel this
 // cannot matter: the grips end where the content area starts, and the title and buttons are separate

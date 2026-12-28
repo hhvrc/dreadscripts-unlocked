@@ -31,6 +31,7 @@
 // only, puts one in the row and inserts the rest after it.
 // Rows: simple mode shows N/A without a toggle property. Overlay labels also hide when they would
 // cover the content. Next, Previous and property listing also differ in ComponentQueue.
+// A right or middle click on the component button steps on press here and on release in the export.
 // Confirm: the export warns and returns without a root, skips invalid rows and never checks that a
 // target is under the root. The port rejects the whole edit up front if any assigned row is invalid
 // or outside the root, or if a clip to merge is not editable. The Gui partial disables Confirm.
@@ -46,8 +47,8 @@
 // one key, where the export asks for two keys at time zero. tests/COVERAGE.md records the zero-length
 // case and the target, root and blend tree checks.
 //
-// Audit status: VERIFIED -- every method here was compared on 2026-12-28 with export lines 4248-4420,
-// 4492-4648 and 4740-4789. Matching parts: per-state merge defaults, on/off name detection, the
+// Audit status: VERIFIED -- every method here was compared on 2026-12-28 with export lines 4122-4311 and
+// 4400-4458, again after the picker repaints and the middle click were added. Matching parts: per-state merge defaults, on/off name detection, the
 // header buttons, scroll direction, simple On/Off values and the two-key linear curve for a clip
 // with positive length. Disassembling Unity.exe 2022.3.22f1 shows that SetEditorCurve rebuilds the clip
 // through the same native AnimationClip::SetCurve and sets the same start and stop times, so a float

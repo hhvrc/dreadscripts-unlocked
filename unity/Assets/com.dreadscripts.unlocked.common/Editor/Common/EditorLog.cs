@@ -9,6 +9,7 @@
 //   Log -> Write, line 7829
 //   LogWarning -> NOT PORTED, line 7819 -- unused wrapper around Log
 //   LogError -> NOT PORTED, line 7824 -- unused wrapper around Log
+//   ThrowError -> NOT PORTED, line 7855 -- no shipped caller
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -26,11 +27,12 @@
 // The tool name, color tag, trailing space and literal backslash-n replacement match both copies.
 // The animation merge warning no longer uses this class. ClipBindingEditor.cs calls
 // Debug.LogWarning directly, so that message lost its Controller Editor prefix.
-// Controller Editor's ThrowError (line 9732) has no shipped caller and is not ported. It has no
-// mapping entry because LayerCategoryNotifications has an outdated claim on that line.
+// HierarchyPlus uses this class for its CustomLog (HierarchyPlus.cs line 866), which has the same format and
+// colors.
 //
-// Audit status: VERIFIED -- both Log bodies were diffed statement by statement, and the current
-// calls were checked for tool, message type and condition. All differences are listed above.
+// Audit status: VERIFIED -- both Log bodies and HierarchyPlus's CustomLog were diffed statement by statement
+// on 2026-12-28, and the current calls were checked for tool, message type and condition. All differences
+// are listed above.
 
 using UnityEngine;
 

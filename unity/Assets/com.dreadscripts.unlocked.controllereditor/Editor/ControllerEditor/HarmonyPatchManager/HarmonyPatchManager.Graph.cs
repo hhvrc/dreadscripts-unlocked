@@ -162,7 +162,8 @@
 // 23. New clip button. Shipped replaces an existing clip after the save dialog's own prompt. StateControls
 //    asks for an unused file name instead, so a clip that other states use is not lost.
 //
-// Audit status: VERIFIED -- on 2026-12-28 every hook target, prefix and postfix argument name and
+// Audit status: VERIFIED -- on 2026-12-28 StateExtras was compared again after its text position changed to
+// follow the node style (15206-15281, styles 5452-5559). Before that, every hook target, prefix and postfix argument name and
 // injected field was found in the decompiled 2022.3.22f1 UnityEditor and UnityEditor.Graphs. The
 // handlers mapped above were compared with export, as were HandleNodeInput and ShowNodeContextMenu
 // (16432-16625), GraphGUINodeGUIPrefix and GraphGUINodeGUIPost (16828-17052), RebuildNodeStyles (7612-7745),
@@ -1220,7 +1221,7 @@ namespace DreadScripts.ControllerEditor
             return count;
         }
 
-        // VisitAlgo checks every tag, even when a later tag determines the node size.
+        // The original checks every tag, even when a later tag determines the node size.
         /// <summary>Checks whether any comma-separated state tag designates a purely decorative node.</summary>
         private static bool CosmeticOnly(string tags)
         {

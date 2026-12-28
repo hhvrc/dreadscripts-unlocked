@@ -47,7 +47,8 @@
 // throws at the first clip in a copied layer, before the suffix is applied. The port has no such call.
 // Remove Layers With Tag: shipped removes every layer that has an Any State transition with that
 // name, exit or not (11978-11980). The port uses HasTag, refuses the base layer and orders removal
-// through AvatarTools.LayerRemovalOrder, as tests/PORT-AUDIT.md records.
+// through AvatarTools.LayerRemovalOrder, as tests/PORT-AUDIT.md records. The other actions find a tag by
+// name and exit only, as shipped (10198, 10267, 10292).
 // Remove Parameter keeps a layer tag that had conditions. A tag is an Any State exit without a
 // destination, so losing its conditions does not make it an empty route.
 // Copy: names are collected while rewriting, a type mismatch throws and synced layers are relinked.
@@ -66,8 +67,9 @@
 // ReplaceParameterInStateMachine, the template import (12317), is ported in the last of these.
 // The shipped caller of ExecuteSelectedControllerAction is the Apply button at 10775.
 //
-// Audit status: VERIFIED -- export 11876-12163, 12453-12818, 17198-17226 and 17629-17654 were compared
-// with this file on 2026-12-28, and no finding is open. This covers the ported part only: the clip,
+// Audit status: VERIFIED -- on 2026-12-28 the tag conditions were compared again after IsTagged was added.
+// Before that, export 11876-12163, 12453-12818, 17198-17226 and 17629-17654 were compared with this file.
+// No finding is open. This covers the ported part only: the clip,
 // external tree and synced layer paths have no original. No test calls ApplyControllerAction and
 // nothing was run in Unity.
 

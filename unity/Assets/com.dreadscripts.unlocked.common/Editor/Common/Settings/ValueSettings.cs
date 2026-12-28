@@ -89,7 +89,8 @@
 // Current exports render ControllerEditor's slider reset and string setter as plain if statements. The
 // body comments about loops there describe an older snapshot.
 //
-// Audit status: VERIFIED -- on 2026-12-28 every body was diffed against both copies. Values, guards, casts,
+// Audit status: VERIFIED -- on 2026-12-28 every body was diffed against both copies, and DrawCheckbox and the
+// DrawButton overload with a style against HierarchyPlus (SavedSettings.cs 139-168). Values, guards, casts,
 // conversions, label widths, button content and tint restoration match. The reset icon
 // is chosen in SettingBase.cs.
 

@@ -95,7 +95,7 @@
 // displayedVersion, footer and banner are additions that belong to the replaced footer.
 // IsProSkin carries [SpecialName] in the export, so it is a property again.
 //
-// Audit status: VERIFIED -- compared again with export lines 3189-3333 and 3836-3844 on 2026-12-28. The
+// Audit status: VERIFIED -- compared again with export lines 3124-3268 and 3782-3790 on 2026-12-28, including the reset button. The
 // fields match in name, order, type and initializer except initialized. IsProSkin and ShowWindow match.
 // OnGUI matches through the separator apart from the SettingBase.resetButton hook, which gives the rows
 // the shipped reset icon. Its footer and banner calls keep the original order inside
@@ -285,8 +285,8 @@ namespace DreadScripts.ControllerEditor
         }
 
         /// <remarks>
-        /// The original sets <c>_BaseMapper</c> after both rebuilds and skips them on later enables
-        /// in the same domain. This port rebuilds on every enable. The effect on edits is untested.
+        /// The original sets <c>initialized</c> after both rebuilds and skips them on later enables
+        /// in the same domain. This port rebuilds on every enable. The file header says why that is safe.
         /// </remarks>
         private void OnEnable()
         {
