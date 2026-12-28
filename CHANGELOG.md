@@ -1,3 +1,10 @@
+## [v0.4.1] - 2026-12-28
+
+### Fixed
+- Match the original in Quick Toggle pickers and controller actions
+
+**Full Changelog: [v0.4.0 -> v0.4.1](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.4.0...v0.4.1)**
+
 ## [v0.4.0] - 2026-12-28
 
 ### Notices
