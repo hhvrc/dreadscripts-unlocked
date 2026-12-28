@@ -1,7 +1,7 @@
 {
   "name": "com.dreadscripts.unlocked.hierarchyplus",
   "displayName": "DreadScripts - HierarchyPlus",
-  "version": "0.3.7",
+  "version": "0.4.0",
   "description": "Port of DreadScripts HierarchyPlus, a Unity Editor tool that adds component icons, tag and layer labels, guide lines and row coloring to the Hierarchy window, including the features VRLabs added. The original tool is the work of its author, who released it under GPL-3.0; this package is a community port and is not affiliated with or endorsed by them or VRLabs.",
   "license": "GPL-3.0-only",
   "unity": "2022.3",

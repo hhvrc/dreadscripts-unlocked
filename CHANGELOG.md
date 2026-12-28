@@ -1,3 +1,14 @@
+## [v0.4.0] - 2026-12-28
+
+### Notices
+
+- **IMPORTANT**: **This replaces the original and VRLabs HierarchyPlus packages.** The Creator Companion removes them when you install this one. If you have a copy under Assets, delete it, or every Hierarchy row is drawn twice.
+
+### Added
+- Add HierarchyPlus as a package
+
+**Full Changelog: [v0.3.7 -> v0.4.0](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.7...v0.4.0)**
+
 ## [v0.3.7] - 2026-12-28
 
 ### Fixed
