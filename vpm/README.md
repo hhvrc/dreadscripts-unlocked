@@ -18,9 +18,10 @@ The packages then appear in the "Manage Project" list for any Avatars project on
 | `com.dreadscripts.unlocked.controllereditor` | `common`, `com.vrchat.avatars` 3.x |
 | `com.dreadscripts.unlocked.adoverhaul` | `common`, `com.vrchat.avatars` 3.x |
 | `com.dreadscripts.unlocked.common` | `com.vrchat.avatars` 3.x |
+| `com.dreadscripts.unlocked.hierarchyplus` | `common` |
 
-VCC resolves dependencies itself. `common` is never installed on purpose; it is the code the two
-tools shared, and comes in with either one.
+VCC resolves dependencies itself. `common` is never installed on purpose; it is the code Controller
+Editor and Avatar Dynamics Overhaul shared. HierarchyPlus uses it too, and it comes in with any of them.
 
 Up to 0.1.0 both tools were one package, `com.dreadscripts.unlocked`. It is no longer built and
 no longer listed. Both tools
@@ -34,7 +35,7 @@ Releases are automated. Nothing here is run by hand.
 **To release, add a change file and push to `main`.** [`release.yml`](../.github/workflows/release.yml)
 runs OpenShock's [release-tool](https://github.com/OpenShock/release-tool) on every push. With no
 change files waiting in [`.changes/`](../.changes/README.md) it does nothing. With some, it computes
-the next version from them, writes it into all three `package.json` files and `CHANGELOG.md`, commits,
+the next version from them, writes it into all four `package.json` files and `CHANGELOG.md`, commits,
 tags `v<version>`, stages a draft GitHub release with the notes, and hands the tag to publish.yml.
 
 ```bash
@@ -42,12 +43,12 @@ release-tool new "Fix the collider gizmo drawing at the wrong scale" --kind fixe
 ```
 
 [`publish.yml`](../.github/workflows/publish.yml) runs on every `v*` tag, including one pushed by hand
-(its `package.json` files must already carry the version). It builds the three zips at the tag with
+(its `package.json` files must already carry the version). It builds the four zips at the tag with
 `build_listing.py --version`, attaches them to the release and publishes it, adds the version to
 [`index.json`](index.json) on `main`, and redeploys the listing. The zips are attached before the
 listing names them, so VCC never sees an entry whose download is missing.
 
-All three packages share one version and one tag, because release-tool keeps one version per
+All four packages share one version and one tag, because release-tool keeps one version per
 repository. A tool therefore always depends on exactly the `common` it was released with: the
 dependency is pinned to the release version in the zipped `package.json` and in the listing,
 whatever range the committed manifest carries.
@@ -77,7 +78,7 @@ than the root, `index.json` has to be reachable at that exact URL, and `LISTING_
 
 ## Local release candidates
 
-Run `python vpm/build_candidate.py 0.3.0-rc.10` to produce the three individual VPM
+Run `python vpm/build_candidate.py 0.3.0-rc.10` to produce the four individual VPM
 packages, a combined archive and SHA-256 checksums in `vpm/dist/0.3.0-rc.10/`.
 The candidate pins internal dependencies to that same version and leaves the
 source manifests and published listing unchanged. The combined zip contains

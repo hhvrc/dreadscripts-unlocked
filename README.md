@@ -1,11 +1,14 @@
 # DreadScripts Unlocked
 
-Two Unity Editor tools for VRChat avatar work — **Controller Editor** and **Avatar Dynamics
-Overhaul** — restored and open sourced after they were discontinued.
+Three Unity Editor tools for VRChat avatar work: **Controller Editor**, **Avatar Dynamics
+Overhaul** and **HierarchyPlus**.
 
-They were paid tools that validated a licence against a server on every project load. That server
+The first two were discontinued. They were paid tools that validated a licence against a server on every project load. That server
 was shut down permanently, which left everyone who had bought them holding software that refuses to
 run. This is those tools rebuilt from the shipped assemblies, with the licence check gone.
+
+HierarchyPlus was free, never had a licence check, and its author released the source under
+GPL-3.0. It is ported here so all three come from one listing.
 
 The originals are the work of their author, who has asked not to be named here. This is a
 community restoration and is not affiliated with or endorsed by them.
@@ -24,11 +27,13 @@ Then, in Manage Project for any Avatars project on Unity 2022.3, add whichever y
 |---|---|
 | **DreadScripts - Controller Editor** | Controller Editor |
 | **DreadScripts - Avatar Dynamics Overhaul** | Avatar Dynamics Overhaul |
+| **DreadScripts - HierarchyPlus** | HierarchyPlus |
 
-Each needs `com.vrchat.avatars` 3.x and the small shared package both tools are built on, and VCC
-resolves both for you.
+Each needs `com.vrchat.avatars` 3.x and a small shared package, and VCC resolves both for you.
+Installing HierarchyPlus from VCC removes the original and VRLabs packages it replaces. Remove copies
+under `Assets` yourself, or every row is drawn twice.
 
-Up to 0.1.0 the two tools were one package, **DreadScripts - Unlocked**. If a project has it, add
+Up to 0.1.0 the first two tools were one package, **DreadScripts - Unlocked**. If a project has it, add
 the tools you use from the list above: VCC removes the old package as it installs them.
 
 ## What they do
@@ -45,8 +50,13 @@ radius, endpoints and limits with real handles instead of number fields, curve e
 multi-object apply across a selection, collider and ignore-transform picking by clicking in the
 scene, and a test mode that runs the dynamics without entering play mode.
 
-Both shipped as separate products and shared much of their code. Here each is its own package again,
-and the code they shared is a third package that either one brings in.
+**HierarchyPlus** draws component icons on the right of each Hierarchy row. Click an icon to toggle
+that component or GameObject, or drag across several. It also adds tag and layer labels, row colors
+and guide lines. Settings are under **DreadTools → HierarchyPlus**. It has everything in VRLabs' 1.3
+and keeps your settings from it.
+
+The first two shipped as separate products and shared much of their code. Here each is its own package again,
+and the code they shared is a separate package that HierarchyPlus uses too.
 
 ## What is different from the originals
 
@@ -342,7 +352,7 @@ trust.
 
 ## Restoration status
 
-Both editor packages are implemented for Unity 2022.3. The port includes
+All three editor packages are implemented for Unity 2022.3. The port includes
 intentional fixes and additions, so the presence of a source file does
 not establish identical behavior. [Restoration coverage](tests/COVERAGE.md)
 records which interactions were compared with the original DLLs, which
@@ -365,12 +375,12 @@ reverse-engineering/      how all of the above was produced
 
 ## Legal and ethical context
 
-These tools were sold, then discontinued, and the server they validated against was shut down
+Controller Editor and Avatar Dynamics Overhaul were sold, then discontinued, and the server they validated against was shut down
 permanently — which left every copy unable to run, including paid ones. This restores them. The
 products are no longer sold and the licensing is no longer enforced by anyone, because there is
 nothing left running to enforce it.
 
-The restored packages are derived work and this repository claims no licence over them; see the
+Those restored packages are derived work and this repository claims no licence over them; see the
 `NOTICE` in each package and the table below.
 
 ## Licences
@@ -380,18 +390,20 @@ licence that applies to it.
 
 | Path | Licence | |
 |---|---|---|
-| `unity/Assets/com.dreadscripts.unlocked*/` | **not ours to license** | The restored packages, derived from the original author's work |
+| `unity/Assets/com.dreadscripts.unlocked.hierarchyplus/` | **GPL-3.0** | Derived from source its author released under GPL-3.0 |
+| other `unity/Assets/com.dreadscripts.unlocked*/` | **not ours to license** | The restored packages, derived from the original author's work |
 | `drm_server/` | MIT | |
 | `vpm/` | MIT | |
 | `reverse-engineering/tooling/` | **GPL-3.0** | The pipeline |
 | `reverse-engineering/tools/` | **GPL-3.0** | `IlRename`, `SourceAnalysis`, the checkers |
 | `reverse-engineering/binaries/` | **not ours to license** | The vendor's compiled products, included so the analysis can be checked |
 | `reverse-engineering/export/` | **not ours to license** | Decompiler output — a build artefact regenerated from the binaries |
+| `reverse-engineering/packages/`, and HierarchyPlus in the two above | **GPL-3.0** | Published by the original author |
 | everything else | MIT | Notes, maps, documentation |
 
 The pipeline is GPL-3.0 and is wholly this project's work, so it is ours to license that way.
 
-The restored package is not. It reconstructs the original author's code deliberately faithfully —
+The restored packages other than HierarchyPlus are not. They reconstruct the original author's code deliberately faithfully —
 reproducing its bugs on purpose, because that is what a restoration is — so the expression in it
 stays theirs. Claiming MIT over it would be granting something we do not hold. The same is true of
 `binaries/`, which is the author's own build, and `export/`, which is that build mechanically

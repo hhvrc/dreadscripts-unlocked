@@ -40,6 +40,7 @@ namespace DreadScripts.Common
     {
         internal static readonly EditorLog ControllerEditor = new EditorLog("Controller Editor");
         internal static readonly EditorLog ADOverhaul = new EditorLog("ADOverhaul");
+        internal static readonly EditorLog HierarchyPlus = new EditorLog("HierarchyPlus");
 
         private readonly string name;
 

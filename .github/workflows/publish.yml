@@ -1,4 +1,4 @@
-# Publishes a release tag to the Creator Companion: builds the three package zips at the tag, attaches
+# Publishes a release tag to the Creator Companion: builds the four package zips at the tag, attaches
 # them to the tag's GitHub release, adds the version to vpm/index.json on main, and redeploys the
 # listing. Runs on any v* tag, whether release.yml made it (it dispatches this) or it was pushed by
 # hand. The tag's package.json files must already carry its version; build_listing.py checks.
@@ -64,8 +64,8 @@ jobs:
         run: |
           shopt -s nullglob
           zips=(vpm/dist/*-"${TAG#v}".zip)
-          if [ "${#zips[@]}" -ne 3 ]; then
-            echo "::error::expected 3 package zips for ${TAG}, found ${#zips[@]}"
+          if [ "${#zips[@]}" -ne 4 ]; then
+            echo "::error::expected 4 package zips for ${TAG}, found ${#zips[@]}"
             exit 1
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then

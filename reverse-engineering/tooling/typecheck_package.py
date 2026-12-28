@@ -35,6 +35,7 @@ Usage
   python3 scripts/typecheck_package.py --package ado    # ADOverhaul and what it depends on
   python3 scripts/typecheck_package.py --package ce     # ControllerEditor and what it depends on
   python3 scripts/typecheck_package.py --package common # Common only
+  python3 scripts/typecheck_package.py --package hp     # HierarchyPlus and Common
   python3 scripts/typecheck_package.py -v               # show the full compiler output
 
 Requires the dotnet SDK. Nothing is written into either repo; the scratch project goes to a temp dir.
@@ -61,6 +62,7 @@ PACKAGES = {
     "ado":    "DreadScripts.ADOverhaul",
     "ce":     "DreadScripts.ControllerEditor",
     "common": "DreadScripts.Common",
+    "hp":     "DreadScripts.HierarchyPlus",
 }
 
 # deps/unity ships both UnityEditor.dll and the split UnityEditor.*Module assemblies, which declare

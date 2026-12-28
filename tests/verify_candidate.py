@@ -31,14 +31,14 @@ def verify(dist, stage, previous=None):
     version = dist.name
     files = {p.name: p for p in dist.glob("*.zip")}
     sums = (dist / "SHA256SUMS.txt").read_text().splitlines()
-    require(len(sums) == len(files) == 4, "Expected a bundle and three package checksums")
+    require(len(sums) == len(files) == 5, "Expected a bundle and four package checksums")
     checked = set()
     for line in sums:
         digest, name = line.split()
         require(name not in checked and name in files, f"Unexpected checksum entry {name}")
         checked.add(name)
         require(hashlib.sha256(files[name].read_bytes()).hexdigest() == digest, name)
-    packages = {f"com.dreadscripts.unlocked.{suffix}" for suffix in ("adoverhaul", "common", "controllereditor")}
+    packages = {f"com.dreadscripts.unlocked.{suffix}" for suffix in ("adoverhaul", "common", "controllereditor", "hierarchyplus")}
     with ZipFile(files.pop(f"DreadScripts-{version}.zip")) as bundle:
         all_names = entries(bundle)
         expected = set()
@@ -73,7 +73,7 @@ def verify(dist, stage, previous=None):
                     if stage:
                         require((stage / full).read_bytes() == data, f"Staged mismatch: {full}")
         require(all_names == expected, "Unexpected bundle contents")
-        print(f"Verified {len(expected)} entries, 3 package manifests and 4 SHA-256 checksums")
+        print(f"Verified {len(expected)} entries, 4 package manifests and 5 SHA-256 checksums")
         if stage:
             print("All package files match the staged Unity project, including manifests")
 

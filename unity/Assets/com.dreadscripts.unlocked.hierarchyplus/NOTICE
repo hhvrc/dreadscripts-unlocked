@@ -1,0 +1,21 @@
+HierarchyPlus port, licensed under GPL-3.0. See LICENSE.
+
+The original author published HierarchyPlus under GPL-3.0 in March 2024. This package is a
+modified version, made in December 2026. It was ported from the 1.0.2 assembly and the 1.1.0
+source that replaced it:
+
+    https://github.com/VRLabs/HierarchyPlus/tree/443a18f
+
+Drag toggling, the tag and layer labels, icon backgrounds, the current settings layout and most
+icons were added in later versions by the original author, VRLabs and their contributors, also
+under GPL-3.0. They come from:
+
+    https://github.com/VRLabs/HierarchyPlus/tree/4fdc298
+
+The images in CustomIcons come from the same commit. The text file next to them credits
+icons8.com.
+
+Each source file lists what it was ported from and where it differs from the original.
+
+This package depends on com.dreadscripts.unlocked.common, which is a separate package and is not
+under GPL-3.0. See the NOTICE in that package.

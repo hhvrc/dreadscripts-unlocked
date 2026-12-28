@@ -16,6 +16,8 @@
 // factored out here. The DefaultPadding constant is likewise a name for the literal 10f that the
 // decompiled source repeats.
 //
+// HierarchyPlus has its own scope with 15 pixels on both sides, drawn with GUILayout.Space. It uses this one.
+//
 // Audit status: VERIFIED -- the field, the parameterless and (float, float) constructors and
 // Dispose were diffed statement by statement against export/, including the GUILayout begin/end
 // nesting order and the rightPadding != 0f guard. The two dropped constructors are recorded above.
@@ -23,7 +25,7 @@
 using System;
 using UnityEngine;
 
-namespace DreadScripts.ControllerEditor
+namespace DreadScripts.Common
 {
     /// <summary>
     /// Indents everything drawn inside the scope by a fixed number of pixels on each side.

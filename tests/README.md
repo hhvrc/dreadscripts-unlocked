@@ -55,6 +55,23 @@ Use `refresh` after editing the sources if Unity has not imported them automatic
 It calls AssetDatabase.Refresh and has no probe result. Tests can be run repeatedly
 in the same process. The standalone entry points below still exit after one run.
 
+## HierarchyPlus
+
+Copy `HierarchyPlusSmoke.cs` into the HierarchyPlus editor assembly of a disposable project and run
+`DreadScripts.HierarchyPlus.HierarchyPlusSmoke.Run` in batch mode. It checks settings and icons.
+
+To compare with VRLabs, copy `Editor/HierarchyPlusProbe.cs` to `Assets/Editor` in one project with
+`reverse-engineering/packages/dev.vrlabs.hierarchyplus` plus its icons, and one with the port. The header lists the
+arguments. Use the same color space in both, since the VRChat SDK switches a project to linear.
+
+`rows.txt` and `settings.txt` must be identical. In `hierarchy.png` only the dots for hidden icons differ,
+because the port draws them once. VRLabs sometimes misses the GameObject icon until Refresh Icons is
+clicked. In the settings window, indented rows are a few pixels off and the credit text differs.
+
+The probe runs a visible editor and closes the docked Hierarchy. Unity then saves that as the
+user's last layout. Close other editors and back up
+`%APPDATA%/Unity/Editor-5.x/Preferences/Layouts/current` first.
+
 ## Original and restored PhysBone trajectories
 
 For collision comparison put the same `Editor/CollisionProbe.cs` in the original

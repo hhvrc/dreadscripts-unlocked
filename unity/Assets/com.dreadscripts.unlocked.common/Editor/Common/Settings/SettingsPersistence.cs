@@ -34,6 +34,9 @@
 //   before the tool continues. The exports throw on a repeated entry name and ignore text between
 //   entries. ReadEntries keeps the first entry of a repeated name.
 //
+// NOTES
+// ParseEntries is split from ReadEntries for HierarchyPlus. Its own save code is mapped in HierarchySettings.cs.
+//
 // Audit status: VERIFIED -- on 2026-12-28 both copies were diffed. Deferral, pending saves, suppression,
 // scope order, entry format and regex match. The other differences are listed above. Source comparison
 // only.
@@ -82,9 +85,13 @@ namespace DreadScripts.Common
         /// <param name="damaged">
         /// Set when the block has text outside its entries, a repeated name, or no main entry.
         /// </param>
-        internal static Dictionary<string, string> ReadEntries(string key, out bool damaged)
+        internal static Dictionary<string, string> ReadEntries(string key, out bool damaged) =>
+            ParseEntries(EditorPrefs.GetString(key, string.Empty), out damaged);
+
+        /// <inheritdoc cref="ReadEntries"/>
+        /// <remarks>For HierarchyPlus, which compresses its block before storing it.</remarks>
+        internal static Dictionary<string, string> ParseEntries(string stored, out bool damaged)
         {
-            string stored = EditorPrefs.GetString(key, string.Empty);
             var entries = new Dictionary<string, string>();
             int length = 0;
             damaged = false;

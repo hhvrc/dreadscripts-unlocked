@@ -9,6 +9,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using DreadScripts.Common;
 
 namespace DreadScripts.ControllerEditor
 {

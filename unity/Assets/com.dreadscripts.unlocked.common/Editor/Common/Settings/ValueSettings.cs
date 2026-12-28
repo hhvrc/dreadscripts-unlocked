@@ -83,8 +83,9 @@
 // pass that control's default EditorStyles value. In Unity 2022.3 the two are the same for float, int,
 // enum and flags fields, but not for toggles. Unity's Toggle overload without a style limits the click
 // area to the checkbox, and the styled one used by BoolSetting.Draw makes the rest of the row clickable.
-// ADOverhaulWindow draws its five toggles with the overload without a style, as ADOverhaul did.
+// ADOverhaulWindow (DrawToggle) and HierarchyPlus (DrawCheckbox) draw theirs without a style, as they did.
 // ADOverhaul's StringSetting has no draw methods.
+// DrawCheckbox and the DrawButton overload with a style serve HierarchyPlus, which mapped its copies here.
 // Current exports render ControllerEditor's slider reset and string setter as plain if statements. The
 // body comments about loops there describe an older snapshot.
 //
@@ -146,6 +147,12 @@ namespace DreadScripts.Common
             value = EditorGUILayout.Toggle(label, value, style, options);
         }
 
+        /// <summary>Draws a toggle that only reacts to clicks on the checkbox, not on the rest of the row.</summary>
+        internal void DrawCheckbox(string label)
+        {
+            value = EditorGUILayout.Toggle(label, value);
+        }
+
         /// <summary>
         /// Draws the setting as a button that stays held down while it is on.
         /// </summary>
@@ -170,6 +177,12 @@ namespace DreadScripts.Common
         /// <inheritdoc cref="DrawButton(string, string, bool, Color?, Color?, GUILayoutOption[])"/>
         internal void DrawButton(GUIContent content, GUIContent offContent = null, bool toolbarStyle = false, Color? onColor = null, Color? offColor = null, params GUILayoutOption[] options)
         {
+            DrawButton(content, offContent, toolbarStyle ? EditorStyles.toolbarButton : GUI.skin.button, onColor, offColor, options);
+        }
+
+        /// <inheritdoc cref="DrawButton(string, string, bool, Color?, Color?, GUILayoutOption[])"/>
+        internal void DrawButton(GUIContent content, GUIContent offContent, GUIStyle style, Color? onColor, Color? offColor, params GUILayoutOption[] options)
+        {
             onColor ??= GUI.backgroundColor;
             offColor ??= GUI.backgroundColor;
 
@@ -178,7 +191,7 @@ namespace DreadScripts.Common
             value = GUILayout.Toggle(
                 value,
                 !value && offContent != null ? offContent : content,
-                toolbarStyle ? EditorStyles.toolbarButton : GUI.skin.button,
+                style,
                 options);
             GUI.backgroundColor = previousBackground;
         }

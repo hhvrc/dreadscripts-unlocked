@@ -19,11 +19,12 @@ Packages
 --------
 Every `unity/Assets/com.dreadscripts.unlocked*/package.json` is a package:
 
-    com.dreadscripts.unlocked.common            shared editor code, a dependency of both tools
+    com.dreadscripts.unlocked.common            shared editor code, a dependency of the other three
     com.dreadscripts.unlocked.controllereditor  Controller Editor
     com.dreadscripts.unlocked.adoverhaul        Avatar Dynamics Overhaul
+    com.dreadscripts.unlocked.hierarchyplus     HierarchyPlus
 
-All three share one version and are released together under one tag, `v<version>`. The version is
+All four share one version and are released together under one tag, `v<version>`. The version is
 not chosen here: OpenShock's release-tool computes it from the change files in `.changes/`, writes it
 into each `package.json`, and tags the release commit (see .github/workflows/release.yml). A tag then
 runs .github/workflows/publish.yml, which calls this script with `--version`.
@@ -33,7 +34,8 @@ Because they release in lockstep, a tool always depends on exactly the `common` 
 committed manifest carries, since release-tool only rewrites the top-level `version` field.
 
 Only packages that are still in the tree are listed. Up to 0.1.0 both tools were one package,
-`com.dreadscripts.unlocked`; it is no longer built, so it is no longer listed. Both tools name it in
+`com.dreadscripts.unlocked`; it is no longer built, so it is no longer listed. Controller Editor and
+Avatar Dynamics Overhaul name it in
 `legacyPackages`, so VCC removes it from a project when either is installed.
 
     python3 vpm/build_listing.py                          # report what would change
@@ -70,7 +72,7 @@ LISTING_INFO = {
     "id": "com.hhvrc.dreadscripts-unlocked",
     "author": "HeavenVR",
     "url": LISTING_URL,
-    "description": "Community restoration of two discontinued DreadScripts Unity Editor tools.",
+    "description": "Community restoration of three DreadScripts Unity Editor tools.",
 }
 
 

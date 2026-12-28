@@ -1,0 +1,18 @@
+{
+    "name": "DreadScripts.HierarchyPlus",
+    "rootNamespace": "DreadScripts.HierarchyPlus",
+    "references": [
+        "DreadScripts.Common"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -52,12 +52,14 @@ class Release(unittest.TestCase):
             result = publish()
             self.assertEqual(result.returncode, 0, result.stderr)
             after = json.loads(index.read_text(encoding="utf-8"))["packages"]
-            self.assertEqual(set(before), set(after))
-            self.assertEqual(len(list((vpm / "dist").glob("*.zip"))), 3)
+            # A package that has not been released yet is added to the listing.
+            self.assertLessEqual(set(before), set(after))
+            self.assertEqual(set(after), {p.name for p in (root / "unity/Assets").iterdir()})
+            self.assertEqual(len(list((vpm / "dist").glob("*.zip"))), 4)
             for name, package in after.items():
                 versions = package["versions"]
                 entry = versions.pop(version)
-                self.assertEqual(versions, before[name]["versions"])
+                self.assertEqual(versions, before.get(name, {"versions": {}})["versions"])
                 archive = vpm / "dist" / f"{name}-{version}.zip"
                 self.assertEqual(entry["zipSHA256"], hashlib.sha256(archive.read_bytes()).hexdigest())
                 self.assertTrue(entry["url"].endswith(f"/v{version}/{archive.name}"))

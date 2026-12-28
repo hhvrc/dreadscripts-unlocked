@@ -44,6 +44,7 @@ using UnityEngine;
 
 [assembly: InternalsVisibleTo("DreadScripts.ControllerEditor")]
 [assembly: InternalsVisibleTo("DreadScripts.ADOverhaul")]
+[assembly: InternalsVisibleTo("DreadScripts.HierarchyPlus")]
 
 namespace DreadScripts.Common
 {

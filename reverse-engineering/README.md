@@ -1,6 +1,7 @@
 # Reverse engineering
 
 How the two discontinued DreadScripts plugins were taken apart, and everything that came out of it.
+HierarchyPlus, a third and free tool, was added later.
 The tool this produced is in [`../unity/`](../unity/) — start at the [root README](../README.md) if
 you came here to use it rather than to read how it was made.
 
@@ -21,7 +22,7 @@ which is the first question anyone changing that code will have; and the open qu
 | Avatar Dynamics Overhaul | `com.dreadscripts.avatardynamicsoverhaul` | `No1lKII9IzcBAbihub6nCg==` |
 | Controller Editor | `com.dreadscripts.controllereditor` | `yOk0XCnENLMO6DIF8cYpSg==` |
 
-They shipped separately and were obfuscated separately, but share an auth endpoint, a licence cache
+The two shipped separately and were obfuscated separately, but share an auth endpoint, a licence cache
 format, a session-ID key (`DreadScriptssid`) and most of their code — which is why the restoration
 is one package and why the 2019 and 2022 ADOverhaul builds are useful against each other: the same
 method decompiled twice, and rarely badly in both.
@@ -32,12 +33,21 @@ The backend that validated them,
 everything the plugins talked to, and [`../drm_server/`](../drm_server/) answers it locally for
 anyone running the original assemblies.
 
+### HierarchyPlus
+
+`com.dreadscripts.hierarchyplus` 1.0.2 was obfuscated too, but has no licence check and talks to no
+server. Its author later published the 1.1.0 source under GPL-3.0. The port was compared with both:
+`export/HierarchyPlus/` is the decompiled 1.0.2 assembly and
+`packages/com.dreadscripts.hierarchyplus/` is the published source. `packages/dev.vrlabs.hierarchyplus/` is
+the later VRLabs source, whose features are ported too.
+
 ## What is here
 
 | Folder | What it is |
 |---|---|
 | `export/` | The deobfuscated, renamed source of the shipped assemblies. Every ported file names the `export/` path it came from and is diffed against it. |
 | `binaries/` | The shipped assemblies themselves, via Git LFS — so every claim here can be re-derived rather than believed. |
+| `packages/` | Source the original author published, for comparison with the port. |
 | `renames/` | The obfuscated→English member maps. Data the pipeline acts on, not documentation: they are applied to the assembly metadata *before* decompilation, so every call site and file name follows automatically. |
 | `tools/` | `IlRename`, which applies those maps, `SourceAnalysis`, and the header/audit checkers that keep the port honest. |
 | `tooling/` | The pipeline — deobfuscate, apply names, decompile, typecheck, diff — plus the port-status reporter. |
@@ -60,8 +70,8 @@ overwritten by the next regeneration.
 
 ## Binaries
 
-`binaries/` holds the four shipped assemblies the whole analysis derives from — both ADOverhaul
-builds, ControllerEditor, and the Harmony library they load. Stored with Git LFS.
+`binaries/` holds the five shipped assemblies the whole analysis derives from — both ADOverhaul
+builds, ControllerEditor, the Harmony library they load, and HierarchyPlus. Stored with Git LFS.
 
 They are here so the work can be checked rather than taken on trust. Every claim in the notes, every
 rename and every line of the restored package traces back to these files, and none of it is

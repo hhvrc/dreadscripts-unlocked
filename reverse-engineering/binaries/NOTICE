@@ -1,6 +1,9 @@
 NOT COVERED BY THIS REPOSITORY'S LICENCE
 
-These four assemblies are the original author's compiled products. They are not our
+HierarchyPlus.dll is GPL-3.0. Its author released the repository it was in under that
+licence: https://github.com/VRLabs/HierarchyPlus/tree/923cfe1
+
+The other four assemblies are the original author's compiled products. They are not our
 work, we do not hold any rights in them, and we do not license them.
 
 They are here because the rest of this folder is only checkable against them: the
