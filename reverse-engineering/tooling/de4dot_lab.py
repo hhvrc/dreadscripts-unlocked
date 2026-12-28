@@ -54,6 +54,7 @@ correctness triage of a single build use de4dot_scorecard.py.
 
 import argparse
 import atexit
+import json
 import shlex
 import shutil
 import sys
@@ -68,6 +69,62 @@ from detect_broken_state_machines import scan_file  # noqa: E402
 LAB_ROOT = Path(tempfile.gettempdir()) / "de4dot_lab"
 
 # ---------------------------------------------------------------------------- variant
+
+def cmd_residual(args):
+    import typecheck_package as check
+    refs = list(map(str, check.collect_refs()))
+    if not any(Path(r).name == "System.Runtime.CompilerServices.Unsafe.dll" for r in refs):
+        refs.append(str(pl.SOURCE_ANALYSIS.parent / "references/System.Runtime.CompilerServices.Unsafe.dll"))
+    with tempfile.TemporaryDirectory() as folder:
+        manifests = []
+        for name, sources in check.read_export().items():
+            path = Path(folder) / (name + ".json")
+            path.write_text(json.dumps(dict(sources=sources, references=refs)), encoding="utf-8")
+            manifests.append(path)
+        rows = pl.editor_traces(None, manifests, residual=True)
+    for row in rows:
+        print(row["sample"], row["name"], "switches", row["before"], "->", row["after"],
+              "unsigned remainders", row["remainderBefore"], "->", row["remainderAfter"], row["status"])
+    if args.json:
+        args.json.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    return int(not rows or any(r["status"] == "failed" for r in rows))
+
+
+def cmd_runtime_switches(args):
+    files = [pl.BINARIES / name for name in ("ADOverhaul2019.dll", "ADOverhaul2022.dll", "ControllerEditor.dll")]
+    rows = pl.editor_traces(None, files, switches=True)
+    for row in rows:
+        print(json.dumps(row))
+    return int(len(rows) != 16 or not all(row["ok"] for row in rows))
+
+
+def cmd_setter(args):
+    rows = pl.editor_traces(None, [pl.BINARIES / "ControllerEditor.dll"], setter=True)
+    for row in rows:
+        print(json.dumps(row))
+    return int(not rows or not rows[-1]["ok"])
+
+
+def cmd_editor_trace(args):
+    inputs = [pl.BINARIES / (s + ".dll") for s in ("ADOverhaul2019", "ADOverhaul2022", "ControllerEditor")]
+    rev = pl.run(["git", "-C", pl.DE4DOT_SRC, "rev-parse", "--verify", "HEAD"], check=True).stdout.strip()
+    before, after = (pl.editor_traces(ref, inputs) for ref in (rev, None))
+    if [(r["sample"], r["token"]) for r in before] != [(r["sample"], r["token"]) for r in after]:
+        sys.exit("Callback sets differ")
+    for path in inputs:
+        pairs = [(a, b) for a, b in zip(before, after) if a["sample"] == path.stem]
+        if not pairs:
+            sys.exit(f"No directly readable editor callbacks in {path.name}")
+        changed = [(a, b) for a, b in pairs if a["verdict"] != b["verdict"]]
+        print(f"{path.stem}: {len(pairs)} callbacks, {sum(b['switches'] for _, b in pairs)} switches, "
+              f"{len(changed)} verdict changes")
+        for a, b in changed:
+            print(f"  {b['name']} {b['token']:#x}: {a['verdict']} -> {b['verdict']}")
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(dict(base=rev, before=before, after=after), indent=2), encoding="utf-8")
+    return 0
+
 
 class Variant:
     """One (de4dot binary, de4dot args, env, ilspycmd args) combination."""
@@ -367,6 +424,18 @@ def main() -> int:
                              "one -- for checking whether something is de4dot's doing or the "
                              "input's")
     p_show.set_defaults(func=cmd_show)
+
+    switches = sub.add_parser("runtime-switches", help="check editor switch defaults, null fallbacks and branch order")
+    switches.set_defaults(func=cmd_runtime_switches)
+    setter = sub.add_parser("setter-trace", help="check the original controller setter without executing it")
+    setter.set_defaults(func=cmd_setter)
+    trace = sub.add_parser("editor-trace", help="compare directly visible editor callbacks against de4dot HEAD")
+    trace.add_argument("--json", type=Path)
+    trace.set_defaults(func=cmd_editor_trace)
+
+    residual = sub.add_parser("residual", help="test dispatch specialization on recompiled export C#")
+    residual.add_argument("--json", type=Path)
+    residual.set_defaults(func=cmd_residual)
 
     p_clean = sub.add_parser("clean", help="delete workspaces left by --keep")
     p_clean.set_defaults(func=cmd_clean)

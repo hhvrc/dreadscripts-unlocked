@@ -12,13 +12,21 @@ running it over a map that already has names chosen throws those names away — 
 appeared later (members, or types de4dot only started emitting after a fix) are simply absent, so
 nobody can name them because there is no key to fill in.
 
-So: generate a fresh skeleton, then re-inject every name already chosen, matching on the map key. The
-key is `<current name>#<token>`, and the token half is the identity — a de4dot change that alters the
-generated name keeps the entry working, which is the whole reason the maps are keyed that way.
+So: generate a fresh skeleton, then re-inject every name already chosen. A key is
+`<label>#<token>`, and neither half identifies an entity alone across a de4dot change:
 
-This never invents a name and never deletes one silently. Entries whose key no longer resolves are
-reported, not dropped quietly, because a vanished key means either a renamed entity or a deleted one
-and those want different responses.
+  * A pass that adds or removes members renumbers every Method and Field RID after it, so an old token
+    usually still exists but now belongs to an unrelated member. A bare token is never matched on;
+    doing so silently put names on the wrong entities.
+  * Overloads share a label, so a label is only an identity when one entity of that kind carries it.
+
+An entry is therefore carried over when its exact key survives, or else when its label is unique
+among entities of the same metadata kind on both sides. Overloads are carried only when the whole
+group is unchanged, because after a renumbering one overload can inherit another's exact key.
+
+This never invents a name and never deletes one. If any chosen name or hand-written note cannot be
+placed, each one is reported with the reason and that map is left untouched. Re-key the entry by hand,
+or clear its value and notes, then run this again.
 
     python3 scripts/refresh_renames.py            # all samples, in place
     python3 scripts/refresh_renames.py -n         # show what would change
@@ -29,20 +37,28 @@ import argparse
 import json
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
+from collections import defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pipeline as pl  # noqa: E402
+from rename_io import MapLock, replace_map  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RENAMES = ROOT / "renames"
 EXPORT = ROOT / "export"
 
-# Map keys are `<name>#<token>`; the token is the identity and the name is a drift label.
+# Map keys are `<label>#<token>`.
 KEY_LINE = re.compile(r'^(\s*)"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"\s*(,?)\s*$')
+
+# Comments `ilrename template` writes itself (Inventory.BuildTemplate, RenameMap.WriteTemplate). The
+# skeleton always has current ones, so old ones are dropped; every other comment is a person's note.
+GENERATED = re.compile(r"^\s*//(?:\s{5}(?:field|property|method)\s"
+                       r"|\s(?:class|struct|enum|interface)\s.*\(\d+ fields, \d+ methods\)\s*$"
+                       r"|\s=+ .* =+\s*$)")
 
 
 def strip_comments(text: str) -> str:
@@ -50,41 +66,166 @@ def strip_comments(text: str) -> str:
     return re.sub(r"^\s*//.*$", "", text, flags=re.M)
 
 
-def chosen_names(path: Path) -> dict:
-    if not path.exists():
-        return {}
-    data = json.loads(strip_comments(path.read_text(encoding="utf-8")))
-    return {k: v for k, v in data.items() if v}
+def token_of(key: str) -> str:
+    """The `#<token>` half. Not an identity across de4dot runs: Method and Field RIDs get reused."""
+    return key.rsplit("#", 1)[-1] if "#" in key else key
 
 
-def hand_written_notes(path: Path) -> dict:
+def group_of(key: str) -> tuple:
+    """(metadata table, label) -- the table byte tells a field from a method of the same name."""
+    label, sep, token = key.rpartition("#")
+    if not sep:
+        return None, key
+    return token[:4].lower(), label
+
+
+@dataclass
+class Entry:
+    key: str
+    value: str
+    generated: list     # ilrename's own annotations, stripped
+    notes: list         # hand-written comment lines, verbatim
+
+
+@dataclass
+class Merge:
+    text: str = ""
+    total: int = 0
+    named: int = 0
+    by_label: int = 0
+    notes: int = 0
+    lost: list = field(default_factory=list)    # human-readable, one per name or note set
+
+
+def parse_map(text: str) -> tuple:
     """
-    Comment lines a person added above an entry, keyed by that entry's key.
+    -> ({key: Entry} in file order, [notes attached to no entry])
 
-    Names are not the only thing in these maps worth keeping. Entries carry hand-added provenance --
-    "documented by an earlier session; not re-verified against this export" and the like -- which says
-    how much a name is trusted. Regenerating the skeleton would drop every one of them, replacing a
-    qualified name with one that looks confirmed. Losing that is worse than losing the name, because a
-    name reads the same either way.
+    Raises ValueError on anything the line-based reader could misread or JSON would silently collapse.
+    The preamble (comments up to the first blank line) is ilrename's readme and is not returned.
     """
-    if not path.exists():
-        return {}
-    notes, pending = {}, []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("//"):
+    pairs = json.loads(strip_comments(text), object_pairs_hook=list)
+    entries, tokens, pending, preamble = {}, set(), [], True
+    for line in text.splitlines():
+        if line.strip().startswith("//"):
             pending.append(line)
             continue
+        if not line.strip():
+            if preamble:
+                pending, preamble = [], False
+            continue
         m = KEY_LINE.match(line)
-        if m:
-            notes[m.group(2)] = pending
+        if not m:
+            continue
+        preamble = False
+        key, value = (json.loads(f'"{m.group(i)}"') for i in (2, 3))
+        if key in entries:
+            raise ValueError(f"duplicate key {key}")
+        if "#" in key:
+            token = token_of(key).lower()
+            if token in tokens:
+                raise ValueError(f"duplicate token in {key}")
+            tokens.add(token)
+        entries[key] = Entry(key, value,
+                             [c.strip() for c in pending if GENERATED.match(c)],
+                             [c for c in pending if not GENERATED.match(c)])
         pending = []
-    return notes
+    if [(e.key, e.value) for e in entries.values()] != [tuple(p) for p in pairs]:
+        raise ValueError("entries must be one string pair per line")
+    return entries, [c for c in pending if not GENERATED.match(c)]
 
 
-def token_of(key: str) -> str:
-    """The `#<token>` half, which is what survives a de4dot-generated name change."""
-    return key.rsplit("#", 1)[-1] if "#" in key else key
+def match_entries(old: dict, new: dict) -> tuple:
+    """-> ({old key: new key}, {unmatched old key: reason}). Decides identity; see the module docs."""
+    old_groups, new_groups = defaultdict(list), defaultdict(list)
+    for groups, entries in ((old_groups, old), (new_groups, new)):
+        for key in entries:
+            groups[group_of(key)].append(key)
+    new_by_token = {token_of(k).lower(): k for k in new}
+
+    matched, unmatched = {}, {}
+    for group, olds in old_groups.items():
+        news = new_groups.get(group, [])
+        if group[0] is None:
+            unmatched.update((k, "key has no metadata token, so its kind is unknown") for k in olds)
+        elif not news:
+            for key in olds:
+                holder = new_by_token.get(token_of(key).lower())
+                unmatched[key] = "vanished: no entity of this kind has this label" + (
+                    f" (its token now belongs to {holder})" if holder else "")
+        elif len(olds) == len(news) == 1:
+            matched[olds[0]] = news[0]
+        # The signature check catches a group whose tokens coincide after one overload was removed
+        # and another added.
+        elif set(olds) == set(news) and all(
+                not old[k].generated or not new[k].generated
+                or set(new[k].generated) & set(old[k].generated) for k in olds):
+            matched.update((k, k) for k in olds)
+        else:
+            unmatched.update((k, f"ambiguous: label shared by {len(olds)} old and {len(news)} "
+                                 "current entities, and the group changed") for k in olds)
+    return matched, unmatched
+
+
+def merge_maps(old_text: str, skeleton_text: str) -> Merge:
+    """Carry names and notes from an existing map into a fresh skeleton. Pure; writes nothing."""
+    old, loose = parse_map(old_text)
+    new, _ = parse_map(skeleton_text)
+    matched, unmatched = match_entries(old, new)
+    source = {new_key: old[old_key] for old_key, new_key in matched.items()}
+
+    result = Merge(total=len(new))
+    for key, reason in unmatched.items():
+        entry = old[key]
+        if entry.value:
+            result.lost.append(f"name {key} = {entry.value!r}: {reason}")
+        if entry.notes:
+            result.lost.append(f"{len(entry.notes)} note line(s) on {key}: {reason}")
+    if loose:
+        result.lost.append(f"{len(loose)} note line(s) after the last entry: attached to nothing")
+
+    out = []
+    for line in skeleton_text.splitlines():
+        m = KEY_LINE.match(line)
+        entry = source.get(json.loads(f'"{m.group(2)}"')) if m else None
+        if entry:
+            out.extend(entry.notes)
+            result.notes += len(entry.notes)
+            if entry.value:
+                indent, raw_key, _, comma = m.groups()
+                line = f'{indent}"{raw_key}": {json.dumps(entry.value, ensure_ascii=False)}{comma}'
+                result.named += 1
+                result.by_label += entry.key not in new
+        out.append(line)
+    result.text = "\n".join(out) + "\n"
+    return result
+
+
+def refresh_map(mapfile: Path, skeleton: Path, dry_run: bool = False) -> bool:
+    """Report the merge and write it if nothing would be lost. -> whether the map is fully carried."""
+    with MapLock():
+        return _refresh_locked(mapfile, skeleton, dry_run)
+
+
+def _refresh_locked(mapfile: Path, skeleton: Path, dry_run: bool) -> bool:
+    stem = mapfile.stem
+    try:
+        old_text = mapfile.read_text(encoding="utf-8") if mapfile.exists() else "{}"
+        merge = merge_maps(old_text, skeleton.read_text(encoding="utf-8"))
+    except ValueError as ex:
+        print(f"{stem}: cannot merge, map left untouched: {ex}")
+        return False
+    print(f"{stem}: {merge.total} entries, {merge.named} named "
+          f"({merge.by_label} re-keyed by label, {merge.notes} note line(s) carried), "
+          f"{merge.total - merge.named} empty")
+    for item in merge.lost:
+        print(f"    unplaced: {item}")
+    if merge.lost:
+        print(f"    {len(merge.lost)} item(s) unplaced; map left untouched")
+        return False
+    if not dry_run:
+        replace_map(mapfile, merge.text)
+    return True
 
 
 def main() -> int:
@@ -127,103 +268,17 @@ def main() -> int:
                 continue
 
             skeleton = workdir / f"{stem}.template.json"
-            cmd = [str(ilrename), "template", "--in", str(deobf), "--out", str(skeleton)]
-            if args.all_members:
-                cmd.append("--all-members")
-            subprocess.run(cmd, check=True, capture_output=True)
+            pl.ilrename_template(ilrename, deobf, skeleton, args.all_members)
 
-            existing = chosen_names(mapfile)
-            by_token = {token_of(k): v for k, v in existing.items()}
-            notes = hand_written_notes(mapfile)
-            notes_by_token = {token_of(k): v for k, v in notes.items()}
-
-            # Token-only matching handles the case the map was designed for -- de4dot renames an
-            # entity and the token holds it -- but not the opposite one, which turns out to be the
-            # common case: a pass that adds or removes members renumbers every Method and Field RID
-            # after it while every name stays put. Matching those by name too is what stops a
-            # deobfuscator change from quietly wiping the member half of the map. Only names that
-            # are unique on both sides qualify, so an ambiguous match is reported as lost instead of
-            # being guessed at.
-            def entity_name(key):
-                return key.rsplit("#", 1)[0]
-
-            existing_by_name = {}
-            for k in existing:
-                existing_by_name.setdefault(entity_name(k), []).append(k)
-
-            kept = renamed_key = recovered_by_name = carried_notes = 0
-            out_lines = []
-            seen_tokens = set()
-            claimed_by_name = set()
-            fresh_block = []
-            skeleton_lines = skeleton.read_text(encoding="utf-8").splitlines()
-
-            skeleton_name_counts = {}
-            for line in skeleton_lines:
-                m = KEY_LINE.match(line)
-                if m:
-                    n = entity_name(m.group(2))
-                    skeleton_name_counts[n] = skeleton_name_counts.get(n, 0) + 1
-
-            for line in skeleton_lines:
-                m = KEY_LINE.match(line)
-                if not m or m.group(3):
-                    if line.strip().startswith("//"):
-                        fresh_block.append(line.strip())
-                    else:
-                        fresh_block = []
-                    out_lines.append(line)
-                    continue
-                indent, key, _, comma = m.groups()
-                # Re-emit any hand-added comment the skeleton does not already carry. Comparing
-                # against the fresh block is what keeps ilrename's own annotations from doubling up.
-                for note in notes.get(key) or notes_by_token.get(token_of(key)) or []:
-                    if note.strip() not in fresh_block:
-                        out_lines.append(note)
-                        carried_notes += 1
-                fresh_block = []
-                token = token_of(key)
-                seen_tokens.add(token)
-                name = existing.get(key) or by_token.get(token)
-                from_name = False
-                if not name:
-                    ename = entity_name(key)
-                    twins = existing_by_name.get(ename) or []
-                    if len(twins) == 1 and skeleton_name_counts.get(ename) == 1:
-                        name = existing[twins[0]]
-                        from_name = True
-                if name:
-                    if from_name:
-                        recovered_by_name += 1
-                        claimed_by_name.add(twins[0])
-                    elif key not in existing:
-                        renamed_key += 1   # same entity, de4dot's generated name moved
-                    kept += 1
-                    out_lines.append(f'{indent}"{key}": "{name}"{comma}')
-                else:
-                    out_lines.append(line)
-
-            lost = sorted(k for k in existing
-                          if token_of(k) not in seen_tokens and k not in claimed_by_name)
-            total = sum(1 for l in out_lines if KEY_LINE.match(l))
-            named = kept
-            print(f"{stem}: {total} entries, {named} named "
-                  f"({renamed_key} re-keyed, {recovered_by_name} recovered by name, "
-                  f"{carried_notes} note(s) carried), {total - named} empty"
-                  + (f", {len(lost)} NAME(S) NO LONGER RESOLVE" if lost else ""))
-            for k in lost:
-                print(f"    lost: {k} = {existing[k]!r}")
+            if not refresh_map(mapfile, skeleton, args.dry_run):
                 rc = 1
-
-            if args.dry_run:
-                continue
-            mapfile.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
     if rc:
-        print("\nA key that no longer resolves is a chosen name with nowhere to go: the entity was "
-              "renamed by a de4dot change, or deleted. Decide which before re-running.", file=sys.stderr)
+        print("\nNot every map could be refreshed. An unplaced name's entity was renamed, deleted, or is "
+              "one of several overloads: re-key it by hand, or clear it, then re-run.",
+              file=sys.stderr)
     return rc
 
 

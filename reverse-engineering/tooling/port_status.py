@@ -105,10 +105,7 @@ EXCLUDED_TREES = {
 
 
 def load_exclusions() -> dict:
-    """{identifier: why} from the package's EXCLUDED.md, or {} with a warning if it is missing."""
-    if not EXCLUSIONS.is_file():
-        print(f"warning: no exclusion list at {EXCLUSIONS}; nothing will be reported as excluded")
-        return {}
+    """Read the package's exclusion policy after validating the input layout."""
     out = {}
     for line in EXCLUSIONS.read_text(encoding="utf-8", errors="replace").splitlines():
         m = EXCLUSION_ROW.match(line)
@@ -118,8 +115,6 @@ def load_exclusions() -> dict:
             out.setdefault(m.group("id"), why)
     return out
 
-
-EXCLUDED = load_exclusions()
 
 # Files that ARE ported, but only after the licence code inside them is removed. This is separate
 # from EXCLUDED and easy to get wrong: ControllerEditor keeps its DRM inside its main class rather
@@ -144,7 +139,7 @@ STRIP_DRM = {
 # partial to carry an audit-status header and gives "Partial in progress: ... not ported yet" as the
 # phrasing for a region still missing, which makes the headers the authoritative record of progress.
 # Reading them beats keeping a list here that would drift the moment someone finished a split.
-INCOMPLETE_MARKERS = ("partial in progress", "not ported yet", "not yet ported")
+INCOMPLETE_MARKERS = ("partial in progress", "not ported yet", "not yet ported", "partial port of")
 
 # A type declaration in decompiled C#. Nested types are the whole reason this is needed: both
 # products keep most of their code inside one enormous root class, and the port hoists each nested
@@ -193,8 +188,8 @@ def by_stem(root) -> dict:
     return out
 
 
-def is_excluded(stem: str):
-    for key, why in EXCLUDED.items():
+def is_excluded(stem: str, exclusions: dict):
+    for key, why in exclusions.items():
         if stem == key or stem.startswith(key):
             return why
     return None
@@ -207,8 +202,13 @@ def main() -> int:
     ap.add_argument("--excluded", action="store_true", help="list excluded files and why")
     args = ap.parse_args()
 
-    if not EXPORT.is_dir():
-        print(f"no export tree at {EXPORT}")
+    for directory in [*MODULE_DIRS.values(), *(EXPORT / src for src in DESTINATIONS)]:
+        if not directory.is_dir() or not any(directory.rglob("*.cs")):
+            print(f"Cannot measure file presence. Missing or empty source tree: {directory}",
+                  file=sys.stderr)
+            return 1
+    if not EXCLUSIONS.is_file() or not (exclusions := load_exclusions()):
+        print(f"Missing or unreadable exclusion policy: {EXCLUSIONS}", file=sys.stderr)
         return 1
 
     # Types shared by both products live here rather than under either tool's directory.
@@ -221,9 +221,6 @@ def main() -> int:
     total_done = total_todo = total_skip = 0
     for src_rel, dst_rel in DESTINATIONS.items():
         src, dst = EXPORT / src_rel, module_path(dst_rel)
-        if not src.is_dir():
-            print(f"{src_rel}: missing from export/")
-            continue
 
         tree_why = EXCLUDED_TREES.get(dst_rel)
         if tree_why:
@@ -246,7 +243,7 @@ def main() -> int:
         done, todo, partial, skipped = [], [], [], []
         incomplete_of = {}   # stem -> the file(s) under it still declaring an unported region
         for p in sorted(src.rglob("*.cs")):
-            why = is_excluded(p.stem)
+            why = is_excluded(p.stem, exclusions)
             if why:
                 skipped.append((p.stem, why))
             elif p.stem in landed or SHARED.get(p.stem) in shared_landed:
@@ -282,7 +279,7 @@ def main() -> int:
         portable = len(done) + len(todo) + len(partial)
         pct = f"{100 * len(done) // portable}%" if portable else "n/a"
         in_progress = f"   {len(partial)} in progress" if partial else ""
-        print(f"{dst_rel:24} {len(done):>3}/{portable:<3} ported ({pct})"
+        print(f"{dst_rel:24} {len(done):>3}/{portable:<3} present without partial markers ({pct})"
               f"   {len(skipped)} excluded{in_progress}")
         if args.verbose and partial:
             for stem in partial:
@@ -337,8 +334,9 @@ def main() -> int:
             print(f"      renamed on the way in, provenance in their headers: {', '.join(renamed)}")
 
     portable = total_done + total_todo
-    print(f"\n{total_done} of {portable} portable file(s) ported, "
-          f"{total_todo} to go, {total_skip} excluded by policy")
+    print(f"\n{total_done} of {portable} files present without partial markers, "
+          f"{total_todo} missing or partial, {total_skip} excluded by policy")
+    print("File presence does not verify member coverage or behavior.")
 
     # A file hoisted out of a root class has no <Stem>.cs in export/ to be matched against, so the
     # loop above never looks at it and an unported region inside it goes unreported entirely. This

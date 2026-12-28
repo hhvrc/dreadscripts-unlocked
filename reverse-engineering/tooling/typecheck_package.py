@@ -37,12 +37,19 @@ Usage
   python3 scripts/typecheck_package.py --package common # Common only
   python3 scripts/typecheck_package.py --package hp     # HierarchyPlus and Common
   python3 scripts/typecheck_package.py -v               # show the full compiler output
+  python3 scripts/typecheck_package.py --export-against HEAD --json work/export-diagnostics.json
 
-Requires the dotnet SDK. Nothing is written into either repo; the scratch project goes to a temp dir.
+Requires the dotnet SDK. The package project is temporary. Export comparison uses Roslyn
+without executing project files and fails on added errors even if other errors disappeared.
 """
 
 import argparse
+from collections import Counter, defaultdict
+import difflib
+import hashlib
+import io
 import json
+import zipfile
 import re
 import shutil
 import subprocess
@@ -164,16 +171,262 @@ def build_project(name: str, sources: list[Path], refs: list[Path]) -> ET.Elemen
     return ET.ElementTree(root)
 
 
+def excess_errors(rows, other):
+    """Match by file and invariant diagnostic, retaining repeated occurrences."""
+    def key(row):
+        return row["file"], row["id"], row["message"]
+    remaining = Counter(map(key, other))
+    for row in rows:
+        if remaining[key(row)]:
+            remaining[key(row)] -= 1
+        else:
+            yield row
+
+
+def analyze_sources(assembly, sources, refs, preview=False, repair_bindings=False):
+    """Compile exactly the supplied text and return errors and proposed source replacements."""
+    with tempfile.TemporaryDirectory() as folder:
+        manifest = Path(folder) / "input.json"
+        directory = tempfile.mkdtemp(dir=folder) if preview or repair_bindings else None
+        manifest.write_text(json.dumps(dict(assembly=assembly, sources=sources,
+                                            references=refs, previewAccess=preview,
+                                            repairBindings=repair_bindings, previewDirectory=directory)), encoding="utf-8")
+        errors = pl.source_analysis("diagnostics", manifest)
+        edits = {}
+        if directory:
+            for path in Path(directory).glob("*.json"):
+                edit = json.loads(path.read_text(encoding="utf-8"))
+                name = edit["path"]
+                if name not in sources or name in edits:
+                    raise ValueError(f"Unexpected source replacement for {name}")
+                edits[name] = edit["text"]
+        return errors, edits
+
+
+def export_pair(rev):
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", rev + "^{commit}"],
+        cwd=ROOT, text=True).strip()
+    archive = subprocess.check_output(["git", "archive", "--format=zip", commit, "export"],
+                                      cwd=ROOT)
+    before = defaultdict(dict)
+    with zipfile.ZipFile(io.BytesIO(archive)) as files:
+        for name in sorted(files.namelist()):
+            if name.endswith(".cs"):
+                before[name.split("/")[1]][name] = files.read(name).decode("utf-8-sig")
+    after = read_export()
+    if not before or before.keys() != after.keys():
+        sys.exit(f"error: assembly sets differ or empty: {sorted(before)} vs {sorted(after)}")
+    return commit, before, after
+
+
+def read_export():
+    after = defaultdict(dict)
+    with pl.exclusive_tree_lock(purpose="reading export/ for compiler diagnostics"):
+        for path in sorted((ROOT / "export").rglob("*.cs")):
+            name = path.relative_to(ROOT).as_posix()
+            after[name.split("/")[1]][name] = path.read_text(encoding="utf-8-sig")
+    return after
+
+
+def compare_export(rev, output, verbose, preview_access=False):
+    commit, before, after = export_pair(rev)
+    refs = [str(path) for path in collect_refs()]
+    results = {}
+    changes = []
+    for assembly in sorted(before):
+        old, _ = analyze_sources(assembly, before[assembly], refs)
+        new, _ = analyze_sources(assembly, after[assembly], refs)
+        added = list(excess_errors(new, old))
+        removed = list(excess_errors(old, new))
+        results[assembly] = dict(baseline=len(old), current=len(new), added=added, removed=removed,
+                                 errors=new, sources={
+                                     name: hashlib.sha256(text.encode("utf-8")).hexdigest()
+                                     for name, text in after[assembly].items()})
+        print(f"{assembly} errors {len(old)} -> {len(new)} (+{len(added)} -{len(removed)})")
+        if preview_access:
+            trial, edits = analyze_sources(assembly, after[assembly], refs, preview=True)
+            for name, text in sorted(edits.items()):
+                changes.extend(difflib.unified_diff(
+                    after[assembly][name].splitlines(True), text.splitlines(True),
+                    fromfile="a/" + name, tofile="b/" + name, n=1))
+            delta = dict(current=len(trial), added=list(excess_errors(trial, new)),
+                         removed=list(excess_errors(new, trial)))
+            results[assembly]["accessPreview"] = delta
+            print(f"  access preview {len(new)} -> {len(trial)} "
+                  f"(+{len(delta['added'])} -{len(delta['removed'])})")
+        if verbose:
+            for row in added:
+                print(f"  {row['file']}:{row['line']} {row['id']} {row['message']}")
+    if output:
+        output.write_text(json.dumps(dict(commit=commit, assemblies=results), indent=2) + "\n",
+                          encoding="utf-8")
+        if preview_access:
+            diff = output.with_suffix(".access.diff")
+            diff.write_text("".join(changes), encoding="utf-8", newline="\n")
+            print(f"Preview only, wrote {diff}")
+    return int(any(row["added"] for row in results.values()))
+
+
+def proposed_names(before, after, verify=False):
+    import rename_status as rs
+    if before.keys() != after.keys():
+        # Removing helpers can renumber every subsequent metadata row. Only
+        # reconcile verification when the owner, member and table still match.
+        def groups(mapping):
+            result = defaultdict(list)
+            for key in mapping:
+                identity, sep, row = key.rpartition("#")
+                if not sep or not re.fullmatch(r"0x[0-9a-fA-F]{8}", row):
+                    raise ValueError(f"Invalid metadata key: {key}")
+                result[identity, row[:4]].append(key)
+            return result
+
+        if not verify:
+            raise ValueError("Preview requires the same map keys as the exported revision")
+        previous, current = groups(before), groups(after)
+        if previous.keys() != current.keys():
+            raise ValueError("Verification requires the same declarations")
+        aligned = {}
+        for identity, keys in current.items():
+            old = previous[identity]
+            if len(keys) == len(old) == 1:
+                aligned[keys[0]] = before[old[0]]
+            elif set(keys) == set(old):
+                aligned.update((key, before[key]) for key in keys)
+            elif Counter(after[k] for k in keys) == Counter(before[k] for k in old):
+                # Verification compares declaration counts, not overload order.
+                aligned.update((key, after[key]) for key in keys)
+            else:
+                raise ValueError(f"Ambiguous renumbered overloads: {identity[0]}")
+        before = aligned
+    assigned = rs.type_names(after if verify else before)
+
+    def source_type(owner):
+        parent, sep, child = owner.rpartition("/")
+        if sep:
+            return source_type(parent) + "/" + assigned.get(owner, child)
+        ns, dot, leaf = owner.rpartition(".")
+        return ns + dot + assigned.get(owner, leaf)
+
+    changes = {}
+    expected = []
+    for key, new in after.items():
+        if not new and before[key]:
+            raise ValueError(f"Preview cannot undo a previous name: {key}")
+        if not new or new == before[key]:
+            continue
+        member = rs.MEMBER_KEY.match(key)
+        if member:
+            name = source_type(member["owner"]) + "::" + (before[key] or member["member"])
+        else:
+            name = source_type(key.rsplit("#", 1)[0])
+        if verify:
+            expected.append(source_type(member["owner"]) + "::" + new if member else name)
+            continue
+        if name in changes:
+            raise ValueError(f"Ambiguous source name {name}")
+        changes[name] = new
+    return expected if verify else changes
+
+
+def preview_map(rev, output, verify=False):
+    import rename_status as rs
+    commit = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
+                                      rev + "^{commit}"], cwd=ROOT, text=True).strip()
+    refs = [str(path) for path in collect_refs()]
+    results = {}
+    for assembly, sources in read_export().items():
+        rel = f"renames/{assembly}.json"
+        old = subprocess.check_output(["git", "show", f"{commit}:./{rel}"], cwd=ROOT, encoding="utf8")
+        names = proposed_names(json.loads(rs.strip_comments(old)), rs.entries(ROOT / rel), verify)
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = Path(folder) / "input.json"
+            request = dict(assembly=assembly, sources=sources, references=refs)
+            request["verifyNames" if verify else "renamePreview"] = names
+            manifest.write_text(json.dumps(request), encoding="utf8")
+            header, *errors = pl.source_analysis("diagnostics", manifest)
+        if verify:
+            results[assembly] = dict(expected=len(names), **header, errors=errors)
+            print(assembly, len(names), "expected,", len(header["missing"]), "missing,", len(errors), "errors")
+            for name in header["missing"][:10]:
+                print(name)
+            continue
+        results[assembly] = dict(proposed=len(names), **header, errors=errors)
+        print(assembly, len(names), "proposed,", len(header["missing"]), "missing,",
+              len(header["rebound"]), "rebound,", len(errors), "errors")
+        for warning in header["rebound"][:10]:
+            print(warning)
+        for row in errors[:10]:
+            print(row)
+    if output:
+        output.write_text(json.dumps(dict(commit=commit, assemblies=results), indent=2), encoding="utf8")
+    return int(any(r["missing"] or r.get("rebound") or r["errors"] for r in results.values()))
+
+
+def compare_sdk(snapshot, output):
+    """Compare resolved VRC type and member references per file against a saved export."""
+    refs = list(map(str, collect_refs()))
+    results = {}
+    for assembly, current in read_export().items():
+        base = snapshot / assembly
+        previous = {"export/" + path.relative_to(snapshot).as_posix(): path.read_text(encoding="utf-8-sig")
+                    for path in base.rglob("*.cs")}
+        if not previous:
+            raise ValueError(f"Missing export for {assembly} under {snapshot}")
+
+        def bindings(sources):
+            with tempfile.TemporaryDirectory() as folder:
+                manifest = Path(folder) / "input.json"
+                manifest.write_text(json.dumps(dict(assembly=assembly, sources=sources, references=refs,
+                                                    sdkReferences=True)), encoding="utf8")
+                return Counter({row["file"] + " " + symbol: count
+                                for row in pl.source_analysis("diagnostics", manifest)
+                                for symbol, count in row["counts"].items()})
+
+        before, after = bindings(previous), bindings(current)
+        added, removed = after - before, before - after
+        results[assembly] = dict(before=sum(before.values()), after=sum(after.values()),
+                                 added=added, removed=removed)
+        print(assembly, sum(before.values()), "->", sum(after.values()), "SDK references,",
+              sum(added.values()), "added,", sum(removed.values()), "removed")
+        for item in sorted(added.keys() | removed.keys())[:10]:
+            print(after[item] - before[item], item)
+    if output:
+        output.write_text(json.dumps(results, indent=2), encoding="utf8")
+    return int(any(r["added"] or r["removed"] for r in results.values()))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--package", choices=sorted(PACKAGES), help="limit to one package")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--sdk-against", type=Path, metavar="DIR", help="compare VRC symbol references with a saved export")
+    mode.add_argument("--verify-map", metavar="REV", help="check declarations in regenerated C# for names added since REV")
+    mode.add_argument("--preview-map", metavar="REV", help="compile current export with names changed since REV")
+    mode.add_argument("--package", choices=sorted(PACKAGES), help="limit to one package")
+    mode.add_argument("--export-against", metavar="REV", help="compare export compiler errors against a commit")
+    ap.add_argument("--json", type=Path, help="write export diagnostic differences")
+    ap.add_argument("--preview-generated-access", action="store_true",
+                    help="also recheck generated helper accessibility in memory only")
     ap.add_argument("-v", "--verbose", action="store_true", help="print full compiler output")
     args = ap.parse_args()
 
     if not shutil.which("dotnet"):
         sys.exit("error: 'dotnet' not found on PATH")
 
+    if args.export_against:
+        return compare_export(args.export_against, args.json, args.verbose, args.preview_generated_access)
+    if args.preview_generated_access:
+        ap.error("--preview-generated-access requires --export-against")
+    if args.sdk_against:
+        return compare_sdk(args.sdk_against, args.json)
+    if args.verify_map:
+        return preview_map(args.verify_map, args.json, verify=True)
+    if args.preview_map:
+        return preview_map(args.preview_map, args.json)
+    if args.json:
+        ap.error("--json requires --export-against, --preview-map, --verify-map or --sdk-against")
     assemblies = find_assemblies()
     if not assemblies:
         sys.exit(f"error: no .asmdef under {ASSETS}/com.dreadscripts.unlocked*")

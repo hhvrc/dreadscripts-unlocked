@@ -7,12 +7,14 @@ Steps:
   2. Deobfuscate each DLL in binaries/ using de4dot -> temp directory
   3. Apply renames/{name}.json with ilrename, unless --no-rename
   4. Export decompiled C# source using ilspycmd -p -> export/{name}/
-  5. Delete temp directory, then print an ilrename coverage report
+  5. Report rename coverage and delete the temporary directory
+  6. Repair generated helper access and source bindings on named C# unless --no-source-fixes
+
+--repair-only runs step 6 against an existing named export. --access-only limits it to access changes.
 
 export/ is the one exported tree, and it is NAMED by default: renames/{name}.json is applied to the
 assembly *metadata* before ILSpy runs, so every use site follows the definition and ILSpy names each
-output file after the renamed type. An assembly with no map, or a map with nothing assigned yet, is
-exported raw — there is nothing to apply, so the two modes produce the same tree for it.
+output file after the renamed type. Assemblies with no assigned names skip the metadata rename.
 
 `--no-rename` turns the rename pass off and rebuilds the same export/ from the raw deobfuscated
 assemblies. This exists for the case where a chosen name is itself in question: ilrename refuses
@@ -40,13 +42,16 @@ alongside its token, and `ilrename report` flags any key whose token now points 
 """
 
 import argparse
+import codecs
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pipeline as pl  # noqa: E402
+import typecheck_package as check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BINARIES = ROOT / "binaries"
@@ -84,9 +89,64 @@ def rename_map_for(name: str) -> Path | None:
     return None
 
 
+def _replace_source(path: Path, data: bytes):
+    stream = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    temp = Path(stream.name)
+    try:
+        with stream:
+            stream.write(data)
+        shutil.copymode(path, temp)
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def repair_sources(projects, *, bindings=True):
+    """Run under the export lock. Validate every assembly before publishing any edits."""
+    refs = [str(path) for path in check.collect_refs()]
+    pending = {}
+    for project in projects:
+        files = {path.relative_to(project).as_posix(): path for path in sorted(project.rglob("*.cs"))}
+        if not files:
+            sys.exit(f"error: no C# sources in {project}")
+        original = {key: path.read_bytes() for key, path in files.items()}
+        sources = {key: data.decode("utf-8-sig") for key, data in original.items()}
+        before, _ = check.analyze_sources(project.name, sources, refs)
+        after, edits = check.analyze_sources(project.name, sources, refs, preview=True, repair_bindings=bindings)
+        added = list(check.excess_errors(after, before))
+        # A clean named export can still benefit from readability improvements.
+        clean_rewrite = bindings and not before and not after
+        if added or (edits and not clean_rewrite and len(after) >= len(before)):
+            sys.exit(f"error: {project.name} source cleanup rejected, no files changed. "
+                     f"New errors: {added[:3]}")
+        for key, text in edits.items():
+            bom = codecs.BOM_UTF8 if original[key].startswith(codecs.BOM_UTF8) else b""
+            pending[files[key]] = original[key], bom + text.encode("utf-8")
+        print(f"{project.name}: {len(before)} -> {len(after)} errors, {len(edits)} file(s) to update")
+
+    written = []
+    try:
+        for path, (old, new) in pending.items():
+            if path.read_bytes() != old:
+                sys.exit(f"error: source changed during cleanup: {path}")
+            _replace_source(path, new)
+            written.append(path)
+    except BaseException:
+        for path in reversed(written):
+            _replace_source(path, pending[path][0])
+        raise
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Re-export deobfuscated source from binaries.")
     parser.add_argument("--il", action="store_true", help="Export IL code instead of C#")
+    access = parser.add_mutually_exclusive_group()
+    access.add_argument("--repair-only", action="store_true",
+                        help="run all source repairs on the existing named C# export")
+    access.add_argument("--access-only", action="store_true",
+                        help="only run generated helper cleanup on existing named C# output")
+    access.add_argument("--no-source-fixes", "--no-access-fix", dest="no_access_fix", action="store_true",
+                        help="retain ILSpy's original C# without source repairs")
     parser.add_argument(
         "--wait-lock",
         metavar="SECONDS",
@@ -140,6 +200,8 @@ def main() -> None:
         help="Additional assembly reference directory. May be specified multiple times.",
     )
     args = parser.parse_args()
+    if (args.access_only or args.repair_only) and (args.il or args.no_rename or args.de4dot):
+        parser.error("source-only modes require existing named C# and do not run de4dot")
 
     # Reference assemblies come from the shared resolver, which prefers the checked-in deps/ tree.
     # This script used to auto-detect a machine-local Unity Hub install instead, which meant the
@@ -150,6 +212,16 @@ def main() -> None:
     print(f"References: {refs.describe()}")
     for d in refs.dirs:
         print(f"  {d}")
+
+    if args.access_only or args.repair_only:
+        with pl.exclusive_tree_lock(wait_seconds=args.wait_lock, purpose="checking generated C#"):
+            if not MODE_MARKER.is_file():
+                sys.exit("error: source repairs require a named export")
+            projects = sorted(p for p in EXPORT.iterdir() if p.is_dir() and not p.is_symlink())
+            if not projects:
+                sys.exit("error: no exported projects found")
+            repair_sources(projects, bindings=args.repair_only)
+        return
 
     de4dot = pl.find_de4dot(args.de4dot or pl.DE4DOT_DEFAULT)
     pl.warn_if_de4dot_stale(de4dot)
@@ -185,10 +257,15 @@ def main() -> None:
 
 
 def _rebuild(args, de4dot, ilrename, dlls) -> None:
+    # The licence notice is the one file in the tree that is not generated.
+    notice = EXPORT / "NOTICE"
+    notice_text = notice.read_bytes() if notice.is_file() else None
     if EXPORT.exists():
         print("Deleting export/ ...")
         shutil.rmtree(EXPORT)
     EXPORT.mkdir()
+    if notice_text is not None:
+        notice.write_bytes(notice_text)
 
     # 2-4. Deobfuscate, rename, export each DLL via a temp directory
     tmpdir = ROOT / "work" / "_deobf_tmp"
@@ -242,6 +319,9 @@ def _rebuild(args, de4dot, ilrename, dlls) -> None:
         # 6. Clean up temp directory
         print("\nCleaning up temp files ...")
         shutil.rmtree(tmpdir, ignore_errors=True)
+
+    if ilrename and not args.il and not args.no_access_fix:
+        repair_sources([EXPORT / dll.stem for dll in dlls])
 
     if ilrename:
         applied = "\n".join(f"{name}  <- renames/{rename_map.name}"

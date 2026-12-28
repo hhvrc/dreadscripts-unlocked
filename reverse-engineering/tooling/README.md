@@ -36,6 +36,14 @@ side. With the research and the deliverable in one repository that boundary does
 script would be answering a question nobody can ask. Retiring it beat repointing it at paths that
 would have made it quietly meaningless.
 
+Also left out: `port_docs.py` and the export sync in `reexport.py`, which exist to push changes from
+the research checkout into this one, and `unity_switch_probe.py`, which drives a local Unity editor.
+
+## Tests
+
+`python -m unittest discover -p "test_*.py"` from this folder. They need the reference assemblies
+and the dotnet SDK.
+
 ## Licence
 
 Everything in this directory is **GPL-3.0**, not the MIT licence the rest of the repository uses.

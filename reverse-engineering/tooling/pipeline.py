@@ -725,7 +725,12 @@ def deobfuscate(sample: Path, out: Path, de4dot: Path, extra_args=(), env=None,
     # a byte-for-byte normal deobfuscation (263680 bytes on ADOverhaul2019), before it produces the
     # cflow-disabled one (456192). reexport.py's docstring records the same trap for
     # --preserve-table. Appending extra_args made every --de4dot-arg in de4dot_lab inert.
-    cmd += [*extra_args, str(sample), "-o", str(out)]
+    #
+    # Some passes act only on what they can prove about a type outside the sample: whether a stub's
+    # `this` can really be a System.Type means following a base chain into UnityEditor. Always the
+    # checked-in set, never a local Unity, so the output does not depend on the machine.
+    search = [arg for d in (DEPS_UNITY, DEPS_VRCHAT) if d.is_dir() for arg in ("--asm-path", str(d))]
+    cmd += [*search, *extra_args, str(sample), "-o", str(out)]
     result = run(cmd, env=env if env is not None else tool_env(), desc=desc)
     if log_to is not None:
         log_to.parent.mkdir(parents=True, exist_ok=True)
@@ -860,9 +865,62 @@ SOURCE_ANALYSIS_SRC = ROOT / "tools" / "SourceAnalysis"
 SOURCE_ANALYSIS = ROOT / "work" / "source-analysis" / f"SourceAnalysis{_EXE}"
 
 
+def editor_traces(rev: str | None, inputs: list[Path], *, residual=False, setter=False, switches=False) -> list[dict]:
+    """Compile the standalone blocks library and probe together, outside both repos."""
+    import zipfile
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        src = root / "de4dot.blocks"
+        if setter or switches:
+            build = DE4DOT_SRC / "Release/net10.0/win-x64"
+            for name in ("de4dot.blocks.dll", "de4dot.code.dll"):
+                shutil.copyfile(build / name, root / name)
+        elif rev:
+            archive = root / "blocks.zip"
+            run(["git", "-C", DE4DOT_SRC, "archive", "--format=zip", "-o", archive,
+                 rev, "de4dot.blocks"], check=True)
+            with zipfile.ZipFile(archive) as z:
+                z.extractall(root)
+        else:
+            shutil.copytree(DE4DOT_SRC / src.name, src, ignore=shutil.ignore_patterns("bin", "obj"))
+        probe = ("RuntimeSwitchTrace.cs" if switches else "SetterTrace.cs" if setter else
+                 "ResidualDispatch.cs" if residual else "EditorTrace.cs")
+        shutil.copyfile(Path(__file__).resolve().parent / probe, root / "Program.cs")
+        shutil.copyfile(DE4DOT_SRC / "Directory.Packages.props", root / "Directory.Packages.props")
+        project = root / "Probe.csproj"
+        project.write_text("""<Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType>
+            <Nullable>enable</Nullable></PropertyGroup>
+          <ItemGroup><PackageReference Include="dnlib" /></ItemGroup>
+        </Project>""", encoding="utf-8")
+        if setter or switches:
+            xml = project.read_text(encoding="utf-8").replace("</ItemGroup>", """
+                <Reference Include="de4dot.blocks" HintPath="de4dot.blocks.dll" />
+                <Reference Include="de4dot.code" HintPath="de4dot.code.dll" />
+              </ItemGroup>""")
+            project.write_text(xml, encoding="utf-8")
+        if residual:
+            helper = ensure_source_analysis()
+            if not helper:
+                sys.exit("SourceAnalysis is required")
+            for name in ("Microsoft.CodeAnalysis.dll", "Microsoft.CodeAnalysis.CSharp.dll"):
+                shutil.copyfile(helper.parent / name, root / name)
+            xml = project.read_text(encoding="utf-8").replace("</ItemGroup>", """
+                <Reference Include="Microsoft.CodeAnalysis" HintPath="Microsoft.CodeAnalysis.dll" />
+                <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="Microsoft.CodeAnalysis.CSharp.dll" />
+              </ItemGroup>""")
+            project.write_text(xml, encoding="utf-8")
+        run(["dotnet", "build", project, "-c", "Release", "--nologo"], check=True)
+        result = run(["dotnet", root / "bin/Release/net10.0/Probe.dll", *inputs], check=True)
+        return [json.loads(line) for line in result.stdout.splitlines()]
+
+
 def ensure_ilrename() -> Path | None:
-    """Build tools/IlRename into work/ilrename/ if it isn't there yet."""
-    if ILRENAME.exists():
+    """Publish IlRename when missing or older than its sources."""
+    assembly = ILRENAME.with_suffix(".dll")
+    if ILRENAME.exists() and assembly.exists() and all(
+            p.stat().st_mtime_ns <= assembly.stat().st_mtime_ns
+            for mask in ("*.cs", "*.csproj") for p in ILRENAME_SRC.glob(mask)):
         return ILRENAME
     if not ILRENAME_SRC.is_dir():
         return None
@@ -875,7 +933,10 @@ def ensure_ilrename() -> Path | None:
 
 def ensure_source_analysis() -> Path | None:
     """Build the Roslyn/dnlib helper used by source and IL analysis scripts."""
-    if SOURCE_ANALYSIS.exists():
+    assembly = SOURCE_ANALYSIS.with_suffix(".dll")
+    if SOURCE_ANALYSIS.exists() and assembly.exists() and all(
+            p.stat().st_mtime_ns <= assembly.stat().st_mtime_ns
+            for mask in ("*.cs", "*.csproj") for p in SOURCE_ANALYSIS_SRC.glob(mask)):
         return SOURCE_ANALYSIS
     if not SOURCE_ANALYSIS_SRC.is_dir():
         return None
@@ -916,13 +977,30 @@ def patch_caller_check(source: Path, output: Path) -> list[dict]:
         sys.exit(f"error: source-analysis emitted invalid JSON: {exc}")
 
 
+def ilrename_template(ilrename: Path, source: Path, out: Path, all_members: bool = False,
+                      *, compiler_generated: bool = False) -> None:
+    cmd = [ilrename, "template", "--in", source, "--out", out]
+    if all_members:
+        cmd.append("--all-members")
+    if compiler_generated:
+        cmd.append("--compiler-generated")
+    run(cmd, desc=f"creating rename template for {source.name}", check=True)
+
+
 def ilrename_apply(ilrename: Path, source: Path, out: Path, rename_map: Path,
                    desc: str | None = None) -> Path:
     """Apply a rename map to an assembly's metadata."""
-    run([str(ilrename), "apply", "--in", str(source), "--out", str(out),
-         "--map", str(rename_map)],
-        desc=desc or f"ilrename {rename_map.name} -> {out.name}", check=True)
+    ilrename_apply_log(ilrename, source, out, rename_map, desc)
     return out
+
+
+def ilrename_apply_log(ilrename: Path, source: Path, out: Path, rename_map: Path,
+                       desc: str | None = None, *, local_functions: bool = True) -> str:
+    """Apply a map and return the per-method decisions for source reconstruction tests."""
+    cmd = [ilrename, "apply", "--in", source, "--out", out, "--map", rename_map]
+    if not local_functions:
+        cmd.append("--no-local-functions")
+    return run(cmd, desc=desc or f"ilrename {rename_map.name} -> {out.name}", check=True).stdout
 
 
 def metadata_counts(dll: Path) -> dict:
@@ -988,7 +1066,7 @@ def ilverify(dll: Path, system_module: str = "mscorlib", require_complete: bool 
 # undecrypted call sites went 97 -> 3777 with a single warning to show for it. Gates 1-6 were all green.
 DECRYPT_MARKER = re.compile(r"smethod_\d+(<[^>]*>)?\(")
 
-# Baselines from a known-good net8.0 build. Some residue is expected -- a few decrypters cannot be
+# Baselines from a known-good build. Some residue is expected -- a few decrypters cannot be
 # resolved statically -- so these are budgets, not zeros. The signal worth catching is the
 # order-of-magnitude jump that means the decrypter produced no data at all.
 #
@@ -998,7 +1076,8 @@ DECRYPT_MARKER = re.compile(r"smethod_\d+(<[^>]*>)?\(")
 DECRYPT_BASELINE = {
     "ADOverhaul2019": 35,
     "ADOverhaul2022": 35,
-    "ControllerEditor": 27,
+    "ControllerEditor": 9,
+    "HierarchyPlus": 7,
 }
 # Absolute slack per assembly. Small on purpose: residual counts move by ones when a decrypter changes,
 # and by hundreds when extraction fails outright.
@@ -1049,16 +1128,15 @@ def decryption_coverage(src_root: Path, sample: str | None = None) -> tuple[int,
 STATE_MACHINE_LINE = re.compile(
     r"State-machine trace: (\d+) non-terminating, (\d+) exit-reachable, (\d+) undecidable")
 NON_TERMINATING_LINE = re.compile(r"Non-terminating dispatch in (.+?) \(states ([^)]*)\)")
-# How many methods de4dot deliberately left unresolved because the resolved form never exits. The
-# number to sanity-check gate 5 against: these are the machines that WOULD have been non-terminating.
+# Count rejected first attempts, including those recovered by specialization.
 DISPATCH_SELECTION_LINE = re.compile(
-    r"Dispatch selection: kept the unresolved form of (\d+) method\(s\)")
+    r"Dispatch selection: (?:kept the unresolved form|rejected the first rewrite) of (\d+) method\(s\)")
 
 # The identity of each rejected method, not just how many. A flat aggregate can hide one method fixed
 # and another newly broken in the same run, so acceptance for any dispatch-resolution change is the
 # diff of these SETS -- see de4dot ROADMAP §7 item 3.
 REJECTED_METHOD_LINE = re.compile(
-    r"Dispatch resolution rejected: (.+?) -- the resolved machine never exits")
+    r"Dispatch resolution rejected: (.+?) -- (?:the resolved machine never exits|resolution introduced a branch with no exit)")
 
 # Ceiling per assembly, and it is zero. A non-terminating machine means a switch was resolved to the
 # wrong target, and the damage is invisible in every other gate: the method verifies, keeps a

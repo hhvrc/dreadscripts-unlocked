@@ -134,6 +134,30 @@ def collect(path: Path):
     return types
 
 
+def inventory(path: Path, type_filter: str | None = None) -> list[dict]:
+    """One row per map entry. Tokens are scoped to the assembly and this map revision."""
+    records = []
+    seen = set()
+    for key, assigned in entries(path).items():
+        token = token_of(key)
+        if token in seen:
+            raise ValueError(f"{path.name}: duplicate token {token}")
+        seen.add(token)
+        match = MEMBER_KEY.match(key)
+        owner = match["owner"] if match else key.rsplit("#", 1)[0]
+        original = match["member"] if match else owner
+        state = "named" if assigned else "unresolved"
+        if not assigned and match and keeps_its_name(original):
+            state = "retained"
+        records.append(dict(token=token, kind="member" if match else "type",
+                            owner=owner, original=original, assigned=assigned or None, state=state))
+    if type_filter:
+        owners = {r["owner"] for r in records if r["kind"] == "type"
+                  and type_filter.lower() in f"{r['owner']} {r['assigned'] or ''}".lower()}
+        records = [r for r in records if r["owner"] in owners]
+    return records
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="Per-type naming coverage, read from renames/*.json alone.")
@@ -147,9 +171,23 @@ def main() -> int:
                     help="include types that have no unnamed members")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="list every unnamed member, not just the counts")
+    ap.add_argument("--inventory", action="store_true",
+                    help="emit JSON for all types and members, including retained names")
     args = ap.parse_args()
 
     stems = args.sample or sorted(p.stem for p in RENAMES.glob("*.json"))
+    if not stems:
+        ap.error(f"no maps found in {RENAMES}")
+    if args.inventory:
+        if args.smallest is not None or args.verbose or args.all:
+            ap.error("--inventory accepts only --sample and --type filters")
+        try:
+            data = {stem: inventory(RENAMES / f"{stem}.json", args.type_filter)
+                    for stem in stems}
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+        print(json.dumps(data, indent=2))
+        return 0
     exit_code = 0
 
     for stem in stems:

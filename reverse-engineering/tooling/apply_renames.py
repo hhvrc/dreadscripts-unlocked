@@ -41,19 +41,16 @@ additionally refuses a name already held by a sibling type in the same enclosing
 """
 
 import argparse
-import os
 import re
 import sys
-import tempfile
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from refresh_renames import KEY_LINE, RENAMES, strip_comments  # noqa: E402
+from rename_io import MapLock, replace_map  # noqa: E402
+from refresh_renames import KEY_LINE, RENAMES  # noqa: E402
 from rename_status import MEMBER_KEY, entries, export_file, owner_of, type_names  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCK = ROOT / "work" / "renames.lock"
 
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 # C# keywords a rename must not produce; ilrename would emit them unescaped.
@@ -67,84 +64,6 @@ RESERVED = {
     "string", "struct", "switch", "this", "throw", "true", "try", "typeof", "uint", "ulong",
     "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
 }
-
-
-# Whole-file advisory locking, spelled differently on each platform: fcntl.flock on POSIX,
-# msvcrt.locking on Windows, which has no flock. Windows is not a footnote here -- the ported Unity
-# project in ../public/unity/ is worked on from one, so a naming session runs there too, and an
-# unconditional `import fcntl` made this module (the *only* sanctioned writer) fail at import.
-# The temptation then is to hand-edit the JSON, which is exactly the lost-write failure the lock
-# exists to prevent.
-if sys.platform == "win32":
-    import msvcrt
-
-    def _lock(handle, blocking: bool):
-        # msvcrt locks a byte range rather than the file, so every holder must agree on the same
-        # range: byte 0 of a file kept at that size on purpose. LK_NBLCK fails immediately;
-        # LK_LOCK retries for ~10s and then raises, so blocking mode loops.
-        if blocking:
-            while True:
-                try:
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
-                    return
-                except OSError:
-                    continue
-        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-
-    def _unlock(handle):
-        handle.seek(0)
-        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-else:
-    import fcntl
-
-    def _lock(handle, blocking: bool):
-        fcntl.flock(handle, fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB)
-
-    def _unlock(handle):
-        fcntl.flock(handle, fcntl.LOCK_UN)
-
-
-class MapLock:
-    """Exclusive lock over every map. Waits for its turn instead of giving up."""
-
-    def __init__(self, quiet=False):
-        self.quiet = quiet
-        self.handle = None
-
-    def acquire(self):
-        LOCK.parent.mkdir(parents=True, exist_ok=True)
-        # Opened r+ and created if absent, never "w": truncating would drop the byte range the
-        # Windows lock is taken on, and would do it *before* the lock is held.
-        if not LOCK.exists():
-            LOCK.touch()
-        self.handle = open(LOCK, "r+")
-        self.handle.write("\0")
-        self.handle.flush()
-        self.handle.seek(0)
-        try:
-            _lock(self.handle, blocking=False)
-        except OSError:
-            if not self.quiet:
-                print("waiting for the rename lock ...", file=sys.stderr)
-            start = time.monotonic()
-            _lock(self.handle, blocking=True)  # blocks until the holder is done
-            if not self.quiet:
-                print(f"acquired after {time.monotonic() - start:.1f}s", file=sys.stderr)
-        return self
-
-    def release(self):
-        if self.handle is None:
-            return
-        _unlock(self.handle)
-        self.handle.close()
-        self.handle = None
-
-    def __enter__(self):
-        return self.acquire()
-
-    def __exit__(self, *exc):
-        self.release()
-        return False
 
 
 def is_field(key: str) -> bool:
@@ -194,7 +113,7 @@ def members_of(path: Path, stem: str):
     """
     -> [(map key, member name, current value, annotation)] in file order.
 
-    An entry can carry more than one annotation: `refresh_renames` re-emits notes keyed by token,
+    Older maps can carry several annotations. Previous versions copied notes by token,
     and a pass that renumbers Method/Field RIDs makes some of those land on an entry they no longer
     describe. The annotation to trust is the one whose trailing identifier is this member's name;
     anything else belongs to whatever used to hold the token. Taking the last one -- which is what
@@ -355,11 +274,7 @@ def cmd_set(args) -> int:
                     out.append(f'{indent}"{key}": "{writes[key]}"{comma}\n')
                 else:
                     out.append(line)
-            # Atomic replace, so an interrupted write cannot truncate the map.
-            fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name, suffix=".tmp")
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write("".join(out))
-            os.replace(tmp, path)
+            replace_map(path, "".join(out))
 
     if type_set:
         print(f"  set  type {stem} -> {type_set[1]}")
