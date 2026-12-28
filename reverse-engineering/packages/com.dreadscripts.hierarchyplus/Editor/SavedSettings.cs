@@ -18,7 +18,6 @@ namespace DreadScripts.HierarchyPlus
 		internal static SavedSettings settings => data;
 
 		private const string PrefsKey = "HierarchyPlusSettingsJSON";
-		private const bool isEditor = true;
 
 		#region Main
 
@@ -63,8 +62,7 @@ namespace DreadScripts.HierarchyPlus
 
 				string rawData = dataBuilder.ToString();
 				string compressedData = CompressString(rawData);
-				if (isEditor) EditorPrefs.SetString(PrefsKey, compressedData);
-				else PlayerPrefs.SetString(PrefsKey, compressedData);
+				EditorPrefs.SetString(PrefsKey, compressedData);
 			}
 		}
 
@@ -73,11 +71,7 @@ namespace DreadScripts.HierarchyPlus
 			try
 			{
 				string fullData = string.Empty;
-
-				if (isEditor && EditorPrefs.HasKey(PrefsKey))
-					fullData = EditorPrefs.GetString(PrefsKey, string.Empty);
-				else if (!isEditor && PlayerPrefs.HasKey(PrefsKey))
-					fullData = PlayerPrefs.GetString(PrefsKey, string.Empty);
+				fullData = EditorPrefs.GetString(PrefsKey, string.Empty);
 				if (!string.IsNullOrWhiteSpace(fullData))
 					fullData = DecompressString(fullData);
 
@@ -441,13 +435,15 @@ namespace DreadScripts.HierarchyPlus
 			colorThree = new SavedColor(Color.white),
 			guideLinesColor = new SavedColor(Color.white),
 			iconTintColor = new SavedColor(Color.white),
-			iconFadedTintColor = new SavedColor(new Color(1, 1, 1, 0.5f));
+			iconFadedTintColor = new SavedColor(new Color(1, 1, 1, 0.5f)),
+			iconBackgroundColor = new SavedColor(new Color(0.22f, 0.22f, 0.22f));
 
 		[SerializeField] internal SavedBool
 			enabled = new SavedBool(true),
 			colorsEnabled = new SavedBool(true),
 			iconsEnabled = new SavedBool(true),
 			enableContextClick = new SavedBool(true),
+			enableDragToggle = new SavedBool(true),
 			colorOneEnabled = new SavedBool(false),
 			colorTwoEnabled = new SavedBool(false),
 			colorThreeEnabled = new SavedBool(false),
@@ -458,15 +454,28 @@ namespace DreadScripts.HierarchyPlus
 			useCustomGameObjectIcon = new SavedBool(true),
 			showTransformIcon = new SavedBool(false),
 			showNonBehaviourIcons = new SavedBool(true),
-			linkCursorOnHover = new SavedBool(false);
+			linkCursorOnHover = new SavedBool(false),
+			alwaysShowIcons = new SavedBool(true),
+			iconBackgroundColorEnabled = new SavedBool(true),
+			iconBackgroundOverlapOnly = new SavedBool(true),
+			labelsEnabled = new SavedBool(true),
+			enableLabelContextClick = new SavedBool(true),
+			tagLabelEnabled = new SavedBool(true),
+			displayUntaggedLabel = new SavedBool(false),
+			layerLabelEnabled = new SavedBool(true),
+			displayLayerIndex = new SavedBool(false),
+			displayDefaultLayerLabel = new SavedBool(false);
 
 		[SerializeField] internal SavedFloat
-			guiXOffset = new SavedFloat(0);
+			guiXOffset = new SavedFloat(0),
+			tagLabelWidth = new SavedFloat(75),
+			layerLabelWidth = new SavedFloat(75);
 
 		#endregion
 
 		internal bool GetColorsEnabled() => enabled && colorsEnabled;
 		internal bool GetIconsEnabled() => enabled && iconsEnabled;
+		internal bool GetLabelsEnabled() => enabled && labelsEnabled;
 		internal bool GetRowColoringEnabled() => (rowColoringOddEnabled || rowColoringEvenEnabled);
 	}
 }

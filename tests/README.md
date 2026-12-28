@@ -61,7 +61,7 @@ Copy `HierarchyPlusSmoke.cs` into the HierarchyPlus editor assembly of a disposa
 `DreadScripts.HierarchyPlus.HierarchyPlusSmoke.Run` in batch mode. It checks settings and icons.
 
 To compare with VRLabs, copy `Editor/HierarchyPlusProbe.cs` to `Assets/Editor` in one project with
-`reverse-engineering/packages/dev.vrlabs.hierarchyplus` plus its icons, and one with the port. The header lists the
+`reverse-engineering/packages/com.dreadscripts.hierarchyplus` plus its icons, and one with the port. The header lists the
 arguments. Use the same color space in both, since the VRChat SDK switches a project to linear.
 
 `rows.txt` and `settings.txt` must be identical. In `hierarchy.png` only the dots for hidden icons differ,

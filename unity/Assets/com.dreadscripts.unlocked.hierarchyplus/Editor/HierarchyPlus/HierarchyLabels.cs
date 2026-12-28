@@ -1,4 +1,4 @@
-// Reconstructed from: reverse-engineering/packages/dev.vrlabs.hierarchyplus/Editor/HierarchyPlus.cs
+// Reconstructed from: reverse-engineering/packages/com.dreadscripts.hierarchyplus/Editor/HierarchyPlus.cs
 //
 //   OnHierarchyItemGUI -> the label part in Draw, line 280
 //   UseRectEnd -> TakeEnd, line 559

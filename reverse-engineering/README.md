@@ -36,10 +36,9 @@ anyone running the original assemblies.
 ### HierarchyPlus
 
 `com.dreadscripts.hierarchyplus` 1.0.2 was obfuscated too, but has no licence check and talks to no
-server. Its author later published the 1.1.0 source under GPL-3.0. The port was compared with both:
-`export/HierarchyPlus/` is the decompiled 1.0.2 assembly and
-`packages/com.dreadscripts.hierarchyplus/` is the published source. `packages/dev.vrlabs.hierarchyplus/` is
-the later VRLabs source, whose features are ported too.
+server. Its author later published the 1.1.0 source under GPL-3.0. The port was compared with both.
+`export/HierarchyPlus/` is the decompiled 1.0.2 assembly. `packages/com.dreadscripts.hierarchyplus/` is
+the newest source, 1.3.2 as continued by VRLabs, whose features are ported too.
 
 ## What is here
 

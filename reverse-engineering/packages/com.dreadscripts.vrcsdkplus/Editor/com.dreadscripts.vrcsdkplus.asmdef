@@ -1,5 +1,5 @@
 {
-    "name": "com.dreadscripts.hierarchyplus.Editor",
+    "name": "com.dreadscripts.vrcsdkplus",
     "references": [],
     "includePlatforms": [
         "Editor"

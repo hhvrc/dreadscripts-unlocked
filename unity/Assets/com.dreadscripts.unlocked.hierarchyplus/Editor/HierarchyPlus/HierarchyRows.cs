@@ -21,7 +21,7 @@
 //   PushInitializer -> DrawLine, line 887
 //   FlushInitializer -> the TakeIconSlot function in DrawIcons, line 893
 //
-// Reconstructed from: reverse-engineering/packages/dev.vrlabs.hierarchyplus/Editor/HierarchyPlus.cs
+// Reconstructed from: reverse-engineering/packages/com.dreadscripts.hierarchyplus/Editor/HierarchyPlus.cs
 //
 //   DRAG_TOGGLE_HOT_CONTROL_ID -> dragControl, line 21
 //   dragToggledObjects -> dragToggled, line 28

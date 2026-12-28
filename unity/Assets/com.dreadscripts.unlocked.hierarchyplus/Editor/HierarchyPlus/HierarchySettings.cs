@@ -99,7 +99,7 @@
 //
 // NOTES
 // guiXOffset is from the published 1.1.0 source. The background, drag, label and alwaysShowIcons
-// settings are from the VRLabs source in reverse-engineering/packages/dev.vrlabs.hierarchyplus.
+// settings are from the VRLabs source in reverse-engineering/packages/com.dreadscripts.hierarchyplus.
 // The key, compression, JSON and field order are unchanged, so settings from the original and from
 // the VRLabs releases carry over.
 //

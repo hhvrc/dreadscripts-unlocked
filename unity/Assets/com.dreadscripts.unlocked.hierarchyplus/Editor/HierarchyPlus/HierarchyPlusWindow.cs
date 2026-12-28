@@ -15,7 +15,7 @@
 //   ValidateInitializer -> Foldout, line 554
 //   PatchInitializer -> DrawColor, line 559
 //
-// Reconstructed from: reverse-engineering/packages/dev.vrlabs.hierarchyplus/Editor/HierarchyPlus.cs
+// Reconstructed from: reverse-engineering/packages/com.dreadscripts.hierarchyplus/Editor/HierarchyPlus.cs
 //
 //   DrawFoldoutTitle -> DrawSectionHeader, line 584
 //

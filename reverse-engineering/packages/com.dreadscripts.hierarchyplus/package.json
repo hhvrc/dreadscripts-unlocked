@@ -1,16 +1,28 @@
 {
-  "name": "com.dreadscripts.hierarchyplus",
-  "displayName": "DreadScripts - HierarchyPlus",
-  "version": "1.1.0",
+  "name": "dev.vrlabs.hierarchyplus",
+  "displayName": "HierarchyPlus",
+  "version": "1.3.999",
+  "license": "GPL-3.0",
+  "unity": "2019.4",
+  "author": {
+    "name": "VRLabs",
+    "email": "mail@vrlabs.dev",
+    "url": "https://vrlabs.dev"
+  },
   "description": "A general improvement to the unity hierarchy such as component icons, guide lines, row coloring and settings for customization.",
   "gitDependencies": {},
   "vpmDependencies": {},
-  "author": {
-    "name": "Dreadrith",
-    "email": "dreadscripts@gmail.com",
-    "url": "https://www.dreadrith.com"
+  "legacyFolders": {
+    "Assets/VRLabs/HierarchyPlus": "fd740d10d005b9c4bb805d8d98e7240c"
   },
-  "legacyFolders": {},
-  "legacyFiles": {},
-  "type": "tool"
+  "unityPackageDestinationFolder": "Packages/dev.vrlabs.hierarchyplus",
+  "unityPackageDestinationFolderMetas": {},
+  "vccRepoCategory": "rehosted",
+  "siteUrl": "https://github.com/VRLabs/HierarchyPlus",
+  "media": {
+    "previewImage": "https://raw.githubusercontent.com/VRLabs/HierarchyPlus/main/Media/Web/Preview.webp",
+    "previewGif": "https://raw.githubusercontent.com/VRLabs/HierarchyPlus/main/Media/Web/PreviewGif.webp"
+  },
+  "legacyFiles": {}
+
 }
