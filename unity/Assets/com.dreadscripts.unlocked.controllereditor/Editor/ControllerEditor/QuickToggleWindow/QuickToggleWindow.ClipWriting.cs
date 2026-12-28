@@ -177,7 +177,7 @@ namespace DreadScripts.ControllerEditor
                     }
                 }
                 if (item.GameObject && (e.type == EventType.ScrollWheel ||
-                    e.type == EventType.MouseDown && e.button == 1 && button.Contains(e.mousePosition)))
+                    e.type == EventType.MouseDown && e.button != 0 && button.Contains(e.mousePosition)))
                 {
                     if (e.type == EventType.ScrollWheel && e.delta.y > 0) item.Previous(!advanced);
                     else item.Next(!advanced);
@@ -207,7 +207,7 @@ namespace DreadScripts.ControllerEditor
             EditorUtils.OverlayLabel(targetArea, "Target", labelWidth + 65 < width, 200, 20, false);
         }
 
-        private static void DrawTargetValue(Rect r, ComponentQueue item, bool advanced, Rect targetArea, float width)
+        private void DrawTargetValue(Rect r, ComponentQueue item, bool advanced, Rect targetArea, float width)
         {
             var action = new Rect(targetArea.xMax, r.y, r.width - width, r.height);
             if (!advanced)
@@ -224,7 +224,11 @@ namespace DreadScripts.ControllerEditor
                 if (EditorGUI.DropdownButton(property, new GUIContent(item.PropertyName), FocusType.Keyboard, EditorStyles.toolbarDropDown))
                 {
                     var picker = new SearchablePickerPopup<string>("Property", item.propertyNames,
-                        entry => GUILayout.Label(entry.value), (index, _) => item.propertyIndex = index);
+                        entry => GUILayout.Label(entry.value), (index, _) =>
+                        {
+                            item.propertyIndex = index;
+                            Repaint();
+                        });
                     picker.EnableSearch((name, query) => name.IndexOf(query, System.StringComparison.OrdinalIgnoreCase) >= 0);
                     PopupWindow.Show(property, picker);
                 }

@@ -15,6 +15,7 @@
 // The two-callback ForEachMotion accepts null callbacks. The shipped wrapper calls them unguarded, yet
 // its avatar mask caller (line 4430) passes null for the tree callback and would throw on the first
 // blend tree. EditorUtils.AvatarMasks makes the same call here and skips the trees.
+// CollectUsedParametersInStateMachine passes null for the clip callback and throws on the first clip.
 //
 // NOTES
 // Each walker comes as a pair: an Any* form that stops when its visitor returns true, and a ForEach*

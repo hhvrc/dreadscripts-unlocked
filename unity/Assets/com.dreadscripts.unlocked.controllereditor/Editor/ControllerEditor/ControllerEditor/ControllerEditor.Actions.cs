@@ -42,7 +42,9 @@
 // with their Active flag set, blend axes and direct weights that the tree's blend type reads, the
 // source of a driver entry set to Copy, and the Play Audio parameter in Parameter order. Used names
 // decide what Replace and Add Required Parameters add, and what makes an external tree block an edit.
-// Shipped counts states and trees the same way (12055-12163), except that it skips Direct trees.
+// Shipped counts states and trees the same way (12055-12163), except that it skips Direct trees. It
+// passes no clip callback to ForEachMotion, which calls it anyway, so shipped Add Required Parameters
+// throws at the first clip in a copied layer, before the suffix is applied. The port has no such call.
 // Remove Layers With Tag: shipped removes every layer that has an Any State transition with that
 // name, exit or not (11978-11980). The port uses HasTag, refuses the base layer and orders removal
 // through AvatarTools.LayerRemovalOrder, as tests/PORT-AUDIT.md records.
@@ -90,8 +92,12 @@ namespace DreadScripts.ControllerEditor
             if (selectedAction == ControllerAction.RemoveLayersWithTag) scope = ActionMode.LayersTaggedWith;
             bool editOverrides = scope == ActionMode.CurrentController &&
                 selectedAction is ControllerAction.ReplaceParameter or ControllerAction.RemoveParameter;
+            // Like the shipped actions, this also accepts a tag whose transition was unmuted.
+            bool IsTagged(AnimatorControllerLayer layer) => selectedAction == ControllerAction.RemoveLayersWithTag ?
+                layer.HasTag(actionFilterText) :
+                layer.stateMachine.anyStateTransitions.Any(t => t && t.isExit && t.name == actionFilterText);
             var chosen = layers.Where(l => (l.stateMachine || (editOverrides && SyncLeader(layers, l))) && (scope == ActionMode.CurrentController ||
-                (scope == ActionMode.LayersTaggedWith ? l.HasTag(actionFilterText) : l.stateMachine == RootStateMachine))).ToArray();
+                (scope == ActionMode.LayersTaggedWith ? IsTagged(l) : l.stateMachine == RootStateMachine))).ToArray();
             var destination = copy && copyDestination == MoveDestination.Controller ? actionTargetController : source;
             if (chosen.Length == 0 || !destination)
             {
@@ -122,7 +128,7 @@ namespace DreadScripts.ControllerEditor
                             AvatarTools.RemoveLayer(source, index);
                         break;
                     case ControllerAction.TagCurrentLayerWith:
-                        chosen[0].AddTag(actionFilterText);
+                        if (!IsTagged(chosen[0])) chosen[0].AddTag(actionFilterText);
                         break;
                     case ControllerAction.RemoveTag:
                         foreach (var layer in chosen)

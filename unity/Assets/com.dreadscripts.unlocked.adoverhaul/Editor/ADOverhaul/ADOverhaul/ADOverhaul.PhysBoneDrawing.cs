@@ -32,9 +32,9 @@
 //
 // NOT PORTED
 // The licence gates. DrawShapeProperties has two inline HMAC-SHA256 checks (5366-5373,
-// 5401-5408) and DrawShapeHandles has four (5494-5501, 5568-5575, 5628-5635, 5651-5658). Three of
-// the four in DrawShapeHandles sit between handle blocks, and the last sits before the final
-// write-back.
+// 5401-5408) and DrawShapeHandles has four (5494-5501, 5568-5575, 5628-5635, 5651-5658). The first of
+// those four sits before every handle and the second between the position and rotation handles. The
+// last two are in the capsule height block, before and after its two sliders.
 //
 // DELIBERATE DEVIATION
 // The file was a statement-level transcription when first written. It has since been reworked,

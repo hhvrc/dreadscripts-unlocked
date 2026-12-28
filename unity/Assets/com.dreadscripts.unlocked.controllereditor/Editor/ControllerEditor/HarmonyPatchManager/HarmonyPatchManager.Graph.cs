@@ -62,7 +62,8 @@
 // This partial installs and implements the Animator layer list, parameter list, graph and
 // Animation hierarchy hooks. It is a reimplementation of the shipped patch handlers, not a
 // transcription: each arrow above pairs a shipped handler with the method here that serves the
-// same Unity callback. smethod_5 is the any-state NodeUI prefix, still unnamed in the snapshot.
+// same Unity callback. smethod_5 is the any-state NodeUI prefix, AnyStateNodeUIPrefix in the current
+// export.
 //
 // Hooked here and not in the shipped registrations (14503-14515, 14896-14904, 15103-15107,
 // 15374-15383, 16249, 16308, 16336-16351, 17130-17134): LayerControllerView.OnMouseUpLayer,
@@ -157,6 +158,10 @@
 // 21. Added without a shipped counterpart: MaterialLabel puts the shader's description in front of a
 //    material property while the row is drawn, and the "Edit Property" items open ClipBindingEditor.
 //    PendingDrag replaces the single pending source, so two Animator windows cannot take each other's drag.
+// 22. Layer type-ahead. Shipped only moves the highlight, so the list and the graph can show different
+//    layers, and it ignores capital letters. LayerShortcut opens the layer and accepts either case.
+// 23. New clip button. Shipped replaces an existing clip after the save dialog's own prompt. StateControls
+//    asks for an unused file name instead, so a clip that other states use is not lost.
 //
 // Audit status: VERIFIED -- on 2026-12-28 every hook target, prefix and postfix argument name and
 // injected field was found in the decompiled 2022.3.22f1 UnityEditor and UnityEditor.Graphs. The

@@ -28,16 +28,14 @@
 // NOTES
 // The shipped array removal had two callers, the collider and ignore-transform scene pickers
 // (ADOverhaul.cs lines 3249 and 3271). SetMembership in PhysBoneEditor.Scene.cs now serves both. It
-// also adds only when absent and removes one entry per click. It searches from the front, where the
-// shipped code searches from the back, so a list that already holds the same object twice keeps the
-// later copy instead of the earlier one. AddToArray never creates such duplicates. The smoke test for
-// SetMembership covers a single entry only.
+// also adds only when absent and removes one entry per click, searching from the back like the shipped
+// code. The smoke test for SetMembership covers a single entry only.
 // Every other GetValue and SetValue call in the two exports is on a setting, a FieldInfo or a
 // ReflectionAccessor, not on a SerializedProperty.
 //
 // Audit status: VERIFIED -- the four ported methods and the AddToArray closures were diffed in full
 // against both builds and match apart from the commit call. The callers of every omitted helper were
-// traced. The duplicate-entry order above is a difference in PhysBoneEditor.Scene.cs, not in this file.
+// traced.
 
 using System;
 using System.Collections.Generic;

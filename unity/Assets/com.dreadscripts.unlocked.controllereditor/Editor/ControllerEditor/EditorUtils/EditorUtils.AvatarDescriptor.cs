@@ -6,11 +6,8 @@
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference.
 //
-// ValidateError is the body of a lambda the obfuscator had lifted into a static method: at the call
-// site (decompiled SortList) its three captured variables are passed as a compiler-generated display
-// struct, _003C_003Ec__DisplayClass446_0, holding the layer type, the controller and the descriptor.
-// It has no other caller, so it is restored here as an ordinary private helper taking those three as
-// parameters; the display struct itself is a decompiler artifact and is not ported.
+// ValidateError is a local function of SetPlayableLayerController in the original. It captures the layer
+// type, the controller and the descriptor. It is a private helper here and takes those three as parameters.
 //
 // Deliberately not ported from the same region: AssetList (line 7404, builds the parallel
 // name/type arrays for a playable-layer popup), RegisterList (line 7461, the write defaults mode of a
