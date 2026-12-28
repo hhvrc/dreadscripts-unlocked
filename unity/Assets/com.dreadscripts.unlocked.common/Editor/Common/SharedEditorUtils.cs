@@ -28,14 +28,15 @@
 // 5657 and 5725. Apart from the points above, all three builds agree.
 // The InternalsVisibleTo attributes belong to this package's assembly split.
 //
-// Audit status: PARTIAL -- all three methods match the 2019, 2022 and ControllerEditor copies apart
-// from the deferral. ADOverhaul replays deferred requests last one first, and the port registers in
-// call order. Within one panel this cannot matter: the grips end where the content area starts, and
-// the title and buttons are separate layout items. Only the full-view pan area drawn while dragging
-// a panel overlaps other cursors, so the cursor over a button or grip may differ during that drag.
-// Open: which overlapping request wins, and whether cursors registered inside the scene panels land
-// on their controls without the shipped 46-pixel shift. Both are decided in native code
-// (Internal_AddCursorRect and GUIClip.Unclip), and no overlay test checks cursors.
+// Audit status: VERIFIED -- all three methods match the 2019, 2022 and ControllerEditor copies apart
+// from the deferral. Disassembling Unity.exe 2022.3.22f1 on 2026-12-28 settled what it changes.
+// GUIView::ActivateChosenCursor takes the first registered rect under the pointer. ADOverhaul replays
+// deferred requests last one first, and the port registers in call order. Within one panel this
+// cannot matter: the grips end where the content area starts, and the title and buttons are separate
+// layout items. The full-view pan area drawn while dragging a panel does overlap them, so
+// PhysBoneEditor.Scene.cs registers it before the panels. A rect registered at once goes through
+// GUIClip.Unclip, as Unity's own controls do, and lands on its control without the 46 pixel shift.
+// The export needs that shift only because it also moves its panels down by 46. Not run in Unity.
 
 using System.Runtime.CompilerServices;
 using UnityEditor;

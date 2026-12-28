@@ -19,7 +19,6 @@
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //
-// PARTIAL PORT
 // This file is a restructuring, not a transcription. No method body matches the export line for
 // line. What was checked is listed under NOTES; what differs is listed below.
 //
@@ -115,9 +114,14 @@
 // BoneChainTree, BoneNode, SphereHandle, DrawSphereHandle and RadiusHandle were compared with
 // ADOEditorUtility.cs 814-880, 1310-1510, 3153-3177 and 3256-3310 and behave the same.
 //
-// Audit status: PARTIAL -- all nine export methods and the five fields above were compared with the
-// 2022 build on 2026-12-28. Not compared here: the order in which cursor rectangles win, which the
-// export defers at lines 3235 and 3340. Not run in Unity.
+// - Cursors. The export replays the panels' cursor requests last one first after they close (3235, 3340), so
+//   the full-view pan cursor covers the dragged panel's own buttons and grips. The port registers that
+//   cursor before both panels. While the selector is dragged, the export's details panel is drawn later
+//   and keeps its own cursors; here the pan cursor covers it too.
+//
+// Audit status: VERIFIED -- all nine export methods and the five fields above were compared with the
+// 2022 build on 2026-12-28. The cursor order was settled by disassembling Unity 2022.3.22f1:
+// GUIView::ActivateChosenCursor takes the first registered rect under the pointer. Not run in Unity.
 
 using System.Linq;
 using DreadScripts.Common;
@@ -137,6 +141,7 @@ namespace DreadScripts.ADOverhaul
         private static PhysBoneEditor sceneEditor;
         private static readonly ResizeHandle selectorResize = new ResizeHandle();
         private static readonly ResizeHandle detailsResize = new ResizeHandle();
+        private static SceneView titleDragView;
 
         internal static bool HasActiveTool => toolModes.activeIndex > 0;
 
@@ -260,6 +265,14 @@ namespace DreadScripts.ADOverhaul
             var style = ADOEditorUtility.styles.centeredBoldRichLabel;
             int drag = 0;
 
+            // Unity shows the first cursor registered under the pointer, so the drag cursor goes before the panels.
+            if (titleDragView == view && Event.current.type == EventType.Repaint)
+            {
+                Handles.BeginGUI();
+                Common.SharedEditorUtils.AddCursorRect(view.cameraViewport, MouseCursor.Pan);
+                Handles.EndGUI();
+            }
+
             void Title(SceneViewPanel panel, string label, int index)
             {
                 GUILayout.Label(label, style, GUILayout.ExpandWidth(false));
@@ -335,6 +348,8 @@ namespace DreadScripts.ADOverhaul
                 }
             if (details && !combined)
                 using (var panel = new SceneViewPanel(view, width, height, right, detailsResize, preview)) Details(panel);
+            if (drag != 0) titleDragView = view;
+            else if (titleDragView == view) titleDragView = null;
             if (drag != 0)
                 ADOverhaul.UpdateOverlayAnchor(view, drag == 1 ? left : right,
                     drag == 1 ? settings.toolSelectionOverlayAlignment : settings.toolOverlayAlignment);

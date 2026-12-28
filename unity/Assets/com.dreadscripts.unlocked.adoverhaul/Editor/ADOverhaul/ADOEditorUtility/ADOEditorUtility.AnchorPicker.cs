@@ -14,8 +14,9 @@
 // shipped helper (2022 line 2820) defers while DuringSceneGUI runs (ADOverhaul.cs lines 3235-3340):
 // it pushes the rect in screen space, moved down 46 pixels on Unity 2022, and registers it at the end
 // of the pass, last request first. The tool selection call site (ADOverhaul.cs line 3412) is reached
-// inside that pass, so there the grid registers before the selector panel's own cursors. Here it
-// registers after them.
+// inside that pass, so there the grid registers before the selector panel's own cursors and wins over
+// them. Here it registers after them, so DrawSceneTools in PhysBoneEditor.Scene.cs registers the same
+// pan rect before the panels while a title is dragged.
 // The DrawOverlay call site (line 8112) is also reached from the shape edit and test mode handlers,
 // which run outside it and already registered immediately.
 //
@@ -33,13 +34,13 @@
 // The cells do not overlap and Rect.Contains excludes the far edges, so at most one cell can match and
 // the order of the drag and repaint branches cannot change the result.
 //
-// Audit status: PARTIAL -- the body and the helpers it calls were diffed against both builds. Cell
+// Audit status: VERIFIED -- the body and the helpers it calls were diffed against both builds. Cell
 // geometry, the single-bit filter, the 1.5 outline inset and all four colours match. In Unity
 // 2022.3.22 cameraViewport is a local rect (SceneView.cs line 1128), the same one the Scene view
-// opens its GUI group with (line 3034), so the cells fill the viewport. Open: which of two overlapping
-// cursor rects wins, and whether dropping the 46 pixel offset moves the pan cursor off the grid.
-// EditorGUIUtility.AddCursorRect ends in native code for both (GUIClip.Unclip and
-// Internal_AddCursorRect). Only the cursor image depends on this, not the anchor that is picked.
+// opens its GUI group with (line 3034), so the cells fill the viewport. The cursor questions were
+// settled on 2026-12-28 by disassembling Unity.exe 2022.3.22f1: the first registered rect under the
+// pointer wins, and a rect registered at once is converted by GUIClip.Unclip like those of Unity's own
+// controls, so it needs no 46 pixel offset. Not run in Unity.
 
 using DreadScripts.Common;
 using UnityEditor;

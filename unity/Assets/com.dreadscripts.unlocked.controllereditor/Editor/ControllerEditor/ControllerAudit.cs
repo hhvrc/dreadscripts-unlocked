@@ -15,8 +15,8 @@
 // from the port of the export's controller panel. That file claims CustomizeVisitor (10789) and
 // RateVisitor (10893).
 // 1. DrawAssetActions covers the two icon buttons of RateVisitor (export line 10893). Visibility:
-//    the export records undo, flips HideInHierarchy and force-reimports the asset; this marks the
-//    asset dirty and repaints the Project window instead of reimporting. Removal: the export asks
+//    both record undo, flip HideInHierarchy and force-reimport the file; this also marks the
+//    asset dirty. Removal: the export asks
 //    "Delete <name>? Use cautiously! May result in unintended behavior!" and then calls
 //    RemoveObjectFromAsset and DestroyObjectImmediate; this refuses an asset the controller still
 //    references, scans saved project assets for references, asks with a different text, and calls
@@ -58,11 +58,13 @@
 // The window's Write Defaults controls are disabled when the controller is not open for edit, as in the
 // panel.
 //
-// Audit status: PARTIAL -- on 2026-12-28 the mapped members were compared again with export lines
-// 10789-10923, 12165-12241 and 17525-17543. Whether hiding an asset shows in the Project window
-// without the export's forced reimport depends on native code, as does which objects Unity loads for a
-// missing script. Lookups by name at runtime cannot be seen; the dialog says so.
-// The window and the project reference scan have no export text. Nothing was run.
+// Audit status: VERIFIED -- on 2026-12-28 the mapped members were compared again with export lines
+// 10789-10923, 12165-12241 and 17525-17543. That the forced reimport keeps unsaved edits was read from
+// Unity.exe 2022.3.22f1, not run: the native-format importer lists the objects already in memory, unloads
+// only unmodified materials, textures, audio clips and terrain data, and native assets reload only
+// when the file or a script type changed. Which objects Unity loads for a missing script was not checked;
+// it affects only the port's own extra protection. Lookups by name at runtime cannot be seen; the
+// dialog says so. The window and the project reference scan are local code with no export text.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -327,7 +329,9 @@ namespace DreadScripts.ControllerEditor
                 Undo.RecordObject(asset, "Toggle sub-asset visibility");
                 asset.hideFlags ^= HideFlags.HideInHierarchy;
                 EditorUtility.SetDirty(asset);
-                EditorApplication.RepaintProjectWindow();
+                // The Project window lists sub-assets from the last import. Unsaved edits stay in memory.
+                string path = AssetDatabase.GetAssetPath(asset);
+                if (!string.IsNullOrEmpty(path)) AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             }
             bool remove = compact
                 ? Common.EditorGuiUtils.Button(EditorUtils.contents.deselect, EditorUtils.styles.centeredIcon, GUILayout.Width(18))

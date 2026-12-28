@@ -49,8 +49,9 @@
 // Audit status: VERIFIED -- every method here was compared on 2026-12-28 with export lines 4248-4420,
 // 4492-4648 and 4740-4789. Matching parts: per-state merge defaults, on/off name detection, the
 // header buttons, scroll direction, simple On/Off values and the two-key linear curve for a clip
-// with positive length. SetCurve and SetEditorCurve both end in native code, and their output was not
-// compared. Not run in Unity for this audit.
+// with positive length. Disassembling Unity.exe 2022.3.22f1 shows that SetEditorCurve rebuilds the clip
+// through the same native AnimationClip::SetCurve and sets the same start and stop times, so a float
+// curve is stored the same way. Not run in Unity for this audit.
 
 using System.Linq;
 using DreadScripts.Common;

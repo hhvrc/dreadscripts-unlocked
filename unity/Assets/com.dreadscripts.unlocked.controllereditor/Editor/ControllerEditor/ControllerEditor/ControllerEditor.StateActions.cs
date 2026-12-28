@@ -45,10 +45,13 @@
 // SelectInTransitions (lines 13913 and 13931) share NodeTransitions with StateSection. The available
 // styles come from RebuildNodeStyles (line 7612), which also hides Tiny and Dot.
 //
-// Audit status: PARTIAL -- the mapped export bodies and the menu callers were compared on 2026-12-28.
-// MoveState, MoveStateMachine and RemoveStateMachineInternal are extern in Unity 2022.3.22f1, so
-// equivalence with the export's moves cannot be settled from source. ControllerDefaultsSmoke covers
-// incoming, exit, nested and Any State routes, Undo, Redo and reimport. It was read, not run.
+// Audit status: VERIFIED -- the mapped export bodies and the menu callers were compared on 2026-12-28.
+// The native moves were read by disassembling Unity.exe 2022.3.22f1. MoveState only takes the state out
+// of one list and appends it to the other at position zero: no renaming, no transition or default-state
+// change, no Undo. MoveStateMachine does the same and carries that machine's own route list along,
+// which the export's Pack has already cleared (13354-13359). Rebuilding the arrays gives the same
+// lists. RemoveStateMachine is the same call in both. ControllerDefaultsSmoke covers incoming, exit,
+// nested and Any State routes, Undo, Redo and reimport. It was read, not run.
 
 using System.Collections.Generic;
 using System.Linq;

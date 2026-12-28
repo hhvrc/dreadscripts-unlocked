@@ -44,9 +44,10 @@
 // second destroy of an object already gone, and the path filter gives the same set.
 // Unity's AvatarMaskInspector.cs skips the first entry when it builds the tree, which confirms why a
 // one-entry list draws nothing. Its AvatarMaskUtility.cs uses the empty path for the root.
-// The export's AddTransformPath(Transform) is native, so the string it stores was not seen. For an
-// avatar nested under another object it may include the parent's path, which would not match the clip
-// binding. The port stores the binding path in every case. Not run in Unity.
+// The export's AddTransformPath(Transform) is native. Disassembling Unity.exe 2022.3.22f1 shows that it
+// stores the path from the topmost scene root, without that root's name. For an avatar nested under
+// another object that includes the parent's path, which does not match the clip binding. The port stores the
+// binding path in every case. Not run in Unity.
 
 using System.Collections.Generic;
 using System.Linq;

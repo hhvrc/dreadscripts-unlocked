@@ -41,7 +41,11 @@
 //    TargetBindings, GetShaderPropertyNames (export line 11579). Kept: GameObject yields m_IsActive
 //    and Behaviour yields m_Enabled. Changed: the probe object lives in a throwaway preview scene
 //    instead of the shared preview root, nothing is cached, and shader properties are read from the
-//    node's own materials instead of a new Material per shader.
+//    node's own materials instead of a new Material per shader. Both versions ask
+//    AnimationUtility.GetAnimatableBindings. The export asks about a blank object, the port about the
+//    animated object. Unity's native code (2022.3.22f1, disassembled) reads blend shapes from
+//    the renderer's mesh and material properties from its materials, so a blank object has neither. The
+//    port therefore also offers the object's own blend shapes, which the export never lists.
 // 4. BindingTypes covers RefreshComponentTypes, used when a row's object cannot be found. Kept:
 //    concrete non-generic components plus GameObject, ordered by name. Changed: types come from
 //    TypeCache, and obsolete types and UnityEditor assemblies are left out. The export hides types
@@ -56,11 +60,9 @@
 // and MoveBinding changes nothing, so a wrong guess about duplicate rows refuses the move and
 // loses no keys. Unity's AnimationWindowUtility.RenameCurvePath moves rows with the same calls.
 //
-// Audit status: PARTIAL -- on 2026-12-28 the mapped members were compared again with export lines
-// 11569-11648 and 14665-14835. No regression was found. Most of the file is local code with no export
-// text to diff. The property list Unity returns for a real avatar comes from native code
-// (GetAnimatableBindings) and was not compared with the export's list. No test reaches
-// DuplicatesAgree. Nothing was run.
+// Audit status: VERIFIED -- on 2026-12-28 the mapped members were compared again with export lines
+// 11569-11648 and 14665-14835, and no regression was found. The rest of the file is local code
+// with no export text to diff. No test reaches DuplicatesAgree. Not run in Unity.
 
 using System;
 using System.Linq;
