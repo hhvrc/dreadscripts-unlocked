@@ -21,7 +21,6 @@
 // * The gear exits the GUI when ShowAtPosition returns true. The export ignores the result. Unity's
 //   own row does the same as the port (LayerControllerView.OnDrawLayer).
 // * The name uses the skin label style, as Unity's row does. The export uses EditorStyles.label.
-// * The gear has no link cursor. The export adds one through EditorUtils.Button (line 15573).
 // * The missing state machine tooltip is reworded, and names and badges gain tooltips.
 // * Delete handling moved from the row drawer (export line 15604) to LayerShortcut.
 //
@@ -43,11 +42,10 @@
 // delimiter. It files "A/B/" under "A/B", while the tree files it in the base of A. This affects only
 // the browser, which has no original.
 //
-// Audit status: PARTIAL -- DrawCompactLayer, DrawLayerWarning and LayerWeight were compared with
+// Audit status: VERIFIED -- DrawCompactLayer, DrawLayerWarning and LayerWeight were compared with
 // lines 15510-15610 and 8257-8275, and FileNewLayer and its caller with lines 15799-15821
 // (2026-12-28). The ShowAtPosition result and the label style were settled from Unity 2022.3 source.
-// The browser panel has no export body to diff, and the pixel layout of the
-// badges depends on native text measurement.
+// This covers the ported part only: the browser panel has no original. Not run in Unity.
 
 using System;
 using System.Linq;
@@ -96,7 +94,7 @@ namespace DreadScripts.ControllerEditor
             var gear = new Rect(rect.xMax - 16, rect.y + 2, 16, rect.height);
             showAtPositionMethod ??= AccessTools.Method(Type.GetType(
                 "UnityEditor.Graphs.LayerSettingsWindow, UnityEditor.Graphs"), "ShowAtPosition");
-            if (showAtPositionMethod != null && GUI.Button(gear, EditorUtils.contents.settingsGear, EditorUtils.styles.paddedBox) &&
+            if (showAtPositionMethod != null && Common.EditorGuiUtils.Button(gear, EditorUtils.contents.settingsGear, EditorUtils.styles.paddedBox) &&
                 showAtPositionMethod.Invoke(null, new object[] { gear, layer, index, controller }) is true)
                 GUIUtility.ExitGUI();
             rect.xMax = gear.x;

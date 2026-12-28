@@ -45,11 +45,12 @@
 // HarmonyPatchManager.Graph.ParameterContext and by DrawParameters in ControllerEditor.GraphActions.cs.
 // Neither side converts driver entries or expression parameters.
 //
-// Audit status: PARTIAL -- every source and target type branch, the usage scan, the transition owners
+// Audit status: VERIFIED -- every source and target type branch, the usage scan, the transition owners
 // and the context menu were compared with lines 12820-13230, 17147-17186 and 17657-17671 on
 // 2026-12-28. The missing Trigger branch was confirmed in the IL of ConvertParameterInTransitions. Rewrite uses
-// ControllerAudit.IsRemovable so that hidden rejoined transitions are removed too. Open: how the runtime
-// evaluates IfNot on a Trigger is native code.
+// ControllerAudit.IsRemovable so that hidden rejoined transitions are removed too. Trigger conversion is
+// our own addition. How the runtime evaluates IfNot on a Trigger is native code and was not checked.
+// Not run in Unity.
 
 using System;
 using System.Collections.Generic;

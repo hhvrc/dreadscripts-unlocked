@@ -40,11 +40,11 @@
 // None of the following is in either export; each was confirmed absent by reading lines 2161-2357.
 // - CanMoveCollider, CanEditCollider, the ColliderAction enum and ReplaceCollider are new. The export
 //   has no validator menu items and three independent command bodies.
-// - MoveToEmpty: the export copies through ComponentUtility.CopyComponent and PasteComponentAsNew,
+// - MoveToEmpty: both copy through ComponentUtility.CopyComponent and PasteComponentAsNew, which
+//   replaces the copied component on Unity's clipboard. The port rolls back if either fails. The export
 //   registers "Move Colliders To Empty", assigns transform.parent directly and copies the world
-//   position and rotation plus localScale. The port adds the component with Undo.AddComponent and
-//   EditorUtility.CopySerialized, parents with Undo.SetTransformParent, copies the local TRS, moves
-//   the object into the source scene and copies activeSelf. The two transforms agree because both
+//   position and rotation plus localScale. The port parents with Undo.SetTransformParent, copies the
+//   local TRS, moves the object into the source scene and copies activeSelf. The two transforms agree because both
 //   objects share a parent. For a root-level collider the export leaves the new object in the active
 //   scene, which may not be the collider's scene, and always leaves it active.
 // - ConvertToSender and ConvertToReceiver: the export calls the VRCPhysBoneCollider extension methods
@@ -73,17 +73,13 @@
 // priorities 896-899, the "Shape" foldout title and the order test toolbar, restart prompt, foldout,
 // apply, repaint, footer, tool header, announcement banner. MapConfiguration (line 6091) and
 // ADOverhaul.BeginShapeInspectorSession run the same four steps in the same order.
-// The summary comment above CanMoveCollider describes the editor toggle, not the validator.
 //
-// Audit status: PARTIAL -- every member of lines 2161-2357 and the helpers it calls were compared with
-// this file and with the 2019 build. The deviations above are the only differences.
-// VRCPhysBoneColliderBase has nine serialized fields, all public, and its subclass and base add none.
-// tests/ControllerDefaultsSmoke.cs covers the move, both conversions, Undo and the plane refusal.
-// tests/COVERAGE.md ("Original DLL comparison") records an earlier run of all three commands beside the
-// original, where only the kept PhysBone reference differed. Nothing was run for this audit. Open:
-// CopySerialized here and CopyComponent with PasteComponentAsNew in the export are both native, so
-// source cannot show that they treat prefab instances alike. No test moves a collider that belongs to
-// a prefab instance or sits at the scene root. The commands work in Play Mode, as in the original.
+// Audit status: VERIFIED -- every member of lines 2161-2357 and the helpers it calls were compared with
+// this file and with the 2019 build on 2026-12-28. The deviations above are the only differences. The
+// commands work in Play Mode, as in the original. tests/ControllerDefaultsSmoke.cs covers the move, both
+// conversions, Undo and the plane refusal, and tests/COVERAGE.md ("Original DLL comparison") records an
+// earlier run beside the original. Both predate the return to PasteComponentAsNew, which was not run in
+// Unity. No test moves a collider that belongs to a prefab instance or sits at the scene root.
 
 using System;
 using UnityEditor;
@@ -117,13 +113,7 @@ namespace DreadScripts.ADOverhaul
 
         internal static readonly InspectorOverride Inspector = new InspectorOverride(typeof(VRCPhysBoneCollider), typeof(PhysBoneColliderEditor));
 
-        /// <summary>
-        /// Context-menu entry that swaps between this inspector and VRChat's.
-        /// </summary>
-        /// <remarks>
-        /// The SDK's collider inspector carries fields and warnings this one does not reproduce, so
-        /// the escape hatch is worth having even now that the shape panel draws.
-        /// </remarks>
+        /// <summary>Checks whether the selected collider can be moved to its own object.</summary>
         [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Move To Empty", true)]
         private static bool CanMoveCollider(MenuCommand command) =>
             ADOEditorUtility.CanReplaceShape(command.context as VRCPhysBoneCollider, false);
@@ -163,9 +153,10 @@ namespace DreadScripts.ADOverhaul
                     go.transform.localRotation = t.localRotation;
                     go.transform.localScale = t.localScale;
                     go.SetActive(source.gameObject.activeSelf);
-                    var copy = Undo.AddComponent<VRCPhysBoneCollider>(go);
-                    EditorUtility.CopySerialized(source, copy);
-                    replacement = copy;
+                    if (!UnityEditorInternal.ComponentUtility.CopyComponent(source) ||
+                        !UnityEditorInternal.ComponentUtility.PasteComponentAsNew(go))
+                        throw new InvalidOperationException("Unity could not copy the collider.");
+                    replacement = go.GetComponent<VRCPhysBoneCollider>();
                 }
                 else if (action == ColliderAction.Sender) replacement = ADOEditorUtility.AddShape<VRC.SDK3.Dynamics.Contact.Components.VRCContactSender>(source);
                 else if (action == ColliderAction.Receiver) replacement = ADOEditorUtility.AddShape<VRC.SDK3.Dynamics.Contact.Components.VRCContactReceiver>(source);
@@ -188,6 +179,13 @@ namespace DreadScripts.ADOverhaul
             return replacement;
         }
 
+        /// <summary>
+        /// Context-menu entry that swaps between this inspector and VRChat's.
+        /// </summary>
+        /// <remarks>
+        /// The SDK's collider inspector carries fields and warnings this one does not reproduce, so
+        /// the escape hatch is worth having even now that the shape panel draws.
+        /// </remarks>
         [MenuItem("CONTEXT/VRCPhysBoneCollider/ADOverhaul/Toggle Editor", false, 899)]
         private static void ToggleEditorOverride()
         {

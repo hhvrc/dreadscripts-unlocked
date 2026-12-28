@@ -73,10 +73,10 @@
 // which ControllerEditor.StateActions.cs claims. The insert index, order and separators match for
 // the items added here. GraphStatus has the three label strings of GraphGUIBottomBarPost (15258).
 //
-// Audit status: PARTIAL -- every mapped member was compared with export on 2026-12-28, including the
+// Audit status: VERIFIED -- every mapped member was compared with export on 2026-12-28, including the
 // closures AddThread and QueryThread, IsExitOrDangling, CopyStateTransitionSettings, InvertCondition
-// and both Remove methods. No finding is open, but the Graph actions and Parameters panels have no
-// original to compare. Not run in Unity.
+// and both Remove methods. No finding is open. This covers the ported part only: the Graph actions and
+// Parameters panels have no original. Not run in Unity.
 
 using System;
 using System.Linq;

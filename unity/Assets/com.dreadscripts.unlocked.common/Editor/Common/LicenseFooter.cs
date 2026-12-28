@@ -26,10 +26,10 @@
 // NOTES
 // ControllerEditor's compact toolbar, StartVisitor at 9835, has no caller in the export.
 //
-// Audit status: PARTIAL -- mostly port-only code, so there is no original to verify it against. The
-// eight original methods and their settings and inspector callers were read against every method
-// here. Row order, icon button, version label, flexible space and the transparent credit button
-// match. By reading Unity 2022.3 source, FindForAssembly returns null outside a package and the
+// Audit status: VERIFIED -- the eight original methods and their settings and inspector callers were
+// read against every method here. Row order, icon button, version label, flexible space and the
+// transparent credit button match. This covers the ported part only, and most of the file has no
+// original. By reading Unity 2022.3 source, FindForAssembly returns null outside a package and the
 // manifest search then reaches package.json from either tool's script GUID. The menu and both
 // version paths were not run in Unity for this audit.
 

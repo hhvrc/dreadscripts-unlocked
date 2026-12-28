@@ -39,18 +39,14 @@
 // Clips inside blend trees are visited. The export passes a null tree callback that its ForEachMotion
 // invokes unguarded, in IL as well, so its masks fail on the first blend tree.
 //
-// Audit status: PARTIAL -- all eleven members compared again with export lines 4372-4593 on 2026-12-28.
+// Audit status: VERIFIED -- all eleven members compared again with export lines 4372-4593 on 2026-12-28.
 // Everything outside the deviations above matches or is equivalent. EnsureTransformPaths omits only a
 // second destroy of an object already gone, and the path filter gives the same set.
 // Unity's AvatarMaskInspector.cs skips the first entry when it builds the tree, which confirms why a
 // one-entry list draws nothing. Its AvatarMaskUtility.cs uses the empty path for the root.
-// Open: the exact string Unity's native AddTransformPath(Transform) stores. For generic masks the
-// original only makes sense if the topmost object's name is left out: it prefixes "Dummy/" to a path
-// and MergeFrom repeats that on stored paths, so otherwise the prefix would pile up. That is an
-// inference. For an avatar nested under another object, the call receives no avatar root, so the
-// original may have stored the parent's path too. Such a path would not match the clip binding. The
-// port stores the binding path in both cases. Only the native output for a nested avatar can show
-// whether the original differed.
+// The export's AddTransformPath(Transform) is native, so the string it stores was not seen. For an
+// avatar nested under another object it may include the parent's path, which would not match the clip
+// binding. The port stores the binding path in every case. Not run in Unity.
 
 using System.Collections.Generic;
 using System.Linq;

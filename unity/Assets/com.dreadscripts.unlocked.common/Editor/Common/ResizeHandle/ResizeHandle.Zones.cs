@@ -25,10 +25,11 @@
 // A new press assigns pendingReset from clickCount. The exports only ever set it to true there.
 // tests/COVERAGE.md (0.3.2-rc.31) records why the control ID is per event and the reset needs ownership.
 //
-// Audit status: PARTIAL -- 2026-12-28, compared with all three exports. ResizeZone, the eight rectangles
-// and indices, the zone mask, cursors, drag threshold, callback order and baseline update match.
-// Open: whether Unity's native code clears hotControl after an unhandled mouse-up is not visible in its
-// C#. The vertical grips work like the others, but SceneViewPanel requests horizontal edges only.
+// Audit status: VERIFIED -- 2026-12-28, compared with all three exports. ResizeZone, the eight rectangles
+// and indices, the zone mask, cursors, drag threshold, callback order and baseline update match. Whether
+// Unity clears hotControl after the exports' unhandled mouse-up is native code. The port does not depend
+// on it. The vertical grips work like the others, but SceneViewPanel requests horizontal edges only.
+// Not run in Unity for this audit.
 
 using UnityEditor;
 using UnityEngine;

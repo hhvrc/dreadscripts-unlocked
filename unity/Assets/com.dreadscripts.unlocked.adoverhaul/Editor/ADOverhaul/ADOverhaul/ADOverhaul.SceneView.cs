@@ -110,16 +110,15 @@
 // 5796) has the destroyed-component arm of the PhysBone loop and the enable arm of the collider
 // loop the other way round, with the same calls in the same order.
 //
-// Audit status: PARTIAL -- every member was compared with export 5667-6089, 6099-6105, 6589-6604 and
+// Audit status: VERIFIED -- every member was compared with export 5667-6089, 6099-6105, 6589-6604 and
 // 8237-8249 in the 2022 build. The six members named at the top of DELIBERATE DEVIATION match
 // statement for statement. The shape flags match all three export callbacks, including mixed
 // selections and shapes other than sphere and capsule. The baseline, pending-edit and header checks in
 // ADOverhaul.MultiObjectApply.cs and SceneViewPanel.Measure were read with their callers here, and no
-// fault was found. Every reflected PhysBone method except the collider Start exists in the SDK. Open: the
-// preview scene, save callbacks, reference remapping and tool-visibility ownership have no original to
-// compare with, and they depend on native Scene view and serialization behaviour that source reading
-// cannot confirm. tests/COVERAGE.md records earlier live runs. Several XML comments in the body still
-// describe the earlier transcription.
+// fault was found. Every reflected PhysBone method except the collider Start exists in the SDK. This
+// covers the ported part only. The preview scene, save callbacks, reference remapping and
+// tool-visibility ownership have no original, and they depend on native Scene view and serialization
+// behaviour. tests/COVERAGE.md records earlier live runs. Nothing was run for this audit.
 
 using System.Collections.Generic;
 using System.Linq;
@@ -399,8 +398,8 @@ namespace DreadScripts.ADOverhaul
         }
 
         /// <summary>
-        /// Builds the throwaway simulation scene: duplicates the selected avatars under a hidden
-        /// "Physbone Tester" object, deactivates the originals, wires up a
+        /// Builds the throwaway simulation scene: duplicates the selected avatars under a temporary
+        /// "Physbone Tester" object, hides the originals, wires up a
         /// <see cref="PhysBoneManager"/>, and subscribes the editor update and scene GUI that drive
         /// and frame it.
         /// </summary>
@@ -408,8 +407,9 @@ namespace DreadScripts.ADOverhaul
         /// <para>
         /// Working on duplicates rather than the originals is what makes the whole feature safe: the
         /// simulation moves transforms every frame, and doing that to the real hierarchy outside play
-        /// mode would dirty the scene irrecoverably. The originals are deactivated so the two copies
-        /// do not overlap visually, and <see cref="cloneToOriginal"/> is what lets an edit made on a
+        /// mode would dirty the scene irrecoverably. The originals are deactivated, or hidden in the
+        /// Scene view in Prefab Mode, so the two copies do not overlap visually, and
+        /// <see cref="cloneToOriginal"/> is what lets an edit made on a
         /// duplicate be copied back afterwards.
         /// </para>
         /// <para>
@@ -602,12 +602,12 @@ namespace DreadScripts.ADOverhaul
         /// inspector is left pointing at an object that is about to vanish; the manager's
         /// <c>OnDestroy</c> is invoked by hand before <see cref="testRoot"/> goes, because Unity will
         /// not send it outside play mode and the SDK uses it to release the simulation's buffers. The
-        /// source roots are reactivated last, and are filtered for null on the way -- a root the user
+        /// source roots then get their previous active state or visibility back. A root the user
         /// deleted during the session is skipped rather than throwing.
         /// <para>
         /// Unapplied edits are discarded silently: the dictionaries are dropped without consulting
         /// <see cref="HasUnappliedTestChanges"/>. That is what shipped, and it is why the overlay
-        /// puts "Apply All Changes" next to "Stop Testing".
+        /// has "Apply All Changes". Only <see cref="RestartTestMode"/> asks first.
         /// </para>
         /// </remarks>
         private static void StopTestMode()
@@ -678,8 +678,8 @@ namespace DreadScripts.ADOverhaul
         /// </para>
         /// <para>
         /// The missing-manager early exit is what makes a session survive its own scene being
-        /// deleted: rather than throwing every frame, it toggles test mode, which lands in
-        /// <see cref="StopTestMode"/> and unsubscribes this method.
+        /// deleted: rather than throwing every frame, it ends the session, and
+        /// <see cref="StopTestMode"/> unsubscribes this method.
         /// </para>
         /// </remarks>
         private static void TickTestSimulation()
@@ -740,11 +740,6 @@ namespace DreadScripts.ADOverhaul
         /// The simulation scene is made of scene objects, so it would otherwise be carried into play
         /// mode alongside the real avatars -- both simulating, and the originals still deactivated.
         /// <c>ExitingEditMode</c> is the last callback that can still touch the edit-mode scene.
-        /// <para>
-        /// This is decompiled <c>FillConfiguration</c> (6488), which belongs to
-        /// ADOverhaul.Lifecycle.cs's region; the name is deliberately distinct so the two can coexist
-        /// if that region lands its own copy. See the file header.
-        /// </para>
         /// </remarks>
         private static void StopTestModeOnEnteringPlayMode(PlayModeStateChange stateChange)
         {
@@ -769,8 +764,8 @@ namespace DreadScripts.ADOverhaul
         /// the root would rescale the simulation.
         /// </para>
         /// <para>
-        /// "Stop Testing" also responds to Escape and Enter, in that order and short-circuiting, so a
-        /// key press is consumed by the button's own handler and not by the scene view.
+        /// "Stop Testing" also responds to Escape and Enter, unless a nested tool, a shape edit or a
+        /// text field is using the key.
         /// </para>
         /// </remarks>
         private static void DrawTestModeOverlay(SceneView sceneView)
@@ -905,12 +900,6 @@ namespace DreadScripts.ADOverhaul
         /// have no visible effect until test mode is restarted. The flag is set before the
         /// dialog is shown, so dismissing it -- including with Escape, which maps to "No" -- silences
         /// it for the rest of the session; "Don't ask again" additionally persists that answer.
-        /// <para>
-        /// This is decompiled <c>InsertConfiguration</c> (6949), which belongs to
-        /// ADOverhaul.MultiObjectApply.cs's region and is deferred there. It is reproduced here under
-        /// a distinct name because this file's overlay is one of its three call sites and it cannot
-        /// be declared twice; see the file header. Nothing on any path is destructive.
-        /// </para>
         /// </remarks>
         internal static void PromptForColliderRestart()
         {

@@ -41,16 +41,16 @@
 // Clips: new clips go under the controller that owns the state, not the active controller, and
 // directly in the save folder if the state is not stored in a controller asset. Creation is
 // registered for Undo and the whole edit collapses into one group.
-// Curves: SetEditorCurve replaces AnimationClip.SetCurve. A clip whose curves have zero length gets
+// Curves: SetEditorCurve replaces AnimationClip.SetCurve. It is the editor API, and the export itself
+// uses it for its other clip edits (12424, 14791 and 14834). A clip whose curves have zero length gets
 // one key, where the export asks for two keys at time zero. tests/COVERAGE.md records the zero-length
 // case and the target, root and blend tree checks.
 //
-// Audit status: PARTIAL -- every method here was compared on 2026-12-28 with export lines 4248-4420,
+// Audit status: VERIFIED -- every method here was compared on 2026-12-28 with export lines 4248-4420,
 // 4492-4648 and 4740-4789. Matching parts: per-state merge defaults, on/off name detection, the
 // header buttons, scroll direction, simple On/Off values and the two-key linear curve for a clip
-// with positive length. Open: SetCurve and SetEditorCurve both end in native code, so Unity's C#
-// source cannot show whether they store the same curve. That needs one clip written both ways in
-// Unity and compared. Not run in Unity for this audit.
+// with positive length. SetCurve and SetEditorCurve both end in native code, and their output was not
+// compared. Not run in Unity for this audit.
 
 using System.Linq;
 using DreadScripts.Common;

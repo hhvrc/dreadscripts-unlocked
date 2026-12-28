@@ -49,10 +49,10 @@
 // * A blank state rename is rejected. The motion field accepts only Motion.
 // * Copy editing, preventRepeats, the SDK list, the narrow layout and Quick Toggle are additions.
 //
-// Audit status: PARTIAL -- every mapped member, the driver add, remove and Local Only paths and the
+// Audit status: VERIFIED -- every mapped member, the driver add, remove and Local Only paths and the
 // text field were compared on 2026-12-28 with the lines above, ParameterDriverBinding and
-// RemoveBehaviourAt. Not covered: the replacement for the unported members under PARTIAL PORT has no
-// body to diff. Not run in Unity for this audit.
+// RemoveBehaviourAt. This covers the ported part only: the code that replaces the unported members under
+// PARTIAL PORT has no original. Not run in Unity for this audit.
 
 using System;
 using System.Linq;

@@ -30,8 +30,8 @@
 //   a bulk edit such as clearing Mute would stop them from being recognised as tags.
 //
 // NOTES
-// Edit BlendTree needs exactly one state here. The export follows Selection.activeObject (line 16536),
-// so it also appears with several states selected.
+// With several states selected, Edit BlendTree opens the tree of the active one, as in the export,
+// which follows Selection.activeObject (line 16536). Add Root Tree needs a single state.
 //
 // Route check for Unpack, by reading: links into the group go to its unconditional entry or default
 // state, Exit edges take the group's one unconditional route, and nested and Any State transitions
@@ -135,17 +135,18 @@ namespace DreadScripts.ControllerEditor
         }
 
         // Shared by the Shift right-click menu and the native state node menu.
-        /// <summary>Adds state actions to the menu, including navigation into a single selected state’s blend tree through the Animator breadcrumb trail.</summary>
+        /// <summary>Adds state actions to the menu, including navigation into the clicked or active state’s blend tree through the Animator breadcrumb trail.</summary>
         private static void AddStateCommands(GenericMenu menu, AnimatorStateMachine root,
             AnimatorStateMachine machine, AnimatorState[] states, AnimatorGraphReflection.GraphNodeRef[] nodes = null)
         {
-            if (states.Length == 1 && states[0].motion is BlendTree tree)
+            var edited = states.Length == 1 ? states[0] : states.FirstOrDefault(s => s == Selection.activeObject);
+            if (edited && edited.motion is BlendTree tree)
             {
                 var tool = AnimatorGraphReflection.GraphAccessors.Tool;
                 if (tool)
                 {
                     menu.AddItem(new GUIContent("Edit BlendTree"), false, () =>
-                        HarmonyLib.AccessTools.Method(tool.GetType(), "AddBreadCrumb").Invoke(tool, new object[] { states[0], true }));
+                        HarmonyLib.AccessTools.Method(tool.GetType(), "AddBreadCrumb").Invoke(tool, new object[] { edited, true }));
                     // The original inserts this at index 3 before adding Make Multiple at index 1.
                     if (nodes != null && menu.GetMenuItems() is { Count: > 5 } items)
                     {
@@ -154,7 +155,7 @@ namespace DreadScripts.ControllerEditor
                         items.Insert(4, edit);
                     }
                 }
-                if (nodes == null) menu.AddItem(new GUIContent("Add Root Tree"), false, () => HarmonyPatchManager.WrapTree(tree));
+                if (nodes == null && states.Length == 1) menu.AddItem(new GUIContent("Add Root Tree"), false, () => HarmonyPatchManager.WrapTree(tree));
             }
             var groups = machine.stateMachines.Where(c => Selection.Contains(c.stateMachine)).Select(c => c.stateMachine).ToArray();
             menu.AddItem(new GUIContent("Pack into StateMachine"), false, () => Pack(machine, states, groups));

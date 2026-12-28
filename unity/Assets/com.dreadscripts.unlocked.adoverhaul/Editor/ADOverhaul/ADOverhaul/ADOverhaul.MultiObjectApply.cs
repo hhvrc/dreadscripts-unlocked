@@ -52,16 +52,15 @@
 // until the simulation has initialised the component. It does not refresh a collider's root, insideBounds, bonesAsSpheres or
 // global collision setting, or a contact's root. Those still need a restart, and so does a PhysBone's root,
 // ignore list or anything else that changes which transforms it moves.
-// The remarks on ApplyModifiedProperties still mention a CopySerialized on apply.
 // The collider restart prompt lives in ADOverhaul.SceneView.cs. Field references go through
 // ADOverhaul.State.cs.
 //
-// Audit status: PARTIAL -- DrawTestModeToolbar and ApplyModifiedProperties were compared with export
+// Audit status: VERIFIED -- DrawTestModeToolbar and ApplyModifiedProperties were compared with export
 // lines 6512-6564 and 6566-6587 and with the 2019 build. The deviations above are the only
-// differences. Most of this file is the port-only code listed above, which has no export
-// source. tests/COVERAGE.md (RC24, RC31 and RC32) records earlier runs of Apply, Undo, Redo, prefab
-// saves and scene reload. Not covered there: deeper prefab nesting and a partial Apply in a live
-// session. Nothing was run for this audit.
+// differences. This covers the ported part only. Most of this file is the port-only code listed above,
+// which has no original. tests/COVERAGE.md (RC24, RC31 and RC32) records earlier runs of Apply, Undo,
+// Redo, prefab saves and scene reload. Not covered there: deeper prefab nesting and a partial Apply in
+// a live session. Nothing was run for this audit.
 
 using System;
 using System.Collections.Generic;
@@ -515,7 +514,7 @@ namespace DreadScripts.ADOverhaul
         /// <remarks>
         /// Every target is flagged, not only the ones whose values differ: a multi-object edit sets
         /// the same property on all of them, and the tool has no cheap way to tell which were
-        /// already at that value. The result is at worst a redundant CopySerialized on apply.
+        /// already at that value. Apply finds no difference on such a target and writes nothing.
         /// </remarks>
         internal static bool ApplyModifiedProperties<T>(SerializedObject serializedObject, IEnumerable<T> targets,
             Action<T> onChanged = null) where T : UnityEngine.Object

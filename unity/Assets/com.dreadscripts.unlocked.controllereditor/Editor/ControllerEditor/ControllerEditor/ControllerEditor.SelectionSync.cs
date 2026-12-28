@@ -30,14 +30,17 @@
 // Text still being typed is not tied to a row instance. Unity's delayed text fields keep it by
 // control ID, so it carries over when the layout is unchanged, as with the export's kept rows.
 //
-// Audit status: PARTIAL -- 2026-12-28: the whole method was compared with lines 7338-7471. Open:
-// * Unity copies Selection to the graph's edge selection mostly while drawing the graph. Its Animator
-//   selection callback does so only for states and state transitions. After the selection is changed
-//   from this window to or from Entry or machine transitions, selectedTransitionEdits may describe
-//   the previous arrows until the next focus or selection event. The export reads the same data at
-//   the same point. The order of native selection callbacks and repaints needs a check in Unity.
+// Unity copies Selection to the graph's edge selection mostly while drawing the graph. Its Animator
+// selection callback does so only for states and state transitions. After the selection is changed
+// from this window to or from Entry or machine transitions, selectedTransitionEdits may describe
+// the previous arrows until the next focus or selection event. The export reads the same data at
+// the same point, so it has the same limit.
+//
 // The export stops partway here when a blend tree is open with an edge selected. SelectedEdges is
 // empty there, so this method completes.
+//
+// Audit status: VERIFIED -- the whole method was compared with lines 7338-7471 on 2026-12-28. The order
+// of native selection callbacks and repaints was not checked in Unity.
 
 using System;
 using System.Collections.Generic;

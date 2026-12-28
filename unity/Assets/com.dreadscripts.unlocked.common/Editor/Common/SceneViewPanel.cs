@@ -36,10 +36,10 @@
 //
 // 2019 vs 2022: the ADOverhaul copies match apart from parameter names.
 //
-// Audit status: PARTIAL -- 2026-12-28, both copies fully compared. Constructor chaining, height rules,
-// colors, label style, separator, horizontal anchoring and percentage width match.
-// tests/COVERAGE.md records Unity runs of placement, resizing and title drags for earlier builds. Custom
-// overlay layouts, presses on the panel margin and the title cursor remain unchecked in Unity.
+// Audit status: VERIFIED -- 2026-12-28, both copies fully compared. Constructor chaining, height rules,
+// colors, label style, separator, horizontal anchoring and percentage width match. The rest is listed
+// above. tests/COVERAGE.md records Unity runs of placement, resizing and title drags for earlier builds.
+// Custom overlay layouts, presses on the panel margin and the title cursor were not checked in Unity.
 
 using System;
 using System.Collections.Generic;

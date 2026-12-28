@@ -1343,8 +1343,12 @@ namespace DreadScripts.ControllerEditor
             var tag = ControllerEditor.StyleTag(state.tag);
             var size = __instance.position.size;
             bool compact = CosmeticOnly(state.tag);
-            float y = size.y / 2 - 15;
-            float height = tag == "ce_Big" ? 22 : 15;
+            // The original places the text by the node style's alignment and font size.
+            var style = GUI.skin.FindStyle("flow node 0");
+            bool top = tag != "ce_Square Big" && style != null && style.alignment < TextAnchor.MiddleLeft;
+            int fontSize = tag == "ce_Big" ? 20 : style?.fontSize ?? 0;
+            float y = top ? 5 : size.y / 2 - 15;
+            float height = fontSize == 0 ? 15 : fontSize + 2;
             var field = compact ? new Rect(Vector2.zero, size) : new Rect(size.x * .15f, y, size.x * .7f, height);
             if (ControllerEditor.DrawStateRename(state, field, __instance) || compact) return;
             var options = EditorSettings.Instance.stateCosmetics.GetEnumValue<StateCosmeticOptions>();

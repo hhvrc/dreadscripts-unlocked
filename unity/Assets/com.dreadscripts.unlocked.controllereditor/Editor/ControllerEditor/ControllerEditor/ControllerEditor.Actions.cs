@@ -64,9 +64,10 @@
 // ReplaceParameterInStateMachine, the template import (12317), is ported in the last of these.
 // The shipped caller of ExecuteSelectedControllerAction is the Apply button at 10775.
 //
-// Audit status: PARTIAL -- export 11876-12163, 12453-12818, 17198-17226 and 17629-17654 were compared
-// with this file on 2026-12-28. No finding is open, but the clip, external tree and synced layer paths
-// have no shipped code to diff. No test calls ApplyControllerAction and nothing was run in Unity.
+// Audit status: VERIFIED -- export 11876-12163, 12453-12818, 17198-17226 and 17629-17654 were compared
+// with this file on 2026-12-28, and no finding is open. This covers the ported part only: the clip,
+// external tree and synced layer paths have no original. No test calls ApplyControllerAction and
+// nothing was run in Unity.
 
 using System;
 using System.Collections.Generic;

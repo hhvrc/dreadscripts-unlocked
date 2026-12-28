@@ -39,10 +39,10 @@
 //   ignores the result, so a name the overlay itself accepts is lost there.
 // * The typed "\n" becomes a newline on every accepted rename, not only on Return and KeypadEnter.
 //
-// Audit status: PARTIAL -- RenameStates matches lines 13518-13528. DrawStateRename and the wrapper were
-// checked on 2026-12-28 against RenameOverlay in Unity 2022.3.22f1. The field rect equals the export's
-// for the note, Square and Square Big styles. Open: for Big its y is fixed at 25, while the export uses
-// 5 if the skin's node style is top aligned. That alignment is in Unity's skin asset. Not run in Unity.
+// Audit status: VERIFIED -- RenameStates matches lines 13518-13528. DrawStateRename and the wrapper were
+// checked on 2026-12-28 against RenameOverlay in Unity 2022.3.22f1. The field rect follows the export's
+// rule for every style (lines 16937-16943 and 16952): the skin style's alignment and font size, with
+// the changes Square Big and Big make to them. Not run in Unity.
 
 using System.Collections.Generic;
 using System.Linq;

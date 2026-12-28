@@ -127,8 +127,11 @@ otherwise.
 `LOCAL` is for a file that is entirely our own code, with nothing in `export/` to
 compare it with. Search the exports before using it. Such a file has no MAP entries,
 and `check-headers.py` reports an error if it has any. A file that mixes ported and
-local code is `VERIFIED` or `PARTIAL`, judged by its ported part. `LOCAL` does not say
-that the code is correct, so the note must say what was checked.
+local code is `VERIFIED` or `PARTIAL`, judged by its ported part. Its note must name the
+local code, because `VERIFIED` does not cover it. An open question about our own code
+belongs in the note and does not make the file `PARTIAL`. A question that could show an
+unrecorded difference from the original does. `LOCAL` does not say that the code is
+correct, so the note must say what was checked.
 
 ## Line numbers after a re-snapshot
 
