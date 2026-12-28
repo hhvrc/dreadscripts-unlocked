@@ -1,3 +1,10 @@
+## [v0.3.7] - 2026-12-28
+
+### Fixed
+- Match the original sub-asset toggle and drag cursor
+
+**Full Changelog: [v0.3.6 -> v0.3.7](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.6...v0.3.7)**
+
 ## [v0.3.6] - 2026-12-28
 
 ### Fixed
