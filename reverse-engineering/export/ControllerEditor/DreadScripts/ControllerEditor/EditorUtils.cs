@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -1739,215 +1738,6 @@ internal static class EditorUtils
 		}
 	}
 
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec m_ConfigObserver = new _003C_003Ec();
-
-		public static Func<Keyframe, (float, float)> m_DescriptorObserver;
-
-		public static Func<AnimatorStateTransition, string> templateObserver;
-
-		public static Func<string, bool> messageObserver;
-
-		public static Func<string, bool> collectionObserver;
-
-		public static Func<int, bool> _ParserObserver;
-
-		public static Func<ChildAnimatorState, AnimatorState> managerObserver;
-
-		public static Func<ChildAnimatorStateMachine, AnimatorStateMachine> _ItemObserver;
-
-		public static Func<object, bool> _SpecificationObserver;
-
-		public static Func<Vector3, Vector3, Vector3> methodObserver;
-
-		public static Func<ParameterInfo, Type> m_SchemaObserver;
-
-		public static Func<Type, string> _BroadcasterObserver;
-
-		public static Func<Type, string> m_ProxyObserver;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, RuntimeAnimatorController> m_StructObserver;
-
-		public static Func<VRCExpressionParameters, bool> _ServiceObserver;
-
-		public static Func<VRCExpressionParameters, IEnumerable<VRCExpressionParameters.Parameter>> _StateObserver;
-
-		public static Func<VRCExpressionParameters.Parameter, bool> globalObserver;
-
-		internal (float, float) CalculateSetter(Keyframe k)
-		{
-			return (k.time, k.value);
-		}
-
-		internal string TestSetter(AnimatorStateTransition t)
-		{
-			return t.name;
-		}
-
-		internal bool MapSetter(string s)
-		{
-			return s[0] == '_';
-		}
-
-		internal bool ValidateSetter(string s)
-		{
-			return s[0] != '_';
-		}
-
-		internal bool CustomizeSetter(int c)
-		{
-			return c == 0;
-		}
-
-		internal AnimatorState RateSetter(ChildAnimatorState cs)
-		{
-			return cs.state;
-		}
-
-		internal AnimatorStateMachine DestroySetter(ChildAnimatorStateMachine cm)
-		{
-			return cm.stateMachine;
-		}
-
-		internal bool GetSetter(object e)
-		{
-			return e == null;
-		}
-
-		internal Vector3 CalcSetter(Vector3 current, Vector3 vec)
-		{
-			return current + vec;
-		}
-
-		internal Type IncludeSetter(ParameterInfo p)
-		{
-			return p.ParameterType;
-		}
-
-		internal string RunSetter(Type ht)
-		{
-			return ht.Name;
-		}
-
-		internal string CloneSetter(Type ht)
-		{
-			return ht.Name;
-		}
-
-		internal RuntimeAnimatorController LoginSetter(VRCAvatarDescriptor.CustomAnimLayer l)
-		{
-			return l.animatorController;
-		}
-
-		internal bool ReflectSetter(VRCExpressionParameters p)
-		{
-			return p != null;
-		}
-
-		internal IEnumerable<VRCExpressionParameters.Parameter> DeleteSetter(VRCExpressionParameters p)
-		{
-			return p.parameters;
-		}
-
-		internal bool CreateSetter(VRCExpressionParameters.Parameter p)
-		{
-			return p != null;
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass128_0
-	{
-		public Dictionary<UnityEngine.Object, UnityEngine.Object> iteratorObserver;
-
-		public UnityEditor.Animations.AnimatorController m_PublisherObserver;
-
-		public bool configurationObserver;
-
-		public Dictionary<UnityEngine.Object, UnityEngine.Object> _ProcObserver;
-
-		public UnityEditor.Animations.AnimatorControllerLayer m_WrapperServer;
-
-		public UnityEditor.Animations.AnimatorControllerLayer annotationServer;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass210_1<T> where T : UnityEngine.Object
-	{
-		public T e;
-
-		internal static object GetAttribute;
-
-		internal bool MoveConnection(SerializedProperty e2, int _)
-		{
-			return e2.objectReferenceValue == e;
-		}
-
-		internal static bool VisitAttribute()
-		{
-			return GetAttribute == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass212_1<T> where T : UnityEngine.Object
-	{
-		public T e;
-
-		internal static object RateAttribute;
-
-		internal bool CallConnection(SerializedProperty e2, int i)
-		{
-			return e2.objectReferenceValue == e;
-		}
-
-		internal static bool PostAttribute()
-		{
-			return RateAttribute == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass402_2
-	{
-		public ConcurrentBag<Vector3> strategyServer;
-
-		internal void ExcludeConnection(Vector3 v)
-		{
-			strategyServer.Add(v);
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass446_0
-	{
-		public VRCAvatarDescriptor.AnimLayerType _PrinterServer;
-
-		public RuntimeAnimatorController _WriterServer;
-
-		public VRCAvatarDescriptor _ParamsServer;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass465_1
-	{
-		public string _FacadeServer;
-
-		internal bool FlushConnection(VRCExpressionParameters.Parameter p2)
-		{
-			if (p2 == null)
-			{
-				return false;
-			}
-			return p2.name == _FacadeServer;
-		}
-	}
-
 	private static MethodInfo _parentActivatePreserve;
 
 	private static MethodInfo _parentActivateZero;
@@ -3222,31 +3012,151 @@ internal static class EditorUtils
 
 	internal static UnityEditor.Animations.AnimatorControllerLayer CopyLayer(UnityEditor.Animations.AnimatorControllerLayer value, UnityEditor.Animations.AnimatorController ivk, int row_role = -1, bool iscfg2 = false)
 	{
-		_003C_003Ec__DisplayClass128_0 connection = default(_003C_003Ec__DisplayClass128_0);
-		connection.m_PublisherObserver = ivk;
-		connection.configurationObserver = iscfg2;
-		connection.m_WrapperServer = value;
-		connection.annotationServer = new UnityEditor.Animations.AnimatorControllerLayer
+		UnityEditor.Animations.AnimatorControllerLayer annotationServer = new UnityEditor.Animations.AnimatorControllerLayer
 		{
-			name = connection.m_PublisherObserver.MakeUniqueLayerName(connection.m_WrapperServer.name)
+			name = ivk.MakeUniqueLayerName(value.name)
 		};
-		CopyLayerSettings(connection.m_WrapperServer, connection.annotationServer);
-		connection.iteratorObserver = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
-		connection._ProcObserver = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
-		connection.annotationServer.stateMachine = CloneStateMachineHierarchy(connection.m_WrapperServer.stateMachine, ref connection);
-		CloneStatesRecursive(connection.annotationServer.stateMachine, ref connection);
-		CloneTransitionsRecursive(connection.annotationServer.stateMachine, ref connection);
-		if (row_role < 0 || row_role > connection.m_PublisherObserver.layers.Length - 1)
+		CopyLayerSettings(value, annotationServer);
+		Dictionary<UnityEngine.Object, UnityEngine.Object> iteratorObserver = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
+		Dictionary<UnityEngine.Object, UnityEngine.Object> _ProcObserver = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
+		annotationServer.stateMachine = CloneStateMachineHierarchy(value.stateMachine);
+		CloneStatesRecursive(annotationServer.stateMachine);
+		CloneTransitionsRecursive(annotationServer.stateMachine);
+		if (row_role < 0 || row_role > ivk.layers.Length - 1)
 		{
-			connection.m_PublisherObserver.AddLayer(connection.annotationServer);
+			ivk.AddLayer(annotationServer);
 		}
 		else
 		{
-			UnityEditor.Animations.AnimatorControllerLayer[] array = connection.m_PublisherObserver.layers;
-			ArrayUtility.Insert(ref array, row_role, connection.annotationServer);
-			connection.m_PublisherObserver.layers = array;
+			UnityEditor.Animations.AnimatorControllerLayer[] array = ivk.layers;
+			ArrayUtility.Insert(ref array, row_role, annotationServer);
+			ivk.layers = array;
 		}
-		return connection.annotationServer;
+		return annotationServer;
+		T CloneEmbeddedBlendTrees<T>(T setup) where T : Motion
+		{
+			if (setup is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
+			{
+				UnityEditor.Animations.BlendTree blendTree2 = GetOrCloneObject<UnityEditor.Animations.BlendTree>(blendTree);
+				ChildMotion[] children = blendTree2.children;
+				for (int i = 0; i < blendTree2.children.Length; i++)
+				{
+					children[i].motion = CloneEmbeddedBlendTrees<Motion>(children[i].motion);
+				}
+				blendTree2.children = children;
+				EditorUtility.SetDirty(blendTree2);
+				setup = blendTree2 as T;
+			}
+			return setup;
+		}
+		T[] CloneObjects<T>(T[] array3) where T : UnityEngine.Object
+		{
+			T[] array2 = new T[array3.Length];
+			for (int i = 0; i < array3.Length; i++)
+			{
+				array2[i] = GetOrCloneObject<T>(array3[i]);
+			}
+			return array2;
+		}
+		AnimatorStateMachine CloneStateMachineHierarchy(AnimatorStateMachine key)
+		{
+			AnimatorStateMachine animatorStateMachine = GetOrCloneObject<AnimatorStateMachine>(key);
+			if ((bool)animatorStateMachine)
+			{
+				if (animatorStateMachine.name == value.name)
+				{
+					animatorStateMachine.name = annotationServer.name;
+				}
+				animatorStateMachine.behaviours = CloneObjects<StateMachineBehaviour>(key.behaviours);
+				ChildAnimatorStateMachine[] stateMachines = key.stateMachines;
+				for (int i = 0; i < stateMachines.Length; i++)
+				{
+					stateMachines[i].stateMachine = CloneStateMachineHierarchy(key.stateMachines[i].stateMachine);
+				}
+				animatorStateMachine.stateMachines = stateMachines;
+				return animatorStateMachine;
+			}
+			return null;
+		}
+		void CloneStatesRecursive(AnimatorStateMachine ident)
+		{
+			AnimatorStateMachine animatorStateMachine = (AnimatorStateMachine)_ProcObserver[ident];
+			ChildAnimatorState[] states = animatorStateMachine.states;
+			for (int i = 0; i < states.Length; i++)
+			{
+				AnimatorState animatorState = GetOrCloneObject<AnimatorState>(animatorStateMachine.states[i].state);
+				if ((bool)animatorState)
+				{
+					states[i].state = animatorState;
+					animatorState.behaviours = CloneObjects<StateMachineBehaviour>(animatorState.behaviours);
+					if (animatorState.motion is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
+					{
+						animatorState.motion = CloneEmbeddedBlendTrees<UnityEditor.Animations.BlendTree>(blendTree);
+					}
+				}
+			}
+			ident.states = states;
+			ChildAnimatorStateMachine[] stateMachines = ident.stateMachines;
+			foreach (ChildAnimatorStateMachine childAnimatorStateMachine in stateMachines)
+			{
+				CloneStatesRecursive(childAnimatorStateMachine.stateMachine);
+			}
+		}
+		T[] CloneTransitions<T>(T[] v) where T : AnimatorTransitionBase
+		{
+			T[] array2 = CloneObjects<T>(v);
+			T[] array3 = array2;
+			foreach (T val in array3)
+			{
+				val.destinationState = GetOrCloneObject<AnimatorState>(val.destinationState);
+				val.destinationStateMachine = GetOrCloneObject<AnimatorStateMachine>(val.destinationStateMachine);
+			}
+			return array2;
+		}
+		void CloneTransitionsRecursive(AnimatorStateMachine item)
+		{
+			item.entryTransitions = CloneTransitions<AnimatorTransition>(((AnimatorStateMachine)_ProcObserver[item]).entryTransitions);
+			item.anyStateTransitions = CloneTransitions<AnimatorStateTransition>(((AnimatorStateMachine)_ProcObserver[item]).anyStateTransitions);
+			ChildAnimatorState[] states = item.states;
+			for (int i = 0; i < states.Length; i++)
+			{
+				ChildAnimatorState childAnimatorState = states[i];
+				childAnimatorState.state.transitions = CloneTransitions<AnimatorStateTransition>(((AnimatorState)_ProcObserver[childAnimatorState.state]).transitions);
+			}
+			ChildAnimatorStateMachine[] stateMachines = item.stateMachines;
+			for (int i = 0; i < stateMachines.Length; i++)
+			{
+				ChildAnimatorStateMachine childAnimatorStateMachine = stateMachines[i];
+				item.SetStateMachineTransitions(childAnimatorStateMachine.stateMachine, CloneTransitions<AnimatorTransition>(item.GetStateMachineTransitions(childAnimatorStateMachine.stateMachine)));
+			}
+			stateMachines = item.stateMachines;
+			foreach (ChildAnimatorStateMachine childAnimatorStateMachine2 in stateMachines)
+			{
+				CloneTransitionsRecursive(childAnimatorStateMachine2.stateMachine);
+			}
+			item.defaultState = GetOrCloneObject<AnimatorState>(((AnimatorStateMachine)_ProcObserver[item]).defaultState);
+		}
+		T GetOrCloneObject<T>(T def) where T : UnityEngine.Object
+		{
+			if (!def)
+			{
+				return null;
+			}
+			if (!iteratorObserver.TryGetValue(def, out var value2))
+			{
+				T val = CloneSerialized(def);
+				AssetDatabase.AddObjectToAsset(val, ivk);
+				if (iscfg2)
+				{
+					Undo.RegisterCreatedObjectUndo(val, "Copy Layer");
+				}
+				val.hideFlags = def.hideFlags;
+				iteratorObserver.Add(def, val);
+				_ProcObserver.Add(val, def);
+				return val;
+			}
+			return (T)value2;
+		}
 	}
 
 	internal static void CopyLayerSettings(UnityEditor.Animations.AnimatorControllerLayer key, UnityEditor.Animations.AnimatorControllerLayer ord)
@@ -3821,14 +3731,14 @@ internal static class EditorUtils
 						}
 					}
 				}, moveserv: false);
-				foreach (AnimatorState item in m.states.Select(_003C_003Ec.m_ConfigObserver.RateSetter))
+				foreach (AnimatorState item in m.states.Select((ChildAnimatorState cs) => cs.state))
 				{
 					if (!cust.ContainsKey(item))
 					{
 						cust.Add(item, new AnimatorTransitionRef(item));
 					}
 				}
-				foreach (AnimatorStateMachine item2 in m.stateMachines.Select(_003C_003Ec.m_ConfigObserver.DestroySetter))
+				foreach (AnimatorStateMachine item2 in m.stateMachines.Select((ChildAnimatorStateMachine cm) => cm.stateMachine))
 				{
 					if (!cust.ContainsKey(item2))
 					{
@@ -3914,6 +3824,15 @@ internal static class EditorUtils
 		}
 		catch
 		{
+		}
+		static bool TryRecordPrefabModifications(UnityEngine.Object v)
+		{
+			if (PrefabUtility.GetPrefabAssetType(v) != PrefabAssetType.NotAPrefab)
+			{
+				PrefabUtility.RecordPrefabInstancePropertyModifications(v);
+				return true;
+			}
+			return false;
 		}
 	}
 
@@ -4766,13 +4685,11 @@ internal static class EditorUtils
 		config.ForEachTargetProperty(delegate(SerializedProperty sp)
 		{
 			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
+			foreach (T e in array)
 			{
-				_003C_003Ec__DisplayClass210_1<T> _003C_003Ec__DisplayClass210_ = new _003C_003Ec__DisplayClass210_1<T>();
-				_003C_003Ec__DisplayClass210_.e = array[i];
-				if (sp.FindLastArrayIndex(_003C_003Ec__DisplayClass210_.MoveConnection) < 0)
+				if (sp.FindLastArrayIndex((SerializedProperty serializedProperty, int _) => serializedProperty.objectReferenceValue == e) < 0)
 				{
-					sp.GetArrayElementAtIndex(++sp.arraySize - 1).objectReferenceValue = _003C_003Ec__DisplayClass210_.e;
+					sp.GetArrayElementAtIndex(++sp.arraySize - 1).objectReferenceValue = e;
 				}
 			}
 			sp.serializedObject.ApplyModifiedProperties();
@@ -4790,11 +4707,9 @@ internal static class EditorUtils
 		instance.ForEachTargetProperty(delegate(SerializedProperty sp)
 		{
 			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
+			foreach (T e in array)
 			{
-				_003C_003Ec__DisplayClass212_1<T> _003C_003Ec__DisplayClass212_ = new _003C_003Ec__DisplayClass212_1<T>();
-				_003C_003Ec__DisplayClass212_.e = array[i];
-				int num = sp.FindLastArrayIndex(_003C_003Ec__DisplayClass212_.CallConnection);
+				int num = sp.FindLastArrayIndex((SerializedProperty serializedProperty, int num2) => serializedProperty.objectReferenceValue == e);
 				if (num >= 0)
 				{
 					sp.DeleteArrayElementAtIndex(num);
@@ -6763,9 +6678,11 @@ internal static class EditorUtils
 				}
 				else
 				{
-					_003C_003Ec__DisplayClass402_2 _003C_003Ec__DisplayClass402_ = new _003C_003Ec__DisplayClass402_2();
-					_003C_003Ec__DisplayClass402_.strategyServer = _StubServer[t];
-					Parallel.ForEach(bag[t], _003C_003Ec__DisplayClass402_.ExcludeConnection);
+					ConcurrentBag<Vector3> strategyServer = _StubServer[t];
+					Parallel.ForEach(bag[t], delegate(Vector3 v)
+					{
+						strategyServer.Add(v);
+					});
 				}
 			});
 		});
@@ -6957,7 +6874,8 @@ internal static class EditorUtils
 	internal static MethodInfo FindSingleMethod(this Type setup, string ivk, Type[] temp)
 	{
 		MethodInfo[] array = (from m in setup.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-			where m.Name == ivk && !temp.Except(m.GetParameters().Select(_003C_003Ec.m_ConfigObserver.IncludeSetter)).Any()
+			where m.Name == ivk && !temp.Except(from p in m.GetParameters()
+				select p.ParameterType).Any()
 			select m).ToArray();
 		switch (array.Length)
 		{
@@ -7447,15 +7365,35 @@ internal static class EditorUtils
 
 	internal static bool SetPlayableLayerController(this VRCAvatarDescriptor setup, VRCAvatarDescriptor.AnimLayerType attr, RuntimeAnimatorController role)
 	{
-		_003C_003Ec__DisplayClass446_0 map = default(_003C_003Ec__DisplayClass446_0);
-		map._PrinterServer = attr;
-		map._WriterServer = role;
-		map._ParamsServer = setup;
-		if (!TryAssignLayerController(map._ParamsServer.baseAnimationLayers, ref map))
+		if (!TryAssignLayerController(setup.baseAnimationLayers))
 		{
-			return TryAssignLayerController(map._ParamsServer.specialAnimationLayers, ref map);
+			return TryAssignLayerController(setup.specialAnimationLayers);
 		}
 		return true;
+		bool TryAssignLayerController(VRCAvatarDescriptor.CustomAnimLayer[] def)
+		{
+			int num = 0;
+			while (true)
+			{
+				if (num >= def.Length)
+				{
+					return false;
+				}
+				if (def[num].type == attr)
+				{
+					break;
+				}
+				num++;
+			}
+			if ((bool)role)
+			{
+				setup.customizeAnimationLayers = true;
+			}
+			def[num].isDefault = !role;
+			def[num].animatorController = role;
+			EditorUtility.SetDirty(setup);
+			return true;
+		}
 	}
 
 	internal static int GetWriteDefaultsMode(this VRCAvatarDescriptor instance, VRCAvatarDescriptor.AnimLayerType second)
@@ -7665,12 +7603,7 @@ internal static class EditorUtils
 				{
 					VRCExpressionParameters.Parameter parameter = array2[num];
 					string text = map3 + parameter.name + connection4 + m_EventServer;
-					string text2 = MakeNameUnique(text, delegate(string s)
-					{
-						_003C_003Ec__DisplayClass465_1 _003C_003Ec__DisplayClass465_ = new _003C_003Ec__DisplayClass465_1();
-						_003C_003Ec__DisplayClass465_._FacadeServer = s;
-						return !def.parameters.Any(_003C_003Ec__DisplayClass465_.FlushConnection);
-					});
+					string text2 = MakeNameUnique(text, (string s) => !def.parameters.Any((VRCExpressionParameters.Parameter p2) => p2 != null && p2.name == s));
 					if (text2 != text)
 					{
 						TryGetTrailingNumber(text2, out var b2);
@@ -8115,181 +8048,5 @@ internal static class EditorUtils
 			return true;
 		}
 		return spec.name == caller.name;
-	}
-
-	[CompilerGenerated]
-	private static T GetOrCloneObject<T>(T def, ref _003C_003Ec__DisplayClass128_0 cfg) where T : UnityEngine.Object
-	{
-		if (!def)
-		{
-			return null;
-		}
-		if (!cfg.iteratorObserver.TryGetValue(def, out var value))
-		{
-			T val = CloneSerialized(def);
-			AssetDatabase.AddObjectToAsset(val, cfg.m_PublisherObserver);
-			if (cfg.configurationObserver)
-			{
-				Undo.RegisterCreatedObjectUndo(val, "Copy Layer");
-			}
-			val.hideFlags = def.hideFlags;
-			cfg.iteratorObserver.Add(def, val);
-			cfg._ProcObserver.Add(val, def);
-			return val;
-		}
-		return (T)value;
-	}
-
-	[CompilerGenerated]
-	private static T CloneEmbeddedBlendTrees<T>(T setup, ref _003C_003Ec__DisplayClass128_0 counter) where T : Motion
-	{
-		if (setup is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
-		{
-			UnityEditor.Animations.BlendTree orCloneObject = GetOrCloneObject(blendTree, ref counter);
-			ChildMotion[] children = orCloneObject.children;
-			for (int i = 0; i < orCloneObject.children.Length; i++)
-			{
-				children[i].motion = CloneEmbeddedBlendTrees(children[i].motion, ref counter);
-			}
-			orCloneObject.children = children;
-			EditorUtility.SetDirty(orCloneObject);
-			setup = orCloneObject as T;
-		}
-		return setup;
-	}
-
-	[CompilerGenerated]
-	private static T[] CloneObjects<T>(T[] value, ref _003C_003Ec__DisplayClass128_0 reg) where T : UnityEngine.Object
-	{
-		T[] array = new T[value.Length];
-		for (int i = 0; i < value.Length; i++)
-		{
-			array[i] = GetOrCloneObject(value[i], ref reg);
-		}
-		return array;
-	}
-
-	[CompilerGenerated]
-	private static T[] CloneTransitions<T>(T[] v, ref _003C_003Ec__DisplayClass128_0 cont) where T : AnimatorTransitionBase
-	{
-		T[] array = CloneObjects(v, ref cont);
-		T[] array2 = array;
-		foreach (T val in array2)
-		{
-			val.destinationState = GetOrCloneObject(val.destinationState, ref cont);
-			val.destinationStateMachine = GetOrCloneObject(val.destinationStateMachine, ref cont);
-		}
-		return array;
-	}
-
-	[CompilerGenerated]
-	private static AnimatorStateMachine CloneStateMachineHierarchy(AnimatorStateMachine key, ref _003C_003Ec__DisplayClass128_0 connection)
-	{
-		AnimatorStateMachine orCloneObject = GetOrCloneObject(key, ref connection);
-		if ((bool)orCloneObject)
-		{
-			if (orCloneObject.name == connection.m_WrapperServer.name)
-			{
-				orCloneObject.name = connection.annotationServer.name;
-			}
-			orCloneObject.behaviours = CloneObjects(key.behaviours, ref connection);
-			ChildAnimatorStateMachine[] stateMachines = key.stateMachines;
-			for (int i = 0; i < stateMachines.Length; i++)
-			{
-				stateMachines[i].stateMachine = CloneStateMachineHierarchy(key.stateMachines[i].stateMachine, ref connection);
-			}
-			orCloneObject.stateMachines = stateMachines;
-			return orCloneObject;
-		}
-		return null;
-	}
-
-	[CompilerGenerated]
-	private static void CloneStatesRecursive(AnimatorStateMachine ident, ref _003C_003Ec__DisplayClass128_0 token)
-	{
-		AnimatorStateMachine animatorStateMachine = (AnimatorStateMachine)token._ProcObserver[ident];
-		ChildAnimatorState[] states = animatorStateMachine.states;
-		for (int i = 0; i < states.Length; i++)
-		{
-			AnimatorState orCloneObject = GetOrCloneObject(animatorStateMachine.states[i].state, ref token);
-			if ((bool)orCloneObject)
-			{
-				states[i].state = orCloneObject;
-				orCloneObject.behaviours = CloneObjects(orCloneObject.behaviours, ref token);
-				if (orCloneObject.motion is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
-				{
-					orCloneObject.motion = CloneEmbeddedBlendTrees(blendTree, ref token);
-				}
-			}
-		}
-		ident.states = states;
-		ChildAnimatorStateMachine[] stateMachines = ident.stateMachines;
-		foreach (ChildAnimatorStateMachine childAnimatorStateMachine in stateMachines)
-		{
-			CloneStatesRecursive(childAnimatorStateMachine.stateMachine, ref token);
-		}
-	}
-
-	[CompilerGenerated]
-	private static void CloneTransitionsRecursive(AnimatorStateMachine item, ref _003C_003Ec__DisplayClass128_0 reg)
-	{
-		item.entryTransitions = CloneTransitions(((AnimatorStateMachine)reg._ProcObserver[item]).entryTransitions, ref reg);
-		item.anyStateTransitions = CloneTransitions(((AnimatorStateMachine)reg._ProcObserver[item]).anyStateTransitions, ref reg);
-		ChildAnimatorState[] states = item.states;
-		for (int i = 0; i < states.Length; i++)
-		{
-			ChildAnimatorState childAnimatorState = states[i];
-			childAnimatorState.state.transitions = CloneTransitions(((AnimatorState)reg._ProcObserver[childAnimatorState.state]).transitions, ref reg);
-		}
-		ChildAnimatorStateMachine[] stateMachines = item.stateMachines;
-		for (int i = 0; i < stateMachines.Length; i++)
-		{
-			ChildAnimatorStateMachine childAnimatorStateMachine = stateMachines[i];
-			item.SetStateMachineTransitions(childAnimatorStateMachine.stateMachine, CloneTransitions(item.GetStateMachineTransitions(childAnimatorStateMachine.stateMachine), ref reg));
-		}
-		stateMachines = item.stateMachines;
-		foreach (ChildAnimatorStateMachine childAnimatorStateMachine2 in stateMachines)
-		{
-			CloneTransitionsRecursive(childAnimatorStateMachine2.stateMachine, ref reg);
-		}
-		item.defaultState = GetOrCloneObject(((AnimatorStateMachine)reg._ProcObserver[item]).defaultState, ref reg);
-	}
-
-	[CompilerGenerated]
-	internal static bool TryRecordPrefabModifications(UnityEngine.Object v)
-	{
-		if (PrefabUtility.GetPrefabAssetType(v) != PrefabAssetType.NotAPrefab)
-		{
-			PrefabUtility.RecordPrefabInstancePropertyModifications(v);
-			return true;
-		}
-		return false;
-	}
-
-	[CompilerGenerated]
-	private static bool TryAssignLayerController(VRCAvatarDescriptor.CustomAnimLayer[] def, ref _003C_003Ec__DisplayClass446_0 map)
-	{
-		int num = 0;
-		while (true)
-		{
-			if (num < def.Length)
-			{
-				if (def[num].type == map._PrinterServer)
-				{
-					break;
-				}
-				num++;
-				continue;
-			}
-			return false;
-		}
-		if ((bool)map._WriterServer)
-		{
-			map._ParamsServer.customizeAnimationLayers = true;
-		}
-		def[num].isDefault = !map._WriterServer;
-		def[num].animatorController = map._WriterServer;
-		EditorUtility.SetDirty(map._ParamsServer);
-		return true;
 	}
 }

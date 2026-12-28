@@ -108,12 +108,6 @@ internal class ReflectionMemberRef<T> where T : MemberInfo
 		matchExactSignature = iskey3;
 	}
 
-	[CompilerGenerated]
-	private bool MatchesFirstParameterType(ParameterInfo asset)
-	{
-		return asset.ParameterType == GetFirstParameterType();
-	}
-
 	internal static bool ReflectDecorator()
 	{
 		return StopDecorator == null;

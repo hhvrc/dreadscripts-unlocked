@@ -239,10 +239,4 @@ internal class ComponentQueue
 	{
 		return toggleableTypes.Any((Type i) => targetType.Is(i));
 	}
-
-	[CompilerGenerated]
-	private bool IsToggleable(Type i)
-	{
-		return targetType.Is(i);
-	}
 }

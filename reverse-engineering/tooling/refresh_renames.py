@@ -268,7 +268,10 @@ def main() -> int:
                 continue
 
             skeleton = workdir / f"{stem}.template.json"
-            pl.ilrename_template(ilrename, deobf, skeleton, args.all_members)
+            # A map can name closures too, and a skeleton without them would leave those names unplaced.
+            closures = mapfile.exists() and re.search(
+                r'^\s*"[^"(]*/<>c[^"/(]*::', mapfile.read_text(encoding="utf-8"), re.M) is not None
+            pl.ilrename_template(ilrename, deobf, skeleton, args.all_members, compiler_generated=closures)
 
             if not refresh_map(mapfile, skeleton, args.dry_run):
                 rc = 1

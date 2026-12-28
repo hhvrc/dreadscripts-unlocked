@@ -1543,147 +1543,6 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec m_SystemMethod = new _003C_003Ec();
-
-		public static Func<ParameterInfo, Type> setterMethod;
-
-		public static Func<Type, string> ruleMethod;
-
-		public static Func<Type, string> structMethod;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, RuntimeAnimatorController> interpreterMethod;
-
-		internal Type DisableProduct(ParameterInfo p)
-		{
-			return p.ParameterType;
-		}
-
-		internal string VisitProduct(Type ht)
-		{
-			return ht.Name;
-		}
-
-		internal string AssetProduct(Type ht)
-		{
-			return ht.Name;
-		}
-
-		internal RuntimeAnimatorController PopProduct(VRCAvatarDescriptor.CustomAnimLayer l)
-		{
-			return l.animatorController;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass24_0<T> where T : UnityEngine.Object
-	{
-		public T[] enumerable;
-
-		private static object ChangeState;
-
-		internal void CompareIterator(SerializedProperty sp)
-		{
-			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
-			{
-				_003C_003Ec__DisplayClass24_1<T> _003C_003Ec__DisplayClass24_ = new _003C_003Ec__DisplayClass24_1<T>
-				{
-					e = array[i]
-				};
-				if (sp.FindLastIndex(_003C_003Ec__DisplayClass24_.MapIterator) < 0)
-				{
-					InvokeIterator(sp.GetArrayElementAtIndex(++sp.arraySize - 1), (UnityEngine.Object)_003C_003Ec__DisplayClass24_.e);
-				}
-			}
-			sp.serializedObject.ApplyModifiedProperties();
-		}
-
-		internal static void InvokeIterator(SerializedProperty serializedProperty_0, UnityEngine.Object object_0)
-		{
-			serializedProperty_0.objectReferenceValue = object_0;
-		}
-
-		internal static bool SetupState()
-		{
-			return ChangeState == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass24_1<T> where T : UnityEngine.Object
-	{
-		public T e;
-
-		private static object PopState;
-
-		internal bool MapIterator(SerializedProperty e2, int _)
-		{
-			return e2.objectReferenceValue == e;
-		}
-
-		internal static bool ViewState()
-		{
-			return PopState == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass26_0<T> where T : UnityEngine.Object
-	{
-		public T[] enumerable;
-
-		private static object PushState;
-
-		internal void LogoutIterator(SerializedProperty sp)
-		{
-			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
-			{
-				int num = sp.FindLastIndex(new _003C_003Ec__DisplayClass26_1<T>
-				{
-					e = array[i]
-				}.MoveIterator);
-				if (num >= 0)
-				{
-					SetupIterator(sp, num);
-				}
-			}
-			sp.serializedObject.ApplyModifiedProperties();
-		}
-
-		internal static void SetupIterator(SerializedProperty serializedProperty_0, int int_0)
-		{
-			serializedProperty_0.DeleteArrayElementAtIndex(int_0);
-		}
-
-		internal static bool SortState()
-		{
-			return PushState == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass26_1<T> where T : UnityEngine.Object
-	{
-		public T e;
-
-		private static object CloneState;
-
-		internal bool MoveIterator(SerializedProperty e2, int i)
-		{
-			return e2.objectReferenceValue == e;
-		}
-
-		internal static bool FindState()
-		{
-			return CloneState == null;
-		}
-	}
-
 	private static readonly Queue<Action> delayedActions = new Queue<Action>();
 
 	internal static string UnityVersion = Application.unityVersion;
@@ -2239,13 +2098,11 @@ internal static class ADOEditorUtility
 		task.ForEachTarget(delegate(SerializedProperty sp)
 		{
 			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
+			foreach (T e in array)
 			{
-				_003C_003Ec__DisplayClass24_1<T> _003C_003Ec__DisplayClass24_ = new _003C_003Ec__DisplayClass24_1<T>();
-				_003C_003Ec__DisplayClass24_.e = array[i];
-				if (sp.FindLastIndex(_003C_003Ec__DisplayClass24_.MapIterator) < 0)
+				if (sp.FindLastIndex((SerializedProperty serializedProperty, int _) => serializedProperty.objectReferenceValue == e) < 0)
 				{
-					_003C_003Ec__DisplayClass24_0<T>.InvokeIterator(sp.GetArrayElementAtIndex(++sp.arraySize - 1), (UnityEngine.Object)_003C_003Ec__DisplayClass24_.e);
+					sp.GetArrayElementAtIndex(++sp.arraySize - 1).objectReferenceValue = e;
 				}
 			}
 			sp.serializedObject.ApplyModifiedProperties();
@@ -2263,14 +2120,12 @@ internal static class ADOEditorUtility
 		v.ForEachTarget(delegate(SerializedProperty sp)
 		{
 			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
+			foreach (T e in array)
 			{
-				_003C_003Ec__DisplayClass26_1<T> _003C_003Ec__DisplayClass26_ = new _003C_003Ec__DisplayClass26_1<T>();
-				_003C_003Ec__DisplayClass26_.e = array[i];
-				int num = sp.FindLastIndex(_003C_003Ec__DisplayClass26_.MoveIterator);
+				int num = sp.FindLastIndex((SerializedProperty serializedProperty, int num2) => serializedProperty.objectReferenceValue == e);
 				if (num >= 0)
 				{
-					_003C_003Ec__DisplayClass26_0<T>.SetupIterator(sp, num);
+					sp.DeleteArrayElementAtIndex(num);
 				}
 			}
 			sp.serializedObject.ApplyModifiedProperties();
@@ -3408,7 +3263,8 @@ internal static class ADOEditorUtility
 	internal static MethodInfo FindSingleMethod(this Type spec, string vis, Type[] pool)
 	{
 		MethodInfo[] array = (from m in spec.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-			where m.Name == vis && !pool.Except(m.GetParameters().Select(_003C_003Ec.m_SystemMethod.DisableProduct)).Any()
+			where m.Name == vis && !pool.Except(from p in m.GetParameters()
+				select p.ParameterType).Any()
 			select m).ToArray();
 		switch (array.Length)
 		{

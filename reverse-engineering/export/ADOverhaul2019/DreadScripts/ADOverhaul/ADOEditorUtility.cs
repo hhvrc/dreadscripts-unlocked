@@ -1,11 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using UnityEditor;
 using UnityEditor.AnimatedValues;
@@ -1185,7 +1183,7 @@ internal static class ADOEditorUtility
 				}
 				catch (Exception exception)
 				{
-					UnityEngine.Debug.LogException(exception);
+					Debug.LogException(exception);
 					SessionState.EraseIntArray(item);
 				}
 			}
@@ -1532,245 +1530,6 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec advisorDic = new _003C_003Ec();
-
-		public static Func<ParameterInfo, Type> _ConsumerDic;
-
-		public static Func<Type, string> attrDic;
-
-		public static Func<Type, string> recordDic;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, RuntimeAnimatorController> m_ItemDic;
-
-		internal Type RemoveAlgo(ParameterInfo p)
-		{
-			return p.ParameterType;
-		}
-
-		internal string DestroyAlgo(Type ht)
-		{
-			return ht.Name;
-		}
-
-		internal string CreateAlgo(Type ht)
-		{
-			return ht.Name;
-		}
-
-		internal RuntimeAnimatorController CloneAlgo(VRCAvatarDescriptor.CustomAnimLayer l)
-		{
-			return l.animatorController;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass24_1<T> where T : UnityEngine.Object
-	{
-		public T e;
-
-		private static object AwakeDatabase;
-
-		internal bool ManageMapping(SerializedProperty e2, int _)
-		{
-			return e2.objectReferenceValue == e;
-		}
-
-		internal static bool SortDatabase()
-		{
-			return AwakeDatabase == null;
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass26_1<T> where T : UnityEngine.Object
-	{
-		public T e;
-
-		internal static object TestDatabase;
-
-		internal bool ComputeMapping(SerializedProperty e2, int i)
-		{
-			return e2.objectReferenceValue == e;
-		}
-
-		internal static bool LoginDatabase()
-		{
-			return TestDatabase == null;
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003CHandleTask_003Ed__18<T> : IAsyncStateMachine
-	{
-		public int _003C_003E1__state;
-
-		public AsyncTaskMethodBuilder<T> _003C_003Et__builder;
-
-		public Task<T> taskHandle;
-
-		public Action onComplete;
-
-		public Action<Exception> onFailure;
-
-		public Action OnCancelled;
-
-		public Action<T> onSuccess;
-
-		public Action onFinale;
-
-		private TaskAwaiter<T> _003C_003Eu__1;
-
-		private void MoveNext()
-		{
-			int num = _003C_003E1__state;
-			T result;
-			try
-			{
-				object obj;
-				try
-				{
-					TaskAwaiter<T> awaiter;
-					if (num != 0)
-					{
-						awaiter = taskHandle.GetAwaiter();
-						if (!awaiter.IsCompleted)
-						{
-							num = 0;
-							_003C_003E1__state = 0;
-							_003C_003Eu__1 = awaiter;
-							_003C_003Et__builder.AwaitUnsafeOnCompleted(ref awaiter, ref this);
-							return;
-						}
-					}
-					else
-					{
-						awaiter = _003C_003Eu__1;
-						_003C_003Eu__1 = default(TaskAwaiter<T>);
-						num = -1;
-						_003C_003E1__state = -1;
-					}
-					obj = awaiter.GetResult();
-				}
-				catch
-				{
-					obj = default(T);
-				}
-				if (!taskHandle.IsCompleted)
-				{
-					UnityEngine.Debug.LogError("FATAL ERROR! Task not completed?");
-				}
-				else
-				{
-					if (onComplete != null)
-					{
-						try
-						{
-							onComplete();
-						}
-						catch (Exception exception_)
-						{
-							smethod_0(exception_);
-							throw;
-						}
-					}
-					if (taskHandle.IsFaulted && !taskHandle.IsCanceled)
-					{
-						Exception baseException = taskHandle.Exception.GetBaseException();
-						if (onFailure != null)
-						{
-							try
-							{
-								onFailure(baseException);
-							}
-							catch (Exception ex)
-							{
-								smethod_0(ex);
-								throw ex;
-							}
-						}
-						else
-						{
-							smethod_0(baseException);
-						}
-					}
-					else if (taskHandle.IsFaulted || !taskHandle.IsCanceled)
-					{
-						try
-						{
-							onSuccess((T)obj);
-						}
-						catch (Exception ex2)
-						{
-							smethod_0(ex2);
-							throw ex2;
-						}
-					}
-					else if (OnCancelled != null)
-					{
-						try
-						{
-							OnCancelled();
-						}
-						catch (Exception ex3)
-						{
-							smethod_0(ex3);
-							throw ex3;
-						}
-					}
-					if (onFinale != null)
-					{
-						try
-						{
-							onFinale();
-						}
-						catch (Exception ex4)
-						{
-							smethod_0(ex4);
-							throw ex4;
-						}
-					}
-				}
-				result = (T)obj;
-			}
-			catch (Exception exception)
-			{
-				_003C_003E1__state = -2;
-				_003C_003Et__builder.SetException(exception);
-				return;
-			}
-			_003C_003E1__state = -2;
-			_003C_003Et__builder.SetResult(result);
-		}
-
-		void IAsyncStateMachine.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			this.MoveNext();
-		}
-
-		[DebuggerHidden]
-		private void SetStateMachine(IAsyncStateMachine stateMachine)
-		{
-			_003C_003Et__builder.SetStateMachine(stateMachine);
-		}
-
-		void IAsyncStateMachine.SetStateMachine(IAsyncStateMachine stateMachine)
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in SetStateMachine
-			this.SetStateMachine(stateMachine);
-		}
-
-		internal static void smethod_0(Exception exception_0)
-		{
-			UnityEngine.Debug.LogException(exception_0);
-		}
-	}
-
 	private static readonly Queue<Action> delayedActions = new Queue<Action>();
 
 	internal static string UnityVersion = Application.unityVersion;
@@ -2060,7 +1819,7 @@ internal static class ADOEditorUtility
 			}
 			catch (Exception exception)
 			{
-				UnityEngine.Debug.LogException(exception);
+				Debug.LogException(exception);
 			}
 		}
 		EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedCalls));
@@ -2079,7 +1838,7 @@ internal static class ADOEditorUtility
 		}
 		if (!spec.IsCompleted)
 		{
-			UnityEngine.Debug.LogError("FATAL ERROR! Task not completed?");
+			Debug.LogError("FATAL ERROR! Task not completed?");
 		}
 		else
 		{
@@ -2089,9 +1848,9 @@ internal static class ADOEditorUtility
 				{
 					item3();
 				}
-				catch (Exception exception_)
+				catch (Exception exception)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_0(exception_);
+					Debug.LogException(exception);
 					throw;
 				}
 			}
@@ -2106,13 +1865,13 @@ internal static class ADOEditorUtility
 					}
 					catch (Exception ex)
 					{
-						_003CHandleTask_003Ed__18<T>.smethod_0(ex);
+						Debug.LogException(ex);
 						throw ex;
 					}
 				}
 				else
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_0(baseException);
+					Debug.LogException(baseException);
 				}
 			}
 			else if (spec.IsFaulted || !spec.IsCanceled)
@@ -2123,7 +1882,7 @@ internal static class ADOEditorUtility
 				}
 				catch (Exception ex2)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_0(ex2);
+					Debug.LogException(ex2);
 					throw ex2;
 				}
 			}
@@ -2135,7 +1894,7 @@ internal static class ADOEditorUtility
 				}
 				catch (Exception ex3)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_0(ex3);
+					Debug.LogException(ex3);
 					throw ex3;
 				}
 			}
@@ -2147,7 +1906,7 @@ internal static class ADOEditorUtility
 				}
 				catch (Exception ex4)
 				{
-					_003CHandleTask_003Ed__18<T>.smethod_0(ex4);
+					Debug.LogException(ex4);
 					throw ex4;
 				}
 			}
@@ -2322,13 +2081,11 @@ internal static class ADOEditorUtility
 		setup.ForEachTarget(delegate(SerializedProperty sp)
 		{
 			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
+			foreach (T e in array)
 			{
-				_003C_003Ec__DisplayClass24_1<T> _003C_003Ec__DisplayClass24_ = new _003C_003Ec__DisplayClass24_1<T>();
-				_003C_003Ec__DisplayClass24_.e = array[i];
-				if (sp.FindLastIndex(_003C_003Ec__DisplayClass24_.ManageMapping) < 0)
+				if (sp.FindLastIndex((SerializedProperty serializedProperty, int _) => serializedProperty.objectReferenceValue == e) < 0)
 				{
-					sp.GetArrayElementAtIndex(++sp.arraySize - 1).objectReferenceValue = _003C_003Ec__DisplayClass24_.e;
+					sp.GetArrayElementAtIndex(++sp.arraySize - 1).objectReferenceValue = e;
 				}
 			}
 			sp.serializedObject.ApplyModifiedProperties();
@@ -2346,11 +2103,9 @@ internal static class ADOEditorUtility
 		var1.ForEachTarget(delegate(SerializedProperty sp)
 		{
 			T[] array = enumerable;
-			for (int i = 0; i < array.Length; i++)
+			foreach (T e in array)
 			{
-				_003C_003Ec__DisplayClass26_1<T> _003C_003Ec__DisplayClass26_ = new _003C_003Ec__DisplayClass26_1<T>();
-				_003C_003Ec__DisplayClass26_.e = array[i];
-				int num = sp.FindLastIndex(_003C_003Ec__DisplayClass26_.ComputeMapping);
+				int num = sp.FindLastIndex((SerializedProperty serializedProperty, int num2) => serializedProperty.objectReferenceValue == e);
 				if (num >= 0)
 				{
 					sp.DeleteArrayElementAtIndex(num);
@@ -2628,7 +2383,7 @@ internal static class ADOEditorUtility
 		case SerializedPropertyType.Generic:
 		case SerializedPropertyType.Gradient:
 		case SerializedPropertyType.ManagedReference:
-			UnityEngine.Debug.LogWarning("Property type " + propertyType.ToString() + " does not support get value.");
+			Debug.LogWarning("Property type " + propertyType.ToString() + " does not support get value.");
 			return null;
 		}
 	}
@@ -2708,7 +2463,7 @@ internal static class ADOEditorUtility
 		case SerializedPropertyType.Gradient:
 		case SerializedPropertyType.FixedBufferSize:
 		case SerializedPropertyType.ManagedReference:
-			UnityEngine.Debug.LogWarning("Property type " + propertyType.ToString() + " does not support set value.");
+			Debug.LogWarning("Property type " + propertyType.ToString() + " does not support set value.");
 			break;
 		}
 	}
@@ -3453,12 +3208,12 @@ internal static class ADOEditorUtility
 		switch (array.Length)
 		{
 		case 0:
-			UnityEngine.Debug.LogError("Method " + pol + " not found in " + i.Name);
+			Debug.LogError("Method " + pol + " not found in " + i.Name);
 			return null;
 		case 1:
 			return array[0];
 		default:
-			UnityEngine.Debug.LogError("Multiple methods named " + pol + " found in " + i.Name);
+			Debug.LogError("Multiple methods named " + pol + " found in " + i.Name);
 			return null;
 		}
 	}
@@ -3471,12 +3226,12 @@ internal static class ADOEditorUtility
 		switch (array.Length)
 		{
 		default:
-			UnityEngine.Debug.LogError("Multiple methods named " + visitor + " found in " + res.Name + " with parameter of type " + helper.Name);
+			Debug.LogError("Multiple methods named " + visitor + " found in " + res.Name + " with parameter of type " + helper.Name);
 			return null;
 		case 1:
 			return array[0];
 		case 0:
-			UnityEngine.Debug.LogError("Method " + visitor + " not found in " + res.Name + " with parameter of type " + helper.Name);
+			Debug.LogError("Method " + visitor + " not found in " + res.Name + " with parameter of type " + helper.Name);
 			return null;
 		}
 	}
@@ -3484,17 +3239,18 @@ internal static class ADOEditorUtility
 	internal static MethodInfo FindSingleMethod(this Type instance, string visitor, Type[] res)
 	{
 		MethodInfo[] array = (from m in instance.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-			where m.Name == visitor && !res.Except(m.GetParameters().Select(_003C_003Ec.advisorDic.RemoveAlgo)).Any()
+			where m.Name == visitor && !res.Except(from p in m.GetParameters()
+				select p.ParameterType).Any()
 			select m).ToArray();
 		switch (array.Length)
 		{
 		case 0:
-			UnityEngine.Debug.LogError("Method " + visitor + " not found in " + instance.Name + " with parameters of types " + string.Join(", ", res.Select((Type ht) => ht.Name)));
+			Debug.LogError("Method " + visitor + " not found in " + instance.Name + " with parameters of types " + string.Join(", ", res.Select((Type ht) => ht.Name)));
 			return null;
 		case 1:
 			return array[0];
 		default:
-			UnityEngine.Debug.LogError("Multiple methods named " + visitor + " found in " + instance.Name + " with parameters of types " + string.Join(", ", res.Select((Type ht) => ht.Name)));
+			Debug.LogError("Multiple methods named " + visitor + " found in " + instance.Name + " with parameters of types " + string.Join(", ", res.Select((Type ht) => ht.Name)));
 			return null;
 		}
 	}
@@ -3507,12 +3263,12 @@ internal static class ADOEditorUtility
 		switch (array.Length)
 		{
 		case 0:
-			UnityEngine.Debug.LogError($"Method {connection} not found in {var1.Name} with {dic_max} parameters");
+			Debug.LogError($"Method {connection} not found in {var1.Name} with {dic_max} parameters");
 			return null;
 		case 1:
 			return array[0];
 		default:
-			UnityEngine.Debug.LogError($"Multiple methods named {connection} found in {var1.Name} with {dic_max} parameters");
+			Debug.LogError($"Multiple methods named {connection} found in {var1.Name} with {dic_max} parameters");
 			return null;
 		}
 	}
@@ -3578,7 +3334,7 @@ internal static class ADOEditorUtility
 			texture2D.Apply();
 			return texture2D;
 		}
-		UnityEngine.Debug.LogError("Trimmed texture has zero size.");
+		Debug.LogError("Trimmed texture has zero size.");
 		return null;
 	}
 

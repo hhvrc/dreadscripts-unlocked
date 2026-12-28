@@ -44,35 +44,35 @@
   //     field MethodInfo m_ExpressionMethod
   "DreadScripts.ADOverhaul.AdvisorMethod::m_ExpressionMethod#0x04000374": "beginSplitMethod",
   //     method Void CallIterator()
-  "DreadScripts.ADOverhaul.AdvisorMethod::CallIterator#0x0600037f": "EndSplit",
+  "DreadScripts.ADOverhaul.AdvisorMethod::CallIterator#0x0600037d": "EndSplit",
   //     method Void ChangeIterator(GUIContent)
-  "DreadScripts.ADOverhaul.AdvisorMethod::ChangeIterator#0x06000381": "DrawTitle",
+  "DreadScripts.ADOverhaul.AdvisorMethod::ChangeIterator#0x0600037f": "DrawTitle",
   //     method Void CheckIterator(Object, GUIStyle, Boolean, GUILayoutOption[])
-  "DreadScripts.ADOverhaul.AdvisorMethod::CheckIterator#0x0600037e": "BeginSplit",
+  "DreadScripts.ADOverhaul.AdvisorMethod::CheckIterator#0x0600037c": "BeginSplit",
   //     method MethodInfo ConnectIterator()
-  "DreadScripts.ADOverhaul.AdvisorMethod::ConnectIterator#0x0600037a": "EndLayoutGroupMethod",
+  "DreadScripts.ADOverhaul.AdvisorMethod::ConnectIterator#0x06000378": "EndLayoutGroupMethod",
   //     method MethodInfo ExcludeIterator()
-  "DreadScripts.ADOverhaul.AdvisorMethod::ExcludeIterator#0x06000379": "BeginSplitMethod",
+  "DreadScripts.ADOverhaul.AdvisorMethod::ExcludeIterator#0x06000377": "BeginSplitMethod",
   //     method ConstructorInfo GetIterator()
-  "DreadScripts.ADOverhaul.AdvisorMethod::GetIterator#0x06000378": "SplitterStateConstructor",
+  "DreadScripts.ADOverhaul.AdvisorMethod::GetIterator#0x06000376": "SplitterStateConstructor",
   //     method Void LoginIterator(Object, GUIStyle, GUILayoutOption[])
-  "DreadScripts.ADOverhaul.AdvisorMethod::LoginIterator#0x0600037c": "BeginHorizontalSplit",
+  "DreadScripts.ADOverhaul.AdvisorMethod::LoginIterator#0x0600037a": "BeginHorizontalSplit",
   //     method Void PatchIterator(Object, GUIStyle, GUILayoutOption[])
-  "DreadScripts.ADOverhaul.AdvisorMethod::PatchIterator#0x0600037d": "BeginVerticalSplit",
+  "DreadScripts.ADOverhaul.AdvisorMethod::PatchIterator#0x0600037b": "BeginVerticalSplit",
   //     method Void PrepareIterator(Rect, Color, Single)
-  "DreadScripts.ADOverhaul.AdvisorMethod::PrepareIterator#0x06000384": "DrawUnderline",
+  "DreadScripts.ADOverhaul.AdvisorMethod::PrepareIterator#0x06000382": "DrawUnderline",
   //     method Void PushIterator(Color)
-  "DreadScripts.ADOverhaul.AdvisorMethod::PushIterator#0x06000383": "DrawHorizontalLine",
+  "DreadScripts.ADOverhaul.AdvisorMethod::PushIterator#0x06000381": "DrawHorizontalLine",
   //     method Void RegisterIterator(String)
-  "DreadScripts.ADOverhaul.AdvisorMethod::RegisterIterator#0x06000380": "DrawTitle",
+  "DreadScripts.ADOverhaul.AdvisorMethod::RegisterIterator#0x0600037e": "DrawTitle",
   //     method Type RemoveIterator()
-  "DreadScripts.ADOverhaul.AdvisorMethod::RemoveIterator#0x06000376": "SplitterGUILayoutType",
+  "DreadScripts.ADOverhaul.AdvisorMethod::RemoveIterator#0x06000374": "SplitterGUILayoutType",
   //     method Type ResolveIterator()
-  "DreadScripts.ADOverhaul.AdvisorMethod::ResolveIterator#0x06000377": "SplitterStateType",
+  "DreadScripts.ADOverhaul.AdvisorMethod::ResolveIterator#0x06000375": "SplitterStateType",
   //     method Object SearchIterator(Single[])
-  "DreadScripts.ADOverhaul.AdvisorMethod::SearchIterator#0x0600037b": "CreateSplitterState",
+  "DreadScripts.ADOverhaul.AdvisorMethod::SearchIterator#0x06000379": "CreateSplitterState",
   //     method Void StopIterator(Rect, Color)
-  "DreadScripts.ADOverhaul.AdvisorMethod::StopIterator#0x06000382": "DrawVerticalLine",
+  "DreadScripts.ADOverhaul.AdvisorMethod::StopIterator#0x06000380": "DrawVerticalLine",
   // class AuthenticationSerializerConnector  (4 fields, 3 methods)
   // [RE_NOTES] documented by an earlier session; not re-verified against this export
   "DreadScripts.ADOverhaul.AuthenticationSerializerConnector#0x0200008c": "ReflectionRestoreScope",
@@ -85,7 +85,7 @@
   //     field OrderImporterTask m_ComposerMethod
   "DreadScripts.ADOverhaul.AuthenticationSerializerConnector::m_ComposerMethod#0x04000380": "accessor",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.AuthenticationSerializerConnector::Dispose#0x06000394": "",
+  "DreadScripts.ADOverhaul.AuthenticationSerializerConnector::Dispose#0x06000392": "",
   // struct ContextSerializerConnector : ValueType  (4 fields, 0 methods)
   // [RE_NOTES] documented by an earlier session; not re-verified against this export
   "DreadScripts.ADOverhaul.ContextSerializerConnector#0x02000094": "ReflectionCache",
@@ -2314,14 +2314,14 @@
   //     field Boolean _RequestMethod
   "DreadScripts.ADOverhaul.InfoAccountCollection::_RequestMethod#0x0400037e": "previous",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.InfoAccountCollection::Dispose#0x0600038f": "",
+  "DreadScripts.ADOverhaul.InfoAccountCollection::Dispose#0x0600038d": "",
   // class IssuerMethod  (1 fields, 2 methods)
   // [RE_NOTES] documented by an earlier session; not re-verified against this export
   "DreadScripts.ADOverhaul.IssuerMethod#0x0200008b": "ScrollViewScope",
   //     field Boolean facadeMethod
   "DreadScripts.ADOverhaul.IssuerMethod::facadeMethod#0x0400037f": "began",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.IssuerMethod::Dispose#0x06000391": "",
+  "DreadScripts.ADOverhaul.IssuerMethod::Dispose#0x0600038f": "",
   // class IssuerSerializerAdapter  (3 fields, 16 methods)
   // [RE_NOTES] documented by an earlier session; not re-verified against this export
   "DreadScripts.ADOverhaul.IssuerSerializerAdapter#0x0200005d": "SemVer",
@@ -2371,25 +2371,25 @@
   //     field Object processorMethod
   "DreadScripts.ADOverhaul.OrderImporterTask::processorMethod#0x04000389": "target",
   //     method Object CollectPredicate(String, Type, Object[])
-  "DreadScripts.ADOverhaul.OrderImporterTask::CollectPredicate#0x060003a1": "Invoke",
+  "DreadScripts.ADOverhaul.OrderImporterTask::CollectPredicate#0x0600039f": "Invoke",
   //     method Boolean InterruptPredicate(IEnumerable`1, Type[], MethodInfo[]&)
-  "DreadScripts.ADOverhaul.OrderImporterTask::InterruptPredicate#0x060003a3": "TryFilterByParameterTypes",
+  "DreadScripts.ADOverhaul.OrderImporterTask::InterruptPredicate#0x060003a1": "TryFilterByParameterTypes",
   //     method Object MovePredicate(String, Object[])
-  "DreadScripts.ADOverhaul.OrderImporterTask::MovePredicate#0x0600039f": "Invoke",
+  "DreadScripts.ADOverhaul.OrderImporterTask::MovePredicate#0x0600039d": "Invoke",
   //     method Boolean PrintPredicate(IEnumerable`1, Int32, MethodInfo[]&)
-  "DreadScripts.ADOverhaul.OrderImporterTask::PrintPredicate#0x060003a2": "TryFilterByParameterCount",
+  "DreadScripts.ADOverhaul.OrderImporterTask::PrintPredicate#0x060003a0": "TryFilterByParameterCount",
   //     method T PublishPredicate(String, Object[])
-  "DreadScripts.ADOverhaul.OrderImporterTask::PublishPredicate#0x060003a0": "Invoke",
+  "DreadScripts.ADOverhaul.OrderImporterTask::PublishPredicate#0x0600039e": "Invoke",
   //     method Object ReadPredicate(String)
-  "DreadScripts.ADOverhaul.OrderImporterTask::ReadPredicate#0x0600039b": "GetValue",
+  "DreadScripts.ADOverhaul.OrderImporterTask::ReadPredicate#0x06000399": "GetValue",
   //     method Boolean SelectPredicate(String, Object&)
-  "DreadScripts.ADOverhaul.OrderImporterTask::SelectPredicate#0x0600039d": "TryGetValue",
+  "DreadScripts.ADOverhaul.OrderImporterTask::SelectPredicate#0x0600039b": "TryGetValue",
   //     method Void TestPredicate(String, Object)
-  "DreadScripts.ADOverhaul.OrderImporterTask::TestPredicate#0x0600039c": "SetValue",
+  "DreadScripts.ADOverhaul.OrderImporterTask::TestPredicate#0x0600039a": "SetValue",
   //     method Boolean ViewPredicate(IEnumerable`1, Type, MethodInfo[]&)
-  "DreadScripts.ADOverhaul.OrderImporterTask::ViewPredicate#0x060003a4": "TryFilterByReturnType",
+  "DreadScripts.ADOverhaul.OrderImporterTask::ViewPredicate#0x060003a2": "TryFilterByReturnType",
   //     method Boolean WritePredicate(String, Object)
-  "DreadScripts.ADOverhaul.OrderImporterTask::WritePredicate#0x0600039e": "TrySetValue",
+  "DreadScripts.ADOverhaul.OrderImporterTask::WritePredicate#0x0600039c": "TrySetValue",
   // class TaskConsumerExporter  (3 fields, 7 methods)
   "DreadScripts.ADOverhaul.TaskConsumerExporter#0x02000088": "GUIColorScope",
   //     field Color[] _ParamMethod
@@ -2399,11 +2399,11 @@
   //     field ColoringType m_PrototypeMethod
   "DreadScripts.ADOverhaul.TaskConsumerExporter::m_PrototypeMethod#0x04000377": "channels",
   //     method Void AddIterator()
-  "DreadScripts.ADOverhaul.TaskConsumerExporter::AddIterator#0x06000386": "Capture",
+  "DreadScripts.ADOverhaul.TaskConsumerExporter::AddIterator#0x06000384": "Capture",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.TaskConsumerExporter::Dispose#0x0600038c": "",
+  "DreadScripts.ADOverhaul.TaskConsumerExporter::Dispose#0x0600038a": "",
   //     method Void ValidateIterator(Color)
-  "DreadScripts.ADOverhaul.TaskConsumerExporter::ValidateIterator#0x06000387": "ApplyColor",
+  "DreadScripts.ADOverhaul.TaskConsumerExporter::ValidateIterator#0x06000385": "ApplyColor",
   // enum ColoringType : Enum  (5 fields, 0 methods)
   "DreadScripts.ADOverhaul.TaskConsumerExporter/ColoringType#0x02000089": "",
   //     field ColoringType All
@@ -2440,13 +2440,13 @@
   //     field Module configurationConsumer
   "ModelAccountCollection::configurationConsumer#0x0400039b": "manifestModule",
   //     method Void LogoutRule(Int32)
-  "ModelAccountCollection::LogoutRule#0x060003b3": "BindDelegateFields",
+  "ModelAccountCollection::LogoutRule#0x060003b1": "BindDelegateFields",
   // class ComparatorImporterDescriptor : MulticastDelegate  (0 fields, 4 methods)
   "ModelAccountCollection/ComparatorImporterDescriptor#0x02000099": "ProxyDelegate",
   //     method IAsyncResult BeginInvoke(Object, AsyncCallback, Object)  [virtual — renamed with its overrides]
-  "ModelAccountCollection/ComparatorImporterDescriptor::BeginInvoke#0x060003b8": "",
+  "ModelAccountCollection/ComparatorImporterDescriptor::BeginInvoke#0x060003b6": "",
   //     method Void EndInvoke(IAsyncResult)  [virtual — renamed with its overrides]
-  "ModelAccountCollection/ComparatorImporterDescriptor::EndInvoke#0x060003b9": "",
+  "ModelAccountCollection/ComparatorImporterDescriptor::EndInvoke#0x060003b7": "",
   //     method Void Invoke(Object)  [virtual — renamed with its overrides]
-  "ModelAccountCollection/ComparatorImporterDescriptor::Invoke#0x060003b7": ""
+  "ModelAccountCollection/ComparatorImporterDescriptor::Invoke#0x060003b5": ""
 }

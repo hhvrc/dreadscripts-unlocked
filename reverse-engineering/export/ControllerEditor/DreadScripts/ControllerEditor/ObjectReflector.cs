@@ -10,48 +10,6 @@ namespace DreadScripts.ControllerEditor;
 [DefaultMember("Item")]
 internal class ObjectReflector
 {
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec _QueueThread = new _003C_003Ec();
-
-		public static Func<FieldInfo, string> m_ErrorThread;
-
-		public static Func<PropertyInfo, string> m_SetterThread;
-
-		public static Func<object, bool> connectionThread;
-
-		public static Func<object, Type> _ContextThread;
-
-		public static Func<ParameterInfo, Type> m_RecordThread;
-
-		internal string FillContext(FieldInfo f)
-		{
-			return f.Name;
-		}
-
-		internal string WriteContext(PropertyInfo p)
-		{
-			return p.Name;
-		}
-
-		internal bool ForgotContext(object a)
-		{
-			return a != null;
-		}
-
-		internal Type StopContext(object a)
-		{
-			return a.GetType();
-		}
-
-		internal Type CheckContext(ParameterInfo p)
-		{
-			return p.ParameterType;
-		}
-	}
-
 	internal static readonly Dictionary<Type, TypeReflectionData> reflectionDataCache = new Dictionary<Type, TypeReflectionData>();
 
 	internal readonly object target;
@@ -204,7 +162,8 @@ internal class ObjectReflector
 		control = null;
 		if (res != null)
 		{
-			control = res.Where((MethodInfo m) => !pol.Except(m.GetParameters().Select(_003C_003Ec._QueueThread.CheckContext)).Any()).ToArray();
+			control = res.Where((MethodInfo m) => !pol.Except(from p in m.GetParameters()
+				select p.ParameterType).Any()).ToArray();
 			return control.Length == 1;
 		}
 		return false;

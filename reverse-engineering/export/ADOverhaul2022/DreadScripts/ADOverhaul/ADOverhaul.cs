@@ -7,7 +7,6 @@ using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -1902,47 +1901,6 @@ internal sealed class ADOverhaul
 			ADOEditorUtility.OverrideCustomEditor(targetComponentType, editorOverrideEnabled ? typeof(ContactReceiverEditor) : originalEditorType);
 		}
 
-		[CompilerGenerated]
-		private void DrawShapeSection()
-		{
-			DrawShapeProperties(TargetObject(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, isres2: false);
-		}
-
-		[CompilerGenerated]
-		private void DrawReceiverSection()
-		{
-			DrawTargetAvatarSelector();
-			EditorGUILayout.PropertyField(receiverType);
-			DrawAvatarParameterField(parameter);
-			if (receiverType.hasMultipleDifferentValues || receiverType.enumValueIndex == 1)
-			{
-				EditorGUILayout.PropertyField(minVelocity);
-			}
-			ContactReceiver contactReceiver = TargetObject() as ContactReceiver;
-			if (contactReceiver != null && Application.isPlaying && !base.serializedObject.isEditingMultipleObjects && !string.IsNullOrEmpty(contactReceiver.parameter))
-			{
-				EditorGUI.indentLevel++;
-				using (new EditorGUI.DisabledScope(disabled: true))
-				{
-					EditorGUILayout.FloatField(contactReceiver.parameter, contactReceiver.paramValue);
-				}
-				EditorGUI.indentLevel--;
-			}
-		}
-
-		[CompilerGenerated]
-		private void DrawFilteringSection()
-		{
-			DrawTargetAvatarSelector();
-			using (new GUILayout.HorizontalScope())
-			{
-				DrawPropertyToggleButton(allowSelf, allowSelf.GetContent(), null);
-				DrawPropertyToggleButton(allowOthers, allowOthers.GetContent(), null);
-				DrawPropertyToggleButton(localOnly, localOnly.GetContent(), null);
-			}
-			collisionTagsList.DoLayoutList();
-		}
-
 		UnityEngine.Object TargetObject()
 		{
 			return base.target;
@@ -2124,22 +2082,6 @@ internal sealed class ADOverhaul
 			}
 			editorOverrideEnabled = !isinstance;
 			ADOEditorUtility.OverrideCustomEditor(targetComponentType, editorOverrideEnabled ? typeof(ContactSenderEditor) : originalEditorType);
-		}
-
-		[CompilerGenerated]
-		private void DrawShapeSection()
-		{
-			DrawShapeProperties(TargetObject(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, isres2: false);
-		}
-
-		[CompilerGenerated]
-		private void DrawFilteringSection()
-		{
-			DrawTargetAvatarSelector();
-			using (new GUILayout.VerticalScope())
-			{
-				collisionTagsList.DoLayoutList();
-			}
 		}
 
 		UnityEngine.Object TargetObject()
@@ -2334,12 +2276,6 @@ internal sealed class ADOverhaul
 			SetShapeEditOverlayActive(isvar1: false);
 		}
 
-		[CompilerGenerated]
-		private void DrawShapeSection()
-		{
-			DrawShapeProperties(TargetObject(), new SerializedProperty[8] { shapeType, rootTransform, radius, height, position, rotation, insideBounds, bonesAsSpheres }, RecomputeShapeCapabilities, isres2: true);
-		}
-
 		UnityEngine.Object TargetObject()
 		{
 			return base.target;
@@ -2387,254 +2323,6 @@ internal sealed class ADOverhaul
 				minValue = visitor2;
 				maxValue = attr3;
 				handleMode = def4_length;
-			}
-		}
-
-		[Serializable]
-		[CompilerGenerated]
-		private sealed class _003C_003Ec
-		{
-			public static readonly _003C_003Ec m_ManagerAuthentication = new _003C_003Ec();
-
-			public static Func<bool> workerAuthentication;
-
-			public static Action m_ItemAuthentication;
-
-			public static Action m_IndexerAuthentication;
-
-			public static Action poolAuthentication;
-
-			public static Action m_SystemAuthentication;
-
-			public static Action m_SetterAuthentication;
-
-			public static Func<string, string> ruleAuthentication;
-
-			public static Func<ADOEditorUtility.PhysBoneParameter, bool> structAuthentication;
-
-			public static Action _InterpreterAuthentication;
-
-			public static Action _ParameterAuthentication;
-
-			public static Action m_AttrAuthentication;
-
-			public static Action<VRCPhysBone> objectAuthentication;
-
-			public static Func<ADOEditorUtility.BoneNode, bool> serviceAuthentication;
-
-			public static Func<Keyframe, float> _ReponseAuthentication;
-
-			public static Func<ADOEditorUtility.PhysBoneParameter, bool> _SpecificationAuthentication;
-
-			public static Func<VRCPhysBone, IEnumerable<Transform>> m_WrapperAuthentication;
-
-			internal bool DeleteParams()
-			{
-				using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-				return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-			}
-
-			internal void DefineParams()
-			{
-				bool flag = integrationType.enumValueIndex == 1;
-				DrawBindingRow(0);
-				DrawBindingRow(1, new GUIContent(flag ? "Momentum" : "Spring", spring.tooltip));
-				if (flag)
-				{
-					DrawBindingRow(2);
-				}
-				DrawBindingRow(3);
-				DrawBindingRow(4);
-				DrawBindingRow(5);
-				if (immobileType != null)
-				{
-					EditorGUILayout.PropertyField(immobileType);
-				}
-			}
-
-			internal void DestroyParams()
-			{
-				int enumValueIndex = limitType.enumValueIndex;
-				EditorGUILayout.PropertyField(limitType, new GUIContent("Type"));
-				if (enumValueIndex <= 0)
-				{
-					return;
-				}
-				DrawBindingRow(7);
-				if (enumValueIndex == 3)
-				{
-					DrawBindingRow(8);
-				}
-				EditorGUILayout.PropertyField(limitRotation);
-				using (new GUILayout.HorizontalScope())
-				{
-					EditorGUILayout.LabelField("Limit Rotation Curves");
-					DrawCurveField(PhysBoneEditor.limitRotationXCurve, "X", isproc: false);
-					DrawCurveField(PhysBoneEditor.limitRotationYCurve, "Y", isproc: false);
-					DrawCurveField(limitRotationZCurve, "Z", isproc: false);
-					if (ADOEditorUtility.ClickableButton(ADOEditorUtility.contents().clear, GUI.skin.label, GUILayout.Width(14f)))
-					{
-						SerializedProperty limitRotationXCurve = PhysBoneEditor.limitRotationXCurve;
-						SerializedProperty limitRotationYCurve = PhysBoneEditor.limitRotationYCurve;
-						AnimationCurve animationCurve = (limitRotationZCurve.animationCurveValue = new AnimationCurve());
-						AnimationCurve animationCurveValue = (limitRotationYCurve.animationCurveValue = animationCurve);
-						limitRotationXCurve.animationCurveValue = animationCurveValue;
-					}
-				}
-			}
-
-			internal void NewParams()
-			{
-				DrawPropertyToggleButton(allowCollision, "Allow Collsion", null, GUILayout.ExpandWidth(expand: false));
-			}
-
-			internal void CompareParams()
-			{
-				DrawPropertyToggleButton(allowGrabbing, "Allow Grabbing", null, GUILayout.ExpandWidth(expand: false));
-				DrawPropertyToggleButton(allowPosing, "Allow Posing", null, GUILayout.ExpandWidth(expand: false));
-			}
-
-			internal void VerifyParams()
-			{
-				DrawBindingRowIfPresent(13);
-				DrawBindingRowIfPresent(14);
-				if (version.enumValueIndex > 0)
-				{
-					DrawBindingRowIfPresent(12);
-				}
-			}
-
-			internal string SetParams(string s)
-			{
-				return s.Substring(0, s.LastIndexOf('_'));
-			}
-
-			internal bool SortParams(ADOEditorUtility.PhysBoneParameter pbp2)
-			{
-				return pbp2.hasBackingField;
-			}
-
-			internal void InvokeParams()
-			{
-				DrawPropertyToggleButton(showGizmos, "Show Gizmos", delegate
-				{
-					if ((bool)GetSettings().globalGizmo)
-					{
-						GetSettings().gizmosActive.SetValue(showGizmos.boolValue);
-					}
-				}, GUILayout.ExpandWidth(expand: false));
-				bool flag = GetSettings().globalGizmo;
-				string text = (flag ? "Global Setting" : "Local Setting");
-				using (new GUIColorScope(GUIColorScope.ColoringType.BG, flag, ADOEditorUtility.validColor, ADOEditorUtility.warningColor))
-				{
-					using (new ADOSettings.SettingsChangeScope(ApplyGlobalGizmoSettings))
-					{
-						GetSettings().globalGizmo.SetValue(GUILayout.Toggle(flag, text, GUI.skin.button, GUILayout.ExpandWidth(expand: false)));
-					}
-				}
-			}
-
-			internal void CustomizeParams()
-			{
-				if ((bool)GetSettings().globalGizmo)
-				{
-					GetSettings().gizmosActive.SetValue(showGizmos.boolValue);
-				}
-			}
-
-			internal void ConcatParams()
-			{
-				if (!GetSettings().globalGizmo)
-				{
-					boneOpacity.floatValue = EditorGUILayout.Slider("Bone Opacity", boneOpacity.floatValue, 0f, 1f);
-					limitOpacity.floatValue = EditorGUILayout.Slider("Limit Opacitiy", limitOpacity.floatValue, 0f, 1f);
-				}
-				else
-				{
-					GetSettings().gizmoBoneOpacity.SetValue(EditorGUILayout.Slider("Bone Opacity", GetSettings().gizmoBoneOpacity, 0f, 1f));
-					GetSettings().gizmoLimitOpacity.SetValue(EditorGUILayout.Slider("Limit Opacitiy", GetSettings().gizmoLimitOpacity, 0f, 1f));
-				}
-			}
-
-			internal void MapParams(VRCPhysBone pb)
-			{
-				pb.configHasUpdated = true;
-			}
-
-			internal bool FillParams(ADOEditorUtility.BoneNode b)
-			{
-				if (b.isEndBone)
-				{
-					return !b.isVirtual;
-				}
-				return false;
-			}
-
-			internal float CancelParams(Keyframe k)
-			{
-				return k.value;
-			}
-
-			internal bool LogoutParams(ADOEditorUtility.PhysBoneParameter p)
-			{
-				return p.hasBackingField;
-			}
-
-			internal IEnumerable<Transform> SetupParams(VRCPhysBone pb)
-			{
-				return pb.GetRootTransform().GetComponentsInChildren<Transform>();
-			}
-		}
-
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass108_1
-		{
-			public VRCAvatarDescriptor.CustomAnimLayer configAuthentication;
-
-			public UnityEditor.Animations.AnimatorController m_MockAuthentication;
-		}
-
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass108_2
-		{
-			public ADOEditorUtility.PhysBoneParameter _StateAuthentication;
-
-			public string _FieldAuthentication;
-
-			public _003C_003Ec__DisplayClass108_1 advisorAuthentication;
-
-			internal bool PatchImporter(UnityEngine.AnimatorControllerParameter p)
-			{
-				return p.name == _FieldAuthentication;
-			}
-
-			internal void CheckImporter()
-			{
-				advisorAuthentication.m_MockAuthentication.AddParameterIfMissing(_FieldAuthentication, _StateAuthentication.parameterType, 0f);
-				Log($"Added {_FieldAuthentication} to {advisorAuthentication.configAuthentication.type} ({advisorAuthentication.m_MockAuthentication.name})");
-				RefreshAvatarParameterNames();
-			}
-		}
-
-		[StructLayout(LayoutKind.Auto)]
-		[CompilerGenerated]
-		private struct _003C_003Ec__DisplayClass116_0
-		{
-			public VRCPhysBone[] _MessageAuthentication;
-
-			public VRCPhysBone _PolicyAuthentication;
-		}
-
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass120_1
-		{
-			public float dicAuthentication;
-
-			public Action<SerializedProperty> containerAuthentication;
-
-			internal void MapServer(SerializedProperty sp)
-			{
-				sp.floatValue = dicAuthentication;
 			}
 		}
 
@@ -3084,7 +2772,7 @@ internal sealed class ADOverhaul
 									list.Add(text);
 								}
 							}
-							string[] proc = list.Select(_003C_003Ec.m_ManagerAuthentication.SetParams).Distinct().ToArray();
+							string[] proc = list.Select((string s) => s.Substring(0, s.LastIndexOf('_'))).Distinct().ToArray();
 							string stringValue = parameter.stringValue;
 							using (EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope())
 							{
@@ -3099,27 +2787,25 @@ internal sealed class ADOverhaul
 								if (ADOEditorUtility.IconButton(ADOEditorUtility.contents().create))
 								{
 									GenericMenu genericMenu = new GenericMenu();
-									using (IEnumerator<VRCAvatarDescriptor.CustomAnimLayer> enumerator = selectedAvatar.baseAnimationLayers.Concat(selectedAvatar.specialAnimationLayers).GetEnumerator())
+									foreach (VRCAvatarDescriptor.CustomAnimLayer configAuthentication in selectedAvatar.baseAnimationLayers.Concat(selectedAvatar.specialAnimationLayers))
 									{
-										while (enumerator.MoveNext())
+										UnityEditor.Animations.AnimatorController m_MockAuthentication = configAuthentication.animatorController as UnityEditor.Animations.AnimatorController;
+										if (!(m_MockAuthentication == null))
 										{
-											_003C_003Ec__DisplayClass108_1 _003C_003Ec__DisplayClass108_ = new _003C_003Ec__DisplayClass108_1();
-											_003C_003Ec__DisplayClass108_.configAuthentication = enumerator.Current;
-											_003C_003Ec__DisplayClass108_.m_MockAuthentication = _003C_003Ec__DisplayClass108_.configAuthentication.animatorController as UnityEditor.Animations.AnimatorController;
-											if (!(_003C_003Ec__DisplayClass108_.m_MockAuthentication == null))
+											UnityEngine.AnimatorControllerParameter[] parameters = m_MockAuthentication.parameters;
+											ADOEditorUtility.PhysBoneParameter[] physBoneParameters = ADOEditorUtility.physBoneParameters;
+											for (int i = 0; i < physBoneParameters.Length; i++)
 											{
-												UnityEngine.AnimatorControllerParameter[] parameters = _003C_003Ec__DisplayClass108_.m_MockAuthentication.parameters;
-												ADOEditorUtility.PhysBoneParameter[] physBoneParameters = ADOEditorUtility.physBoneParameters;
-												for (int i = 0; i < physBoneParameters.Length; i++)
+												ADOEditorUtility.PhysBoneParameter _StateAuthentication = physBoneParameters[i];
+												string _FieldAuthentication = parameter.stringValue + _StateAuthentication.suffix;
+												if (!parameters.Any((UnityEngine.AnimatorControllerParameter p) => p.name == _FieldAuthentication))
 												{
-													_003C_003Ec__DisplayClass108_2 _003C_003Ec__DisplayClass108_2 = new _003C_003Ec__DisplayClass108_2();
-													_003C_003Ec__DisplayClass108_2.advisorAuthentication = _003C_003Ec__DisplayClass108_;
-													_003C_003Ec__DisplayClass108_2._StateAuthentication = physBoneParameters[i];
-													_003C_003Ec__DisplayClass108_2._FieldAuthentication = parameter.stringValue + _003C_003Ec__DisplayClass108_2._StateAuthentication.suffix;
-													if (!parameters.Any(_003C_003Ec__DisplayClass108_2.PatchImporter))
+													genericMenu.AddItem(new GUIContent($"{configAuthentication.type}/{_FieldAuthentication}"), on: false, delegate
 													{
-														genericMenu.AddItem(new GUIContent($"{_003C_003Ec__DisplayClass108_2.advisorAuthentication.configAuthentication.type}/{_003C_003Ec__DisplayClass108_2._FieldAuthentication}"), on: false, _003C_003Ec__DisplayClass108_2.CheckImporter);
-													}
+														m_MockAuthentication.AddParameterIfMissing(_FieldAuthentication, _StateAuthentication.parameterType, 0f);
+														Log($"Added {_FieldAuthentication} to {configAuthentication.type} ({m_MockAuthentication.name})");
+														RefreshAvatarParameterNames();
+													});
 												}
 											}
 										}
@@ -3139,7 +2825,7 @@ internal sealed class ADOverhaul
 						using (new EditorGUILayout.HorizontalScope())
 						{
 							GUILayoutUtils.BeginHorizontalSplit(parameterReadoutSplitState, null);
-							foreach (ADOEditorUtility.PhysBoneParameter item in ADOEditorUtility.physBoneParameters.Where(_003C_003Ec.m_ManagerAuthentication.SortParams))
+							foreach (ADOEditorUtility.PhysBoneParameter item in ADOEditorUtility.physBoneParameters.Where((ADOEditorUtility.PhysBoneParameter pbp2) => pbp2.hasBackingField))
 							{
 								using (new EditorGUILayout.VerticalScope())
 								{
@@ -3502,15 +3188,13 @@ internal sealed class ADOverhaul
 
 		private void DrawEndpointHandles(VRCPhysBone[] res, ADOEditorUtility.BoneChainTree result)
 		{
-			_003C_003Ec__DisplayClass116_0 vis = default(_003C_003Ec__DisplayClass116_0);
-			vis._MessageAuthentication = res;
-			vis._PolicyAuthentication = result.physBone;
+			VRCPhysBone _PolicyAuthentication = result.physBone;
 			ADOEditorUtility.BoneNode[] array = result.nodes.Where((ADOEditorUtility.BoneNode b) => b.isEndBone && !b.isVirtual).ToArray();
 			foreach (ADOEditorUtility.BoneNode boneNode in array)
 			{
 				Transform transform = boneNode.transform;
-				Vector3 vector = transform.TransformPoint(vis._PolicyAuthentication.endpointPosition);
-				if (!vis._PolicyAuthentication.showGizmos || vis._PolicyAuthentication.boneOpacity < 0.05f)
+				Vector3 vector = transform.TransformPoint(_PolicyAuthentication.endpointPosition);
+				if (!_PolicyAuthentication.showGizmos || _PolicyAuthentication.boneOpacity < 0.05f)
 				{
 					Handles.DrawLine(transform.position, vector);
 				}
@@ -3554,8 +3238,68 @@ internal sealed class ADOverhaul
 				}
 				if (flag)
 				{
-					ApplyEndpointOffset(transform.InverseTransformVector(vector2 - vector), ref vis);
+					ApplyEndpointOffset(transform.InverseTransformVector(vector2 - vector));
 				}
+			}
+			void ApplyEndpointOffset(Vector3 first)
+			{
+				Event current = Event.current;
+				bool alt = current.alt;
+				if (res.Length != 1)
+				{
+					if (!alt)
+					{
+						if (!current.shift)
+						{
+							VRCPhysBone[] array2 = res;
+							for (int i = 0; i < array2.Length; i++)
+							{
+								OffsetEndpoint(array2[i], first);
+							}
+						}
+						else
+						{
+							Vector3 _MapperAuthentication = OffsetEndpoint(_PolicyAuthentication, first);
+							VRCPhysBone[] array2 = res;
+							foreach (VRCPhysBone vRCPhysBone in array2)
+							{
+								if (vRCPhysBone != _PolicyAuthentication)
+								{
+									EditProperty(vRCPhysBone, endpointPosition.propertyPath, delegate(SerializedProperty sp)
+									{
+										sp.vector3Value = _MapperAuthentication;
+									});
+								}
+							}
+						}
+					}
+					else
+					{
+						OffsetEndpoint(_PolicyAuthentication, first);
+					}
+				}
+				else
+				{
+					OffsetEndpoint(_PolicyAuthentication, first);
+				}
+			}
+			static void EditProperty(VRCPhysBone v, string counter, Action<SerializedProperty> dir)
+			{
+				SerializedObject obj = new SerializedObject(v);
+				obj.UpdateIfRequiredOrScript();
+				SerializedProperty obj2 = obj.FindProperty(counter);
+				dir(obj2);
+				obj.ApplyModifiedProperties();
+			}
+			static Vector3 OffsetEndpoint(VRCPhysBone init, Vector3 map)
+			{
+				Vector3 m_ProcessorAuthentication = Vector3.zero;
+				EditProperty(init, endpointPosition.propertyPath, delegate(SerializedProperty sp)
+				{
+					sp.vector3Value += map;
+					m_ProcessorAuthentication = sp.vector3Value;
+				});
+				return m_ProcessorAuthentication;
 			}
 		}
 
@@ -3807,14 +3551,16 @@ internal sealed class ADOverhaul
 						}
 						else
 						{
-							_003C_003Ec__DisplayClass120_1 _003C_003Ec__DisplayClass120_ = new _003C_003Ec__DisplayClass120_1();
-							_003C_003Ec__DisplayClass120_.dicAuthentication = CalcServer(m_TokenizerAuthentication, delta);
+							float dicAuthentication = CalcServer(m_TokenizerAuthentication, delta);
 							VRCPhysBone[] array3 = instance;
 							foreach (VRCPhysBone vRCPhysBone in array3)
 							{
 								if (vRCPhysBone != m_TokenizerAuthentication)
 								{
-									DeleteServer(vRCPhysBone, _003C_003Ec__DisplayClass120_.MapServer);
+									DeleteServer(vRCPhysBone, delegate(SerializedProperty sp)
+									{
+										sp.floatValue = dicAuthentication;
+									});
 								}
 							}
 						}
@@ -4218,963 +3964,10 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		[CompilerGenerated]
-		private static void ApplyEndpointOffset(Vector3 first, ref _003C_003Ec__DisplayClass116_0 vis)
-		{
-			Event current = Event.current;
-			bool alt = current.alt;
-			if (vis._MessageAuthentication.Length != 1)
-			{
-				if (!alt)
-				{
-					VRCPhysBone[] array;
-					if (!current.shift)
-					{
-						array = vis._MessageAuthentication;
-						for (int i = 0; i < array.Length; i++)
-						{
-							OffsetEndpoint(array[i], first);
-						}
-						return;
-					}
-					Vector3 _MapperAuthentication = OffsetEndpoint(vis._PolicyAuthentication, first);
-					array = vis._MessageAuthentication;
-					foreach (VRCPhysBone vRCPhysBone in array)
-					{
-						if (vRCPhysBone != vis._PolicyAuthentication)
-						{
-							EditProperty(vRCPhysBone, endpointPosition.propertyPath, delegate(SerializedProperty sp)
-							{
-								sp.vector3Value = _MapperAuthentication;
-							});
-						}
-					}
-				}
-				else
-				{
-					OffsetEndpoint(vis._PolicyAuthentication, first);
-				}
-			}
-			else
-			{
-				OffsetEndpoint(vis._PolicyAuthentication, first);
-			}
-		}
-
-		[CompilerGenerated]
-		internal static Vector3 OffsetEndpoint(VRCPhysBone init, Vector3 map)
-		{
-			Vector3 m_ProcessorAuthentication = Vector3.zero;
-			EditProperty(init, endpointPosition.propertyPath, delegate(SerializedProperty sp)
-			{
-				sp.vector3Value += map;
-				m_ProcessorAuthentication = sp.vector3Value;
-			});
-			return m_ProcessorAuthentication;
-		}
-
-		[CompilerGenerated]
-		internal static void EditProperty(VRCPhysBone v, string counter, Action<SerializedProperty> dir)
-		{
-			SerializedObject obj = new SerializedObject(v);
-			obj.UpdateIfRequiredOrScript();
-			SerializedProperty obj2 = obj.FindProperty(counter);
-			dir(obj2);
-			obj.ApplyModifiedProperties();
-		}
-
 		UnityEngine.Object TargetObject()
 		{
 			return base.target;
 		}
-	}
-
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec m_ProcAuthentication = new _003C_003Ec();
-
-		public static Func<bool> configurationContext;
-
-		public static Func<bool> identifierContext;
-
-		public static Func<UnityEngine.Object, ADOEditorUtility.ShapeSnapshot> m_AuthenticationContext;
-
-		public static Func<UnityEngine.Object, ADOEditorUtility.ShapeSnapshot> contextContext;
-
-		public static Func<UnityEngine.Object, ADOEditorUtility.ShapeSnapshot> _SerializerContext;
-
-		public static Func<bool> methodContext;
-
-		public static Func<bool> consumerContext;
-
-		public static Func<bool> utilsContext;
-
-		public static Func<bool> m_PageContext;
-
-		public static Func<bool> m_PropertyContext;
-
-		public static Func<Rect> _SingletonContext;
-
-		public static Action _AccountContext;
-
-		public static Func<Transform, GameObject> m_ParamsContext;
-
-		public static Func<GameObject, IEnumerable<VRCPhysBone>> _ImporterContext;
-
-		public static Func<GameObject, IEnumerable<VRCPhysBoneColliderBase>> _ServerContext;
-
-		public static Func<Transform, GameObject> _WatcherContext;
-
-		public static Func<GameObject, bool> _RegContext;
-
-		public static Func<bool> _ProcessContext;
-
-		public static Func<VRCContactSender, IEnumerable<string>> statusContext;
-
-		public static Func<VRCContactReceiver, IEnumerable<string>> valContext;
-
-		public static Func<string, string> _AdapterContext;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, bool> m_ProxyContext;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, UnityEditor.Animations.AnimatorController> m_RefContext;
-
-		public static Func<UnityEditor.Animations.AnimatorController, bool> m_ComparatorContext;
-
-		public static Func<UnityEditor.Animations.AnimatorController, IEnumerable<UnityEngine.AnimatorControllerParameter>> m_ProductContext;
-
-		public static Func<UnityEngine.AnimatorControllerParameter, string> _IteratorContext;
-
-		public static Func<string, bool> predicateContext;
-
-		public static Func<VRCAvatarDescriptor, bool> collectionContext;
-
-		public static Func<VRCAvatarDescriptor, string> m_InterceptorContext;
-
-		public static Func<UnityEngine.Object, bool> registryContext;
-
-		public static Func<UnityEngine.Object, bool> m_ClientContext;
-
-		public static Action _ObserverContext;
-
-		public static Action m_BroadcasterContext;
-
-		public static Func<bool> _EventContext;
-
-		public static Action<Exception> _RecordContext;
-
-		public static Action m_ResolverContext;
-
-		public static Action<JsonObject> _TagContext;
-
-		public static Action<Exception> filterContext;
-
-		public static Func<ProcessRunner, bool> m_FactoryContext;
-
-		public static Func<string, bool> m_AttributeContext;
-
-		public static Func<(bool, string), bool> m_InstanceContext;
-
-		public static Func<(bool, string), string> m_TaskContext;
-
-		public static Func<(bool, string), bool> _CustomerContext;
-
-		public static Func<(bool, string), string> _DatabaseContext;
-
-		public static Func<bool> helperContext;
-
-		public static Func<bool> _CandidateContext;
-
-		public static Action<JsonObject> readerContext;
-
-		public static Action<Exception> stubContext;
-
-		public static Action _RulesContext;
-
-		public static Action _TestsContext;
-
-		public static Action<JsonObject> definitionContext;
-
-		public static Action<Exception> _InitializerContext;
-
-		public static Action _TokenContext;
-
-		public static GenericMenu.MenuFunction m_GetterContext;
-
-		public static GenericMenu.MenuFunction _ThreadContext;
-
-		public static GenericMenu.MenuFunction algoContext;
-
-		public static GenericMenu.MenuFunction m_RoleContext;
-
-		public static GenericMenu.MenuFunction _VisitorContext;
-
-		public static GenericMenu.MenuFunction invocationContext;
-
-		public static GenericMenu.MenuFunction _ListenerContext;
-
-		public static GenericMenu.MenuFunction _ParserContext;
-
-		public static Action printerContext;
-
-		public static Action<Exception> repositoryContext;
-
-		public static Action descriptorContext;
-
-		public static Func<Task> strategyContext;
-
-		internal bool CollectServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool PrintServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal ADOEditorUtility.ShapeSnapshot InterruptServer(UnityEngine.Object t2)
-		{
-			return new ADOEditorUtility.ShapeSnapshot((VRCPhysBoneCollider)t2);
-		}
-
-		internal ADOEditorUtility.ShapeSnapshot ViewServer(UnityEngine.Object t2)
-		{
-			return new ADOEditorUtility.ShapeSnapshot((VRCContactSender)t2);
-		}
-
-		internal ADOEditorUtility.ShapeSnapshot PostServer(UnityEngine.Object t2)
-		{
-			return new ADOEditorUtility.ShapeSnapshot((VRCContactReceiver)t2);
-		}
-
-		internal bool ListServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool ForgotServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool UpdateServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool SearchServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool LoginServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal Rect PatchServer()
-		{
-			using (new GUILayout.HorizontalScope())
-			{
-				bool flag = GetSettings().hideToolsDuringTesting;
-				string tooltip = (flag ? "Native tools are hidden during test." : "Native tools are visible during test.");
-				using (new GUIColorScope(GUIColorScope.ColoringType.FG, flag, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
-				{
-					if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.contents().customTool)
-					{
-						tooltip = tooltip
-					}))
-					{
-						GetSettings().hideToolsDuringTesting.Toggle();
-						Tools.hidden = false;
-					}
-				}
-				GUILayout.FlexibleSpace();
-				GUILayout.Label("Testing", ADOEditorUtility.styles().centeredBoldRichLabel);
-				Rect lastRect = GUILayoutUtility.GetLastRect();
-				GUILayout.FlexibleSpace();
-				DrawSettingsButton();
-				return lastRect;
-			}
-		}
-
-		internal void CheckServer()
-		{
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
-			{
-				if (ADOEditorUtility.ClickableButton("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
-				{
-					ToggleTestMode();
-				}
-			}
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
-			{
-				if (ADOEditorUtility.ClickableButton("Restart"))
-				{
-					RestartTestMode();
-				}
-			}
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, hasUnappliedTestChanges, ADOEditorUtility.validColor))
-			{
-				using (new EditorGUI.DisabledScope(!hasUnappliedTestChanges))
-				{
-					if (!ADOEditorUtility.ClickableButton("Apply All Changes"))
-					{
-						return;
-					}
-					foreach (UnityEngine.Object item in cloneHasUnappliedChanges.Keys.ToList())
-					{
-						if (cloneHasUnappliedChanges[item])
-						{
-							UnityEngine.Object obj = cloneToOriginal[item];
-							if (obj != null)
-							{
-								Undo.RecordObject(obj, "ADO - Apply Changes");
-								EditorUtility.CopySerialized(item, obj);
-								cloneHasUnappliedChanges[item] = false;
-							}
-						}
-					}
-					hasUnappliedTestChanges = false;
-					PromptForColliderRestart();
-				}
-			}
-		}
-
-		internal GameObject CallServer(Transform t)
-		{
-			return t.root.gameObject;
-		}
-
-		internal IEnumerable<VRCPhysBone> RegisterServer(GameObject o)
-		{
-			return o.GetComponentsInChildren<VRCPhysBone>(includeInactive: true);
-		}
-
-		internal IEnumerable<VRCPhysBoneColliderBase> ChangeServer(GameObject o)
-		{
-			return o.GetComponentsInChildren<VRCPhysBoneColliderBase>(includeInactive: true);
-		}
-
-		internal GameObject StopServer(Transform t)
-		{
-			return t.gameObject;
-		}
-
-		internal bool PushServer(GameObject o)
-		{
-			return o;
-		}
-
-		internal bool PrepareServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal IEnumerable<string> ReadServer(VRCContactSender cs)
-		{
-			return cs.collisionTags;
-		}
-
-		internal IEnumerable<string> TestServer(VRCContactReceiver cr)
-		{
-			return cr.collisionTags;
-		}
-
-		internal string InsertServer(string s)
-		{
-			return "Default/" + s;
-		}
-
-		internal bool EnableServer(VRCAvatarDescriptor.CustomAnimLayer rc)
-		{
-			if (rc.isDefault)
-			{
-				return false;
-			}
-			return rc.animatorController;
-		}
-
-		internal UnityEditor.Animations.AnimatorController AwakeServer(VRCAvatarDescriptor.CustomAnimLayer rc)
-		{
-			return AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(AssetDatabase.GetAssetPath(rc.animatorController));
-		}
-
-		internal bool DisableServer(UnityEditor.Animations.AnimatorController c)
-		{
-			return c;
-		}
-
-		internal IEnumerable<UnityEngine.AnimatorControllerParameter> VisitServer(UnityEditor.Animations.AnimatorController c)
-		{
-			return c.parameters;
-		}
-
-		internal string AssetServer(UnityEngine.AnimatorControllerParameter p)
-		{
-			return p.name;
-		}
-
-		internal bool PopServer(string p)
-		{
-			return !ADOEditorUtility.reservedAvatarParameters.Contains(p);
-		}
-
-		internal bool InstantiateServer(VRCAvatarDescriptor a)
-		{
-			return (UnityEngine.Object)(object)a;
-		}
-
-		internal string RestartServer(VRCAvatarDescriptor x)
-		{
-			return ((UnityEngine.Object)(object)x).name;
-		}
-
-		internal bool ManageServer(UnityEngine.Object b)
-		{
-			if (b != null && cloneHasUnappliedChanges.ContainsKey(b))
-			{
-				return cloneToOriginal[b] != null;
-			}
-			return false;
-		}
-
-		internal bool RateServer(UnityEngine.Object b)
-		{
-			return cloneHasUnappliedChanges[b];
-		}
-
-		internal void CloneServer()
-		{
-			isSendingFeedback = false;
-			feedbackPanelOpen = false;
-			RepaintOpenWindowsDelayed();
-		}
-
-		internal void ComputeServer()
-		{
-			VerifyLicense(testkey: false);
-		}
-
-		internal bool QueryServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal void CountServer(Exception exception)
-		{
-			isVerifyingLicense = false;
-			isLicensed = false;
-			licenseCheckRetryOffered = true;
-			Log($"Something went wrong while verifying license:\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal void StartServer(JsonObject response)
-		{
-			isActivatingLicense = false;
-			HandleServerResponse(response, delegate
-			{
-				licenseKeyEntryRequired = false;
-				GetSettings().a_HasSucceededLastVerification.SetValue(nores: true);
-				VerifyLicense(testkey: true);
-			});
-		}
-
-		internal void RemoveServer()
-		{
-			licenseKeyEntryRequired = false;
-			GetSettings().a_HasSucceededLastVerification.SetValue(nores: true);
-			VerifyLicense(testkey: true);
-		}
-
-		internal void ReflectServer(Exception exception)
-		{
-			isActivatingLicense = false;
-			Log($"Something went wrong activating license!\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal bool ResolveServer(ProcessRunner p)
-		{
-			return p.isFinished;
-		}
-
-		internal bool _003CGenerateHardwareId_003Eb__527_0(string v)
-		{
-			return !string.IsNullOrWhiteSpace(v);
-		}
-
-		internal bool _003CGenerateHardwareId_003Eb__528_0((bool, string) i)
-		{
-			return !i.Item1;
-		}
-
-		internal string _003CGenerateHardwareId_003Eb__529_0((bool, string) i)
-		{
-			return i.Item2;
-		}
-
-		internal bool _003CGenerateHardwareId_003Eb__530_0((bool, string) i)
-		{
-			return !i.Item1;
-		}
-
-		internal string _003CGenerateHardwareId_003Eb__531_0((bool, string) i)
-		{
-			return i.Item2;
-		}
-
-		internal bool ConnectServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool FindServer()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal void AddServer()
-		{
-			List<(string, string)> list = BuildRequestFields("transferlicenserequest");
-			AppendRequestHash(list);
-			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-			{
-				_003C_003Ec__DisplayClass179_0 _003C_003Ec__DisplayClass179_ = new _003C_003Ec__DisplayClass179_0
-				{
-					composerContext = response
-				};
-				isRequestingTransferCode = false;
-				HandleServerResponse(_003C_003Ec__DisplayClass179_.composerContext, _003C_003Ec__DisplayClass179_.RestartReg);
-			}, delegate(Exception exception)
-			{
-				isRequestingTransferCode = false;
-				Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-			}, null, null, RepaintOpenWindowsDelayed);
-		}
-
-		internal void ValidateServer(JsonObject response)
-		{
-			_003C_003Ec__DisplayClass179_0 _003C_003Ec__DisplayClass179_ = new _003C_003Ec__DisplayClass179_0
-			{
-				composerContext = response
-			};
-			isRequestingTransferCode = false;
-			HandleServerResponse(_003C_003Ec__DisplayClass179_.composerContext, _003C_003Ec__DisplayClass179_.RestartReg);
-		}
-
-		internal void CreateServer(Exception exception)
-		{
-			isRequestingTransferCode = false;
-			Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal void IncludeServer()
-		{
-			List<(string, string)> list = BuildRequestFields("transferlicenseconfirm");
-			list.Add(("verification_code", transferVerificationCode));
-			AppendRequestHash(list);
-			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-			{
-				isConfirmingTransfer = false;
-				HandleServerResponse(response, delegate
-				{
-					showingTransferPanel = false;
-					transferCodeSent = false;
-					licenseKeyEntryRequired = false;
-					VerifyLicense(testkey: true);
-				});
-			}, delegate(Exception exception)
-			{
-				isConfirmingTransfer = false;
-				Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-			}, null, null, RepaintOpenWindowsDelayed);
-		}
-
-		internal void RevertServer(JsonObject response)
-		{
-			isConfirmingTransfer = false;
-			HandleServerResponse(response, delegate
-			{
-				showingTransferPanel = false;
-				transferCodeSent = false;
-				licenseKeyEntryRequired = false;
-				VerifyLicense(testkey: true);
-			});
-		}
-
-		internal void RunWatcher()
-		{
-			showingTransferPanel = false;
-			transferCodeSent = false;
-			licenseKeyEntryRequired = false;
-			VerifyLicense(testkey: true);
-		}
-
-		internal void OrderWatcher(Exception exception)
-		{
-			isConfirmingTransfer = false;
-			Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal void CalculateWatcher()
-		{
-			SessionState.EraseString("No1lKII9IzcBAbihub6nCg==updateinfo");
-			ForceUpdateCheck();
-		}
-
-		internal void CalcWatcher()
-		{
-			feedbackPanelOpen.Toggle();
-		}
-
-		internal void DeleteWatcher()
-		{
-			GetSettings().a_VerifyOnDisplay.Toggle();
-			GetSettings().a_VerifyOnProjectLoad.SetValue(nores: false);
-		}
-
-		internal void DefineWatcher()
-		{
-			GetSettings().a_VerifyOnProjectLoad.Toggle();
-			GetSettings().a_VerifyOnDisplay.SetValue(nores: false);
-		}
-
-		internal void DestroyWatcher()
-		{
-			Application.OpenURL("");
-		}
-
-		internal void NewWatcher()
-		{
-			Application.OpenURL(extraMenuLinks[0].Item2);
-		}
-
-		internal void CompareWatcher()
-		{
-			Application.OpenURL("");
-		}
-
-		internal void VerifyWatcher()
-		{
-			Application.OpenURL("https://dreadrith.com/license-tos");
-		}
-
-		internal void SetWatcher()
-		{
-			CheckForUpdate(isparam: false);
-		}
-
-		internal void SortWatcher(Exception exc)
-		{
-			Log($"Something went wrong while checking for an update!\n\n{exc}", CustomLogType.Error);
-		}
-
-		internal void InvokeWatcher()
-		{
-			isCheckingForUpdate = false;
-			RepaintOpenWindowsDelayed();
-		}
-
-		internal async Task CustomizeWatcher()
-		{
-			await Task.Delay(3000);
-			GetSettings().u_updateHidden.SetValue(nores: true);
-			RepaintOpenWindowsDelayed();
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass132_0
-	{
-		public string itemContext;
-
-		internal void EnableWatcher()
-		{
-			bool licenseRestoredFromCache = ADOverhaul.licenseRestoredFromCache;
-			isLicensed = false;
-			ADOverhaul.licenseRestoredFromCache = false;
-			licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-			GetSettings().a_HasSucceededLastVerification.SetValue(nores: false);
-			SessionState.EraseBool(itemContext);
-			ResetConfiguration(licenseRestoredFromCache);
-		}
-
-		internal string AwakeWatcher(string key, ref _003C_003Ec__DisplayClass132_1 _003C_003Ec__DisplayClass132_1_0, ref _003C_003Ec__DisplayClass132_2 _003C_003Ec__DisplayClass132_2_0)
-		{
-			return DecryptSessionValue(SessionState.GetString(HashSessionReadKey(itemContext + key, ref _003C_003Ec__DisplayClass132_2_0), string.Empty), ref _003C_003Ec__DisplayClass132_1_0);
-		}
-
-		internal void DisableWatcher()
-		{
-			List<(string, string)> list = BuildRequestFields("verifylicense");
-			AppendRequestHash(list);
-			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-			{
-				_003C_003Ec__DisplayClass132_3 _003C_003Ec__DisplayClass132_ = new _003C_003Ec__DisplayClass132_3
-				{
-					m_SetterContext = this,
-					_SystemContext = response
-				};
-				isVerifyingLicense = false;
-				licenseKeyEntryRequired = true;
-				HandleServerResponse(_003C_003Ec__DisplayClass132_._SystemContext, _003C_003Ec__DisplayClass132_.RateWatcher, delegate
-				{
-					bool licenseRestoredFromCache = ADOverhaul.licenseRestoredFromCache;
-					isLicensed = false;
-					ADOverhaul.licenseRestoredFromCache = false;
-					licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-					GetSettings().a_HasSucceededLastVerification.SetValue(nores: false);
-					SessionState.EraseBool(itemContext);
-					ResetConfiguration(licenseRestoredFromCache);
-				}, comparesecond2: false);
-			}, _003C_003Ec.m_ProcAuthentication.CountServer, null, null, RepaintOpenWindowsDelayed);
-		}
-
-		internal void VisitWatcher(JsonObject response)
-		{
-			_003C_003Ec__DisplayClass132_3 _003C_003Ec__DisplayClass132_ = new _003C_003Ec__DisplayClass132_3
-			{
-				m_SetterContext = this,
-				_SystemContext = response
-			};
-			isVerifyingLicense = false;
-			licenseKeyEntryRequired = true;
-			HandleServerResponse(_003C_003Ec__DisplayClass132_._SystemContext, _003C_003Ec__DisplayClass132_.RateWatcher, delegate
-			{
-				bool licenseRestoredFromCache = ADOverhaul.licenseRestoredFromCache;
-				isLicensed = false;
-				ADOverhaul.licenseRestoredFromCache = false;
-				licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-				GetSettings().a_HasSucceededLastVerification.SetValue(nores: false);
-				SessionState.EraseBool(itemContext);
-				ResetConfiguration(licenseRestoredFromCache);
-			}, comparesecond2: false);
-		}
-
-		internal void AssetWatcher(string key, string value, ref _003C_003Ec__DisplayClass132_4 _003C_003Ec__DisplayClass132_4_0, ref _003C_003Ec__DisplayClass132_5 _003C_003Ec__DisplayClass132_5_0)
-		{
-			SessionState.SetString(HashSessionWriteKey(itemContext + key, ref _003C_003Ec__DisplayClass132_5_0), EncryptSessionValue(value, ref _003C_003Ec__DisplayClass132_4_0));
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_1
-	{
-		public AesManaged _IndexerContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_2
-	{
-		public HMACSHA1 m_PoolContext;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass132_3
-	{
-		public JsonObject _SystemContext;
-
-		public _003C_003Ec__DisplayClass132_0 m_SetterContext;
-
-		internal void RateWatcher()
-		{
-			try
-			{
-				string text = _SystemContext.Item("date");
-				if (!(RefreshDateStamp() != text))
-				{
-					licenseUsername = _SystemContext.Item("username");
-					licenseVariant = _SystemContext.Item("variant");
-					licenseToken = _SystemContext.Item("token");
-					RefreshLicensedToDisplayName();
-					ComputeDeviceDateFingerprint();
-					string def = _SystemContext.Item("message");
-					if (!licenseRestoredFromCache)
-					{
-						Log(def);
-					}
-					isLicensed = true;
-					GetSettings().a_HasSucceededLastVerification.SetValue(nores: true);
-					EditorPrefs.SetString("No1lKII9IzcBAbihub6nCg==LK", licenseKey);
-					_003C_003Ec__DisplayClass132_4 _003C_003Ec__DisplayClass132_4_ = default(_003C_003Ec__DisplayClass132_4);
-					_003C_003Ec__DisplayClass132_4_.ruleContext = new AesManaged();
-					try
-					{
-						_003C_003Ec__DisplayClass132_4_.ruleContext.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
-						_003C_003Ec__DisplayClass132_4_.ruleContext.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
-						_003C_003Ec__DisplayClass132_5 _003C_003Ec__DisplayClass132_5_ = default(_003C_003Ec__DisplayClass132_5);
-						_003C_003Ec__DisplayClass132_5_._StructContext = new HMACSHA1(Encoding.UTF8.GetBytes(m_SetterContext.itemContext));
-						try
-						{
-							m_SetterContext.AssetWatcher("date", currentDateStamp, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							m_SetterContext.AssetWatcher("u", licenseUsername, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							m_SetterContext.AssetWatcher("v", licenseVariant, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							m_SetterContext.AssetWatcher("r", licenseToken, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							m_SetterContext.AssetWatcher("m", hardwareId, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-						}
-						finally
-						{
-							if (_003C_003Ec__DisplayClass132_5_._StructContext != null)
-							{
-								((IDisposable)_003C_003Ec__DisplayClass132_5_._StructContext).Dispose();
-							}
-						}
-					}
-					finally
-					{
-						if (_003C_003Ec__DisplayClass132_4_.ruleContext != null)
-						{
-							((IDisposable)_003C_003Ec__DisplayClass132_4_.ruleContext).Dispose();
-						}
-					}
-					SessionState.SetBool(m_SetterContext.itemContext, value: true);
-					if (!new Func<bool>(_003C_003Ec.m_ProcAuthentication.QueryServer)())
-					{
-						m_SetterContext.EnableWatcher();
-					}
-					FlushLicensedCallbacks(istask: false);
-				}
-				else
-				{
-					Log("Date Mismatch! Please make sure your system's date is correct.\nLocal: " + currentDateStamp + "  |  Remote: " + text, CustomLogType.Error);
-					licenseCheckRetryOffered = true;
-					m_SetterContext.EnableWatcher();
-				}
-			}
-			catch (Exception exception)
-			{
-				UnityEngine.Debug.LogException(exception);
-			}
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_4
-	{
-		public AesManaged ruleContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_5
-	{
-		public HMACSHA1 _StructContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass138_1
-	{
-		public AesManaged _StateContext;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass138_3
-	{
-		public string[] m_AdvisorContext;
-
-		internal bool StopReg(string v)
-		{
-			return v == m_AdvisorContext[0];
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass179_0
-	{
-		public JsonObject composerContext;
-
-		internal void RestartReg()
-		{
-			transferTargetEmail = composerContext.Item("transfer_email");
-			transferCodeSent = true;
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_0
-	{
-		public bool m_MappingContext;
-
-		public UnityEngine.Object queueContext;
-
-		public UnityEngine.Object[] m_ProcessorContext;
-
-		public ADOEditorUtility.ShapeSnapshot[] m_TokenizerContext;
-
-		public int _ExceptionContext;
-
-		public int m_ValueContext;
-
-		public Vector3 m_ErrorContext;
-
-		public float _ProducerContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_1
-	{
-		public float _TemplateContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_2
-	{
-		public float m_WriterContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_3
-	{
-		public Vector3 m_ClassContext;
-
-		public Vector3 _DicContext;
-
-		public Vector3 m_ContainerContext;
-
-		public Vector3 schemaContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass54_0
-	{
-		public List<Transform> bridgeContext;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass86_0
-	{
-		public SerializedProperty serializerSerializer;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass86_1
-	{
-		public UnityEditor.Animations.AnimatorController _MethodSerializer;
 	}
 
 	private static bool physBoneReflectionResolved;
@@ -5442,9 +4235,6 @@ internal sealed class ADOverhaul
 
 	private static void DrawShapeHandles(UnityEngine.Object task, UnityEngine.Object[] reg, int proc_Ptr, Color selection2)
 	{
-		_003C_003Ec__DisplayClass46_0 col = default(_003C_003Ec__DisplayClass46_0);
-		col.queueContext = task;
-		col.m_ProcessorContext = reg;
 		if (Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter || Event.current.keyCode == KeyCode.Escape))
 		{
 			editingRotation = false;
@@ -5452,35 +4242,36 @@ internal sealed class ADOverhaul
 			editingHeight = false;
 			editingRadius = false;
 		}
-		if (!col.queueContext)
+		if (!task)
 		{
 			return;
 		}
 		Handles.color = selection2;
-		col._ExceptionContext = 0;
-		for (int i = 0; i < col.m_ProcessorContext.Length; i++)
+		int _ExceptionContext = 0;
+		for (int i = 0; i < reg.Length; i++)
 		{
-			if (col.m_ProcessorContext[i] == col.queueContext)
+			if (reg[i] == task)
 			{
-				col._ExceptionContext = i;
+				_ExceptionContext = i;
 				break;
 			}
 		}
+		ADOEditorUtility.ShapeSnapshot[] m_TokenizerContext;
 		switch (proc_Ptr)
 		{
 		default:
-			col.m_TokenizerContext = col.m_ProcessorContext.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactReceiver)t2)).ToArray();
+			m_TokenizerContext = reg.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactReceiver)t2)).ToArray();
 			break;
 		case 1:
-			col.m_TokenizerContext = col.m_ProcessorContext.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactSender)t2)).ToArray();
+			m_TokenizerContext = reg.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactSender)t2)).ToArray();
 			break;
 		case 0:
-			col.m_TokenizerContext = col.m_ProcessorContext.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCPhysBoneCollider)t2)).ToArray();
+			m_TokenizerContext = reg.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCPhysBoneCollider)t2)).ToArray();
 			break;
 		}
-		Transform rootTransform = col.m_TokenizerContext[col._ExceptionContext].rootTransform;
-		col._ProducerContext = GetMaxLossyScale(rootTransform);
-		int shapeType = col.m_TokenizerContext[col._ExceptionContext].shapeType;
+		Transform rootTransform = m_TokenizerContext[_ExceptionContext].rootTransform;
+		float _ProducerContext = GetMaxLossyScale(rootTransform);
+		int shapeType = m_TokenizerContext[_ExceptionContext].shapeType;
 		if (!((Func<bool>)delegate
 		{
 			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
@@ -5489,66 +4280,66 @@ internal sealed class ADOverhaul
 		{
 			return;
 		}
-		Quaternion quaternion = rootTransform.rotation * col.m_TokenizerContext[col._ExceptionContext].rotation;
-		col.m_ErrorContext = rootTransform.TransformPoint(col.m_TokenizerContext[col._ExceptionContext].position);
+		Quaternion quaternion = rootTransform.rotation * m_TokenizerContext[_ExceptionContext].rotation;
+		Vector3 m_ErrorContext = rootTransform.TransformPoint(m_TokenizerContext[_ExceptionContext].position);
 		Vector3 vector = quaternion * Vector3.up;
-		float num = col.m_TokenizerContext[col._ExceptionContext].height * 0.5f - col.m_TokenizerContext[col._ExceptionContext].radius;
-		float num2 = col.m_TokenizerContext[col._ExceptionContext].radius * col._ProducerContext;
+		float num = m_TokenizerContext[_ExceptionContext].height * 0.5f - m_TokenizerContext[_ExceptionContext].radius;
+		float num2 = m_TokenizerContext[_ExceptionContext].radius * _ProducerContext;
 		Vector3 vector2 = num2 * vector;
-		Vector3 vector3 = col.m_ErrorContext + Mathf.Max(num * col._ProducerContext, 0f) * (rootTransform.rotation * col.m_TokenizerContext[col._ExceptionContext].rotation * Vector3.up);
-		Vector3 vector4 = col.m_ErrorContext - Mathf.Max(num * col._ProducerContext, 0f) * (rootTransform.rotation * col.m_TokenizerContext[col._ExceptionContext].rotation * Vector3.up);
-		col.m_ValueContext = (Event.current.shift ? 2 : (Event.current.alt ? 1 : 0));
-		col.m_MappingContext = col.m_ValueContext == 1;
+		Vector3 vector3 = m_ErrorContext + Mathf.Max(num * _ProducerContext, 0f) * (rootTransform.rotation * m_TokenizerContext[_ExceptionContext].rotation * Vector3.up);
+		Vector3 vector4 = m_ErrorContext - Mathf.Max(num * _ProducerContext, 0f) * (rootTransform.rotation * m_TokenizerContext[_ExceptionContext].rotation * Vector3.up);
+		int m_ValueContext = (Event.current.shift ? 2 : (Event.current.alt ? 1 : 0));
+		bool m_MappingContext = m_ValueContext == 1;
 		if (editingPosition)
 		{
 			using EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope();
 			bool flag = Tools.pivotRotation == PivotRotation.Local;
-			Vector3 vector5 = Handles.PositionHandle(col.m_ErrorContext, flag ? quaternion : Quaternion.identity);
+			Vector3 vector5 = Handles.PositionHandle(m_ErrorContext, flag ? quaternion : Quaternion.identity);
 			if (changeCheckScope.changed)
 			{
-				if (!col.m_MappingContext)
+				if (!m_MappingContext)
 				{
-					Undo.RecordObjects(col.m_ProcessorContext, "Adjust Position");
+					Undo.RecordObjects(reg, "Adjust Position");
 				}
 				else
 				{
-					Undo.RecordObject(col.queueContext, "Adjust Position");
+					Undo.RecordObject(task, "Adjust Position");
 				}
-				Vector3 vector6 = vector5 - col.m_ErrorContext;
-				if (flag || col.m_ValueContext != 0)
+				Vector3 vector6 = vector5 - m_ErrorContext;
+				if (flag || m_ValueContext != 0)
 				{
 					vector6 = rootTransform.InverseTransformVector(vector6);
 				}
-				switch (col.m_ValueContext)
+				switch (m_ValueContext)
 				{
 				case 0:
 				{
-					for (int num4 = 0; num4 < col.m_TokenizerContext.Length; num4++)
+					for (int num4 = 0; num4 < m_TokenizerContext.Length; num4++)
 					{
 						if (!flag)
 						{
-							col.m_TokenizerContext[num4].position += col.m_TokenizerContext[num4].rootTransform.InverseTransformVector(vector6);
+							m_TokenizerContext[num4].position += m_TokenizerContext[num4].rootTransform.InverseTransformVector(vector6);
 						}
-						else if (!(col.m_TokenizerContext[num4].source == col.m_TokenizerContext[col._ExceptionContext].source))
+						else if (!(m_TokenizerContext[num4].source == m_TokenizerContext[_ExceptionContext].source))
 						{
-							col.m_TokenizerContext[num4].position += col.m_TokenizerContext[num4].rotation * Quaternion.Inverse(col.m_TokenizerContext[col._ExceptionContext].rotation) * vector6;
+							m_TokenizerContext[num4].position += m_TokenizerContext[num4].rotation * Quaternion.Inverse(m_TokenizerContext[_ExceptionContext].rotation) * vector6;
 						}
 						else
 						{
-							col.m_TokenizerContext[col._ExceptionContext].position += vector6;
+							m_TokenizerContext[_ExceptionContext].position += vector6;
 						}
 					}
 					break;
 				}
 				case 1:
-					col.m_TokenizerContext[col._ExceptionContext].position += vector6;
+					m_TokenizerContext[_ExceptionContext].position += vector6;
 					break;
 				case 2:
 				{
-					col.m_TokenizerContext[col._ExceptionContext].position += vector6;
-					for (int num3 = 0; num3 < col.m_TokenizerContext.Length; num3++)
+					m_TokenizerContext[_ExceptionContext].position += vector6;
+					for (int num3 = 0; num3 < m_TokenizerContext.Length; num3++)
 					{
-						col.m_TokenizerContext[num3].position = col.m_TokenizerContext[col._ExceptionContext].position;
+						m_TokenizerContext[num3].position = m_TokenizerContext[_ExceptionContext].position;
 					}
 					break;
 				}
@@ -5566,29 +4357,29 @@ internal sealed class ADOverhaul
 		if (editingRotation && shapeType != 0)
 		{
 			using EditorGUI.ChangeCheckScope changeCheckScope2 = new EditorGUI.ChangeCheckScope();
-			Quaternion quaternion2 = Handles.RotationHandle(quaternion, col.m_ErrorContext);
+			Quaternion quaternion2 = Handles.RotationHandle(quaternion, m_ErrorContext);
 			if (changeCheckScope2.changed)
 			{
-				if (!col.m_MappingContext)
+				if (!m_MappingContext)
 				{
-					Undo.RecordObjects(col.m_ProcessorContext, "Adjust Rotation");
+					Undo.RecordObjects(reg, "Adjust Rotation");
 				}
 				else
 				{
-					Undo.RecordObject(col.queueContext, "Adjust Rotation");
+					Undo.RecordObject(task, "Adjust Rotation");
 				}
 				Quaternion rotation = Quaternion.Euler((Quaternion.Inverse(rootTransform.rotation) * quaternion2).eulerAngles);
-				switch (col.m_ValueContext)
+				switch (m_ValueContext)
 				{
 				case 1:
-					col.m_TokenizerContext[col._ExceptionContext].rotation = rotation;
+					m_TokenizerContext[_ExceptionContext].rotation = rotation;
 					break;
 				case 0:
 				case 2:
 				{
-					for (int num5 = 0; num5 < col.m_TokenizerContext.Length; num5++)
+					for (int num5 = 0; num5 < m_TokenizerContext.Length; num5++)
 					{
-						col.m_TokenizerContext[num5].rotation = rotation;
+						m_TokenizerContext[num5].rotation = rotation;
 					}
 					break;
 				}
@@ -5598,21 +4389,87 @@ internal sealed class ADOverhaul
 		if (editingRadius && shapeType != 2)
 		{
 			bool flag2 = shapeType == 1;
-			_003C_003Ec__DisplayClass46_1 third = default(_003C_003Ec__DisplayClass46_1);
+			float _TemplateContext;
 			using (EditorGUI.ChangeCheckScope changeCheckScope3 = new EditorGUI.ChangeCheckScope())
 			{
-				Vector3 position = (flag2 ? vector3 : col.m_ErrorContext);
+				Vector3 position = (flag2 ? vector3 : m_ErrorContext);
 				Quaternion rotation2 = (flag2 ? quaternion : Quaternion.identity);
-				third._TemplateContext = Handles.RadiusHandle(rotation2, position, num2, handlesOnly: true) / col._ProducerContext;
-				ApplyRadiusChange(changeCheckScope3.changed, ref col, ref third);
+				_TemplateContext = Handles.RadiusHandle(rotation2, position, num2, handlesOnly: true) / _ProducerContext;
+				ApplyRadiusChange(changeCheckScope3.changed);
 			}
 			if (flag2)
 			{
 				using EditorGUI.ChangeCheckScope changeCheckScope4 = new EditorGUI.ChangeCheckScope();
-				third._TemplateContext = Handles.RadiusHandle(quaternion, vector4, num2, handlesOnly: true) / col._ProducerContext;
-				ApplyRadiusChange(changeCheckScope4.changed, ref col, ref third);
+				_TemplateContext = Handles.RadiusHandle(quaternion, vector4, num2, handlesOnly: true) / _ProducerContext;
+				ApplyRadiusChange(changeCheckScope4.changed);
+			}
+			void ApplyRadiusChange(bool testident)
+			{
+				float m_WriterContext;
+				if (testident)
+				{
+					if (!m_MappingContext)
+					{
+						Undo.RecordObjects(reg, "Adjust Radius");
+					}
+					else
+					{
+						Undo.RecordObject(task, "Adjust Radius");
+					}
+					m_WriterContext = _TemplateContext - m_TokenizerContext[_ExceptionContext].radius;
+					switch (m_ValueContext)
+					{
+					case 0:
+					{
+						for (int k = 0; k < m_TokenizerContext.Length; k++)
+						{
+							OffsetRadiusAndHeight(m_TokenizerContext[k], out m_TokenizerContext[k].radius, out m_TokenizerContext[k].height);
+						}
+						break;
+					}
+					case 1:
+						OffsetRadiusAndHeight(m_TokenizerContext[_ExceptionContext], out m_TokenizerContext[_ExceptionContext].radius, out m_TokenizerContext[_ExceptionContext].height);
+						break;
+					case 2:
+					{
+						OffsetRadiusAndHeight(m_TokenizerContext[_ExceptionContext], out m_TokenizerContext[_ExceptionContext].radius, out m_TokenizerContext[_ExceptionContext].height);
+						for (int j = 0; j < m_TokenizerContext.Length; j++)
+						{
+							if (j != _ExceptionContext)
+							{
+								m_TokenizerContext[j].radius = m_TokenizerContext[_ExceptionContext].radius;
+								if (m_TokenizerContext[j].shapeType != 0)
+								{
+									m_TokenizerContext[j].height += m_WriterContext * 2f;
+								}
+								else
+								{
+									m_TokenizerContext[j].height = m_TokenizerContext[j].radius * 2f;
+								}
+							}
+						}
+						break;
+					}
+					}
+				}
+				void OffsetRadiusAndHeight(ADOEditorUtility.ShapeSnapshot key, out float counter, out float consumer)
+				{
+					counter = key.radius + m_WriterContext;
+					if (key.shapeType == 0)
+					{
+						consumer = counter * 2f;
+					}
+					else
+					{
+						consumer = key.height + m_WriterContext * 2f;
+					}
+				}
 			}
 		}
+		Vector3 m_ContainerContext;
+		Vector3 schemaContext;
+		Vector3 m_ClassContext;
+		Vector3 _DicContext;
 		if (editingHeight && shapeType == 1)
 		{
 			if (!((Func<bool>)delegate
@@ -5623,20 +4480,19 @@ internal sealed class ADOverhaul
 			{
 				return;
 			}
-			_003C_003Ec__DisplayClass46_3 v = default(_003C_003Ec__DisplayClass46_3);
-			v.m_ContainerContext = Vector3.zero;
-			v.schemaContext = Vector3.zero;
-			v.m_ClassContext = vector3 + vector2;
-			v._DicContext = vector4 - vector2;
+			m_ContainerContext = Vector3.zero;
+			schemaContext = Vector3.zero;
+			m_ClassContext = vector3 + vector2;
+			_DicContext = vector4 - vector2;
 			using (EditorGUI.ChangeCheckScope changeCheckScope5 = new EditorGUI.ChangeCheckScope())
 			{
-				v.m_ContainerContext = Handles.Slider(v.m_ClassContext, vector);
-				ApplyHeightChange(changeCheckScope5.changed, forcecounter: true, ref col, ref v);
+				m_ContainerContext = Handles.Slider(m_ClassContext, vector);
+				ApplyHeightChange(changeCheckScope5.changed, forcecounter: true);
 			}
 			using (EditorGUI.ChangeCheckScope changeCheckScope6 = new EditorGUI.ChangeCheckScope())
 			{
-				v.schemaContext = Handles.Slider(v._DicContext, vector * -1f);
-				ApplyHeightChange(changeCheckScope6.changed, forcecounter: false, ref col, ref v);
+				schemaContext = Handles.Slider(_DicContext, vector * -1f);
+				ApplyHeightChange(changeCheckScope6.changed, forcecounter: false);
 			}
 			if (!((Func<bool>)delegate
 			{
@@ -5647,10 +4503,51 @@ internal sealed class ADOverhaul
 				return;
 			}
 		}
-		ADOEditorUtility.ShapeSnapshot[] array = col.m_TokenizerContext;
+		ADOEditorUtility.ShapeSnapshot[] array = m_TokenizerContext;
 		foreach (ADOEditorUtility.ShapeSnapshot shapeSnapshot in array)
 		{
 			shapeSnapshot.Apply();
+		}
+		void ApplyHeightChange(bool nores, bool forcecounter)
+		{
+			if (nores)
+			{
+				if (!m_MappingContext)
+				{
+					Undo.RecordObjects(reg, "Adjust Height");
+				}
+				else
+				{
+					Undo.RecordObject(task, "Adjust Height");
+				}
+				Vector3 vector7 = (forcecounter ? m_ClassContext : _DicContext);
+				Vector3 vector8 = (forcecounter ? m_ContainerContext : schemaContext);
+				bool flag3 = (m_ErrorContext - vector8).magnitude < (m_ErrorContext - vector7).magnitude;
+				float num7 = (vector8 - vector7).magnitude * (float)(flag3 ? (-1) : 1) * 2f / _ProducerContext;
+				switch (m_ValueContext)
+				{
+				case 0:
+				{
+					for (int k = 0; k < m_TokenizerContext.Length; k++)
+					{
+						m_TokenizerContext[k].height += num7;
+					}
+					break;
+				}
+				case 1:
+					m_TokenizerContext[_ExceptionContext].height += num7;
+					break;
+				case 2:
+				{
+					m_TokenizerContext[_ExceptionContext].height += num7;
+					for (int j = 0; j < m_TokenizerContext.Length; j++)
+					{
+						m_TokenizerContext[j].height = m_TokenizerContext[_ExceptionContext].height;
+					}
+					break;
+				}
+				}
+			}
 		}
 	}
 
@@ -5904,8 +4801,7 @@ internal sealed class ADOverhaul
 		cloneToOriginal = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
 		cloneHasUnappliedChanges = new Dictionary<UnityEngine.Object, bool>();
 		hasUnappliedTestChanges = false;
-		_003C_003Ec__DisplayClass54_0 pol = default(_003C_003Ec__DisplayClass54_0);
-		pol.bridgeContext = new List<Transform>();
+		List<Transform> bridgeContext = new List<Transform>();
 		testSourceRoots = Selection.transforms.Select((Transform t) => t.root.gameObject).Distinct().ToArray();
 		VRCPhysBone[] componentsToFind = testSourceRoots.SelectMany((GameObject o) => o.GetComponentsInChildren<VRCPhysBone>(includeInactive: true)).ToArray();
 		VRCPhysBoneColliderBase[] componentsToFind2 = testSourceRoots.SelectMany((GameObject o) => o.GetComponentsInChildren<VRCPhysBoneColliderBase>(includeInactive: true)).ToArray();
@@ -5940,8 +4836,8 @@ internal sealed class ADOverhaul
 						Selection.activeGameObject = value2.gameObject;
 					}
 				}
-				RegisterTestClones(dictionary, ref pol);
-				RegisterTestClones(dictionary2, ref pol);
+				RegisterTestClones<VRCPhysBone>(dictionary);
+				RegisterTestClones<VRCPhysBoneColliderBase>(dictionary2);
 				gameObject.SetActive(value: false);
 			}
 			testPhysBoneManager = testRoot.AddComponent<PhysBoneManager>();
@@ -5954,7 +4850,7 @@ internal sealed class ADOverhaul
 			testColliders = testRoot.GetComponentsInChildren<VRCPhysBoneCollider>(includeInactive: true);
 			testColliderEnabled = new bool[testColliders.Length];
 			testColliderStarted = new bool[testColliders.Length];
-			UnityEngine.Object[] objects = pol.bridgeContext.Select((Transform t) => t.gameObject).ToArray();
+			UnityEngine.Object[] objects = bridgeContext.Select((Transform t) => t.gameObject).ToArray();
 			Selection.objects = objects;
 			EditorApplication.update = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.update, new EditorApplication.CallbackFunction(TickTestSimulation));
 			EditorApplication.update = (EditorApplication.CallbackFunction)Delegate.Combine(EditorApplication.update, new EditorApplication.CallbackFunction(TickTestSimulation));
@@ -5964,6 +4860,19 @@ internal sealed class ADOverhaul
 		else
 		{
 			Log("No Active Objects with PhysBones found in the scene.", CustomLogType.Error);
+		}
+		void RegisterTestClones<T>(Dictionary<T, T> instance) where T : Component
+		{
+			foreach (KeyValuePair<T, T> item in instance)
+			{
+				originalToClone.Add(item.Key, item.Value);
+				cloneToOriginal.Add(item.Value, item.Key);
+				cloneHasUnappliedChanges.Add(item.Value, value: false);
+				if (selectedObjectsBeforeTest.Contains(item.Key.gameObject))
+				{
+					bridgeContext.Add(item.Value.transform);
+				}
+			}
 		}
 	}
 
@@ -6448,21 +5357,19 @@ internal sealed class ADOverhaul
 
 	private static void DrawAvatarParameterField(SerializedProperty task)
 	{
-		_003C_003Ec__DisplayClass86_0 visitor = default(_003C_003Ec__DisplayClass86_0);
-		visitor.serializerSerializer = task;
 		using (new GUILayout.HorizontalScope())
 		{
-			EditorGUILayout.PropertyField(visitor.serializerSerializer);
+			EditorGUILayout.PropertyField(task);
 			int selectedIndex = -1;
 			using (EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope())
 			{
 				selectedIndex = EditorGUILayout.Popup(selectedIndex, avatarParameterNames, "textfielddropdown", GUILayout.Width(18f));
 				if (changeCheckScope.changed)
 				{
-					visitor.serializerSerializer.stringValue = avatarParameterNames[selectedIndex];
+					task.stringValue = avatarParameterNames[selectedIndex];
 				}
 			}
-			if (visitor.serializerSerializer.hasMultipleDifferentValues || string.IsNullOrEmpty(visitor.serializerSerializer.stringValue))
+			if (task.hasMultipleDifferentValues || string.IsNullOrEmpty(task.stringValue))
 			{
 				return;
 			}
@@ -6470,11 +5377,11 @@ internal sealed class ADOverhaul
 			BuildLayerParameterOptions(avatarPlayableLayerNames, avatarPlayableLayerTypes, new string[3] { "Bool", "Int", "Float" }, out var cfg, out var pred);
 			EditorGUI.BeginChangeCheck();
 			int idx_v = EditorGUI.IntPopup(controlRect, -1, cfg, pred);
+			UnityEditor.Animations.AnimatorController _MethodSerializer;
 			if (EditorGUI.EndChangeCheck())
 			{
 				int[] array = SplitDigits(idx_v, 2);
-				_003C_003Ec__DisplayClass86_1 field = default(_003C_003Ec__DisplayClass86_1);
-				if (!selectedAvatar.TryGetAnimatorController((VRCAvatarDescriptor.AnimLayerType)array[0], out field._MethodSerializer))
+				if (!selectedAvatar.TryGetAnimatorController((VRCAvatarDescriptor.AnimLayerType)array[0], out _MethodSerializer))
 				{
 					Log("Couldn't fetch selected playable layer!", CustomLogType.Error);
 				}
@@ -6483,19 +5390,23 @@ internal sealed class ADOverhaul
 					switch (array[1])
 					{
 					case 0:
-						LogParameterAddResult(field._MethodSerializer.AddParameterIfMissing(visitor.serializerSerializer.stringValue, UnityEngine.AnimatorControllerParameterType.Bool, 0f), ref visitor, ref field);
+						LogParameterAddResult(_MethodSerializer.AddParameterIfMissing(task.stringValue, UnityEngine.AnimatorControllerParameterType.Bool, 0f));
 						break;
 					case 1:
-						LogParameterAddResult(field._MethodSerializer.AddParameterIfMissing(visitor.serializerSerializer.stringValue, UnityEngine.AnimatorControllerParameterType.Int, 0f), ref visitor, ref field);
+						LogParameterAddResult(_MethodSerializer.AddParameterIfMissing(task.stringValue, UnityEngine.AnimatorControllerParameterType.Int, 0f));
 						break;
 					case 2:
-						LogParameterAddResult(field._MethodSerializer.AddParameterIfMissing(visitor.serializerSerializer.stringValue, UnityEngine.AnimatorControllerParameterType.Float, 0f), ref visitor, ref field);
+						LogParameterAddResult(_MethodSerializer.AddParameterIfMissing(task.stringValue, UnityEngine.AnimatorControllerParameterType.Float, 0f));
 						break;
 					}
 				}
 			}
 			controlRect.x += 3f;
 			GUI.Label(controlRect, "Add");
+			void LogParameterAddResult(bool rejectkey)
+			{
+				Log(rejectkey ? (task.stringValue + " added to " + _MethodSerializer.name) : (task.stringValue + " already exists in " + _MethodSerializer.name));
+			}
 		}
 	}
 
@@ -6718,7 +5629,6 @@ internal sealed class ADOverhaul
 
 	private static void VerifyLicense(bool testkey)
 	{
-		_003C_003Ec__DisplayClass132_0 CS_0024_003C_003E8__locals10 = new _003C_003Ec__DisplayClass132_0();
 		if ((!ADOSettings.Instance().a_VerifyOnDisplay.GetValue() && !ADOSettings.Instance().a_VerifyOnProjectLoad.GetValue() && !testkey) || (licenseKeyEntryRequired && !licenseCheckRetryOffered) || isVerifyingLicense)
 		{
 			return;
@@ -6726,27 +5636,27 @@ internal sealed class ADOverhaul
 		licenseCheckRetryOffered = false;
 		isVerifyingLicense = true;
 		licenseCheckedThisSession = true;
-		CS_0024_003C_003E8__locals10.itemContext = "No1lKII9IzcBAbihub6nCg==" + EditorAnalyticsSessionInfo.id;
+		string itemContext = "No1lKII9IzcBAbihub6nCg==" + EditorAnalyticsSessionInfo.id;
+		AesManaged _IndexerContext;
+		HMACSHA1 m_PoolContext;
 		try
 		{
-			if (SessionState.GetBool(CS_0024_003C_003E8__locals10.itemContext, defaultValue: false))
+			if (SessionState.GetBool(itemContext, defaultValue: false))
 			{
-				_003C_003Ec__DisplayClass132_1 _003C_003Ec__DisplayClass132_1_ = default(_003C_003Ec__DisplayClass132_1);
-				_003C_003Ec__DisplayClass132_1_._IndexerContext = new AesManaged();
+				_IndexerContext = new AesManaged();
 				try
 				{
-					_003C_003Ec__DisplayClass132_1_._IndexerContext.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
-					_003C_003Ec__DisplayClass132_1_._IndexerContext.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
-					_003C_003Ec__DisplayClass132_2 _003C_003Ec__DisplayClass132_2_ = default(_003C_003Ec__DisplayClass132_2);
-					_003C_003Ec__DisplayClass132_2_.m_PoolContext = new HMACSHA1(Encoding.UTF8.GetBytes(CS_0024_003C_003E8__locals10.itemContext));
+					_IndexerContext.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
+					_IndexerContext.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
+					m_PoolContext = new HMACSHA1(Encoding.UTF8.GetBytes(itemContext));
 					try
 					{
-						if (RefreshDateStamp() == CS_0024_003C_003E8__locals10.AwakeWatcher("date", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_))
+						if (RefreshDateStamp() == AwakeWatcher("date"))
 						{
-							licenseUsername = CS_0024_003C_003E8__locals10.AwakeWatcher("u", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
-							licenseVariant = CS_0024_003C_003E8__locals10.AwakeWatcher("v", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
-							licenseToken = CS_0024_003C_003E8__locals10.AwakeWatcher("r", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
-							hardwareId = CS_0024_003C_003E8__locals10.AwakeWatcher("m", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
+							licenseUsername = AwakeWatcher("u");
+							licenseVariant = AwakeWatcher("v");
+							licenseToken = AwakeWatcher("r");
+							hardwareId = AwakeWatcher("m");
 							RefreshLicensedToDisplayName();
 							ComputeDeviceDateFingerprint();
 							isLicensed = true;
@@ -6759,17 +5669,17 @@ internal sealed class ADOverhaul
 					}
 					finally
 					{
-						if (_003C_003Ec__DisplayClass132_2_.m_PoolContext != null)
+						if (m_PoolContext != null)
 						{
-							((IDisposable)_003C_003Ec__DisplayClass132_2_.m_PoolContext).Dispose();
+							((IDisposable)m_PoolContext).Dispose();
 						}
 					}
 				}
 				finally
 				{
-					if (_003C_003Ec__DisplayClass132_1_._IndexerContext != null)
+					if (_IndexerContext != null)
 					{
-						((IDisposable)_003C_003Ec__DisplayClass132_1_._IndexerContext).Dispose();
+						((IDisposable)_IndexerContext).Dispose();
 					}
 				}
 			}
@@ -6784,23 +5694,135 @@ internal sealed class ADOverhaul
 			AppendRequestHash(list);
 			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
-				_003C_003Ec__DisplayClass132_3 _003C_003Ec__DisplayClass132_ = new _003C_003Ec__DisplayClass132_3();
-				_003C_003Ec__DisplayClass132_.m_SetterContext = CS_0024_003C_003E8__locals10;
-				_003C_003Ec__DisplayClass132_._SystemContext = response;
 				isVerifyingLicense = false;
 				licenseKeyEntryRequired = true;
-				HandleServerResponse(_003C_003Ec__DisplayClass132_._SystemContext, _003C_003Ec__DisplayClass132_.RateWatcher, delegate
+				HandleServerResponse(response, delegate
 				{
-					bool stripinstance = licenseRestoredFromCache;
-					isLicensed = false;
-					licenseRestoredFromCache = false;
-					licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-					GetSettings().a_HasSucceededLastVerification.SetValue(nores: false);
-					SessionState.EraseBool(CS_0024_003C_003E8__locals10.itemContext);
-					ResetConfiguration(stripinstance);
-				}, comparesecond2: false);
-			}, _003C_003Ec.m_ProcAuthentication.CountServer, null, null, RepaintOpenWindowsDelayed);
+					try
+					{
+						string text = response.Item("date");
+						if (!(RefreshDateStamp() != text))
+						{
+							licenseUsername = response.Item("username");
+							licenseVariant = response.Item("variant");
+							licenseToken = response.Item("token");
+							RefreshLicensedToDisplayName();
+							ComputeDeviceDateFingerprint();
+							string def = response.Item("message");
+							if (!licenseRestoredFromCache)
+							{
+								Log(def);
+							}
+							isLicensed = true;
+							GetSettings().a_HasSucceededLastVerification.SetValue(nores: true);
+							EditorPrefs.SetString("No1lKII9IzcBAbihub6nCg==LK", licenseKey);
+							AesManaged ruleContext = new AesManaged();
+							try
+							{
+								ruleContext.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
+								ruleContext.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
+								HMACSHA1 _StructContext = new HMACSHA1(Encoding.UTF8.GetBytes(itemContext));
+								try
+								{
+									AssetWatcher("date", currentDateStamp);
+									AssetWatcher("u", licenseUsername);
+									AssetWatcher("v", licenseVariant);
+									AssetWatcher("r", licenseToken);
+									AssetWatcher("m", hardwareId);
+									void AssetWatcher(string key, string value)
+									{
+										SessionState.SetString(HashSessionWriteKey(itemContext + key), EncryptSessionValue(value));
+									}
+								}
+								finally
+								{
+									if (_StructContext != null)
+									{
+										((IDisposable)_StructContext).Dispose();
+									}
+								}
+								string HashSessionWriteKey(string v)
+								{
+									return Convert.ToBase64String(_StructContext.ComputeHash(Encoding.UTF8.GetBytes(v)));
+								}
+							}
+							finally
+							{
+								if (ruleContext != null)
+								{
+									((IDisposable)ruleContext).Dispose();
+								}
+							}
+							SessionState.SetBool(itemContext, value: true);
+							if (!((Func<bool>)delegate
+							{
+								using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
+								return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
+							})())
+							{
+								EnableWatcher();
+							}
+							FlushLicensedCallbacks(istask: false);
+							string EncryptSessionValue(string last)
+							{
+								if (string.IsNullOrEmpty(last))
+								{
+									return last;
+								}
+								ICryptoTransform cryptoTransform = ruleContext.CreateEncryptor(ruleContext.Key, ruleContext.IV);
+								byte[] bytes = Encoding.UTF8.GetBytes(last);
+								return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
+							}
+						}
+						else
+						{
+							Log("Date Mismatch! Please make sure your system's date is correct.\nLocal: " + currentDateStamp + "  |  Remote: " + text, CustomLogType.Error);
+							licenseCheckRetryOffered = true;
+							EnableWatcher();
+						}
+					}
+					catch (Exception exception)
+					{
+						UnityEngine.Debug.LogException(exception);
+					}
+				}, EnableWatcher, comparesecond2: false);
+			}, delegate(Exception exception)
+			{
+				isVerifyingLicense = false;
+				isLicensed = false;
+				licenseCheckRetryOffered = true;
+				Log($"Something went wrong while verifying license:\n\n{exception}", CustomLogType.Error);
+			}, null, null, RepaintOpenWindowsDelayed);
 		}, ispred: true);
+		string AwakeWatcher(string key)
+		{
+			return DecryptSessionValue(SessionState.GetString(HashSessionReadKey(itemContext + key), string.Empty));
+		}
+		string DecryptSessionValue(string instance)
+		{
+			if (!string.IsNullOrEmpty(instance))
+			{
+				ICryptoTransform cryptoTransform = _IndexerContext.CreateDecryptor(_IndexerContext.Key, _IndexerContext.IV);
+				byte[] array = Convert.FromBase64String(instance);
+				byte[] bytes = cryptoTransform.TransformFinalBlock(array, 0, array.Length);
+				return Encoding.UTF8.GetString(bytes);
+			}
+			return instance;
+		}
+		void EnableWatcher()
+		{
+			bool stripinstance = licenseRestoredFromCache;
+			isLicensed = false;
+			licenseRestoredFromCache = false;
+			licenseToken = (licenseUsername = (licenseVariant = string.Empty));
+			GetSettings().a_HasSucceededLastVerification.SetValue(nores: false);
+			SessionState.EraseBool(itemContext);
+			ResetConfiguration(stripinstance);
+		}
+		string HashSessionReadKey(string reference)
+		{
+			return Convert.ToBase64String(m_PoolContext.ComputeHash(Encoding.UTF8.GetBytes(reference)));
+		}
 	}
 
 	private static void ActivateLicense()
@@ -7025,11 +6047,23 @@ internal sealed class ADOverhaul
 			string text = extractedValues.FirstOrDefault((string value) => !string.IsNullOrWhiteSpace(value));
 			if (!m_InterpreterContext)
 			{
-				_003C_003Ec__DisplayClass138_3 _003C_003Ec__DisplayClass138_ = new _003C_003Ec__DisplayClass138_3();
-				text = (TryExtractPropertyValues(_ParameterContext, property, out _003C_003Ec__DisplayClass138_.m_AdvisorContext) ? (extractedValues.FirstOrDefault(_003C_003Ec__DisplayClass138_.StopReg) ?? text) : text);
+				text = (TryExtractPropertyValues(_ParameterContext, property, out var m_AdvisorContext) ? (extractedValues.FirstOrDefault((string text2) => text2 == m_AdvisorContext[0]) ?? text) : text);
 			}
 			attrContext.AppendLine(property + ": " + text);
 			return text;
+		}
+		static string DecryptHardwareInfo(string item)
+		{
+			return DecryptWithAes(ScrambleCharacters(item, new int[7] { 8, 1, 2, 4, 6, 2, 3 }));
+		}
+		static string DecryptWithAes(string i)
+		{
+			using AesManaged aesManaged = new AesManaged();
+			aesManaged.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
+			aesManaged.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
+			ICryptoTransform cryptoTransform = aesManaged.CreateDecryptor(aesManaged.Key, aesManaged.IV);
+			byte[] array = Convert.FromBase64String(i);
+			return Encoding.UTF8.GetString(cryptoTransform.TransformFinalBlock(array, 0, array.Length));
 		}
 		bool DefineReg(string fullInfo, string property, out string result)
 		{
@@ -7058,6 +6092,67 @@ internal sealed class ADOverhaul
 			}
 			return false;
 		}
+		static string EncryptAndScramble(string item)
+		{
+			return ScrambleCharacters(EncryptString(item), new int[7] { 3, 2, 6, 4, 2, 1, 8 });
+		}
+		static string EncryptString(string item)
+		{
+			AesManaged _StateContext = new AesManaged();
+			try
+			{
+				_StateContext.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
+				_StateContext.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
+				return EncryptWithAes(item);
+			}
+			finally
+			{
+				if (_StateContext != null)
+				{
+					((IDisposable)_StateContext).Dispose();
+				}
+			}
+			string EncryptWithAes(string config)
+			{
+				ICryptoTransform cryptoTransform = _StateContext.CreateEncryptor(_StateContext.Key, _StateContext.IV);
+				byte[] bytes = Encoding.UTF8.GetBytes(config);
+				return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
+			}
+		}
+		static async void RunProcesses(ProcessRunner[] array, Action visitor, CancellationTokenSource state)
+		{
+			try
+			{
+				await Task.Run(delegate
+				{
+					ProcessRunner[] array2 = array;
+					for (int i = 0; i < array2.Length; i++)
+					{
+						array2[i].Run();
+					}
+				}, state.Token);
+				while (!array.All((ProcessRunner p) => p.isFinished))
+				{
+					state.Token.ThrowIfCancellationRequested();
+					await Task.Delay(50, state.Token);
+				}
+			}
+			finally
+			{
+				visitor?.Invoke();
+			}
+		}
+		static string ScrambleCharacters(string def, int[] caller)
+		{
+			foreach (int num in caller)
+			{
+				if (num > 0)
+				{
+					def = SwapCharactersAtInterval(def, num);
+				}
+			}
+			return def;
+		}
 		void SetReg()
 		{
 			EditorPrefs.SetString("DSLICINF", EncryptAndScramble(attrContext.ToString()));
@@ -7084,6 +6179,101 @@ internal sealed class ADOverhaul
 			hardwareId = string.Join("-", array);
 			ComputeDeviceDateFingerprint();
 			v();
+		}
+		static string SwapCharactersAtInterval(string def, int callerZ)
+		{
+			int num = 2;
+			for (int i = callerZ; i < def.Length; i += callerZ)
+			{
+				num++;
+				if (num == 3)
+				{
+					int num2 = i + callerZ;
+					if (num2 >= def.Length)
+					{
+						break;
+					}
+					char c = def[num2];
+					def = def.Remove(num2, 1).Insert(num2, def[i].ToString());
+					def = def.Remove(i, 1).Insert(i, c.ToString());
+					num = 0;
+				}
+			}
+			return def;
+		}
+		static bool TryExtractPropertyValues(string config, string result, out string[] filter)
+		{
+			string pattern = "(?i).*" + result + ".*?: *(.*)";
+			MatchCollection matchCollection = Regex.Matches(config, pattern);
+			if (matchCollection.Count != 0)
+			{
+				filter = new string[matchCollection.Count];
+				for (int i = 0; i < matchCollection.Count; i++)
+				{
+					Match match = matchCollection[i];
+					filter[i] = match.Groups[1].Value.Trim();
+				}
+				return !filter.All(string.IsNullOrWhiteSpace);
+			}
+			filter = Array.Empty<string>();
+			return false;
+		}
+		static bool TryGetColumnValues((List<string>, Dictionary<string, RangeInt>) key, string b, out string[] rule)
+		{
+			(List<string>, Dictionary<string, RangeInt>) tuple = key;
+			List<string> item = tuple.Item1;
+			Dictionary<string, RangeInt> item2 = tuple.Item2;
+			rule = new string[item.Count];
+			if (!item2.TryGetValue(b, out var value))
+			{
+				return false;
+			}
+			for (int i = 0; i < item.Count; i++)
+			{
+				string text = item[i];
+				rule[i] = text.Substring(value.start, value.length).Trim();
+			}
+			return !rule.All(string.IsNullOrWhiteSpace);
+		}
+		static bool TryParseTable(string ident, string second, out (List<string>, Dictionary<string, RangeInt>) template)
+		{
+			template = (new List<string>(), new Dictionary<string, RangeInt>());
+			(List<string>, Dictionary<string, RangeInt>) tuple = template;
+			List<string> item = tuple.Item1;
+			Dictionary<string, RangeInt> item2 = tuple.Item2;
+			string[] array = ident.Split(new string[1] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
+			bool flag = false;
+			string[] array2 = array;
+			foreach (string text in array2)
+			{
+				if (!string.IsNullOrWhiteSpace(text))
+				{
+					if (!flag)
+					{
+						if (text.IndexOf(second, StringComparison.OrdinalIgnoreCase) >= 0)
+						{
+							string pattern = "(\\w+?)\\b *";
+							MatchCollection matchCollection = Regex.Matches(text, pattern);
+							for (int j = 0; j < matchCollection.Count; j++)
+							{
+								Match match = matchCollection[j];
+								if (match.Success)
+								{
+									string value = match.Groups[1].Value;
+									RangeInt value2 = new RangeInt(match.Groups[0].Index, match.Groups[0].Length);
+									item2.Add(value, value2);
+								}
+							}
+							flag = true;
+						}
+					}
+					else
+					{
+						item.Add(text);
+					}
+				}
+			}
+			return item.Count > 0;
 		}
 		void VerifyReg(bool isCMD, Exception exc)
 		{
@@ -7251,6 +6441,14 @@ internal sealed class ADOverhaul
 		string text3 = DateTime.UtcNow.Year.ToString();
 		currentDateStamp = text + "/" + text2 + "/" + text3;
 		return currentDateStamp;
+		static string PadToTwoDigits(string asset)
+		{
+			if (asset.Length < 2)
+			{
+				return "0" + asset;
+			}
+			return asset;
+		}
 	}
 
 	private static void RunWhenLicensed(Action value)
@@ -7669,10 +6867,12 @@ internal sealed class ADOverhaul
 				AppendRequestHash(list);
 				SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
 				{
-					_003C_003Ec__DisplayClass179_0 _003C_003Ec__DisplayClass179_ = new _003C_003Ec__DisplayClass179_0();
-					_003C_003Ec__DisplayClass179_.composerContext = response;
 					isRequestingTransferCode = false;
-					HandleServerResponse(_003C_003Ec__DisplayClass179_.composerContext, _003C_003Ec__DisplayClass179_.RestartReg);
+					HandleServerResponse(response, delegate
+					{
+						transferTargetEmail = response.Item("transfer_email");
+						transferCodeSent = true;
+					});
 				}, delegate(Exception exception)
 				{
 					isRequestingTransferCode = false;
@@ -8110,399 +7310,5 @@ internal sealed class ADOverhaul
 		{
 			ADOverhaulWindow.ShowWindow();
 		}
-	}
-
-	[CompilerGenerated]
-	private static void ApplyRadiusChange(bool testident, ref _003C_003Ec__DisplayClass46_0 col, ref _003C_003Ec__DisplayClass46_1 third)
-	{
-		if (!testident)
-		{
-			return;
-		}
-		if (!col.m_MappingContext)
-		{
-			Undo.RecordObjects(col.m_ProcessorContext, "Adjust Radius");
-		}
-		else
-		{
-			Undo.RecordObject(col.queueContext, "Adjust Radius");
-		}
-		_003C_003Ec__DisplayClass46_2 var = default(_003C_003Ec__DisplayClass46_2);
-		var.m_WriterContext = third._TemplateContext - col.m_TokenizerContext[col._ExceptionContext].radius;
-		switch (col.m_ValueContext)
-		{
-		case 0:
-		{
-			for (int j = 0; j < col.m_TokenizerContext.Length; j++)
-			{
-				OffsetRadiusAndHeight(col.m_TokenizerContext[j], out col.m_TokenizerContext[j].radius, out col.m_TokenizerContext[j].height, ref var);
-			}
-			break;
-		}
-		case 1:
-			OffsetRadiusAndHeight(col.m_TokenizerContext[col._ExceptionContext], out col.m_TokenizerContext[col._ExceptionContext].radius, out col.m_TokenizerContext[col._ExceptionContext].height, ref var);
-			break;
-		case 2:
-		{
-			OffsetRadiusAndHeight(col.m_TokenizerContext[col._ExceptionContext], out col.m_TokenizerContext[col._ExceptionContext].radius, out col.m_TokenizerContext[col._ExceptionContext].height, ref var);
-			for (int i = 0; i < col.m_TokenizerContext.Length; i++)
-			{
-				if (i != col._ExceptionContext)
-				{
-					col.m_TokenizerContext[i].radius = col.m_TokenizerContext[col._ExceptionContext].radius;
-					if (col.m_TokenizerContext[i].shapeType != 0)
-					{
-						col.m_TokenizerContext[i].height += var.m_WriterContext * 2f;
-					}
-					else
-					{
-						col.m_TokenizerContext[i].height = col.m_TokenizerContext[i].radius * 2f;
-					}
-				}
-			}
-			break;
-		}
-		}
-	}
-
-	[CompilerGenerated]
-	private static void OffsetRadiusAndHeight(ADOEditorUtility.ShapeSnapshot key, out float counter, out float consumer, ref _003C_003Ec__DisplayClass46_2 var12)
-	{
-		counter = key.radius + var12.m_WriterContext;
-		if (key.shapeType == 0)
-		{
-			consumer = counter * 2f;
-		}
-		else
-		{
-			consumer = key.height + var12.m_WriterContext * 2f;
-		}
-	}
-
-	[CompilerGenerated]
-	private static void ApplyHeightChange(bool nores, bool forcecounter, ref _003C_003Ec__DisplayClass46_0 pool, ref _003C_003Ec__DisplayClass46_3 v2)
-	{
-		if (!nores)
-		{
-			return;
-		}
-		if (!pool.m_MappingContext)
-		{
-			Undo.RecordObjects(pool.m_ProcessorContext, "Adjust Height");
-		}
-		else
-		{
-			Undo.RecordObject(pool.queueContext, "Adjust Height");
-		}
-		Vector3 vector = (forcecounter ? v2.m_ClassContext : v2._DicContext);
-		Vector3 vector2 = (forcecounter ? v2.m_ContainerContext : v2.schemaContext);
-		bool flag = (pool.m_ErrorContext - vector2).magnitude < (pool.m_ErrorContext - vector).magnitude;
-		float num = (vector2 - vector).magnitude * (float)(flag ? (-1) : 1) * 2f / pool._ProducerContext;
-		switch (pool.m_ValueContext)
-		{
-		case 0:
-		{
-			for (int j = 0; j < pool.m_TokenizerContext.Length; j++)
-			{
-				pool.m_TokenizerContext[j].height += num;
-			}
-			break;
-		}
-		case 1:
-			pool.m_TokenizerContext[pool._ExceptionContext].height += num;
-			break;
-		case 2:
-		{
-			pool.m_TokenizerContext[pool._ExceptionContext].height += num;
-			for (int i = 0; i < pool.m_TokenizerContext.Length; i++)
-			{
-				pool.m_TokenizerContext[i].height = pool.m_TokenizerContext[pool._ExceptionContext].height;
-			}
-			break;
-		}
-		}
-	}
-
-	[CompilerGenerated]
-	private static void RegisterTestClones<T>(Dictionary<T, T> instance, ref _003C_003Ec__DisplayClass54_0 pol) where T : Component
-	{
-		foreach (KeyValuePair<T, T> item in instance)
-		{
-			originalToClone.Add(item.Key, item.Value);
-			cloneToOriginal.Add(item.Value, item.Key);
-			cloneHasUnappliedChanges.Add(item.Value, value: false);
-			if (selectedObjectsBeforeTest.Contains(item.Key.gameObject))
-			{
-				pol.bridgeContext.Add(item.Value.transform);
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private static void LogParameterAddResult(bool rejectkey, ref _003C_003Ec__DisplayClass86_0 visitor, ref _003C_003Ec__DisplayClass86_1 field)
-	{
-		Log(rejectkey ? (visitor.serializerSerializer.stringValue + " added to " + field._MethodSerializer.name) : (visitor.serializerSerializer.stringValue + " already exists in " + field._MethodSerializer.name));
-	}
-
-	[CompilerGenerated]
-	private static string DecryptSessionValue(string instance, ref _003C_003Ec__DisplayClass132_1 cont)
-	{
-		if (!string.IsNullOrEmpty(instance))
-		{
-			ICryptoTransform cryptoTransform = cont._IndexerContext.CreateDecryptor(cont._IndexerContext.Key, cont._IndexerContext.IV);
-			byte[] array = Convert.FromBase64String(instance);
-			byte[] bytes = cryptoTransform.TransformFinalBlock(array, 0, array.Length);
-			return Encoding.UTF8.GetString(bytes);
-		}
-		return instance;
-	}
-
-	[CompilerGenerated]
-	private static string HashSessionReadKey(string reference, ref _003C_003Ec__DisplayClass132_2 counter)
-	{
-		return Convert.ToBase64String(counter.m_PoolContext.ComputeHash(Encoding.UTF8.GetBytes(reference)));
-	}
-
-	[CompilerGenerated]
-	private static string HashSessionWriteKey(string v, ref _003C_003Ec__DisplayClass132_5 attr)
-	{
-		return Convert.ToBase64String(attr._StructContext.ComputeHash(Encoding.UTF8.GetBytes(v)));
-	}
-
-	[CompilerGenerated]
-	private static string EncryptSessionValue(string last, ref _003C_003Ec__DisplayClass132_4 second)
-	{
-		if (string.IsNullOrEmpty(last))
-		{
-			return last;
-		}
-		ICryptoTransform cryptoTransform = second.ruleContext.CreateEncryptor(second.ruleContext.Key, second.ruleContext.IV);
-		byte[] bytes = Encoding.UTF8.GetBytes(last);
-		return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
-	}
-
-	[CompilerGenerated]
-	internal static void SendActivationRequest()
-	{
-		List<(string, string)> list = BuildRequestFields("activatelicense");
-		AppendRequestHash(list);
-		SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-		{
-			isActivatingLicense = false;
-			HandleServerResponse(response, delegate
-			{
-				licenseKeyEntryRequired = false;
-				GetSettings().a_HasSucceededLastVerification.SetValue(nores: true);
-				VerifyLicense(testkey: true);
-			});
-		}, delegate(Exception exception)
-		{
-			isActivatingLicense = false;
-			Log($"Something went wrong activating license!\n\n{exception}", CustomLogType.Error);
-		}, null, null, RepaintOpenWindowsDelayed);
-	}
-
-	[CompilerGenerated]
-	internal static string EncryptString(string item)
-	{
-		_003C_003Ec__DisplayClass138_1 vis = default(_003C_003Ec__DisplayClass138_1);
-		vis._StateContext = new AesManaged();
-		try
-		{
-			vis._StateContext.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
-			vis._StateContext.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
-			return EncryptWithAes(item, ref vis);
-		}
-		finally
-		{
-			if (vis._StateContext != null)
-			{
-				((IDisposable)vis._StateContext).Dispose();
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private static string EncryptWithAes(string config, ref _003C_003Ec__DisplayClass138_1 vis)
-	{
-		ICryptoTransform cryptoTransform = vis._StateContext.CreateEncryptor(vis._StateContext.Key, vis._StateContext.IV);
-		byte[] bytes = Encoding.UTF8.GetBytes(config);
-		return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
-	}
-
-	[CompilerGenerated]
-	internal static string DecryptWithAes(string i)
-	{
-		using AesManaged aesManaged = new AesManaged();
-		aesManaged.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
-		aesManaged.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
-		ICryptoTransform cryptoTransform = aesManaged.CreateDecryptor(aesManaged.Key, aesManaged.IV);
-		byte[] array = Convert.FromBase64String(i);
-		return Encoding.UTF8.GetString(cryptoTransform.TransformFinalBlock(array, 0, array.Length));
-	}
-
-	[CompilerGenerated]
-	internal static string ScrambleCharacters(string def, int[] caller)
-	{
-		foreach (int num in caller)
-		{
-			if (num > 0)
-			{
-				def = SwapCharactersAtInterval(def, num);
-			}
-		}
-		return def;
-	}
-
-	[CompilerGenerated]
-	internal static string SwapCharactersAtInterval(string def, int callerZ)
-	{
-		int num = 2;
-		for (int i = callerZ; i < def.Length; i += callerZ)
-		{
-			num++;
-			if (num == 3)
-			{
-				int num2 = i + callerZ;
-				if (num2 >= def.Length)
-				{
-					break;
-				}
-				char c = def[num2];
-				def = def.Remove(num2, 1).Insert(num2, def[i].ToString());
-				def = def.Remove(i, 1).Insert(i, c.ToString());
-				num = 0;
-			}
-		}
-		return def;
-	}
-
-	[CompilerGenerated]
-	internal static string EncryptAndScramble(string item)
-	{
-		return ScrambleCharacters(EncryptString(item), new int[7] { 3, 2, 6, 4, 2, 1, 8 });
-	}
-
-	[CompilerGenerated]
-	internal static string DecryptHardwareInfo(string item)
-	{
-		return DecryptWithAes(ScrambleCharacters(item, new int[7] { 8, 1, 2, 4, 6, 2, 3 }));
-	}
-
-	[CompilerGenerated]
-	private static async void RunProcesses(ProcessRunner[] reference, Action visitor, CancellationTokenSource state)
-	{
-		try
-		{
-			await Task.Run(delegate
-			{
-				ProcessRunner[] array = reference;
-				for (int i = 0; i < array.Length; i++)
-				{
-					array[i].Run();
-				}
-			}, state.Token);
-			while (!reference.All((ProcessRunner p) => p.isFinished))
-			{
-				state.Token.ThrowIfCancellationRequested();
-				await Task.Delay(50, state.Token);
-			}
-		}
-		finally
-		{
-			visitor?.Invoke();
-		}
-	}
-
-	[CompilerGenerated]
-	internal static bool TryParseTable(string ident, string second, out (List<string>, Dictionary<string, RangeInt>) template)
-	{
-		template = (new List<string>(), new Dictionary<string, RangeInt>());
-		(List<string>, Dictionary<string, RangeInt>) tuple = template;
-		List<string> item = tuple.Item1;
-		Dictionary<string, RangeInt> item2 = tuple.Item2;
-		string[] array = ident.Split(new string[1] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
-		bool flag = false;
-		string[] array2 = array;
-		foreach (string text in array2)
-		{
-			if (string.IsNullOrWhiteSpace(text))
-			{
-				continue;
-			}
-			if (!flag)
-			{
-				if (text.IndexOf(second, StringComparison.OrdinalIgnoreCase) < 0)
-				{
-					continue;
-				}
-				string pattern = "(\\w+?)\\b *";
-				MatchCollection matchCollection = Regex.Matches(text, pattern);
-				for (int j = 0; j < matchCollection.Count; j++)
-				{
-					Match match = matchCollection[j];
-					if (match.Success)
-					{
-						string value = match.Groups[1].Value;
-						RangeInt value2 = new RangeInt(match.Groups[0].Index, match.Groups[0].Length);
-						item2.Add(value, value2);
-					}
-				}
-				flag = true;
-			}
-			else
-			{
-				item.Add(text);
-			}
-		}
-		return item.Count > 0;
-	}
-
-	[CompilerGenerated]
-	internal static bool TryGetColumnValues((List<string>, Dictionary<string, RangeInt>) key, string b, out string[] rule)
-	{
-		(List<string>, Dictionary<string, RangeInt>) tuple = key;
-		List<string> item = tuple.Item1;
-		Dictionary<string, RangeInt> item2 = tuple.Item2;
-		rule = new string[item.Count];
-		if (!item2.TryGetValue(b, out var value))
-		{
-			return false;
-		}
-		for (int i = 0; i < item.Count; i++)
-		{
-			string text = item[i];
-			rule[i] = text.Substring(value.start, value.length).Trim();
-		}
-		return !rule.All(string.IsNullOrWhiteSpace);
-	}
-
-	[CompilerGenerated]
-	internal static bool TryExtractPropertyValues(string config, string result, out string[] filter)
-	{
-		string pattern = "(?i).*" + result + ".*?: *(.*)";
-		MatchCollection matchCollection = Regex.Matches(config, pattern);
-		if (matchCollection.Count != 0)
-		{
-			filter = new string[matchCollection.Count];
-			for (int i = 0; i < matchCollection.Count; i++)
-			{
-				Match match = matchCollection[i];
-				filter[i] = match.Groups[1].Value.Trim();
-			}
-			return !filter.All(string.IsNullOrWhiteSpace);
-		}
-		filter = Array.Empty<string>();
-		return false;
-	}
-
-	[CompilerGenerated]
-	internal static string PadToTwoDigits(string asset)
-	{
-		if (asset.Length < 2)
-		{
-			return "0" + asset;
-		}
-		return asset;
 	}
 }

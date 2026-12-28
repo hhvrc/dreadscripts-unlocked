@@ -7,7 +7,6 @@ using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -1904,47 +1903,6 @@ internal sealed class ADOverhaul
 			ADOEditorUtility.OverrideCustomEditor(targetComponentType, editorOverrideEnabled ? typeof(ContactReceiverEditor) : originalEditorType);
 		}
 
-		[CompilerGenerated]
-		private void DrawShapeSection()
-		{
-			DrawShapeProperties(TargetObject(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, testtask2: false);
-		}
-
-		[CompilerGenerated]
-		private void DrawReceiverSection()
-		{
-			DrawTargetAvatarSelector();
-			EditorGUILayout.PropertyField(receiverType);
-			DrawAvatarParameterField(parameter);
-			if (receiverType.hasMultipleDifferentValues || receiverType.enumValueIndex == 1)
-			{
-				EditorGUILayout.PropertyField(minVelocity);
-			}
-			ContactReceiver contactReceiver = TargetObject() as ContactReceiver;
-			if (contactReceiver != null && Application.isPlaying && !base.serializedObject.isEditingMultipleObjects && !string.IsNullOrEmpty(contactReceiver.parameter))
-			{
-				EditorGUI.indentLevel++;
-				using (new EditorGUI.DisabledScope(disabled: true))
-				{
-					EditorGUILayout.FloatField(contactReceiver.parameter, contactReceiver.paramValue);
-				}
-				EditorGUI.indentLevel--;
-			}
-		}
-
-		[CompilerGenerated]
-		private void DrawFilteringSection()
-		{
-			DrawTargetAvatarSelector();
-			using (new GUILayout.HorizontalScope())
-			{
-				DrawPropertyToggleButton(allowSelf, allowSelf.GetContent(), null);
-				DrawPropertyToggleButton(allowOthers, allowOthers.GetContent(), null);
-				DrawPropertyToggleButton(localOnly, localOnly.GetContent(), null);
-			}
-			collisionTagsList.DoLayoutList();
-		}
-
 		UnityEngine.Object TargetObject()
 		{
 			return base.target;
@@ -2129,22 +2087,6 @@ internal sealed class ADOverhaul
 			}
 			editorOverrideEnabled = !isvalue;
 			ADOEditorUtility.OverrideCustomEditor(targetComponentType, editorOverrideEnabled ? typeof(ContactSenderEditor) : originalEditorType);
-		}
-
-		[CompilerGenerated]
-		private void DrawShapeSection()
-		{
-			DrawShapeProperties(TargetObject(), new SerializedProperty[6] { shapeType, rootTransform, radius, height, position, rotation }, UpdateShapeCapabilities, testtask2: false);
-		}
-
-		[CompilerGenerated]
-		private void DrawFilteringSection()
-		{
-			DrawTargetAvatarSelector();
-			using (new GUILayout.VerticalScope())
-			{
-				collisionTagsList.DoLayoutList();
-			}
 		}
 
 		UnityEngine.Object TargetObject()
@@ -2338,12 +2280,6 @@ internal sealed class ADOverhaul
 			SetShapeEditOverlayActive(compareres: false);
 		}
 
-		[CompilerGenerated]
-		private void DrawShapeSection()
-		{
-			DrawShapeProperties(TargetObject(), new SerializedProperty[8] { shapeType, rootTransform, radius, height, position, rotation, insideBounds, bonesAsSpheres }, RecomputeShapeCapabilities, testtask2: true);
-		}
-
 		UnityEngine.Object TargetObject()
 		{
 			return base.target;
@@ -2391,254 +2327,6 @@ internal sealed class ADOverhaul
 				minValue = map2;
 				maxValue = ident3;
 				handleMode = int_0;
-			}
-		}
-
-		[Serializable]
-		[CompilerGenerated]
-		private sealed class _003C_003Ec
-		{
-			public static readonly _003C_003Ec tokenConfig = new _003C_003Ec();
-
-			public static Func<bool> _StateConfig;
-
-			public static Action m_HelperConfig;
-
-			public static Action pageConfig;
-
-			public static Action _PrototypeConfig;
-
-			public static Action creatorConfig;
-
-			public static Action _BaseConfig;
-
-			public static Func<string, string> m_GetterConfig;
-
-			public static Func<ADOEditorUtility.PhysBoneParameter, bool> _AdvisorConfig;
-
-			public static Action m_ConsumerConfig;
-
-			public static Action _AttrConfig;
-
-			public static Action recordConfig;
-
-			public static Action<VRCPhysBone> m_ItemConfig;
-
-			public static Func<ADOEditorUtility.BoneNode, bool> decoratorConfig;
-
-			public static Func<Keyframe, float> m_InvocationConfig;
-
-			public static Func<ADOEditorUtility.PhysBoneParameter, bool> _ExporterConfig;
-
-			public static Func<VRCPhysBone, IEnumerable<Transform>> m_FieldConfig;
-
-			internal bool NewResolver()
-			{
-				using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-				return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-			}
-
-			internal void SelectResolver()
-			{
-				bool flag = integrationType.enumValueIndex == 1;
-				DrawBindingRow(0);
-				DrawBindingRow(1, new GUIContent(flag ? "Momentum" : "Spring", spring.tooltip));
-				if (flag)
-				{
-					DrawBindingRow(2);
-				}
-				DrawBindingRow(3);
-				DrawBindingRow(4);
-				DrawBindingRow(5);
-				if (immobileType != null)
-				{
-					EditorGUILayout.PropertyField(immobileType);
-				}
-			}
-
-			internal void RunResolver()
-			{
-				int enumValueIndex = limitType.enumValueIndex;
-				EditorGUILayout.PropertyField(limitType, new GUIContent("Type"));
-				if (enumValueIndex <= 0)
-				{
-					return;
-				}
-				DrawBindingRow(7);
-				if (enumValueIndex == 3)
-				{
-					DrawBindingRow(8);
-				}
-				EditorGUILayout.PropertyField(limitRotation);
-				using (new GUILayout.HorizontalScope())
-				{
-					EditorGUILayout.LabelField("Limit Rotation Curves");
-					DrawCurveField(PhysBoneEditor.limitRotationXCurve, "X", updatedic: false);
-					DrawCurveField(PhysBoneEditor.limitRotationYCurve, "Y", updatedic: false);
-					DrawCurveField(limitRotationZCurve, "Z", updatedic: false);
-					if (ADOEditorUtility.ClickableButton(ADOEditorUtility.contents().clear, GUI.skin.label, GUILayout.Width(14f)))
-					{
-						SerializedProperty limitRotationXCurve = PhysBoneEditor.limitRotationXCurve;
-						SerializedProperty limitRotationYCurve = PhysBoneEditor.limitRotationYCurve;
-						AnimationCurve animationCurve = (limitRotationZCurve.animationCurveValue = new AnimationCurve());
-						AnimationCurve animationCurveValue = (limitRotationYCurve.animationCurveValue = animationCurve);
-						limitRotationXCurve.animationCurveValue = animationCurveValue;
-					}
-				}
-			}
-
-			internal void StopResolver()
-			{
-				DrawPropertyToggleButton(allowCollision, "Allow Collsion", null, GUILayout.ExpandWidth(expand: false));
-			}
-
-			internal void WriteResolver()
-			{
-				DrawPropertyToggleButton(allowGrabbing, "Allow Grabbing", null, GUILayout.ExpandWidth(expand: false));
-				DrawPropertyToggleButton(allowPosing, "Allow Posing", null, GUILayout.ExpandWidth(expand: false));
-			}
-
-			internal void DefineResolver()
-			{
-				DrawBindingRowIfPresent(13);
-				DrawBindingRowIfPresent(14);
-				if (version.enumValueIndex > 0)
-				{
-					DrawBindingRowIfPresent(12);
-				}
-			}
-
-			internal string PushResolver(string s)
-			{
-				return s.Substring(0, s.LastIndexOf('_'));
-			}
-
-			internal bool UpdateResolver(ADOEditorUtility.PhysBoneParameter pbp2)
-			{
-				return pbp2.hasBackingField;
-			}
-
-			internal void InsertResolver()
-			{
-				DrawPropertyToggleButton(showGizmos, "Show Gizmos", delegate
-				{
-					if ((bool)GetSettings().globalGizmo)
-					{
-						GetSettings().gizmosActive.SetValue(showGizmos.boolValue);
-					}
-				}, GUILayout.ExpandWidth(expand: false));
-				bool flag = GetSettings().globalGizmo;
-				string text = (flag ? "Global Setting" : "Local Setting");
-				using (new GUIColorScope(GUIColorScope.ColoringType.BG, flag, ADOEditorUtility.validColor, ADOEditorUtility.warningColor))
-				{
-					using (new ADOSettings.SettingsChangeScope(ApplyGlobalGizmoSettings))
-					{
-						GetSettings().globalGizmo.SetValue(GUILayout.Toggle(flag, text, GUI.skin.button, GUILayout.ExpandWidth(expand: false)));
-					}
-				}
-			}
-
-			internal void PrepareResolver()
-			{
-				if ((bool)GetSettings().globalGizmo)
-				{
-					GetSettings().gizmosActive.SetValue(showGizmos.boolValue);
-				}
-			}
-
-			internal void ListResolver()
-			{
-				if ((bool)GetSettings().globalGizmo)
-				{
-					GetSettings().gizmoBoneOpacity.SetValue(EditorGUILayout.Slider("Bone Opacity", GetSettings().gizmoBoneOpacity, 0f, 1f));
-					GetSettings().gizmoLimitOpacity.SetValue(EditorGUILayout.Slider("Limit Opacitiy", GetSettings().gizmoLimitOpacity, 0f, 1f));
-				}
-				else
-				{
-					boneOpacity.floatValue = EditorGUILayout.Slider("Bone Opacity", boneOpacity.floatValue, 0f, 1f);
-					limitOpacity.floatValue = EditorGUILayout.Slider("Limit Opacitiy", limitOpacity.floatValue, 0f, 1f);
-				}
-			}
-
-			internal void ManageResolver(VRCPhysBone pb)
-			{
-				pb.configHasUpdated = true;
-			}
-
-			internal bool ReadResolver(ADOEditorUtility.BoneNode b)
-			{
-				if (!b.isEndBone)
-				{
-					return false;
-				}
-				return !b.isVirtual;
-			}
-
-			internal float ResolveResolver(Keyframe k)
-			{
-				return k.value;
-			}
-
-			internal bool VerifyResolver(ADOEditorUtility.PhysBoneParameter p)
-			{
-				return p.hasBackingField;
-			}
-
-			internal IEnumerable<Transform> ConnectResolver(VRCPhysBone pb)
-			{
-				return pb.GetRootTransform().GetComponentsInChildren<Transform>();
-			}
-		}
-
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass108_1
-		{
-			public VRCAvatarDescriptor.CustomAnimLayer proxyConfig;
-
-			public UnityEditor.Animations.AnimatorController comparatorConfig;
-		}
-
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass108_2
-		{
-			public ADOEditorUtility.PhysBoneParameter adapterConfig;
-
-			public string m_ThreadConfig;
-
-			public _003C_003Ec__DisplayClass108_1 m_PrinterConfig;
-
-			internal bool GetIterator(UnityEngine.AnimatorControllerParameter p)
-			{
-				return p.name == m_ThreadConfig;
-			}
-
-			internal void VisitIterator()
-			{
-				m_PrinterConfig.comparatorConfig.AddParameterIfMissing(m_ThreadConfig, adapterConfig.parameterType, 0f);
-				Log($"Added {m_ThreadConfig} to {m_PrinterConfig.proxyConfig.type} ({m_PrinterConfig.comparatorConfig.name})");
-				RefreshAvatarParameterNames();
-			}
-		}
-
-		[StructLayout(LayoutKind.Auto)]
-		[CompilerGenerated]
-		private struct _003C_003Ec__DisplayClass116_0
-		{
-			public VRCPhysBone[] _ListenerConfig;
-
-			public VRCPhysBone m_ObserverConfig;
-		}
-
-		[CompilerGenerated]
-		private sealed class _003C_003Ec__DisplayClass120_1
-		{
-			public float m_PoolConfig;
-
-			public Action<SerializedProperty> writerConfig;
-
-			internal void ManageRules(SerializedProperty sp)
-			{
-				sp.floatValue = m_PoolConfig;
 			}
 		}
 
@@ -3095,7 +2783,7 @@ internal sealed class ADOverhaul
 									list.Add(text);
 								}
 							}
-							string[] c = list.Select(_003C_003Ec.tokenConfig.PushResolver).Distinct().ToArray();
+							string[] c = list.Select((string s) => s.Substring(0, s.LastIndexOf('_'))).Distinct().ToArray();
 							string stringValue = parameter.stringValue;
 							using (EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope())
 							{
@@ -3110,27 +2798,25 @@ internal sealed class ADOverhaul
 								if (ADOEditorUtility.IconButton(ADOEditorUtility.contents().create))
 								{
 									GenericMenu genericMenu = new GenericMenu();
-									using (IEnumerator<VRCAvatarDescriptor.CustomAnimLayer> enumerator = selectedAvatar.baseAnimationLayers.Concat(selectedAvatar.specialAnimationLayers).GetEnumerator())
+									foreach (VRCAvatarDescriptor.CustomAnimLayer proxyConfig in selectedAvatar.baseAnimationLayers.Concat(selectedAvatar.specialAnimationLayers))
 									{
-										while (enumerator.MoveNext())
+										UnityEditor.Animations.AnimatorController comparatorConfig = proxyConfig.animatorController as UnityEditor.Animations.AnimatorController;
+										if (!(comparatorConfig == null))
 										{
-											_003C_003Ec__DisplayClass108_1 _003C_003Ec__DisplayClass108_ = new _003C_003Ec__DisplayClass108_1();
-											_003C_003Ec__DisplayClass108_.proxyConfig = enumerator.Current;
-											_003C_003Ec__DisplayClass108_.comparatorConfig = _003C_003Ec__DisplayClass108_.proxyConfig.animatorController as UnityEditor.Animations.AnimatorController;
-											if (!(_003C_003Ec__DisplayClass108_.comparatorConfig == null))
+											UnityEngine.AnimatorControllerParameter[] parameters = comparatorConfig.parameters;
+											ADOEditorUtility.PhysBoneParameter[] physBoneParameters = ADOEditorUtility.physBoneParameters;
+											for (int i = 0; i < physBoneParameters.Length; i++)
 											{
-												UnityEngine.AnimatorControllerParameter[] parameters = _003C_003Ec__DisplayClass108_.comparatorConfig.parameters;
-												ADOEditorUtility.PhysBoneParameter[] physBoneParameters = ADOEditorUtility.physBoneParameters;
-												for (int i = 0; i < physBoneParameters.Length; i++)
+												ADOEditorUtility.PhysBoneParameter adapterConfig = physBoneParameters[i];
+												string m_ThreadConfig = parameter.stringValue + adapterConfig.suffix;
+												if (!parameters.Any((UnityEngine.AnimatorControllerParameter p) => p.name == m_ThreadConfig))
 												{
-													_003C_003Ec__DisplayClass108_2 _003C_003Ec__DisplayClass108_2 = new _003C_003Ec__DisplayClass108_2();
-													_003C_003Ec__DisplayClass108_2.m_PrinterConfig = _003C_003Ec__DisplayClass108_;
-													_003C_003Ec__DisplayClass108_2.adapterConfig = physBoneParameters[i];
-													_003C_003Ec__DisplayClass108_2.m_ThreadConfig = parameter.stringValue + _003C_003Ec__DisplayClass108_2.adapterConfig.suffix;
-													if (!parameters.Any(_003C_003Ec__DisplayClass108_2.GetIterator))
+													genericMenu.AddItem(new GUIContent($"{proxyConfig.type}/{m_ThreadConfig}"), on: false, delegate
 													{
-														genericMenu.AddItem(new GUIContent($"{_003C_003Ec__DisplayClass108_2.m_PrinterConfig.proxyConfig.type}/{_003C_003Ec__DisplayClass108_2.m_ThreadConfig}"), on: false, _003C_003Ec__DisplayClass108_2.VisitIterator);
-													}
+														comparatorConfig.AddParameterIfMissing(m_ThreadConfig, adapterConfig.parameterType, 0f);
+														Log($"Added {m_ThreadConfig} to {proxyConfig.type} ({comparatorConfig.name})");
+														RefreshAvatarParameterNames();
+													});
 												}
 											}
 										}
@@ -3150,7 +2836,7 @@ internal sealed class ADOverhaul
 						using (new EditorGUILayout.HorizontalScope())
 						{
 							GUILayoutUtils.BeginHorizontalSplit(parameterReadoutSplitState, null);
-							foreach (ADOEditorUtility.PhysBoneParameter item in ADOEditorUtility.physBoneParameters.Where(_003C_003Ec.tokenConfig.UpdateResolver))
+							foreach (ADOEditorUtility.PhysBoneParameter item in ADOEditorUtility.physBoneParameters.Where((ADOEditorUtility.PhysBoneParameter pbp2) => pbp2.hasBackingField))
 							{
 								using (new EditorGUILayout.VerticalScope())
 								{
@@ -3509,15 +3195,13 @@ internal sealed class ADOverhaul
 
 		private void DrawEndpointHandles(VRCPhysBone[] first, ADOEditorUtility.BoneChainTree pred)
 		{
-			_003C_003Ec__DisplayClass116_0 cfg = default(_003C_003Ec__DisplayClass116_0);
-			cfg._ListenerConfig = first;
-			cfg.m_ObserverConfig = pred.physBone;
+			VRCPhysBone m_ObserverConfig = pred.physBone;
 			ADOEditorUtility.BoneNode[] array = pred.nodes.Where((ADOEditorUtility.BoneNode b) => b.isEndBone && !b.isVirtual).ToArray();
 			foreach (ADOEditorUtility.BoneNode boneNode in array)
 			{
 				Transform transform = boneNode.transform;
-				Vector3 vector = transform.TransformPoint(cfg.m_ObserverConfig.endpointPosition);
-				if (!cfg.m_ObserverConfig.showGizmos || cfg.m_ObserverConfig.boneOpacity < 0.05f)
+				Vector3 vector = transform.TransformPoint(m_ObserverConfig.endpointPosition);
+				if (!m_ObserverConfig.showGizmos || m_ObserverConfig.boneOpacity < 0.05f)
 				{
 					Handles.DrawLine(transform.position, vector);
 				}
@@ -3561,8 +3245,68 @@ internal sealed class ADOverhaul
 				}
 				if (flag)
 				{
-					ApplyEndpointOffset(transform.InverseTransformVector(vector2 - vector), ref cfg);
+					ApplyEndpointOffset(transform.InverseTransformVector(vector2 - vector));
 				}
+			}
+			void ApplyEndpointOffset(Vector3 value)
+			{
+				Event current = Event.current;
+				bool alt = current.alt;
+				if (first.Length != 1)
+				{
+					if (!alt)
+					{
+						if (current.shift)
+						{
+							Vector3 m_ParameterConfig = OffsetEndpoint(m_ObserverConfig, value);
+							VRCPhysBone[] array2 = first;
+							foreach (VRCPhysBone vRCPhysBone in array2)
+							{
+								if (vRCPhysBone != m_ObserverConfig)
+								{
+									EditProperty(vRCPhysBone, endpointPosition.propertyPath, delegate(SerializedProperty sp)
+									{
+										sp.vector3Value = m_ParameterConfig;
+									});
+								}
+							}
+						}
+						else
+						{
+							VRCPhysBone[] array2 = first;
+							for (int i = 0; i < array2.Length; i++)
+							{
+								OffsetEndpoint(array2[i], value);
+							}
+						}
+					}
+					else
+					{
+						OffsetEndpoint(m_ObserverConfig, value);
+					}
+				}
+				else
+				{
+					OffsetEndpoint(m_ObserverConfig, value);
+				}
+			}
+			static void EditProperty(VRCPhysBone spec, string vis, Action<SerializedProperty> consumer)
+			{
+				SerializedObject obj = new SerializedObject(spec);
+				obj.UpdateIfRequiredOrScript();
+				SerializedProperty obj2 = obj.FindProperty(vis);
+				consumer(obj2);
+				obj.ApplyModifiedProperties();
+			}
+			static Vector3 OffsetEndpoint(VRCPhysBone key, Vector3 caller)
+			{
+				Vector3 _MessageConfig = Vector3.zero;
+				EditProperty(key, endpointPosition.propertyPath, delegate(SerializedProperty sp)
+				{
+					sp.vector3Value += caller;
+					_MessageConfig = sp.vector3Value;
+				});
+				return _MessageConfig;
 			}
 		}
 
@@ -3827,14 +3571,16 @@ internal sealed class ADOverhaul
 					}
 					else
 					{
-						_003C_003Ec__DisplayClass120_1 _003C_003Ec__DisplayClass120_ = new _003C_003Ec__DisplayClass120_1();
-						_003C_003Ec__DisplayClass120_.m_PoolConfig = DeleteRules(m_BridgeConfig, delta);
+						float m_PoolConfig = DeleteRules(m_BridgeConfig, delta);
 						VRCPhysBone[] array3 = key;
 						foreach (VRCPhysBone vRCPhysBone in array3)
 						{
 							if (vRCPhysBone != m_BridgeConfig)
 							{
-								NewRules(vRCPhysBone, _003C_003Ec__DisplayClass120_.ManageRules);
+								NewRules(vRCPhysBone, delegate(SerializedProperty sp)
+								{
+									sp.floatValue = m_PoolConfig;
+								});
 							}
 						}
 					}
@@ -4225,964 +3971,10 @@ internal sealed class ADOverhaul
 			}
 		}
 
-		[CompilerGenerated]
-		private static void ApplyEndpointOffset(Vector3 value, ref _003C_003Ec__DisplayClass116_0 cfg)
-		{
-			Event current = Event.current;
-			bool alt = current.alt;
-			if (cfg._ListenerConfig.Length != 1)
-			{
-				if (!alt)
-				{
-					if (current.shift)
-					{
-						Vector3 m_ParameterConfig = OffsetEndpoint(cfg.m_ObserverConfig, value);
-						VRCPhysBone[] array = cfg._ListenerConfig;
-						foreach (VRCPhysBone vRCPhysBone in array)
-						{
-							if (vRCPhysBone != cfg.m_ObserverConfig)
-							{
-								EditProperty(vRCPhysBone, endpointPosition.propertyPath, delegate(SerializedProperty sp)
-								{
-									sp.vector3Value = m_ParameterConfig;
-								});
-							}
-						}
-					}
-					else
-					{
-						VRCPhysBone[] array = cfg._ListenerConfig;
-						for (int i = 0; i < array.Length; i++)
-						{
-							OffsetEndpoint(array[i], value);
-						}
-					}
-				}
-				else
-				{
-					OffsetEndpoint(cfg.m_ObserverConfig, value);
-				}
-			}
-			else
-			{
-				OffsetEndpoint(cfg.m_ObserverConfig, value);
-			}
-		}
-
-		[CompilerGenerated]
-		internal static Vector3 OffsetEndpoint(VRCPhysBone key, Vector3 caller)
-		{
-			Vector3 _MessageConfig = Vector3.zero;
-			EditProperty(key, endpointPosition.propertyPath, delegate(SerializedProperty sp)
-			{
-				sp.vector3Value += caller;
-				_MessageConfig = sp.vector3Value;
-			});
-			return _MessageConfig;
-		}
-
-		[CompilerGenerated]
-		internal static void EditProperty(VRCPhysBone spec, string vis, Action<SerializedProperty> consumer)
-		{
-			SerializedObject obj = new SerializedObject(spec);
-			obj.UpdateIfRequiredOrScript();
-			SerializedProperty obj2 = obj.FindProperty(vis);
-			consumer(obj2);
-			obj.ApplyModifiedProperties();
-		}
-
 		UnityEngine.Object TargetObject()
 		{
 			return base.target;
 		}
-	}
-
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec _ContextConfig = new _003C_003Ec();
-
-		public static Func<bool> m_SchemaConfig;
-
-		public static Func<bool> _ReponseConfig;
-
-		public static Func<UnityEngine.Object, ADOEditorUtility.ShapeSnapshot> m_ProcessorConfig;
-
-		public static Func<UnityEngine.Object, ADOEditorUtility.ShapeSnapshot> m_SingletonConfig;
-
-		public static Func<UnityEngine.Object, ADOEditorUtility.ShapeSnapshot> _ProcConfig;
-
-		public static Func<bool> m_SystemModel;
-
-		public static Func<bool> m_StructModel;
-
-		public static Func<bool> _ConfigModel;
-
-		public static Func<bool> modelModel;
-
-		public static Func<bool> templateModel;
-
-		public static Func<Rect> m_DicModel;
-
-		public static Action serviceModel;
-
-		public static Func<Transform, GameObject> errorModel;
-
-		public static Func<GameObject, IEnumerable<VRCPhysBone>> m_TaskModel;
-
-		public static Func<GameObject, IEnumerable<VRCPhysBoneColliderBase>> _ProducerModel;
-
-		public static Func<Transform, GameObject> methodModel;
-
-		public static Func<GameObject, bool> m_ResolverModel;
-
-		public static Func<bool> m_IteratorModel;
-
-		public static Func<VRCContactSender, IEnumerable<string>> m_RulesModel;
-
-		public static Func<VRCContactReceiver, IEnumerable<string>> tokenizerModel;
-
-		public static Func<string, string> specificationModel;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, bool> accountModel;
-
-		public static Func<VRCAvatarDescriptor.CustomAnimLayer, UnityEditor.Animations.AnimatorController> _ManagerModel;
-
-		public static Func<UnityEditor.Animations.AnimatorController, bool> paramModel;
-
-		public static Func<UnityEditor.Animations.AnimatorController, IEnumerable<UnityEngine.AnimatorControllerParameter>> eventModel;
-
-		public static Func<UnityEngine.AnimatorControllerParameter, string> _TestsModel;
-
-		public static Func<string, bool> requestModel;
-
-		public static Func<VRCAvatarDescriptor, bool> wrapperModel;
-
-		public static Func<VRCAvatarDescriptor, string> algoModel;
-
-		public static Func<UnityEngine.Object, bool> mappingModel;
-
-		public static Func<UnityEngine.Object, bool> parserModel;
-
-		public static Action _DefinitionModel;
-
-		public static Action initializerModel;
-
-		public static Func<bool> m_InfoModel;
-
-		public static Action<Exception> _AuthenticationModel;
-
-		public static Action m_ClientModel;
-
-		public static Action<JsonObject> m_WorkerModel;
-
-		public static Action<Exception> _ContainerModel;
-
-		public static Func<ProcessRunner, bool> m_ExceptionModel;
-
-		public static Func<string, bool> m_PropertyModel;
-
-		public static Func<(bool, string), bool> _DescriptorModel;
-
-		public static Func<(bool, string), string> factoryModel;
-
-		public static Func<(bool, string), bool> _TagModel;
-
-		public static Func<(bool, string), string> configurationModel;
-
-		public static Func<bool> _ParamsModel;
-
-		public static Func<bool> _SerializerModel;
-
-		public static Action<JsonObject> _InterceptorModel;
-
-		public static Action<Exception> m_DatabaseModel;
-
-		public static Action valModel;
-
-		public static Action _MerchantModel;
-
-		public static Action<JsonObject> classModel;
-
-		public static Action<Exception> _PredicateModel;
-
-		public static Action _ServerModel;
-
-		public static GenericMenu.MenuFunction m_RuleModel;
-
-		public static GenericMenu.MenuFunction _RoleModel;
-
-		public static GenericMenu.MenuFunction _RegistryModel;
-
-		public static GenericMenu.MenuFunction m_StrategyModel;
-
-		public static GenericMenu.MenuFunction _IndexerModel;
-
-		public static GenericMenu.MenuFunction m_BroadcasterModel;
-
-		public static GenericMenu.MenuFunction publisherModel;
-
-		public static GenericMenu.MenuFunction mapperModel;
-
-		public static Action _ProductModel;
-
-		public static Action<Exception> m_SetterModel;
-
-		public static Action _ObjectModel;
-
-		public static Func<Task> visitorModel;
-
-		internal bool InitRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool CheckRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal ADOEditorUtility.ShapeSnapshot CancelRules(UnityEngine.Object t2)
-		{
-			return new ADOEditorUtility.ShapeSnapshot((VRCPhysBoneCollider)t2);
-		}
-
-		internal ADOEditorUtility.ShapeSnapshot DisableRules(UnityEngine.Object t2)
-		{
-			return new ADOEditorUtility.ShapeSnapshot((VRCContactSender)t2);
-		}
-
-		internal ADOEditorUtility.ShapeSnapshot IncludeRules(UnityEngine.Object t2)
-		{
-			return new ADOEditorUtility.ShapeSnapshot((VRCContactReceiver)t2);
-		}
-
-		internal bool RateRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool ForgotRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool AssetRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool TestRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool ResetRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal Rect GetRules()
-		{
-			using (new GUILayout.HorizontalScope())
-			{
-				bool flag = GetSettings().hideToolsDuringTesting;
-				string tooltip = (flag ? "Native tools are hidden during test." : "Native tools are visible during test.");
-				using (new GUIColorScope(GUIColorScope.ColoringType.FG, flag, ADOEditorUtility.validColor, ADOEditorUtility.errorColor))
-				{
-					if (ADOEditorUtility.IconButton(new GUIContent(ADOEditorUtility.contents().customTool)
-					{
-						tooltip = tooltip
-					}))
-					{
-						GetSettings().hideToolsDuringTesting.Toggle();
-						Tools.hidden = false;
-					}
-				}
-				GUILayout.FlexibleSpace();
-				GUILayout.Label("Testing", ADOEditorUtility.styles().centeredBoldRichLabel);
-				Rect lastRect = GUILayoutUtility.GetLastRect();
-				GUILayout.FlexibleSpace();
-				DrawSettingsButton();
-				return lastRect;
-			}
-		}
-
-		internal void VisitRules()
-		{
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.errorColor))
-			{
-				if (ADOEditorUtility.ClickableButton("Stop Testing") || ADOEditorUtility.CancelPressed() || ADOEditorUtility.SubmitPressed())
-				{
-					ToggleTestMode();
-				}
-			}
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, ADOEditorUtility.secondaryActionColor))
-			{
-				if (ADOEditorUtility.ClickableButton("Restart"))
-				{
-					RestartTestMode();
-				}
-			}
-			using (new GUIColorScope(GUIColorScope.ColoringType.BG, hasUnappliedTestChanges, ADOEditorUtility.validColor))
-			{
-				using (new EditorGUI.DisabledScope(!hasUnappliedTestChanges))
-				{
-					if (!ADOEditorUtility.ClickableButton("Apply All Changes"))
-					{
-						return;
-					}
-					foreach (UnityEngine.Object item in cloneHasUnappliedChanges.Keys.ToList())
-					{
-						if (cloneHasUnappliedChanges[item])
-						{
-							UnityEngine.Object obj = cloneToOriginal[item];
-							if (obj != null)
-							{
-								Undo.RecordObject(obj, "ADO - Apply Changes");
-								EditorUtility.CopySerialized(item, obj);
-								cloneHasUnappliedChanges[item] = false;
-							}
-						}
-					}
-					hasUnappliedTestChanges = false;
-					PromptForColliderRestart();
-				}
-			}
-		}
-
-		internal GameObject AwakeRules(Transform t)
-		{
-			return t.root.gameObject;
-		}
-
-		internal IEnumerable<VRCPhysBone> InvokeRules(GameObject o)
-		{
-			return o.GetComponentsInChildren<VRCPhysBone>(includeInactive: true);
-		}
-
-		internal IEnumerable<VRCPhysBoneColliderBase> CustomizeRules(GameObject o)
-		{
-			return o.GetComponentsInChildren<VRCPhysBoneColliderBase>(includeInactive: true);
-		}
-
-		internal GameObject MoveRules(Transform t)
-		{
-			return t.gameObject;
-		}
-
-		internal bool FillRules(GameObject o)
-		{
-			return o;
-		}
-
-		internal bool ChangeRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal IEnumerable<string> CalculateRules(VRCContactSender cs)
-		{
-			return cs.collisionTags;
-		}
-
-		internal IEnumerable<string> PopRules(VRCContactReceiver cr)
-		{
-			return cr.collisionTags;
-		}
-
-		internal string CallRules(string s)
-		{
-			return "Default/" + s;
-		}
-
-		internal bool PostRules(VRCAvatarDescriptor.CustomAnimLayer rc)
-		{
-			if (rc.isDefault)
-			{
-				return false;
-			}
-			return rc.animatorController;
-		}
-
-		internal UnityEditor.Animations.AnimatorController LoginRules(VRCAvatarDescriptor.CustomAnimLayer rc)
-		{
-			return AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(AssetDatabase.GetAssetPath(rc.animatorController));
-		}
-
-		internal bool RemoveRules(UnityEditor.Animations.AnimatorController c)
-		{
-			return c;
-		}
-
-		internal IEnumerable<UnityEngine.AnimatorControllerParameter> DestroyRules(UnityEditor.Animations.AnimatorController c)
-		{
-			return c.parameters;
-		}
-
-		internal string CreateRules(UnityEngine.AnimatorControllerParameter p)
-		{
-			return p.name;
-		}
-
-		internal bool CloneRules(string p)
-		{
-			return !ADOEditorUtility.reservedAvatarParameters.Contains(p);
-		}
-
-		internal bool FlushRules(VRCAvatarDescriptor a)
-		{
-			return (UnityEngine.Object)(object)a;
-		}
-
-		internal string RegisterRules(VRCAvatarDescriptor x)
-		{
-			return ((UnityEngine.Object)(object)x).name;
-		}
-
-		internal bool PatchRules(UnityEngine.Object b)
-		{
-			if (b != null && cloneHasUnappliedChanges.ContainsKey(b))
-			{
-				return cloneToOriginal[b] != null;
-			}
-			return false;
-		}
-
-		internal bool CalcRules(UnityEngine.Object b)
-		{
-			return cloneHasUnappliedChanges[b];
-		}
-
-		internal void MapRules()
-		{
-			isSendingFeedback = false;
-			feedbackPanelOpen = false;
-			RepaintOpenWindowsDelayed();
-		}
-
-		internal void SortRules()
-		{
-			VerifyLicense(isres: false);
-		}
-
-		internal bool SetupRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal void PrintRules(Exception exception)
-		{
-			isVerifyingLicense = false;
-			isLicensed = false;
-			licenseCheckRetryOffered = true;
-			Log($"Something went wrong while verifying license:\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal void FindRules(JsonObject response)
-		{
-			isActivatingLicense = false;
-			HandleServerResponse(response, delegate
-			{
-				licenseKeyEntryRequired = false;
-				GetSettings().a_HasSucceededLastVerification.SetValue(useres: true);
-				VerifyLicense(isres: true);
-			});
-		}
-
-		internal void CollectRules()
-		{
-			licenseKeyEntryRequired = false;
-			GetSettings().a_HasSucceededLastVerification.SetValue(useres: true);
-			VerifyLicense(isres: true);
-		}
-
-		internal void ValidateRules(Exception exception)
-		{
-			isActivatingLicense = false;
-			Log($"Something went wrong activating license!\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal bool RestartRules(ProcessRunner p)
-		{
-			return p.isFinished;
-		}
-
-		internal bool _003CGenerateHardwareId_003Eb__527_0(string v)
-		{
-			return !string.IsNullOrWhiteSpace(v);
-		}
-
-		internal bool _003CGenerateHardwareId_003Eb__528_0((bool, string) i)
-		{
-			return !i.Item1;
-		}
-
-		internal string _003CGenerateHardwareId_003Eb__529_0((bool, string) i)
-		{
-			return i.Item2;
-		}
-
-		internal bool _003CGenerateHardwareId_003Eb__530_0((bool, string) i)
-		{
-			return !i.Item1;
-		}
-
-		internal string _003CGenerateHardwareId_003Eb__531_0((bool, string) i)
-		{
-			return i.Item2;
-		}
-
-		internal bool ConcatRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal bool LogoutRules()
-		{
-			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
-			return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
-		}
-
-		internal void ExcludeRules()
-		{
-			List<(string, string)> list = BuildRequestFields("transferlicenserequest");
-			AppendRequestHash(list);
-			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-			{
-				_003C_003Ec__DisplayClass179_0 _003C_003Ec__DisplayClass179_ = new _003C_003Ec__DisplayClass179_0
-				{
-					candidateModel = response
-				};
-				isRequestingTransferCode = false;
-				HandleServerResponse(_003C_003Ec__DisplayClass179_.candidateModel, _003C_003Ec__DisplayClass179_.RegisterSpecification);
-			}, delegate(Exception exception)
-			{
-				isRequestingTransferCode = false;
-				Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-			}, null, null, RepaintOpenWindowsDelayed);
-		}
-
-		internal void AddRules(JsonObject response)
-		{
-			_003C_003Ec__DisplayClass179_0 _003C_003Ec__DisplayClass179_ = new _003C_003Ec__DisplayClass179_0
-			{
-				candidateModel = response
-			};
-			isRequestingTransferCode = false;
-			HandleServerResponse(_003C_003Ec__DisplayClass179_.candidateModel, _003C_003Ec__DisplayClass179_.RegisterSpecification);
-		}
-
-		internal void PublishRules(Exception exception)
-		{
-			isRequestingTransferCode = false;
-			Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal void InstantiateRules()
-		{
-			List<(string, string)> list = BuildRequestFields("transferlicenseconfirm");
-			list.Add(("verification_code", transferVerificationCode));
-			AppendRequestHash(list);
-			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-			{
-				isConfirmingTransfer = false;
-				HandleServerResponse(response, delegate
-				{
-					showingTransferPanel = false;
-					transferCodeSent = false;
-					licenseKeyEntryRequired = false;
-					VerifyLicense(isres: true);
-				});
-			}, delegate(Exception exception)
-			{
-				isConfirmingTransfer = false;
-				Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-			}, null, null, RepaintOpenWindowsDelayed);
-		}
-
-		internal void RevertRules(JsonObject response)
-		{
-			isConfirmingTransfer = false;
-			HandleServerResponse(response, delegate
-			{
-				showingTransferPanel = false;
-				transferCodeSent = false;
-				licenseKeyEntryRequired = false;
-				VerifyLicense(isres: true);
-			});
-		}
-
-		internal void ReflectTokenizer()
-		{
-			showingTransferPanel = false;
-			transferCodeSent = false;
-			licenseKeyEntryRequired = false;
-			VerifyLicense(isres: true);
-		}
-
-		internal void CountTokenizer(Exception exception)
-		{
-			isConfirmingTransfer = false;
-			Log($"Something went wrong transferring license! Please contact support.\n\n{exception}", CustomLogType.Error);
-		}
-
-		internal void SetTokenizer()
-		{
-			SessionState.EraseString("No1lKII9IzcBAbihub6nCg==updateinfo");
-			ForceUpdateCheck();
-		}
-
-		internal void DeleteTokenizer()
-		{
-			feedbackPanelOpen.Toggle();
-		}
-
-		internal void NewTokenizer()
-		{
-			GetSettings().a_VerifyOnDisplay.Toggle();
-			GetSettings().a_VerifyOnProjectLoad.SetValue(useres: false);
-		}
-
-		internal void SelectTokenizer()
-		{
-			GetSettings().a_VerifyOnProjectLoad.Toggle();
-			GetSettings().a_VerifyOnDisplay.SetValue(useres: false);
-		}
-
-		internal void RunTokenizer()
-		{
-			Application.OpenURL("");
-		}
-
-		internal void StopTokenizer()
-		{
-			Application.OpenURL(extraMenuLinks[0].Item2);
-		}
-
-		internal void WriteTokenizer()
-		{
-			Application.OpenURL("");
-		}
-
-		internal void DefineTokenizer()
-		{
-			Application.OpenURL("https://dreadrith.com/license-tos");
-		}
-
-		internal void PushTokenizer()
-		{
-			CheckForUpdate(isident: false);
-		}
-
-		internal void UpdateTokenizer(Exception exc)
-		{
-			Log($"Something went wrong while checking for an update!\n\n{exc}", CustomLogType.Error);
-		}
-
-		internal void InsertTokenizer()
-		{
-			isCheckingForUpdate = false;
-			RepaintOpenWindowsDelayed();
-		}
-
-		internal async Task PrepareTokenizer()
-		{
-			await Task.Delay(3000);
-			GetSettings().u_updateHidden.SetValue(useres: true);
-			RepaintOpenWindowsDelayed();
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass132_0
-	{
-		public string helperModel;
-
-		internal void PostTokenizer()
-		{
-			bool licenseRestoredFromCache = ADOverhaul.licenseRestoredFromCache;
-			isLicensed = false;
-			ADOverhaul.licenseRestoredFromCache = false;
-			licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-			GetSettings().a_HasSucceededLastVerification.SetValue(useres: false);
-			SessionState.EraseBool(helperModel);
-			ViewSystem(licenseRestoredFromCache);
-		}
-
-		internal string LoginTokenizer(string key, ref _003C_003Ec__DisplayClass132_1 _003C_003Ec__DisplayClass132_1_0, ref _003C_003Ec__DisplayClass132_2 _003C_003Ec__DisplayClass132_2_0)
-		{
-			return DecryptSessionValue(SessionState.GetString(HashSessionReadKey(helperModel + key, ref _003C_003Ec__DisplayClass132_2_0), string.Empty), ref _003C_003Ec__DisplayClass132_1_0);
-		}
-
-		internal void RemoveTokenizer()
-		{
-			List<(string, string)> list = BuildRequestFields("verifylicense");
-			AppendRequestHash(list);
-			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-			{
-				_003C_003Ec__DisplayClass132_3 _003C_003Ec__DisplayClass132_ = new _003C_003Ec__DisplayClass132_3
-				{
-					baseModel = this,
-					_CreatorModel = response
-				};
-				isVerifyingLicense = false;
-				licenseKeyEntryRequired = true;
-				HandleServerResponse(_003C_003Ec__DisplayClass132_._CreatorModel, _003C_003Ec__DisplayClass132_.CalcTokenizer, delegate
-				{
-					bool licenseRestoredFromCache = ADOverhaul.licenseRestoredFromCache;
-					isLicensed = false;
-					ADOverhaul.licenseRestoredFromCache = false;
-					licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-					GetSettings().a_HasSucceededLastVerification.SetValue(useres: false);
-					SessionState.EraseBool(helperModel);
-					ViewSystem(licenseRestoredFromCache);
-				}, isres2: false);
-			}, _003C_003Ec._ContextConfig.PrintRules, null, null, RepaintOpenWindowsDelayed);
-		}
-
-		internal void DestroyTokenizer(JsonObject response)
-		{
-			_003C_003Ec__DisplayClass132_3 _003C_003Ec__DisplayClass132_ = new _003C_003Ec__DisplayClass132_3
-			{
-				baseModel = this,
-				_CreatorModel = response
-			};
-			isVerifyingLicense = false;
-			licenseKeyEntryRequired = true;
-			HandleServerResponse(_003C_003Ec__DisplayClass132_._CreatorModel, _003C_003Ec__DisplayClass132_.CalcTokenizer, delegate
-			{
-				bool licenseRestoredFromCache = ADOverhaul.licenseRestoredFromCache;
-				isLicensed = false;
-				ADOverhaul.licenseRestoredFromCache = false;
-				licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-				GetSettings().a_HasSucceededLastVerification.SetValue(useres: false);
-				SessionState.EraseBool(helperModel);
-				ViewSystem(licenseRestoredFromCache);
-			}, isres2: false);
-		}
-
-		internal void CreateTokenizer(string key, string value, ref _003C_003Ec__DisplayClass132_4 _003C_003Ec__DisplayClass132_4_0, ref _003C_003Ec__DisplayClass132_5 _003C_003Ec__DisplayClass132_5_0)
-		{
-			SessionState.SetString(HashSessionWriteKey(helperModel + key, ref _003C_003Ec__DisplayClass132_5_0), EncryptSessionValue(value, ref _003C_003Ec__DisplayClass132_4_0));
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_1
-	{
-		public AesManaged _PageModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_2
-	{
-		public HMACSHA1 prototypeModel;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass132_3
-	{
-		public JsonObject _CreatorModel;
-
-		public _003C_003Ec__DisplayClass132_0 baseModel;
-
-		internal void CalcTokenizer()
-		{
-			try
-			{
-				string text = _CreatorModel.Item("date");
-				if (!(RefreshDateStamp() != text))
-				{
-					licenseUsername = _CreatorModel.Item("username");
-					licenseVariant = _CreatorModel.Item("variant");
-					licenseToken = _CreatorModel.Item("token");
-					RefreshLicensedToDisplayName();
-					ComputeDeviceDateFingerprint();
-					string info = _CreatorModel.Item("message");
-					if (!licenseRestoredFromCache)
-					{
-						Log(info);
-					}
-					isLicensed = true;
-					GetSettings().a_HasSucceededLastVerification.SetValue(useres: true);
-					EditorPrefs.SetString("No1lKII9IzcBAbihub6nCg==LK", licenseKey);
-					_003C_003Ec__DisplayClass132_4 _003C_003Ec__DisplayClass132_4_ = default(_003C_003Ec__DisplayClass132_4);
-					_003C_003Ec__DisplayClass132_4_.getterModel = new AesManaged();
-					try
-					{
-						_003C_003Ec__DisplayClass132_4_.getterModel.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
-						_003C_003Ec__DisplayClass132_4_.getterModel.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
-						_003C_003Ec__DisplayClass132_5 _003C_003Ec__DisplayClass132_5_ = default(_003C_003Ec__DisplayClass132_5);
-						_003C_003Ec__DisplayClass132_5_._AdvisorModel = new HMACSHA1(Encoding.UTF8.GetBytes(baseModel.helperModel));
-						try
-						{
-							baseModel.CreateTokenizer("date", currentDateStamp, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							baseModel.CreateTokenizer("u", licenseUsername, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							baseModel.CreateTokenizer("v", licenseVariant, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							baseModel.CreateTokenizer("r", licenseToken, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-							baseModel.CreateTokenizer("m", hardwareId, ref _003C_003Ec__DisplayClass132_4_, ref _003C_003Ec__DisplayClass132_5_);
-						}
-						finally
-						{
-							if (_003C_003Ec__DisplayClass132_5_._AdvisorModel != null)
-							{
-								((IDisposable)_003C_003Ec__DisplayClass132_5_._AdvisorModel).Dispose();
-							}
-						}
-					}
-					finally
-					{
-						if (_003C_003Ec__DisplayClass132_4_.getterModel != null)
-						{
-							((IDisposable)_003C_003Ec__DisplayClass132_4_.getterModel).Dispose();
-						}
-					}
-					SessionState.SetBool(baseModel.helperModel, value: true);
-					if (!new Func<bool>(_003C_003Ec._ContextConfig.SetupRules)())
-					{
-						baseModel.PostTokenizer();
-					}
-					FlushLicensedCallbacks(acceptident: false);
-				}
-				else
-				{
-					Log("Date Mismatch! Please make sure your system's date is correct.\nLocal: " + currentDateStamp + "  |  Remote: " + text, CustomLogType.Error);
-					licenseCheckRetryOffered = true;
-					baseModel.PostTokenizer();
-				}
-			}
-			catch (Exception exception)
-			{
-				UnityEngine.Debug.LogException(exception);
-			}
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_4
-	{
-		public AesManaged getterModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass132_5
-	{
-		public HMACSHA1 _AdvisorModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass138_1
-	{
-		public AesManaged _AdapterModel;
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass138_3
-	{
-		public string[] printerModel;
-
-		internal bool MoveSpecification(string v)
-		{
-			return v == printerModel[0];
-		}
-	}
-
-	[CompilerGenerated]
-	private sealed class _003C_003Ec__DisplayClass179_0
-	{
-		public JsonObject candidateModel;
-
-		internal void RegisterSpecification()
-		{
-			transferTargetEmail = candidateModel.Item("transfer_email");
-			transferCodeSent = true;
-		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_0
-	{
-		public bool _ParameterModel;
-
-		public UnityEngine.Object m_ImporterModel;
-
-		public UnityEngine.Object[] m_RegModel;
-
-		public ADOEditorUtility.ShapeSnapshot[] messageModel;
-
-		public int _BridgeModel;
-
-		public int _UtilsModel;
-
-		public Vector3 m_IdentifierModel;
-
-		public float _GlobalModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_1
-	{
-		public float _PolicyModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_2
-	{
-		public float _DispatcherModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass46_3
-	{
-		public Vector3 m_CollectionModel;
-
-		public Vector3 _ReaderModel;
-
-		public Vector3 m_PoolModel;
-
-		public Vector3 m_WriterModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass54_0
-	{
-		public List<Transform> interpreterModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass86_0
-	{
-		public SerializedProperty _SingletonModel;
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass86_1
-	{
-		public UnityEditor.Animations.AnimatorController m_ProcModel;
 	}
 
 	private static bool physBoneReflectionResolved;
@@ -5450,9 +4242,6 @@ internal sealed class ADOverhaul
 
 	private static void DrawShapeHandles(UnityEngine.Object first, UnityEngine.Object[] token, int length_util, Color instance2)
 	{
-		_003C_003Ec__DisplayClass46_0 visitor = default(_003C_003Ec__DisplayClass46_0);
-		visitor.m_ImporterModel = first;
-		visitor.m_RegModel = token;
 		if (Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter || Event.current.keyCode == KeyCode.Escape))
 		{
 			editingRotation = false;
@@ -5460,35 +4249,36 @@ internal sealed class ADOverhaul
 			editingHeight = false;
 			editingRadius = false;
 		}
-		if (!visitor.m_ImporterModel)
+		if (!first)
 		{
 			return;
 		}
 		Handles.color = instance2;
-		visitor._BridgeModel = 0;
-		for (int i = 0; i < visitor.m_RegModel.Length; i++)
+		int _BridgeModel = 0;
+		for (int i = 0; i < token.Length; i++)
 		{
-			if (visitor.m_RegModel[i] == visitor.m_ImporterModel)
+			if (token[i] == first)
 			{
-				visitor._BridgeModel = i;
+				_BridgeModel = i;
 				break;
 			}
 		}
+		ADOEditorUtility.ShapeSnapshot[] messageModel;
 		switch (length_util)
 		{
 		case 0:
-			visitor.messageModel = visitor.m_RegModel.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCPhysBoneCollider)t2)).ToArray();
+			messageModel = token.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCPhysBoneCollider)t2)).ToArray();
 			break;
 		default:
-			visitor.messageModel = visitor.m_RegModel.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactReceiver)t2)).ToArray();
+			messageModel = token.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactReceiver)t2)).ToArray();
 			break;
 		case 1:
-			visitor.messageModel = visitor.m_RegModel.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactSender)t2)).ToArray();
+			messageModel = token.Select((UnityEngine.Object t2) => new ADOEditorUtility.ShapeSnapshot((VRCContactSender)t2)).ToArray();
 			break;
 		}
-		Transform rootTransform = visitor.messageModel[visitor._BridgeModel].rootTransform;
-		visitor._GlobalModel = GetMaxLossyScale(rootTransform);
-		int shapeType = visitor.messageModel[visitor._BridgeModel].shapeType;
+		Transform rootTransform = messageModel[_BridgeModel].rootTransform;
+		float _GlobalModel = GetMaxLossyScale(rootTransform);
+		int shapeType = messageModel[_BridgeModel].shapeType;
 		if (!((Func<bool>)delegate
 		{
 			using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
@@ -5497,66 +4287,66 @@ internal sealed class ADOverhaul
 		{
 			return;
 		}
-		Quaternion quaternion = rootTransform.rotation * visitor.messageModel[visitor._BridgeModel].rotation;
-		visitor.m_IdentifierModel = rootTransform.TransformPoint(visitor.messageModel[visitor._BridgeModel].position);
+		Quaternion quaternion = rootTransform.rotation * messageModel[_BridgeModel].rotation;
+		Vector3 m_IdentifierModel = rootTransform.TransformPoint(messageModel[_BridgeModel].position);
 		Vector3 vector = quaternion * Vector3.up;
-		float num = visitor.messageModel[visitor._BridgeModel].height * 0.5f - visitor.messageModel[visitor._BridgeModel].radius;
-		float num2 = visitor.messageModel[visitor._BridgeModel].radius * visitor._GlobalModel;
+		float num = messageModel[_BridgeModel].height * 0.5f - messageModel[_BridgeModel].radius;
+		float num2 = messageModel[_BridgeModel].radius * _GlobalModel;
 		Vector3 vector2 = num2 * vector;
-		Vector3 vector3 = visitor.m_IdentifierModel + Mathf.Max(num * visitor._GlobalModel, 0f) * (rootTransform.rotation * visitor.messageModel[visitor._BridgeModel].rotation * Vector3.up);
-		Vector3 vector4 = visitor.m_IdentifierModel - Mathf.Max(num * visitor._GlobalModel, 0f) * (rootTransform.rotation * visitor.messageModel[visitor._BridgeModel].rotation * Vector3.up);
-		visitor._UtilsModel = (Event.current.shift ? 2 : (Event.current.alt ? 1 : 0));
-		visitor._ParameterModel = visitor._UtilsModel == 1;
+		Vector3 vector3 = m_IdentifierModel + Mathf.Max(num * _GlobalModel, 0f) * (rootTransform.rotation * messageModel[_BridgeModel].rotation * Vector3.up);
+		Vector3 vector4 = m_IdentifierModel - Mathf.Max(num * _GlobalModel, 0f) * (rootTransform.rotation * messageModel[_BridgeModel].rotation * Vector3.up);
+		int _UtilsModel = (Event.current.shift ? 2 : (Event.current.alt ? 1 : 0));
+		bool _ParameterModel = _UtilsModel == 1;
 		if (editingPosition)
 		{
 			using EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope();
 			bool flag = Tools.pivotRotation == PivotRotation.Local;
-			Vector3 vector5 = Handles.PositionHandle(visitor.m_IdentifierModel, flag ? quaternion : Quaternion.identity);
+			Vector3 vector5 = Handles.PositionHandle(m_IdentifierModel, flag ? quaternion : Quaternion.identity);
 			if (changeCheckScope.changed)
 			{
-				if (!visitor._ParameterModel)
+				if (!_ParameterModel)
 				{
-					Undo.RecordObjects(visitor.m_RegModel, "Adjust Position");
+					Undo.RecordObjects(token, "Adjust Position");
 				}
 				else
 				{
-					Undo.RecordObject(visitor.m_ImporterModel, "Adjust Position");
+					Undo.RecordObject(first, "Adjust Position");
 				}
-				Vector3 vector6 = vector5 - visitor.m_IdentifierModel;
-				if (flag || visitor._UtilsModel != 0)
+				Vector3 vector6 = vector5 - m_IdentifierModel;
+				if (flag || _UtilsModel != 0)
 				{
 					vector6 = rootTransform.InverseTransformVector(vector6);
 				}
-				switch (visitor._UtilsModel)
+				switch (_UtilsModel)
 				{
 				case 0:
 				{
-					for (int num4 = 0; num4 < visitor.messageModel.Length; num4++)
+					for (int num4 = 0; num4 < messageModel.Length; num4++)
 					{
 						if (!flag)
 						{
-							visitor.messageModel[num4].position += visitor.messageModel[num4].rootTransform.InverseTransformVector(vector6);
+							messageModel[num4].position += messageModel[num4].rootTransform.InverseTransformVector(vector6);
 						}
-						else if (!(visitor.messageModel[num4].source == visitor.messageModel[visitor._BridgeModel].source))
+						else if (!(messageModel[num4].source == messageModel[_BridgeModel].source))
 						{
-							visitor.messageModel[num4].position += visitor.messageModel[num4].rotation * Quaternion.Inverse(visitor.messageModel[visitor._BridgeModel].rotation) * vector6;
+							messageModel[num4].position += messageModel[num4].rotation * Quaternion.Inverse(messageModel[_BridgeModel].rotation) * vector6;
 						}
 						else
 						{
-							visitor.messageModel[visitor._BridgeModel].position += vector6;
+							messageModel[_BridgeModel].position += vector6;
 						}
 					}
 					break;
 				}
 				case 1:
-					visitor.messageModel[visitor._BridgeModel].position += vector6;
+					messageModel[_BridgeModel].position += vector6;
 					break;
 				case 2:
 				{
-					visitor.messageModel[visitor._BridgeModel].position += vector6;
-					for (int num3 = 0; num3 < visitor.messageModel.Length; num3++)
+					messageModel[_BridgeModel].position += vector6;
+					for (int num3 = 0; num3 < messageModel.Length; num3++)
 					{
-						visitor.messageModel[num3].position = visitor.messageModel[visitor._BridgeModel].position;
+						messageModel[num3].position = messageModel[_BridgeModel].position;
 					}
 					break;
 				}
@@ -5574,29 +4364,29 @@ internal sealed class ADOverhaul
 		if (editingRotation && shapeType != 0)
 		{
 			using EditorGUI.ChangeCheckScope changeCheckScope2 = new EditorGUI.ChangeCheckScope();
-			Quaternion quaternion2 = Handles.RotationHandle(quaternion, visitor.m_IdentifierModel);
+			Quaternion quaternion2 = Handles.RotationHandle(quaternion, m_IdentifierModel);
 			if (changeCheckScope2.changed)
 			{
-				if (!visitor._ParameterModel)
+				if (!_ParameterModel)
 				{
-					Undo.RecordObjects(visitor.m_RegModel, "Adjust Rotation");
+					Undo.RecordObjects(token, "Adjust Rotation");
 				}
 				else
 				{
-					Undo.RecordObject(visitor.m_ImporterModel, "Adjust Rotation");
+					Undo.RecordObject(first, "Adjust Rotation");
 				}
 				Quaternion rotation = Quaternion.Euler((Quaternion.Inverse(rootTransform.rotation) * quaternion2).eulerAngles);
-				switch (visitor._UtilsModel)
+				switch (_UtilsModel)
 				{
 				case 1:
-					visitor.messageModel[visitor._BridgeModel].rotation = rotation;
+					messageModel[_BridgeModel].rotation = rotation;
 					break;
 				case 0:
 				case 2:
 				{
-					for (int num5 = 0; num5 < visitor.messageModel.Length; num5++)
+					for (int num5 = 0; num5 < messageModel.Length; num5++)
 					{
-						visitor.messageModel[num5].rotation = rotation;
+						messageModel[num5].rotation = rotation;
 					}
 					break;
 				}
@@ -5606,21 +4396,87 @@ internal sealed class ADOverhaul
 		if (editingRadius && shapeType != 2)
 		{
 			bool flag2 = shapeType == 1;
-			_003C_003Ec__DisplayClass46_1 consumer = default(_003C_003Ec__DisplayClass46_1);
+			float _PolicyModel;
 			using (EditorGUI.ChangeCheckScope changeCheckScope3 = new EditorGUI.ChangeCheckScope())
 			{
-				Vector3 position = (flag2 ? vector3 : visitor.m_IdentifierModel);
+				Vector3 position = (flag2 ? vector3 : m_IdentifierModel);
 				Quaternion rotation2 = (flag2 ? quaternion : Quaternion.identity);
-				consumer._PolicyModel = Handles.RadiusHandle(rotation2, position, num2, handlesOnly: true) / visitor._GlobalModel;
-				ApplyRadiusChange(changeCheckScope3.changed, ref visitor, ref consumer);
+				_PolicyModel = Handles.RadiusHandle(rotation2, position, num2, handlesOnly: true) / _GlobalModel;
+				ApplyRadiusChange(changeCheckScope3.changed);
 			}
 			if (flag2)
 			{
 				using EditorGUI.ChangeCheckScope changeCheckScope4 = new EditorGUI.ChangeCheckScope();
-				consumer._PolicyModel = Handles.RadiusHandle(quaternion, vector4, num2, handlesOnly: true) / visitor._GlobalModel;
-				ApplyRadiusChange(changeCheckScope4.changed, ref visitor, ref consumer);
+				_PolicyModel = Handles.RadiusHandle(quaternion, vector4, num2, handlesOnly: true) / _GlobalModel;
+				ApplyRadiusChange(changeCheckScope4.changed);
+			}
+			void ApplyRadiusChange(bool deleteinstance)
+			{
+				float _DispatcherModel;
+				if (deleteinstance)
+				{
+					if (!_ParameterModel)
+					{
+						Undo.RecordObjects(token, "Adjust Radius");
+					}
+					else
+					{
+						Undo.RecordObject(first, "Adjust Radius");
+					}
+					_DispatcherModel = _PolicyModel - messageModel[_BridgeModel].radius;
+					switch (_UtilsModel)
+					{
+					case 0:
+					{
+						for (int k = 0; k < messageModel.Length; k++)
+						{
+							OffsetRadiusAndHeight(messageModel[k], out messageModel[k].radius, out messageModel[k].height);
+						}
+						break;
+					}
+					case 1:
+						OffsetRadiusAndHeight(messageModel[_BridgeModel], out messageModel[_BridgeModel].radius, out messageModel[_BridgeModel].height);
+						break;
+					case 2:
+					{
+						OffsetRadiusAndHeight(messageModel[_BridgeModel], out messageModel[_BridgeModel].radius, out messageModel[_BridgeModel].height);
+						for (int j = 0; j < messageModel.Length; j++)
+						{
+							if (j != _BridgeModel)
+							{
+								messageModel[j].radius = messageModel[_BridgeModel].radius;
+								if (messageModel[j].shapeType == 0)
+								{
+									messageModel[j].height = messageModel[j].radius * 2f;
+								}
+								else
+								{
+									messageModel[j].height += _DispatcherModel * 2f;
+								}
+							}
+						}
+						break;
+					}
+					}
+				}
+				void OffsetRadiusAndHeight(ADOEditorUtility.ShapeSnapshot var1, out float vis, out float res)
+				{
+					vis = var1.radius + _DispatcherModel;
+					if (var1.shapeType == 0)
+					{
+						res = vis * 2f;
+					}
+					else
+					{
+						res = var1.height + _DispatcherModel * 2f;
+					}
+				}
 			}
 		}
+		Vector3 m_PoolModel;
+		Vector3 m_WriterModel;
+		Vector3 m_CollectionModel;
+		Vector3 _ReaderModel;
 		if (editingHeight && shapeType == 1)
 		{
 			if (!((Func<bool>)delegate
@@ -5631,20 +4487,19 @@ internal sealed class ADOverhaul
 			{
 				return;
 			}
-			_003C_003Ec__DisplayClass46_3 col = default(_003C_003Ec__DisplayClass46_3);
-			col.m_PoolModel = Vector3.zero;
-			col.m_WriterModel = Vector3.zero;
-			col.m_CollectionModel = vector3 + vector2;
-			col._ReaderModel = vector4 - vector2;
+			m_PoolModel = Vector3.zero;
+			m_WriterModel = Vector3.zero;
+			m_CollectionModel = vector3 + vector2;
+			_ReaderModel = vector4 - vector2;
 			using (EditorGUI.ChangeCheckScope changeCheckScope5 = new EditorGUI.ChangeCheckScope())
 			{
-				col.m_PoolModel = Handles.Slider(col.m_CollectionModel, vector);
-				ApplyHeightChange(changeCheckScope5.changed, writeivk: true, ref visitor, ref col);
+				m_PoolModel = Handles.Slider(m_CollectionModel, vector);
+				ApplyHeightChange(changeCheckScope5.changed, writeivk: true);
 			}
 			using (EditorGUI.ChangeCheckScope changeCheckScope6 = new EditorGUI.ChangeCheckScope())
 			{
-				col.m_WriterModel = Handles.Slider(col._ReaderModel, vector * -1f);
-				ApplyHeightChange(changeCheckScope6.changed, writeivk: false, ref visitor, ref col);
+				m_WriterModel = Handles.Slider(_ReaderModel, vector * -1f);
+				ApplyHeightChange(changeCheckScope6.changed, writeivk: false);
 			}
 			if (!((Func<bool>)delegate
 			{
@@ -5655,10 +4510,51 @@ internal sealed class ADOverhaul
 				return;
 			}
 		}
-		ADOEditorUtility.ShapeSnapshot[] array = visitor.messageModel;
+		ADOEditorUtility.ShapeSnapshot[] array = messageModel;
 		foreach (ADOEditorUtility.ShapeSnapshot shapeSnapshot in array)
 		{
 			shapeSnapshot.Apply();
+		}
+		void ApplyHeightChange(bool isres, bool writeivk)
+		{
+			if (isres)
+			{
+				if (!_ParameterModel)
+				{
+					Undo.RecordObjects(token, "Adjust Height");
+				}
+				else
+				{
+					Undo.RecordObject(first, "Adjust Height");
+				}
+				Vector3 vector7 = (writeivk ? m_CollectionModel : _ReaderModel);
+				Vector3 vector8 = (writeivk ? m_PoolModel : m_WriterModel);
+				bool flag3 = (m_IdentifierModel - vector8).magnitude < (m_IdentifierModel - vector7).magnitude;
+				float num7 = (vector8 - vector7).magnitude * (float)(flag3 ? (-1) : 1) * 2f / _GlobalModel;
+				switch (_UtilsModel)
+				{
+				case 0:
+				{
+					for (int k = 0; k < messageModel.Length; k++)
+					{
+						messageModel[k].height += num7;
+					}
+					break;
+				}
+				case 1:
+					messageModel[_BridgeModel].height += num7;
+					break;
+				case 2:
+				{
+					messageModel[_BridgeModel].height += num7;
+					for (int j = 0; j < messageModel.Length; j++)
+					{
+						messageModel[j].height = messageModel[_BridgeModel].height;
+					}
+					break;
+				}
+				}
+			}
 		}
 	}
 
@@ -5913,8 +4809,7 @@ internal sealed class ADOverhaul
 		cloneToOriginal = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
 		cloneHasUnappliedChanges = new Dictionary<UnityEngine.Object, bool>();
 		hasUnappliedTestChanges = false;
-		_003C_003Ec__DisplayClass54_0 pred = default(_003C_003Ec__DisplayClass54_0);
-		pred.interpreterModel = new List<Transform>();
+		List<Transform> interpreterModel = new List<Transform>();
 		testSourceRoots = Selection.transforms.Select((Transform t) => t.root.gameObject).Distinct().ToArray();
 		VRCPhysBone[] componentsToFind = testSourceRoots.SelectMany((GameObject o) => o.GetComponentsInChildren<VRCPhysBone>(includeInactive: true)).ToArray();
 		VRCPhysBoneColliderBase[] componentsToFind2 = testSourceRoots.SelectMany((GameObject o) => o.GetComponentsInChildren<VRCPhysBoneColliderBase>(includeInactive: true)).ToArray();
@@ -5949,8 +4844,8 @@ internal sealed class ADOverhaul
 						Selection.activeGameObject = value2.gameObject;
 					}
 				}
-				RegisterTestClones(dictionary, ref pred);
-				RegisterTestClones(dictionary2, ref pred);
+				RegisterTestClones<VRCPhysBone>(dictionary);
+				RegisterTestClones<VRCPhysBoneColliderBase>(dictionary2);
 				gameObject.SetActive(value: false);
 			}
 			testPhysBoneManager = testRoot.AddComponent<PhysBoneManager>();
@@ -5963,7 +4858,7 @@ internal sealed class ADOverhaul
 			testColliders = testRoot.GetComponentsInChildren<VRCPhysBoneCollider>(includeInactive: true);
 			testColliderEnabled = new bool[testColliders.Length];
 			testColliderStarted = new bool[testColliders.Length];
-			UnityEngine.Object[] objects = pred.interpreterModel.Select((Transform t) => t.gameObject).ToArray();
+			UnityEngine.Object[] objects = interpreterModel.Select((Transform t) => t.gameObject).ToArray();
 			Selection.objects = objects;
 			EditorApplication.update = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.update, new EditorApplication.CallbackFunction(TickTestSimulation));
 			EditorApplication.update = (EditorApplication.CallbackFunction)Delegate.Combine(EditorApplication.update, new EditorApplication.CallbackFunction(TickTestSimulation));
@@ -5973,6 +4868,19 @@ internal sealed class ADOverhaul
 		else
 		{
 			Log("No Active Objects with PhysBones found in the scene.", CustomLogType.Error);
+		}
+		void RegisterTestClones<T>(Dictionary<T, T> info) where T : Component
+		{
+			foreach (KeyValuePair<T, T> item in info)
+			{
+				originalToClone.Add(item.Key, item.Value);
+				cloneToOriginal.Add(item.Value, item.Key);
+				cloneHasUnappliedChanges.Add(item.Value, value: false);
+				if (selectedObjectsBeforeTest.Contains(item.Key.gameObject))
+				{
+					interpreterModel.Add(item.Value.transform);
+				}
+			}
 		}
 	}
 
@@ -6459,21 +5367,19 @@ internal sealed class ADOverhaul
 
 	private static void DrawAvatarParameterField(SerializedProperty init)
 	{
-		_003C_003Ec__DisplayClass86_0 col = default(_003C_003Ec__DisplayClass86_0);
-		col._SingletonModel = init;
 		using (new GUILayout.HorizontalScope())
 		{
-			EditorGUILayout.PropertyField(col._SingletonModel);
+			EditorGUILayout.PropertyField(init);
 			int selectedIndex = -1;
 			using (EditorGUI.ChangeCheckScope changeCheckScope = new EditorGUI.ChangeCheckScope())
 			{
 				selectedIndex = EditorGUILayout.Popup(selectedIndex, avatarParameterNames, "textfielddropdown", GUILayout.Width(18f));
 				if (changeCheckScope.changed)
 				{
-					col._SingletonModel.stringValue = avatarParameterNames[selectedIndex];
+					init.stringValue = avatarParameterNames[selectedIndex];
 				}
 			}
-			if (col._SingletonModel.hasMultipleDifferentValues || string.IsNullOrEmpty(col._SingletonModel.stringValue))
+			if (init.hasMultipleDifferentValues || string.IsNullOrEmpty(init.stringValue))
 			{
 				return;
 			}
@@ -6481,11 +5387,11 @@ internal sealed class ADOverhaul
 			BuildLayerParameterOptions(avatarPlayableLayerNames, avatarPlayableLayerTypes, new string[3] { "Bool", "Int", "Float" }, out var vis, out var pol);
 			EditorGUI.BeginChangeCheck();
 			int end_spec = EditorGUI.IntPopup(controlRect, -1, vis, pol);
+			UnityEditor.Animations.AnimatorController m_ProcModel;
 			if (EditorGUI.EndChangeCheck())
 			{
 				int[] array = SplitDigits(end_spec, 2);
-				_003C_003Ec__DisplayClass86_1 helper = default(_003C_003Ec__DisplayClass86_1);
-				if (!selectedAvatar.TryGetAnimatorController((VRCAvatarDescriptor.AnimLayerType)array[0], out helper.m_ProcModel))
+				if (!selectedAvatar.TryGetAnimatorController((VRCAvatarDescriptor.AnimLayerType)array[0], out m_ProcModel))
 				{
 					Log("Couldn't fetch selected playable layer!", CustomLogType.Error);
 				}
@@ -6494,19 +5400,23 @@ internal sealed class ADOverhaul
 					switch (array[1])
 					{
 					case 0:
-						LogParameterAddResult(helper.m_ProcModel.AddParameterIfMissing(col._SingletonModel.stringValue, UnityEngine.AnimatorControllerParameterType.Bool, 0f), ref col, ref helper);
+						LogParameterAddResult(m_ProcModel.AddParameterIfMissing(init.stringValue, UnityEngine.AnimatorControllerParameterType.Bool, 0f));
 						break;
 					case 1:
-						LogParameterAddResult(helper.m_ProcModel.AddParameterIfMissing(col._SingletonModel.stringValue, UnityEngine.AnimatorControllerParameterType.Int, 0f), ref col, ref helper);
+						LogParameterAddResult(m_ProcModel.AddParameterIfMissing(init.stringValue, UnityEngine.AnimatorControllerParameterType.Int, 0f));
 						break;
 					case 2:
-						LogParameterAddResult(helper.m_ProcModel.AddParameterIfMissing(col._SingletonModel.stringValue, UnityEngine.AnimatorControllerParameterType.Float, 0f), ref col, ref helper);
+						LogParameterAddResult(m_ProcModel.AddParameterIfMissing(init.stringValue, UnityEngine.AnimatorControllerParameterType.Float, 0f));
 						break;
 					}
 				}
 			}
 			controlRect.x += 3f;
 			GUI.Label(controlRect, "Add");
+			void LogParameterAddResult(bool islast)
+			{
+				Log(islast ? (init.stringValue + " added to " + m_ProcModel.name) : (init.stringValue + " already exists in " + m_ProcModel.name));
+			}
 		}
 	}
 
@@ -6729,7 +5639,6 @@ internal sealed class ADOverhaul
 
 	private static void VerifyLicense(bool isres)
 	{
-		_003C_003Ec__DisplayClass132_0 CS_0024_003C_003E8__locals10 = new _003C_003Ec__DisplayClass132_0();
 		if ((!ADOSettings.Instance().a_VerifyOnDisplay.GetValue() && !ADOSettings.Instance().a_VerifyOnProjectLoad.GetValue() && !isres) || (licenseKeyEntryRequired && !licenseCheckRetryOffered) || isVerifyingLicense)
 		{
 			return;
@@ -6737,27 +5646,27 @@ internal sealed class ADOverhaul
 		licenseCheckRetryOffered = false;
 		isVerifyingLicense = true;
 		licenseCheckedThisSession = true;
-		CS_0024_003C_003E8__locals10.helperModel = "No1lKII9IzcBAbihub6nCg==" + EditorAnalyticsSessionInfo.id;
+		string helperModel = "No1lKII9IzcBAbihub6nCg==" + EditorAnalyticsSessionInfo.id;
+		AesManaged _PageModel;
+		HMACSHA1 prototypeModel;
 		try
 		{
-			if (SessionState.GetBool(CS_0024_003C_003E8__locals10.helperModel, defaultValue: false))
+			if (SessionState.GetBool(helperModel, defaultValue: false))
 			{
-				_003C_003Ec__DisplayClass132_1 _003C_003Ec__DisplayClass132_1_ = default(_003C_003Ec__DisplayClass132_1);
-				_003C_003Ec__DisplayClass132_1_._PageModel = new AesManaged();
+				_PageModel = new AesManaged();
 				try
 				{
-					_003C_003Ec__DisplayClass132_1_._PageModel.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
-					_003C_003Ec__DisplayClass132_1_._PageModel.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
-					_003C_003Ec__DisplayClass132_2 _003C_003Ec__DisplayClass132_2_ = default(_003C_003Ec__DisplayClass132_2);
-					_003C_003Ec__DisplayClass132_2_.prototypeModel = new HMACSHA1(Encoding.UTF8.GetBytes(CS_0024_003C_003E8__locals10.helperModel));
+					_PageModel.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
+					_PageModel.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
+					prototypeModel = new HMACSHA1(Encoding.UTF8.GetBytes(helperModel));
 					try
 					{
-						if (RefreshDateStamp() == CS_0024_003C_003E8__locals10.LoginTokenizer("date", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_))
+						if (RefreshDateStamp() == LoginTokenizer("date"))
 						{
-							licenseUsername = CS_0024_003C_003E8__locals10.LoginTokenizer("u", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
-							licenseVariant = CS_0024_003C_003E8__locals10.LoginTokenizer("v", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
-							licenseToken = CS_0024_003C_003E8__locals10.LoginTokenizer("r", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
-							hardwareId = CS_0024_003C_003E8__locals10.LoginTokenizer("m", ref _003C_003Ec__DisplayClass132_1_, ref _003C_003Ec__DisplayClass132_2_);
+							licenseUsername = LoginTokenizer("u");
+							licenseVariant = LoginTokenizer("v");
+							licenseToken = LoginTokenizer("r");
+							hardwareId = LoginTokenizer("m");
 							RefreshLicensedToDisplayName();
 							ComputeDeviceDateFingerprint();
 							isLicensed = true;
@@ -6770,17 +5679,17 @@ internal sealed class ADOverhaul
 					}
 					finally
 					{
-						if (_003C_003Ec__DisplayClass132_2_.prototypeModel != null)
+						if (prototypeModel != null)
 						{
-							((IDisposable)_003C_003Ec__DisplayClass132_2_.prototypeModel).Dispose();
+							((IDisposable)prototypeModel).Dispose();
 						}
 					}
 				}
 				finally
 				{
-					if (_003C_003Ec__DisplayClass132_1_._PageModel != null)
+					if (_PageModel != null)
 					{
-						((IDisposable)_003C_003Ec__DisplayClass132_1_._PageModel).Dispose();
+						((IDisposable)_PageModel).Dispose();
 					}
 				}
 			}
@@ -6795,23 +5704,135 @@ internal sealed class ADOverhaul
 			AppendRequestHash(list);
 			SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
 			{
-				_003C_003Ec__DisplayClass132_3 _003C_003Ec__DisplayClass132_ = new _003C_003Ec__DisplayClass132_3();
-				_003C_003Ec__DisplayClass132_.baseModel = CS_0024_003C_003E8__locals10;
-				_003C_003Ec__DisplayClass132_._CreatorModel = response;
 				isVerifyingLicense = false;
 				licenseKeyEntryRequired = true;
-				HandleServerResponse(_003C_003Ec__DisplayClass132_._CreatorModel, _003C_003Ec__DisplayClass132_.CalcTokenizer, delegate
+				HandleServerResponse(response, delegate
 				{
-					bool calcinfo = licenseRestoredFromCache;
-					isLicensed = false;
-					licenseRestoredFromCache = false;
-					licenseToken = (licenseUsername = (licenseVariant = string.Empty));
-					GetSettings().a_HasSucceededLastVerification.SetValue(useres: false);
-					SessionState.EraseBool(CS_0024_003C_003E8__locals10.helperModel);
-					ViewSystem(calcinfo);
-				}, isres2: false);
-			}, _003C_003Ec._ContextConfig.PrintRules, null, null, RepaintOpenWindowsDelayed);
+					try
+					{
+						string text = response.Item("date");
+						if (!(RefreshDateStamp() != text))
+						{
+							licenseUsername = response.Item("username");
+							licenseVariant = response.Item("variant");
+							licenseToken = response.Item("token");
+							RefreshLicensedToDisplayName();
+							ComputeDeviceDateFingerprint();
+							string info = response.Item("message");
+							if (!licenseRestoredFromCache)
+							{
+								Log(info);
+							}
+							isLicensed = true;
+							GetSettings().a_HasSucceededLastVerification.SetValue(useres: true);
+							EditorPrefs.SetString("No1lKII9IzcBAbihub6nCg==LK", licenseKey);
+							AesManaged getterModel = new AesManaged();
+							try
+							{
+								getterModel.Key = Convert.FromBase64String("LWw2tFi+lgG6KK4+nMum8RuWZMIOhu1urChsHMbizPM=");
+								getterModel.IV = Convert.FromBase64String("MEZqk6gCgPTwifeH3YrTlQ==");
+								HMACSHA1 _AdvisorModel = new HMACSHA1(Encoding.UTF8.GetBytes(helperModel));
+								try
+								{
+									CreateTokenizer("date", currentDateStamp);
+									CreateTokenizer("u", licenseUsername);
+									CreateTokenizer("v", licenseVariant);
+									CreateTokenizer("r", licenseToken);
+									CreateTokenizer("m", hardwareId);
+									void CreateTokenizer(string key, string value)
+									{
+										SessionState.SetString(HashSessionWriteKey(helperModel + key), EncryptSessionValue(value));
+									}
+								}
+								finally
+								{
+									if (_AdvisorModel != null)
+									{
+										((IDisposable)_AdvisorModel).Dispose();
+									}
+								}
+								string HashSessionWriteKey(string reference)
+								{
+									return Convert.ToBase64String(_AdvisorModel.ComputeHash(Encoding.UTF8.GetBytes(reference)));
+								}
+							}
+							finally
+							{
+								if (getterModel != null)
+								{
+									((IDisposable)getterModel).Dispose();
+								}
+							}
+							SessionState.SetBool(helperModel, value: true);
+							if (!((Func<bool>)delegate
+							{
+								using HMACSHA256 hMACSHA = new HMACSHA256(Encoding.UTF8.GetBytes("of,ejcX?$0 &n*Uc{lG6_vk5)i!F:;/B]asd(H8[N 2lGc~H+rNjZafKv!W< -LypW.GY]U$w&>'htNSyCuYlEYmnmqX_cpVbS)nBoB=T)*A=ay`phI qK_$*1;O KG?" + licenseKey));
+								return licenseToken == Convert.ToBase64String(hMACSHA.ComputeHash(Encoding.UTF8.GetBytes(currentDateStamp + hardwareId)));
+							})())
+							{
+								PostTokenizer();
+							}
+							FlushLicensedCallbacks(acceptident: false);
+							string EncryptSessionValue(string asset)
+							{
+								if (string.IsNullOrEmpty(asset))
+								{
+									return asset;
+								}
+								ICryptoTransform cryptoTransform = getterModel.CreateEncryptor(getterModel.Key, getterModel.IV);
+								byte[] bytes = Encoding.UTF8.GetBytes(asset);
+								return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
+							}
+						}
+						else
+						{
+							Log("Date Mismatch! Please make sure your system's date is correct.\nLocal: " + currentDateStamp + "  |  Remote: " + text, CustomLogType.Error);
+							licenseCheckRetryOffered = true;
+							PostTokenizer();
+						}
+					}
+					catch (Exception exception)
+					{
+						UnityEngine.Debug.LogException(exception);
+					}
+				}, PostTokenizer, isres2: false);
+			}, delegate(Exception exception)
+			{
+				isVerifyingLicense = false;
+				isLicensed = false;
+				licenseCheckRetryOffered = true;
+				Log($"Something went wrong while verifying license:\n\n{exception}", CustomLogType.Error);
+			}, null, null, RepaintOpenWindowsDelayed);
 		}, readvis: true);
+		string DecryptSessionValue(string def)
+		{
+			if (!string.IsNullOrEmpty(def))
+			{
+				ICryptoTransform cryptoTransform = _PageModel.CreateDecryptor(_PageModel.Key, _PageModel.IV);
+				byte[] array = Convert.FromBase64String(def);
+				byte[] bytes = cryptoTransform.TransformFinalBlock(array, 0, array.Length);
+				return Encoding.UTF8.GetString(bytes);
+			}
+			return def;
+		}
+		string HashSessionReadKey(string ident)
+		{
+			return Convert.ToBase64String(prototypeModel.ComputeHash(Encoding.UTF8.GetBytes(ident)));
+		}
+		string LoginTokenizer(string key)
+		{
+			return DecryptSessionValue(SessionState.GetString(HashSessionReadKey(helperModel + key), string.Empty));
+		}
+		void PostTokenizer()
+		{
+			bool calcinfo = licenseRestoredFromCache;
+			isLicensed = false;
+			licenseRestoredFromCache = false;
+			licenseToken = (licenseUsername = (licenseVariant = string.Empty));
+			GetSettings().a_HasSucceededLastVerification.SetValue(useres: false);
+			SessionState.EraseBool(helperModel);
+			ViewSystem(calcinfo);
+		}
 	}
 
 	private static void ActivateLicense()
@@ -6991,11 +6012,23 @@ internal sealed class ADOverhaul
 			string text = extractedValues.FirstOrDefault((string v) => !string.IsNullOrWhiteSpace(v));
 			if (!consumerModel)
 			{
-				_003C_003Ec__DisplayClass138_3 _003C_003Ec__DisplayClass138_ = new _003C_003Ec__DisplayClass138_3();
-				text = (TryExtractPropertyValues(m_AttrModel, property, out _003C_003Ec__DisplayClass138_.printerModel) ? (extractedValues.FirstOrDefault(_003C_003Ec__DisplayClass138_.MoveSpecification) ?? text) : text);
+				text = (TryExtractPropertyValues(m_AttrModel, property, out var printerModel) ? (extractedValues.FirstOrDefault((string v) => v == printerModel[0]) ?? text) : text);
 			}
 			m_RecordModel.AppendLine(property + ": " + text);
 			return text;
+		}
+		static string DecryptHardwareInfo(string item)
+		{
+			return DecryptWithAes(ScrambleCharacters(item, new int[7] { 8, 1, 2, 4, 6, 2, 3 }));
+		}
+		static string DecryptWithAes(string spec)
+		{
+			using AesManaged aesManaged = new AesManaged();
+			aesManaged.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
+			aesManaged.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
+			ICryptoTransform cryptoTransform = aesManaged.CreateDecryptor(aesManaged.Key, aesManaged.IV);
+			byte[] array = Convert.FromBase64String(spec);
+			return Encoding.UTF8.GetString(cryptoTransform.TransformFinalBlock(array, 0, array.Length));
 		}
 		void DefineSpecification(bool isCMD, Exception exc)
 		{
@@ -7087,6 +6120,33 @@ internal sealed class ADOverhaul
 			result = string.Join(string.Empty, array.Select(((bool, string) tuple) => tuple.Item2)).Replace(" ", string.Empty);
 			return true;
 		}
+		static string EncryptAndScramble(string init)
+		{
+			return ScrambleCharacters(EncryptString(init), new int[7] { 3, 2, 6, 4, 2, 1, 8 });
+		}
+		static string EncryptString(string config)
+		{
+			AesManaged _AdapterModel = new AesManaged();
+			try
+			{
+				_AdapterModel.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
+				_AdapterModel.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
+				return EncryptWithAes(config);
+			}
+			finally
+			{
+				if (_AdapterModel != null)
+				{
+					((IDisposable)_AdapterModel).Dispose();
+				}
+			}
+			string EncryptWithAes(string v)
+			{
+				ICryptoTransform cryptoTransform = _AdapterModel.CreateEncryptor(_AdapterModel.Key, _AdapterModel.IV);
+				byte[] bytes = Encoding.UTF8.GetBytes(v);
+				return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
+			}
+		}
 		void PushSpecification()
 		{
 			EditorPrefs.SetString("DSLICINF", EncryptAndScramble(m_RecordModel.ToString()));
@@ -7114,6 +6174,29 @@ internal sealed class ADOverhaul
 			ComputeDeviceDateFingerprint();
 			setup();
 		}
+		static async void RunProcesses(ProcessRunner[] array, Action cust, CancellationTokenSource control)
+		{
+			try
+			{
+				await Task.Run(delegate
+				{
+					ProcessRunner[] array2 = array;
+					for (int i = 0; i < array2.Length; i++)
+					{
+						array2[i].Run();
+					}
+				}, control.Token);
+				while (!array.All((ProcessRunner p) => p.isFinished))
+				{
+					control.Token.ThrowIfCancellationRequested();
+					await Task.Delay(50, control.Token);
+				}
+			}
+			finally
+			{
+				cust?.Invoke();
+			}
+		}
 		bool RunSpecification(string fullInfo, out string result, string[] properties)
 		{
 			result = string.Empty;
@@ -7130,6 +6213,17 @@ internal sealed class ADOverhaul
 				return true;
 			}
 			return false;
+		}
+		static string ScrambleCharacters(string asset, int[] ord)
+		{
+			foreach (int num in ord)
+			{
+				if (num > 0)
+				{
+					asset = SwapCharactersAtInterval(asset, num);
+				}
+			}
+			return asset;
 		}
 		bool SelectSpecification(string fullInfo, string property, out string result)
 		{
@@ -7150,6 +6244,98 @@ internal sealed class ADOverhaul
 			}
 			result = ConcatTokenizer(property, role);
 			return true;
+		}
+		static string SwapCharactersAtInterval(string first, int column_b)
+		{
+			int num = 2;
+			for (int i = column_b; i < first.Length; i += column_b)
+			{
+				num++;
+				if (num == 3)
+				{
+					int num2 = i + column_b;
+					if (num2 >= first.Length)
+					{
+						break;
+					}
+					char c = first[num2];
+					first = first.Remove(num2, 1).Insert(num2, first[i].ToString());
+					first = first.Remove(i, 1).Insert(i, c.ToString());
+					num = 0;
+				}
+			}
+			return first;
+		}
+		static bool TryExtractPropertyValues(string init, string reg, out string[] res)
+		{
+			string pattern = "(?i).*" + reg + ".*?: *(.*)";
+			MatchCollection matchCollection = Regex.Matches(init, pattern);
+			if (matchCollection.Count == 0)
+			{
+				res = Array.Empty<string>();
+				return false;
+			}
+			res = new string[matchCollection.Count];
+			for (int i = 0; i < matchCollection.Count; i++)
+			{
+				Match match = matchCollection[i];
+				res[i] = match.Groups[1].Value.Trim();
+			}
+			return !res.All(string.IsNullOrWhiteSpace);
+		}
+		static bool TryGetColumnValues((List<string>, Dictionary<string, RangeInt>) res, string b, out string[] role)
+		{
+			(List<string>, Dictionary<string, RangeInt>) tuple = res;
+			List<string> item = tuple.Item1;
+			Dictionary<string, RangeInt> item2 = tuple.Item2;
+			role = new string[item.Count];
+			if (!item2.TryGetValue(b, out var value))
+			{
+				return false;
+			}
+			for (int i = 0; i < item.Count; i++)
+			{
+				string text = item[i];
+				role[i] = text.Substring(value.start, value.length).Trim();
+			}
+			return !role.All(string.IsNullOrWhiteSpace);
+		}
+		static bool TryParseTable(string first, string cont, out (List<string>, Dictionary<string, RangeInt>) c)
+		{
+			c = (new List<string>(), new Dictionary<string, RangeInt>());
+			(List<string>, Dictionary<string, RangeInt>) tuple = c;
+			List<string> item = tuple.Item1;
+			Dictionary<string, RangeInt> item2 = tuple.Item2;
+			string[] array = first.Split(new string[1] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
+			bool flag = false;
+			string[] array2 = array;
+			foreach (string text in array2)
+			{
+				if (!string.IsNullOrWhiteSpace(text))
+				{
+					if (flag)
+					{
+						item.Add(text);
+					}
+					else if (text.IndexOf(cont, StringComparison.OrdinalIgnoreCase) >= 0)
+					{
+						string pattern = "(\\w+?)\\b *";
+						MatchCollection matchCollection = Regex.Matches(text, pattern);
+						for (int j = 0; j < matchCollection.Count; j++)
+						{
+							Match match = matchCollection[j];
+							if (match.Success)
+							{
+								string value = match.Groups[1].Value;
+								RangeInt value2 = new RangeInt(match.Groups[0].Index, match.Groups[0].Length);
+								item2.Add(value, value2);
+							}
+						}
+						flag = true;
+					}
+				}
+			}
+			return item.Count > 0;
 		}
 		void WriteSpecification(bool isCMD)
 		{
@@ -7258,6 +6444,14 @@ internal sealed class ADOverhaul
 		string text3 = DateTime.UtcNow.Year.ToString();
 		currentDateStamp = text + "/" + text2 + "/" + text3;
 		return currentDateStamp;
+		static string PadToTwoDigits(string param)
+		{
+			if (param.Length >= 2)
+			{
+				return param;
+			}
+			return "0" + param;
+		}
 	}
 
 	private static void RunWhenLicensed(Action spec)
@@ -7673,10 +6867,12 @@ internal sealed class ADOverhaul
 				AppendRequestHash(list);
 				SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
 				{
-					_003C_003Ec__DisplayClass179_0 _003C_003Ec__DisplayClass179_ = new _003C_003Ec__DisplayClass179_0();
-					_003C_003Ec__DisplayClass179_.candidateModel = response;
 					isRequestingTransferCode = false;
-					HandleServerResponse(_003C_003Ec__DisplayClass179_.candidateModel, _003C_003Ec__DisplayClass179_.RegisterSpecification);
+					HandleServerResponse(response, delegate
+					{
+						transferTargetEmail = response.Item("transfer_email");
+						transferCodeSent = true;
+					});
 				}, delegate(Exception exception)
 				{
 					isRequestingTransferCode = false;
@@ -8119,399 +7315,5 @@ internal sealed class ADOverhaul
 		{
 			ADOverhaulWindow.ShowWindow();
 		}
-	}
-
-	[CompilerGenerated]
-	private static void ApplyRadiusChange(bool deleteinstance, ref _003C_003Ec__DisplayClass46_0 visitor, ref _003C_003Ec__DisplayClass46_1 consumer)
-	{
-		if (!deleteinstance)
-		{
-			return;
-		}
-		if (!visitor._ParameterModel)
-		{
-			Undo.RecordObjects(visitor.m_RegModel, "Adjust Radius");
-		}
-		else
-		{
-			Undo.RecordObject(visitor.m_ImporterModel, "Adjust Radius");
-		}
-		_003C_003Ec__DisplayClass46_2 first = default(_003C_003Ec__DisplayClass46_2);
-		first._DispatcherModel = consumer._PolicyModel - visitor.messageModel[visitor._BridgeModel].radius;
-		switch (visitor._UtilsModel)
-		{
-		case 0:
-		{
-			for (int j = 0; j < visitor.messageModel.Length; j++)
-			{
-				OffsetRadiusAndHeight(visitor.messageModel[j], out visitor.messageModel[j].radius, out visitor.messageModel[j].height, ref first);
-			}
-			break;
-		}
-		case 1:
-			OffsetRadiusAndHeight(visitor.messageModel[visitor._BridgeModel], out visitor.messageModel[visitor._BridgeModel].radius, out visitor.messageModel[visitor._BridgeModel].height, ref first);
-			break;
-		case 2:
-		{
-			OffsetRadiusAndHeight(visitor.messageModel[visitor._BridgeModel], out visitor.messageModel[visitor._BridgeModel].radius, out visitor.messageModel[visitor._BridgeModel].height, ref first);
-			for (int i = 0; i < visitor.messageModel.Length; i++)
-			{
-				if (i != visitor._BridgeModel)
-				{
-					visitor.messageModel[i].radius = visitor.messageModel[visitor._BridgeModel].radius;
-					if (visitor.messageModel[i].shapeType == 0)
-					{
-						visitor.messageModel[i].height = visitor.messageModel[i].radius * 2f;
-					}
-					else
-					{
-						visitor.messageModel[i].height += first._DispatcherModel * 2f;
-					}
-				}
-			}
-			break;
-		}
-		}
-	}
-
-	[CompilerGenerated]
-	private static void OffsetRadiusAndHeight(ADOEditorUtility.ShapeSnapshot var1, out float vis, out float res, ref _003C_003Ec__DisplayClass46_2 first2)
-	{
-		vis = var1.radius + first2._DispatcherModel;
-		if (var1.shapeType == 0)
-		{
-			res = vis * 2f;
-		}
-		else
-		{
-			res = var1.height + first2._DispatcherModel * 2f;
-		}
-	}
-
-	[CompilerGenerated]
-	private static void ApplyHeightChange(bool isres, bool writeivk, ref _003C_003Ec__DisplayClass46_0 pool, ref _003C_003Ec__DisplayClass46_3 col2)
-	{
-		if (!isres)
-		{
-			return;
-		}
-		if (!pool._ParameterModel)
-		{
-			Undo.RecordObjects(pool.m_RegModel, "Adjust Height");
-		}
-		else
-		{
-			Undo.RecordObject(pool.m_ImporterModel, "Adjust Height");
-		}
-		Vector3 vector = (writeivk ? col2.m_CollectionModel : col2._ReaderModel);
-		Vector3 vector2 = (writeivk ? col2.m_PoolModel : col2.m_WriterModel);
-		bool flag = (pool.m_IdentifierModel - vector2).magnitude < (pool.m_IdentifierModel - vector).magnitude;
-		float num = (vector2 - vector).magnitude * (float)(flag ? (-1) : 1) * 2f / pool._GlobalModel;
-		switch (pool._UtilsModel)
-		{
-		case 0:
-		{
-			for (int j = 0; j < pool.messageModel.Length; j++)
-			{
-				pool.messageModel[j].height += num;
-			}
-			break;
-		}
-		case 1:
-			pool.messageModel[pool._BridgeModel].height += num;
-			break;
-		case 2:
-		{
-			pool.messageModel[pool._BridgeModel].height += num;
-			for (int i = 0; i < pool.messageModel.Length; i++)
-			{
-				pool.messageModel[i].height = pool.messageModel[pool._BridgeModel].height;
-			}
-			break;
-		}
-		}
-	}
-
-	[CompilerGenerated]
-	private static void RegisterTestClones<T>(Dictionary<T, T> info, ref _003C_003Ec__DisplayClass54_0 pred) where T : Component
-	{
-		foreach (KeyValuePair<T, T> item in info)
-		{
-			originalToClone.Add(item.Key, item.Value);
-			cloneToOriginal.Add(item.Value, item.Key);
-			cloneHasUnappliedChanges.Add(item.Value, value: false);
-			if (selectedObjectsBeforeTest.Contains(item.Key.gameObject))
-			{
-				pred.interpreterModel.Add(item.Value.transform);
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private static void LogParameterAddResult(bool islast, ref _003C_003Ec__DisplayClass86_0 col, ref _003C_003Ec__DisplayClass86_1 helper)
-	{
-		Log(islast ? (col._SingletonModel.stringValue + " added to " + helper.m_ProcModel.name) : (col._SingletonModel.stringValue + " already exists in " + helper.m_ProcModel.name));
-	}
-
-	[CompilerGenerated]
-	private static string DecryptSessionValue(string def, ref _003C_003Ec__DisplayClass132_1 cont)
-	{
-		if (!string.IsNullOrEmpty(def))
-		{
-			ICryptoTransform cryptoTransform = cont._PageModel.CreateDecryptor(cont._PageModel.Key, cont._PageModel.IV);
-			byte[] array = Convert.FromBase64String(def);
-			byte[] bytes = cryptoTransform.TransformFinalBlock(array, 0, array.Length);
-			return Encoding.UTF8.GetString(bytes);
-		}
-		return def;
-	}
-
-	[CompilerGenerated]
-	private static string HashSessionReadKey(string ident, ref _003C_003Ec__DisplayClass132_2 visitor)
-	{
-		return Convert.ToBase64String(visitor.prototypeModel.ComputeHash(Encoding.UTF8.GetBytes(ident)));
-	}
-
-	[CompilerGenerated]
-	private static string HashSessionWriteKey(string reference, ref _003C_003Ec__DisplayClass132_5 caller)
-	{
-		return Convert.ToBase64String(caller._AdvisorModel.ComputeHash(Encoding.UTF8.GetBytes(reference)));
-	}
-
-	[CompilerGenerated]
-	private static string EncryptSessionValue(string asset, ref _003C_003Ec__DisplayClass132_4 vis)
-	{
-		if (string.IsNullOrEmpty(asset))
-		{
-			return asset;
-		}
-		ICryptoTransform cryptoTransform = vis.getterModel.CreateEncryptor(vis.getterModel.Key, vis.getterModel.IV);
-		byte[] bytes = Encoding.UTF8.GetBytes(asset);
-		return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
-	}
-
-	[CompilerGenerated]
-	internal static void SendActivationRequest()
-	{
-		List<(string, string)> list = BuildRequestFields("activatelicense");
-		AppendRequestHash(list);
-		SendServerCommand(BuildJsonObject(list.ToArray())).HandleTask(delegate(JsonObject response)
-		{
-			isActivatingLicense = false;
-			HandleServerResponse(response, delegate
-			{
-				licenseKeyEntryRequired = false;
-				GetSettings().a_HasSucceededLastVerification.SetValue(useres: true);
-				VerifyLicense(isres: true);
-			});
-		}, delegate(Exception exception)
-		{
-			isActivatingLicense = false;
-			Log($"Something went wrong activating license!\n\n{exception}", CustomLogType.Error);
-		}, null, null, RepaintOpenWindowsDelayed);
-	}
-
-	[CompilerGenerated]
-	internal static string EncryptString(string config)
-	{
-		_003C_003Ec__DisplayClass138_1 visitor = default(_003C_003Ec__DisplayClass138_1);
-		visitor._AdapterModel = new AesManaged();
-		try
-		{
-			visitor._AdapterModel.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
-			visitor._AdapterModel.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
-			return EncryptWithAes(config, ref visitor);
-		}
-		finally
-		{
-			if (visitor._AdapterModel != null)
-			{
-				((IDisposable)visitor._AdapterModel).Dispose();
-			}
-		}
-	}
-
-	[CompilerGenerated]
-	private static string EncryptWithAes(string v, ref _003C_003Ec__DisplayClass138_1 visitor)
-	{
-		ICryptoTransform cryptoTransform = visitor._AdapterModel.CreateEncryptor(visitor._AdapterModel.Key, visitor._AdapterModel.IV);
-		byte[] bytes = Encoding.UTF8.GetBytes(v);
-		return Convert.ToBase64String(cryptoTransform.TransformFinalBlock(bytes, 0, bytes.Length));
-	}
-
-	[CompilerGenerated]
-	internal static string DecryptWithAes(string spec)
-	{
-		using AesManaged aesManaged = new AesManaged();
-		aesManaged.Key = Convert.FromBase64String("3epqD3d1DrDCuf1yV3SkFhrll8jVCc4dbC0P1PhU/NA=");
-		aesManaged.IV = Convert.FromBase64String("MTOuc+v23iVKtf8SLX3WxQ==");
-		ICryptoTransform cryptoTransform = aesManaged.CreateDecryptor(aesManaged.Key, aesManaged.IV);
-		byte[] array = Convert.FromBase64String(spec);
-		return Encoding.UTF8.GetString(cryptoTransform.TransformFinalBlock(array, 0, array.Length));
-	}
-
-	[CompilerGenerated]
-	internal static string ScrambleCharacters(string asset, int[] ord)
-	{
-		foreach (int num in ord)
-		{
-			if (num > 0)
-			{
-				asset = SwapCharactersAtInterval(asset, num);
-			}
-		}
-		return asset;
-	}
-
-	[CompilerGenerated]
-	internal static string SwapCharactersAtInterval(string first, int column_b)
-	{
-		int num = 2;
-		for (int i = column_b; i < first.Length; i += column_b)
-		{
-			num++;
-			if (num == 3)
-			{
-				int num2 = i + column_b;
-				if (num2 >= first.Length)
-				{
-					break;
-				}
-				char c = first[num2];
-				first = first.Remove(num2, 1).Insert(num2, first[i].ToString());
-				first = first.Remove(i, 1).Insert(i, c.ToString());
-				num = 0;
-			}
-		}
-		return first;
-	}
-
-	[CompilerGenerated]
-	internal static string EncryptAndScramble(string init)
-	{
-		return ScrambleCharacters(EncryptString(init), new int[7] { 3, 2, 6, 4, 2, 1, 8 });
-	}
-
-	[CompilerGenerated]
-	internal static string DecryptHardwareInfo(string item)
-	{
-		return DecryptWithAes(ScrambleCharacters(item, new int[7] { 8, 1, 2, 4, 6, 2, 3 }));
-	}
-
-	[CompilerGenerated]
-	private static async void RunProcesses(ProcessRunner[] param, Action cust, CancellationTokenSource control)
-	{
-		try
-		{
-			await Task.Run(delegate
-			{
-				ProcessRunner[] array = param;
-				for (int i = 0; i < array.Length; i++)
-				{
-					array[i].Run();
-				}
-			}, control.Token);
-			while (!param.All((ProcessRunner p) => p.isFinished))
-			{
-				control.Token.ThrowIfCancellationRequested();
-				await Task.Delay(50, control.Token);
-			}
-		}
-		finally
-		{
-			cust?.Invoke();
-		}
-	}
-
-	[CompilerGenerated]
-	internal static bool TryParseTable(string first, string cont, out (List<string>, Dictionary<string, RangeInt>) c)
-	{
-		c = (new List<string>(), new Dictionary<string, RangeInt>());
-		(List<string>, Dictionary<string, RangeInt>) tuple = c;
-		List<string> item = tuple.Item1;
-		Dictionary<string, RangeInt> item2 = tuple.Item2;
-		string[] array = first.Split(new string[1] { Environment.NewLine }, StringSplitOptions.RemoveEmptyEntries);
-		bool flag = false;
-		string[] array2 = array;
-		foreach (string text in array2)
-		{
-			if (string.IsNullOrWhiteSpace(text))
-			{
-				continue;
-			}
-			if (flag)
-			{
-				item.Add(text);
-			}
-			else
-			{
-				if (text.IndexOf(cont, StringComparison.OrdinalIgnoreCase) < 0)
-				{
-					continue;
-				}
-				string pattern = "(\\w+?)\\b *";
-				MatchCollection matchCollection = Regex.Matches(text, pattern);
-				for (int j = 0; j < matchCollection.Count; j++)
-				{
-					Match match = matchCollection[j];
-					if (match.Success)
-					{
-						string value = match.Groups[1].Value;
-						RangeInt value2 = new RangeInt(match.Groups[0].Index, match.Groups[0].Length);
-						item2.Add(value, value2);
-					}
-				}
-				flag = true;
-			}
-		}
-		return item.Count > 0;
-	}
-
-	[CompilerGenerated]
-	internal static bool TryGetColumnValues((List<string>, Dictionary<string, RangeInt>) res, string b, out string[] role)
-	{
-		(List<string>, Dictionary<string, RangeInt>) tuple = res;
-		List<string> item = tuple.Item1;
-		Dictionary<string, RangeInt> item2 = tuple.Item2;
-		role = new string[item.Count];
-		if (!item2.TryGetValue(b, out var value))
-		{
-			return false;
-		}
-		for (int i = 0; i < item.Count; i++)
-		{
-			string text = item[i];
-			role[i] = text.Substring(value.start, value.length).Trim();
-		}
-		return !role.All(string.IsNullOrWhiteSpace);
-	}
-
-	[CompilerGenerated]
-	internal static bool TryExtractPropertyValues(string init, string reg, out string[] res)
-	{
-		string pattern = "(?i).*" + reg + ".*?: *(.*)";
-		MatchCollection matchCollection = Regex.Matches(init, pattern);
-		if (matchCollection.Count == 0)
-		{
-			res = Array.Empty<string>();
-			return false;
-		}
-		res = new string[matchCollection.Count];
-		for (int i = 0; i < matchCollection.Count; i++)
-		{
-			Match match = matchCollection[i];
-			res[i] = match.Groups[1].Value.Trim();
-		}
-		return !res.All(string.IsNullOrWhiteSpace);
-	}
-
-	[CompilerGenerated]
-	internal static string PadToTwoDigits(string param)
-	{
-		if (param.Length >= 2)
-		{
-			return param;
-		}
-		return "0" + param;
 	}
 }

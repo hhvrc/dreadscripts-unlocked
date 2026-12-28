@@ -10,48 +10,6 @@ namespace DreadScripts.ADOverhaul;
 [DefaultMember("Item")]
 internal class ReflectionAccessor
 {
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec m_PolicyDic = new _003C_003Ec();
-
-		public static Func<FieldInfo, string> _DispatcherDic;
-
-		public static Func<PropertyInfo, string> collectionDic;
-
-		public static Func<object, bool> m_ReaderDic;
-
-		public static Func<object, Type> m_PoolDic;
-
-		public static Func<ParameterInfo, Type> _WriterDic;
-
-		internal string PostParser(FieldInfo f)
-		{
-			return f.Name;
-		}
-
-		internal string LoginParser(PropertyInfo p)
-		{
-			return p.Name;
-		}
-
-		internal bool RemoveParser(object a)
-		{
-			return a != null;
-		}
-
-		internal Type DestroyParser(object a)
-		{
-			return a.GetType();
-		}
-
-		internal Type CreateParser(ParameterInfo p)
-		{
-			return p.ParameterType;
-		}
-	}
-
 	internal static readonly Dictionary<Type, ReflectionCache> cacheByType = new Dictionary<Type, ReflectionCache>();
 
 	internal readonly object target;
@@ -206,7 +164,8 @@ internal class ReflectionAccessor
 		{
 			return false;
 		}
-		comp = param.Where((MethodInfo m) => !b.Except(m.GetParameters().Select(_003C_003Ec.m_PolicyDic.CreateParser)).Any()).ToArray();
+		comp = param.Where((MethodInfo m) => !b.Except(from p in m.GetParameters()
+			select p.ParameterType).Any()).ToArray();
 		return comp.Length == 1;
 	}
 

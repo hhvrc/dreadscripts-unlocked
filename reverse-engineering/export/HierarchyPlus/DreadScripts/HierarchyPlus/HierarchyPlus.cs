@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEngine;
@@ -127,15 +125,6 @@ public class HierarchyPlus : EditorWindow
 				}
 			}
 		}
-	}
-
-	[StructLayout(LayoutKind.Auto)]
-	[CompilerGenerated]
-	private struct _003C_003Ec__DisplayClass27_0
-	{
-		public float rule;
-
-		public Rect _Property;
 	}
 
 	private static readonly Dictionary<Type, GUIContent> iconCache = new Dictionary<Type, GUIContent>();
@@ -471,14 +460,13 @@ public class HierarchyPlus : EditorWindow
 		{
 			return;
 		}
-		_003C_003Ec__DisplayClass27_0 value = default(_003C_003Ec__DisplayClass27_0);
-		value._Property = visitor;
-		value._Property.x = visitor.xMax - 32f;
-		value._Property.width = 18f;
-		value.rule = visitor.width - 32f - (float)gameObject.name.Length * 6.1f;
-		if ((bool)SavedSettings.GetSettings().showGameObjectIcon && CanDrawIcon(ref value))
+		Rect _Property = visitor;
+		_Property.x = visitor.xMax - 32f;
+		_Property.width = 18f;
+		float rule = visitor.width - 32f - (float)gameObject.name.Length * 6.1f;
+		if ((bool)SavedSettings.GetSettings().showGameObjectIcon && CanDrawIcon())
 		{
-			value._Property = DrawIconToggle(value._Property, gameObject);
+			_Property = DrawIconToggle(_Property, gameObject);
 		}
 		bool flag5 = true;
 		Component[] components = gameObject.GetComponents<Component>();
@@ -503,10 +491,10 @@ public class HierarchyPlus : EditorWindow
 					continue;
 				}
 			}
-			if (CanDrawIcon(ref value))
+			if (CanDrawIcon())
 			{
-				Rect rect2 = value._Property;
-				value._Property = DrawIconToggle(value._Property, _Mapping);
+				Rect rect2 = _Property;
+				_Property = DrawIconToggle(_Property, _Mapping);
 				Event current = Event.current;
 				if ((bool)SavedSettings.GetSettings().enableContextClick && current.type == EventType.MouseDown && current.button == 1 && rect2.Contains(current.mousePosition))
 				{
@@ -524,6 +512,23 @@ public class HierarchyPlus : EditorWindow
 					current.Use();
 				}
 			}
+		}
+		bool CanDrawIcon()
+		{
+			bool flag6 = rule < 36f;
+			bool result;
+			if ((result = rule > 18f) && flag6)
+			{
+				GUI.Label(_Property, "...", EditorStyles.centeredGreyMiniLabel);
+				rule -= 18f;
+				return false;
+			}
+			rule -= 18f;
+			return result;
+		}
+		static void Line(Vector3 vector2, Vector3 vector3)
+		{
+			Handles.DrawAAPolyLine(1f, 2, vector2, vector3);
 		}
 	}
 
@@ -882,26 +887,5 @@ public class HierarchyPlus : EditorWindow
 			}
 		}
 		return isres;
-	}
-
-	[CompilerGenerated]
-	internal static void Line(Vector3 setup, Vector3 counter)
-	{
-		Handles.DrawAAPolyLine(1f, 2, setup, counter);
-	}
-
-	[CompilerGenerated]
-	private static bool CanDrawIcon(ref _003C_003Ec__DisplayClass27_0 value)
-	{
-		bool flag = value.rule < 36f;
-		bool result;
-		if ((result = value.rule > 18f) && flag)
-		{
-			GUI.Label(value._Property, "...", EditorStyles.centeredGreyMiniLabel);
-			value.rule -= 18f;
-			return false;
-		}
-		value.rule -= 18f;
-		return result;
 	}
 }

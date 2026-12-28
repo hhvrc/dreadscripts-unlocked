@@ -654,12 +654,6 @@ internal static class AnimatorGraphReflection
 		{
 			return task.edge;
 		}
-
-		[CompilerGenerated]
-		private TransitionEditionInfo CreateTransitionInfo(object setup)
-		{
-			return new TransitionEditionInfo(setup, this);
-		}
 	}
 
 	internal readonly struct TransitionEditionInfo

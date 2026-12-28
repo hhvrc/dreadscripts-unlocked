@@ -1,8 +1,8 @@
-"""Tests for ilrename's local-function name restoration, against a synthetic assembly.
+"""Tests for ilrename's lambda and local-function name restoration, against a synthetic assembly.
 
 Run with python scripts/test_local_functions.py. One C# source is compiled, its compiler-generated
-closure method names are replaced with ordinary ones (what the obfuscator does: the closure classes
-keep their names, their methods do not), and `ilrename apply` is run over the result. No sample
+generated method names are replaced with ordinary ones (what the obfuscator does: the closure classes
+keep their names, the generated methods do not), and `ilrename apply` is run over the result. No sample
 binary is read.
 """
 import json
@@ -61,7 +61,7 @@ namespace Synth
     {
         public int[] Run(int[] items) => items.Select(x => x + 1).ToArray();
     }
-    // Only ever a delegate: indistinguishable from a lambda, and ILSpy inlines it anyway.
+    // Only ever a delegate: indistinguishable from a lambda, so it comes back as one.
     internal class DelegateOnly
     {
         public int Run(List<int> xs)
@@ -100,7 +100,7 @@ namespace Synth
             T Pick<T>(T v) where T : struct { Add(7); return v; }
         }
     }
-    // A generic delegate conversion keeps the entire group explicit.
+    // A generic local function converted to a delegate.
     internal class Partial
     {
         public int Run(List<int> xs)
@@ -210,6 +210,28 @@ namespace Synth
             void Increment() { seed++; }
         }
     }
+    // No lambda shares these captures, so the closures are structs passed by reference and the
+    // local functions are static methods of this class.
+    internal class StructScope
+    {
+        public int Run(int seed)
+        {
+            int total = seed;
+            if (seed > 0)
+            {
+                int step = seed * 2;
+                Add(step);
+                Twice();
+                void Twice() { Add(step); step++; Add(step); }
+            }
+            Add(1);
+            return total;
+            void Add(int v) { total += v; }
+        }
+        public int Shared(int a) => Helper(a) + 1;
+        public int Other(int a) => Helper(a) - 1;
+        [System.Runtime.CompilerServices.CompilerGenerated] private int Helper(int a) => a * 3;
+    }
     // A child calls its parent's local functions directly and by delegate.
     internal class ParentCall
     {
@@ -248,15 +270,16 @@ KEY = re.compile(r'^\s*("(?:[^"\\]|\\.)*"): ""', re.MULTILINE)
 
 
 def closure_methods(tool: Path, dll: Path, scratch: Path, prefix="0x06") -> dict:
-    """{(owner class, closure method name): token} for every method of a closure class."""
+    """{(owner class, method name): token} for every closure method and local function."""
     template = scratch / f"{dll.stem}.template.json"
     pl.ilrename_template(tool, dll, template, all_members=True, compiler_generated=True)
     found = {}
     for raw in KEY.findall(template.read_text(encoding="utf-8-sig")):
         label, token = json.loads(raw).rsplit("#", 1)
         owner, _, member = label.partition("::")
-        if "<>c" in owner.split("/")[-1] and member and token.startswith(prefix):
-            found[(owner.split("/")[0].removeprefix("Synth."), member)] = token
+        closure = "<>c" in owner.split("/")[-1]
+        if (closure or owner == "Synth.StructScope" and prefix == "0x06") and member and token.startswith(prefix):
+            found[(owner.split("/")[0].removeprefix("Synth."), member.split("(")[0])] = token
     return found
 
 
@@ -284,7 +307,9 @@ class LocalFunctionRestoration(unittest.TestCase):
         # `<Run>b__1` -> `Lambda_<token>`. Token keys, since these names are not valid labels.
         strip = {}
         for (owner, name), token in closure_methods(cls.tool, cls.built, cls.root).items():
-            local = re.fullmatch(r"<\w+>g__(\w+)\|\d+", name)
+            if owner == "StructScope" and not name.startswith("<"):
+                continue
+            local = re.fullmatch(r"<\w+>g__(\w+)\|\d+(?:_\d+)?", name)
             strip[token] = f"{local[1]}Fn" if local else f"Lambda_{token[2:]}"
             if owner in ("StaticQuery", "LoopScope") and not local:
                 strip[token] = "QueryCallback" + chr(65 + int(token, 16) % 26)
@@ -303,11 +328,13 @@ class LocalFunctionRestoration(unittest.TestCase):
         cls.names = closure_methods(cls.tool, cls.restored, cls.root)
 
     def methods(self, owner: str) -> set:
-        return {name for (cls, name) in self.names if cls == owner and name != ".ctor"}
+        """Current names, with the ordinals that only keep them apart removed."""
+        return {re.sub(r"(\||b__)\d+_\d+$", r"\1", name)
+                for (cls, name) in self.names if cls == owner and name != ".ctor"}
 
     def refusal(self, owner: str) -> str:
         lines = [line for line in self.log.splitlines()
-                 if line.startswith(f"  local functions left in Synth.{owner}/")]
+                 if line.startswith(f"  generated names left in Synth.{owner}::")]
         self.assertEqual(len(lines), 1, self.log)
         return lines[0]
 
@@ -320,56 +347,35 @@ class LocalFunctionRestoration(unittest.TestCase):
         self.assertFalse([name for (_, name) in self.stripped if "g__" in name or "b__" in name])
         self.assertIn(("Positive", "CheckFn"), self.stripped)
 
-    def test_directly_called_methods_are_tagged_together_from_final_names(self):
-        tagged = {name for name in self.methods("Positive") if "g__" in name}
-        self.assertEqual(tagged, {"<Run>g__Accumulate|0", "<Run>g__CheckFn|1"})
-        # The two lambdas keep the names they had.
-        self.assertEqual(len(self.methods("Positive") - tagged), 2)
-        self.assertIn("restored 11 local function name(s)", self.log)
+    def test_every_generated_method_is_named_from_final_names(self):
+        self.assertEqual(self.methods("Positive"), {"<Run>g__Accumulate|", "<Run>g__CheckFn|", "<Run>b__"})
+        self.assertEqual(self.methods("ParentScope"), {"<Run>g__NegateFn|", "<Run>g__ShiftFn|", "<Run>b__"})
+        self.assertIn("restored 19 local function name(s)", self.log)
+
+    def test_a_method_also_used_as_a_delegate_is_still_a_local_function(self):
+        self.assertIn("<Run>g__AddFn|", self.methods("Mixed"))
+
+    def test_a_generic_method_is_never_a_lambda(self):
+        self.assertIn("<Run>g__PickFn|", self.methods("Partial"))
+
+    def test_delegate_only_methods_become_lambdas(self):
+        for owner in ("DelegateOnly", "OrdinaryQuery"):
+            self.assertEqual(self.methods(owner), {"<Run>b__"})
 
     def test_async_local_owns_its_generated_state_machine(self):
-        self.assertIn("<Run>g__ReadFn|0", self.methods("AsyncScope"), self.log)
+        self.assertIn("<Run>g__ReadFn|", self.methods("AsyncScope"), self.log)
 
-    def test_a_method_also_used_as_a_delegate_is_still_tagged(self):
-        self.assertIn("<Run>g__AddFn|0", self.methods("Mixed"))
+    def test_struct_closures_restore_methods_of_the_enclosing_class(self):
+        self.assertTrue({"<Run>g__AddFn|", "<Run>g__TwiceFn|"} <= self.methods("StructScope"), self.log)
+        # Marked generated, but two methods use it.
+        self.assertIn("Helper", self.methods("StructScope"))
 
-    def test_only_nested_noncapturing_callbacks_are_tagged(self):
-        self.assertEqual(sum("b__" in name for name in self.methods("StaticQuery")), 2)
-        self.untouched("OrdinaryQuery")
-        self.assertEqual(len(self.methods("OrdinaryQuery")), 1)
-
-    def test_delegate_only_methods_are_left_alone_silently(self):
-        self.untouched("DelegateOnly")
-        self.assertNotIn("Synth.DelegateOnly/", self.log)
-
-    def test_a_generic_closure_is_refused(self):
-        self.untouched("GenericOwner")
-        self.assertIn("generic closure class", self.refusal("GenericOwner"))
-
-    def test_one_untaggable_method_keeps_the_whole_closure_untagged(self):
-        self.untouched("Partial")
-        self.assertIn("unsupported generic reference", self.refusal("Partial"))
+    def test_generic_closure_references_follow_the_rename(self):
+        self.assertEqual(self.methods("GenericOwner"), {"<Run>g__AddFn|", "<Run>b__"})
 
     def test_a_name_already_in_scope_is_refused(self):
         self.untouched("Clash")
         self.assertIn("'AddFn' is also a member", self.refusal("Clash"))
-
-    def test_a_name_spelled_in_a_string_literal_is_refused(self):
-        self.untouched("Reflected")
-        self.assertIn("'ProbeFn' also appears as a string literal", self.refusal("Reflected"))
-
-    def test_a_closure_held_by_another_closure_is_refused(self):
-        self.untouched("NestedScope")
-        self.assertIn("held in field", self.refusal("NestedScope"))
-
-    def test_local_functions_and_child_lambdas_are_tagged_together(self):
-        names = self.methods("ParentScope")
-        self.assertEqual(names, {"<Run>g__NegateFn|0", "<Run>g__ShiftFn|1", "<Run>b__2", "<Run>b__3"})
-        self.assertNotIn("left in Synth.ParentScope/", self.log)
-
-    def test_async_delegate_is_not_a_directly_called_local(self):
-        self.untouched("AsyncDelegate")
-        self.assertIn("unrecognized nested type", self.refusal("AsyncDelegate"))
 
     def test_opting_out_and_rerunning_change_nothing(self):
         out = self.root / "optout.dll"
@@ -420,13 +426,17 @@ class LocalFunctionRestoration(unittest.TestCase):
         asynchronous = source(self.restored, "AsyncScope")
         self.assertNotIn("DisplayClass", asynchronous)
         self.assertIn("async Task<int> ReadFn()", asynchronous)
-        self.check_recompiled_behavior(positive, mixed, generic, query, parent, asynchronous, recursive, loop)
+        folded = {"Positive": positive, "Mixed": mixed, "GenericLocal": generic, "StaticQuery": query,
+                  "ParentScope": parent, "AsyncScope": asynchronous, "ParentCall": recursive, "LoopScope": loop}
+        for owner in ("GenericOwner", "Partial", "NestedScope", "StructScope", "DelegateOnly", "AsyncDelegate"):
+            folded[owner] = source(self.restored, owner)
+            self.assertNotIn("DisplayClass", folded[owner])
+        self.check_recompiled_behavior(folded)
         # A refused closure decompiles exactly as it did before.
         self.assertEqual(source(self.restored, "Clash"), source(self.obfuscated, "Clash"))
         self.assertIn("DisplayClass", source(self.restored, "Clash"))
 
-    def check_recompiled_behavior(self, positive: str, mixed: str, generic: str, query: str,
-                                  parent: str, asynchronous: str, recursive: str, loop: str):
+    def check_recompiled_behavior(self, folded: dict):
         # Compile both versions together so the same inputs reach each implementation.
         project = self.root / "roundtrip"
         project.mkdir()
@@ -435,9 +445,7 @@ class LocalFunctionRestoration(unittest.TestCase):
             '<OutputType>Exe</OutputType></PropertyGroup></Project>', encoding="utf-8")
         (project / "Original.cs").write_text(SOURCE.replace("namespace Synth", "namespace Original"),
                                              encoding="utf-8")
-        for name, code in (("Positive", positive), ("Mixed", mixed), ("GenericLocal", generic),
-                           ("StaticQuery", query), ("ParentScope", parent), ("AsyncScope", asynchronous),
-                           ("ParentCall", recursive), ("LoopScope", loop)):
+        for name, code in folded.items():
             # Some ilspycmd versions append their update notification to stdout.
             code = code.partition("You are not using the latest version of the tool")[0]
             (project / f"{name}.cs").write_text(code, encoding="utf-8")
@@ -445,8 +453,14 @@ class LocalFunctionRestoration(unittest.TestCase):
 using System;
 using System.Collections.Generic;
 foreach (int seed in new[] { -4, 0, 13 })
+{
+    if (new Original.StructScope().Run(seed) != new Synth.StructScope().Run(seed))
+        throw new Exception("Struct captures changed");
+    if (await new Original.AsyncDelegate().Run(seed)() != await new Synth.AsyncDelegate().Run(seed)())
+        throw new Exception("Async delegate capture changed");
     if (await new Original.AsyncScope().Run(seed) != await new Synth.AsyncScope().Run(seed))
         throw new Exception("Async capture changed after suspension");
+}
 foreach (var items in new[] { Array.Empty<int>(), new[] { 1 }, new[] { -4, 0, 1, 2, 2, 8 } })
 {
     if (!System.Linq.Enumerable.SequenceEqual(new Original.StaticQuery().Run(items),
@@ -462,6 +476,11 @@ foreach (var items in new[] { Array.Empty<int>(), new[] { 1 }, new[] { -4, 0, 1,
         throw new Exception("Recursive callback lost a capture");
     if (new Original.GenericLocal().Run(xs) != new Synth.GenericLocal().Run(xs))
         throw new Exception("Generic instantiations lost shared state");
+    if (new Original.GenericOwner().Run(xs) != new Synth.GenericOwner().Run(xs)
+        || new Original.Partial().Run(xs) != new Synth.Partial().Run(xs)
+        || new Original.DelegateOnly().Run(xs) != new Synth.DelegateOnly().Run(xs)
+        || new Original.NestedScope().Run(items) != new Synth.NestedScope().Run(items))
+        throw new Exception("A folded closure lost shared state");
     if (new Original.Mixed().Run(xs) != new Synth.Mixed().Run(xs))
         throw new Exception("Direct and delegate calls no longer share state");
     var rows = new List<int[]> { items, new[] { 5, 6 }, items };

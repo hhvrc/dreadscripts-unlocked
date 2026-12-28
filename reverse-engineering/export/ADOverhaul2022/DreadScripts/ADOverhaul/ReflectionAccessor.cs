@@ -10,48 +10,6 @@ namespace DreadScripts.ADOverhaul;
 [DefaultMember("Item")]
 internal class ReflectionAccessor
 {
-	[Serializable]
-	[CompilerGenerated]
-	private sealed class _003C_003Ec
-	{
-		public static readonly _003C_003Ec valueMethod = new _003C_003Ec();
-
-		public static Func<FieldInfo, string> errorMethod;
-
-		public static Func<PropertyInfo, string> m_ProducerMethod;
-
-		public static Func<object, bool> templateMethod;
-
-		public static Func<object, Type> m_WriterMethod;
-
-		public static Func<ParameterInfo, Type> classMethod;
-
-		internal string EnablePredicate(FieldInfo f)
-		{
-			return f.Name;
-		}
-
-		internal string AwakePredicate(PropertyInfo p)
-		{
-			return p.Name;
-		}
-
-		internal bool DisablePredicate(object a)
-		{
-			return a != null;
-		}
-
-		internal Type VisitPredicate(object a)
-		{
-			return a.GetType();
-		}
-
-		internal Type AssetPredicate(ParameterInfo p)
-		{
-			return p.ParameterType;
-		}
-	}
-
 	internal static readonly Dictionary<Type, ReflectionCache> cacheByType = new Dictionary<Type, ReflectionCache>();
 
 	internal readonly object target;
@@ -206,7 +164,8 @@ internal class ReflectionAccessor
 		{
 			return false;
 		}
-		serv = init.Where((MethodInfo m) => !map.Except(m.GetParameters().Select(_003C_003Ec.valueMethod.AssetPredicate)).Any()).ToArray();
+		serv = init.Where((MethodInfo m) => !map.Except(from p in m.GetParameters()
+			select p.ParameterType).Any()).ToArray();
 		return serv.Length == 1;
 	}
 

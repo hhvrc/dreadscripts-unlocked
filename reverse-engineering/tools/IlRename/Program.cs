@@ -68,7 +68,7 @@ public static class Program
     static readonly Option<bool> NoLocalFunctionsOption = new("--no-local-functions")
     {
         Description = "Do not restore generated local-function names on directly called closure "
-                      + "methods (on by default; see LocalFunctionRestorer).",
+                      + "methods (on by default; see GeneratedNameRestorer).",
     };
 
     public static int Main(string[] args)
@@ -236,7 +236,7 @@ public static class Program
         if (!parse.GetValue(NoLocalFunctionsOption))
         {
             // After the map, so the restored names are built from final ones.
-            var restored = new LocalFunctionRestorer(module).Restore(Console.Out);
+            var restored = new GeneratedNameRestorer(module).Restore(Console.Out);
             Console.WriteLine($"restored {restored} local function name(s)");
         }
 

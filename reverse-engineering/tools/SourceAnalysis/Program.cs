@@ -93,7 +93,7 @@ internal static class Program
         if (root.TryGetProperty("previewAccess", out var preview) && preview.GetBoolean())
             compilation = PreviewGeneratedAccess(compilation);
         if (root.TryGetProperty("repairBindings", out var repair) && repair.GetBoolean())
-            compilation = PositiveConditions.Rewrite(GeneratedBindings.Repair(compilation));
+            compilation = PositiveConditions.Rewrite(GeneratedBindings.Repair(LocalFunctionScopes.Repair(compilation)));
         if (root.TryGetProperty("previewDirectory", out var directory) && directory.GetString() is { } output)
         {
             int index = 0;

@@ -34,16 +34,16 @@
   //     field Module m_ProcessorDic
   "ConsumerDicBridge::m_ProcessorDic#0x0400039b": "manifestModule",
   //     method Void PostQueue(Int32)
-  "ConsumerDicBridge::PostQueue#0x060003b2": "BindDelegateFields",
+  "ConsumerDicBridge::PostQueue#0x060003b1": "BindDelegateFields",
   // class StatusTokenizerResolver : MulticastDelegate  (0 fields, 4 methods)
   // delegate void(object) -- the shape the binder above creates
   "ConsumerDicBridge/StatusTokenizerResolver#0x02000099": "ProxyDelegate",
   //     method IAsyncResult BeginInvoke(Object, AsyncCallback, Object)  [virtual — renamed with its overrides]
-  "ConsumerDicBridge/StatusTokenizerResolver::BeginInvoke#0x060003b7": "",
+  "ConsumerDicBridge/StatusTokenizerResolver::BeginInvoke#0x060003b6": "",
   //     method Void EndInvoke(IAsyncResult)  [virtual — renamed with its overrides]
-  "ConsumerDicBridge/StatusTokenizerResolver::EndInvoke#0x060003b8": "",
+  "ConsumerDicBridge/StatusTokenizerResolver::EndInvoke#0x060003b7": "",
   //     method Void Invoke(Object)  [virtual — renamed with its overrides]
-  "ConsumerDicBridge/StatusTokenizerResolver::Invoke#0x060003b6": "",
+  "ConsumerDicBridge/StatusTokenizerResolver::Invoke#0x060003b5": "",
 
   // ======== DreadScripts.ADOverhaul ========
   // class AdvisorDicBridge  (33 fields, 113 methods)
@@ -775,7 +775,7 @@
   //     field Boolean m_ExpressionDic
   "DreadScripts.ADOverhaul.CandidateDic::m_ExpressionDic#0x0400037e": "previous",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.CandidateDic::Dispose#0x0600038e": "",
+  "DreadScripts.ADOverhaul.CandidateDic::Dispose#0x0600038d": "",
   // class ConfigurationTestStub  (84 fields, 129 methods)
   "DreadScripts.ADOverhaul.ConfigurationTestStub#0x0200000d": "ADOverhaul",
   //     field Boolean _Advisor
@@ -2233,25 +2233,25 @@
   //     field Object utilsDic
   "DreadScripts.ADOverhaul.DispatcherProducerList::utilsDic#0x04000389": "target",
   //     method Object CalculateParser(String)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::CalculateParser#0x0600039a": "GetValue",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::CalculateParser#0x06000399": "GetValue",
   //     method Boolean CancelParser(IEnumerable`1, Type[], MethodInfo[]&)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::CancelParser#0x060003a2": "TryFilterByParameterTypes",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::CancelParser#0x060003a1": "TryFilterByParameterTypes",
   //     method Boolean CheckParser(IEnumerable`1, Int32, MethodInfo[]&)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::CheckParser#0x060003a1": "TryFilterByParameterCount",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::CheckParser#0x060003a0": "TryFilterByParameterCount",
   //     method Boolean CompareParser(String, Object&)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::CompareParser#0x0600039c": "TryGetValue",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::CompareParser#0x0600039b": "TryGetValue",
   //     method Object ComputeParser(String, Object[])
-  "DreadScripts.ADOverhaul.DispatcherProducerList::ComputeParser#0x0600039e": "Invoke",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::ComputeParser#0x0600039d": "Invoke",
   //     method Boolean DisableParser(IEnumerable`1, Type, MethodInfo[]&)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::DisableParser#0x060003a3": "TryFilterByReturnType",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::DisableParser#0x060003a2": "TryFilterByReturnType",
   //     method Object InitParser(String, Type, Object[])
-  "DreadScripts.ADOverhaul.DispatcherProducerList::InitParser#0x060003a0": "Invoke",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::InitParser#0x0600039f": "Invoke",
   //     method Boolean InterruptParser(String, Object)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::InterruptParser#0x0600039d": "TrySetValue",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::InterruptParser#0x0600039c": "TrySetValue",
   //     method Void PopParser(String, Object)
-  "DreadScripts.ADOverhaul.DispatcherProducerList::PopParser#0x0600039b": "SetValue",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::PopParser#0x0600039a": "SetValue",
   //     method T StartParser(String, Object[])
-  "DreadScripts.ADOverhaul.DispatcherProducerList::StartParser#0x0600039f": "Invoke",
+  "DreadScripts.ADOverhaul.DispatcherProducerList::StartParser#0x0600039e": "Invoke",
   // class InvocationErrorStatus : EditorWindow  (14 fields, 5 methods)
   "DreadScripts.ADOverhaul.InvocationErrorStatus#0x0200005f": "FloatingActionWindow",
   //     field Single _ErrorTemplate
@@ -2301,13 +2301,13 @@
   //     field Boolean m_ObserverDic
   "DreadScripts.ADOverhaul.MessageServiceSerializer::m_ObserverDic#0x04000383": "restoreOnDispose",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.MessageServiceSerializer::Dispose#0x06000393": "",
+  "DreadScripts.ADOverhaul.MessageServiceSerializer::Dispose#0x06000392": "",
   // class ProcessRulesSpec  (1 fields, 2 methods)
   "DreadScripts.ADOverhaul.ProcessRulesSpec#0x0200008b": "ScrollViewScope",
   //     field Boolean m_StubDic
   "DreadScripts.ADOverhaul.ProcessRulesSpec::m_StubDic#0x0400037f": "began",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.ProcessRulesSpec::Dispose#0x06000390": "",
+  "DreadScripts.ADOverhaul.ProcessRulesSpec::Dispose#0x0600038f": "",
   // class SerializerTestStub  (6 fields, 16 methods)
   "DreadScripts.ADOverhaul.SerializerTestStub#0x02000087": "GUILayoutUtils",
   //     field MethodInfo _AnnotationDic
@@ -2323,35 +2323,35 @@
   //     field MethodInfo m_QueueDic
   "DreadScripts.ADOverhaul.SerializerTestStub::m_QueueDic#0x04000374": "beginSplitMethod",
   //     method Void AwakeMapping()
-  "DreadScripts.ADOverhaul.SerializerTestStub::AwakeMapping#0x0600037e": "EndSplit",
+  "DreadScripts.ADOverhaul.SerializerTestStub::AwakeMapping#0x0600037d": "EndSplit",
   //     method Void ChangeMapping(Rect, Color, Single)
-  "DreadScripts.ADOverhaul.SerializerTestStub::ChangeMapping#0x06000383": "DrawUnderline",
+  "DreadScripts.ADOverhaul.SerializerTestStub::ChangeMapping#0x06000382": "DrawUnderline",
   //     method Type CollectMapping()
-  "DreadScripts.ADOverhaul.SerializerTestStub::CollectMapping#0x06000375": "SplitterGUILayoutType",
+  "DreadScripts.ADOverhaul.SerializerTestStub::CollectMapping#0x06000374": "SplitterGUILayoutType",
   //     method MethodInfo ConcatMapping()
-  "DreadScripts.ADOverhaul.SerializerTestStub::ConcatMapping#0x06000379": "EndLayoutGroupMethod",
+  "DreadScripts.ADOverhaul.SerializerTestStub::ConcatMapping#0x06000378": "EndLayoutGroupMethod",
   //     method Void CustomizeMapping(GUIContent)
-  "DreadScripts.ADOverhaul.SerializerTestStub::CustomizeMapping#0x06000380": "DrawTitle",
+  "DreadScripts.ADOverhaul.SerializerTestStub::CustomizeMapping#0x0600037f": "DrawTitle",
   //     method Void FillMapping(Color)
-  "DreadScripts.ADOverhaul.SerializerTestStub::FillMapping#0x06000382": "DrawHorizontalLine",
+  "DreadScripts.ADOverhaul.SerializerTestStub::FillMapping#0x06000381": "DrawHorizontalLine",
   //     method Void GetMapping(Object, GUIStyle, GUILayoutOption[])
-  "DreadScripts.ADOverhaul.SerializerTestStub::GetMapping#0x0600037c": "BeginVerticalSplit",
+  "DreadScripts.ADOverhaul.SerializerTestStub::GetMapping#0x0600037b": "BeginVerticalSplit",
   //     method Void InvokeMapping(String)
-  "DreadScripts.ADOverhaul.SerializerTestStub::InvokeMapping#0x0600037f": "DrawTitle",
+  "DreadScripts.ADOverhaul.SerializerTestStub::InvokeMapping#0x0600037e": "DrawTitle",
   //     method Void MoveMapping(Rect, Color)
-  "DreadScripts.ADOverhaul.SerializerTestStub::MoveMapping#0x06000381": "DrawVerticalLine",
+  "DreadScripts.ADOverhaul.SerializerTestStub::MoveMapping#0x06000380": "DrawVerticalLine",
   //     method MethodInfo OrderMapping()
-  "DreadScripts.ADOverhaul.SerializerTestStub::OrderMapping#0x06000378": "BeginSplitMethod",
+  "DreadScripts.ADOverhaul.SerializerTestStub::OrderMapping#0x06000377": "BeginSplitMethod",
   //     method Void ResetMapping(Object, GUIStyle, GUILayoutOption[])
-  "DreadScripts.ADOverhaul.SerializerTestStub::ResetMapping#0x0600037b": "BeginHorizontalSplit",
+  "DreadScripts.ADOverhaul.SerializerTestStub::ResetMapping#0x0600037a": "BeginHorizontalSplit",
   //     method Type RestartMapping()
-  "DreadScripts.ADOverhaul.SerializerTestStub::RestartMapping#0x06000376": "SplitterStateType",
+  "DreadScripts.ADOverhaul.SerializerTestStub::RestartMapping#0x06000375": "SplitterStateType",
   //     method ConstructorInfo SearchMapping()
-  "DreadScripts.ADOverhaul.SerializerTestStub::SearchMapping#0x06000377": "SplitterStateConstructor",
+  "DreadScripts.ADOverhaul.SerializerTestStub::SearchMapping#0x06000376": "SplitterStateConstructor",
   //     method Object TestMapping(Single[])
-  "DreadScripts.ADOverhaul.SerializerTestStub::TestMapping#0x0600037a": "CreateSplitterState",
+  "DreadScripts.ADOverhaul.SerializerTestStub::TestMapping#0x06000379": "CreateSplitterState",
   //     method Void VisitMapping(Object, GUIStyle, Boolean, GUILayoutOption[])
-  "DreadScripts.ADOverhaul.SerializerTestStub::VisitMapping#0x0600037d": "BeginSplit",
+  "DreadScripts.ADOverhaul.SerializerTestStub::VisitMapping#0x0600037c": "BeginSplit",
   // class SystemTemplate  (3 fields, 16 methods)
   "DreadScripts.ADOverhaul.SystemTemplate#0x0200005d": "SemVer",
   //     field Int32 _ConfigTemplate
@@ -2397,11 +2397,11 @@
   //     field Color[] valueDic
   "DreadScripts.ADOverhaul.TaskServiceClass::valueDic#0x04000376": "savedColors",
   //     method Void AddMapping(Color)
-  "DreadScripts.ADOverhaul.TaskServiceClass::AddMapping#0x06000386": "ApplyColor",
+  "DreadScripts.ADOverhaul.TaskServiceClass::AddMapping#0x06000385": "ApplyColor",
   //     method Void Dispose()  [virtual — renamed with its overrides]
-  "DreadScripts.ADOverhaul.TaskServiceClass::Dispose#0x0600038b": "",
+  "DreadScripts.ADOverhaul.TaskServiceClass::Dispose#0x0600038a": "",
   //     method Void ExcludeMapping()
-  "DreadScripts.ADOverhaul.TaskServiceClass::ExcludeMapping#0x06000385": "Capture",
+  "DreadScripts.ADOverhaul.TaskServiceClass::ExcludeMapping#0x06000384": "Capture",
   // enum ColoringType : Enum  (5 fields, 0 methods)
   "DreadScripts.ADOverhaul.TaskServiceClass/ColoringType#0x02000089": "",
   //     field ColoringType All

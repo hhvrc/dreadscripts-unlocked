@@ -106,30 +106,4 @@ internal class MenuSelector : EditorWindow
 			Close();
 		}
 	}
-
-	[CompilerGenerated]
-	private bool CannotSelectItem(int ident)
-	{
-		if (!treeView.controlMap.ContainsKey(ident))
-		{
-			return true;
-		}
-		return !treeView.controlMap[ident].CanAddControls(1);
-	}
-
-	[CompilerGenerated]
-	private bool CanSelectItem(int last_max)
-	{
-		if (treeView.controlMap.ContainsKey(last_max))
-		{
-			return treeView.controlMap[last_max].CanAddControls(1);
-		}
-		return false;
-	}
-
-	[CompilerGenerated]
-	private void OnMenuAssetPicked(UnityEngine.Object first)
-	{
-		TrySelect(first as VRCExpressionsMenu);
-	}
 }

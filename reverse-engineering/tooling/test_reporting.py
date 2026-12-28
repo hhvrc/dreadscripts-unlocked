@@ -271,6 +271,63 @@ class C {
             self.assertTrue(errors)
             self.assertFalse(edits)
 
+    def test_moves_a_local_function_out_to_every_call(self):
+        source = """class C {
+\tint M(bool a) {
+\t\tint n = 1;
+\t\tif (a) {
+\t\t\tAdd(1);
+\t\t\tvoid Add(int v)
+\t\t\t{
+\t\t\t\tn += v;
+\t\t\t}
+\t\t}
+\t\tAdd(2);
+\t\treturn n;
+\t}
+}"""
+        errors, edits = self.check_bindings(source)
+        self.assertEqual(errors, [])
+        self.assertIn("\t\treturn n;\n\t\tvoid Add(int v)\n\t\t{\n\t\t\tn += v;\n\t\t}\n\t}", edits["Test.cs"])
+        self.assertEqual(self.check_bindings(edits["Test.cs"]), ([], {}))
+        # `n` would mean the field once the function leaves the block that declares the local.
+        rebound = source.replace("int M", "int n;\n\tint M").replace("\t\tint n = 1;\n", "").replace(
+            "\t\t\tAdd(1);", "\t\t\tint n = 0;\n\t\t\tAdd(1);")
+        errors, edits = self.check_bindings(rebound)
+        self.assertTrue(errors)
+        self.assertEqual(edits, {})
+
+    def test_moves_local_functions_in_to_the_captured_variable(self):
+        source = """class C {
+\tint M() {
+\t\tint total = 0;
+\t\t{
+\t\t\tint step = 3;
+\t\t\tAdd(1);
+\t\t}
+\t\treturn total;
+\t\tvoid Add(int v)
+\t\t{
+\t\t\ttotal += Scale(v);
+\t\t}
+\t\tint Scale(int v)
+\t\t{
+\t\t\treturn v * closure.step;
+\t\t}
+\t}
+}"""
+        errors, edits = self.check_bindings(source)
+        self.assertEqual(errors, [])
+        fixed = edits["Test.cs"]
+        self.assertIn("return v * step;", fixed)
+        self.assertLess(fixed.index("void Add"), fixed.index("return total;"))
+        # Two variables of that name, or a call the block cannot reach: no way to tell what was meant.
+        for bad in (source.replace("return total;", "{ int step = 4; }\n\t\treturn total;"),
+                    source.replace("return total;", "Add(2);\n\t\treturn total;")):
+            errors, edits = self.check_bindings(bad)
+            self.assertTrue(errors)
+            self.assertEqual(edits, {})
+
     def test_full_export_only_cleans_named_csharp_by_default(self):
         export = self.root / "export"
         with patch.object(reexport, "ROOT", self.root), patch.object(reexport, "EXPORT", export), \
