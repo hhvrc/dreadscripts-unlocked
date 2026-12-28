@@ -1,3 +1,35 @@
+## [v0.3.4] - 2026-12-28
+
+### Notices
+
+- **WARNING**: **Cleanup unused Sub-Assets can now delete more than before.** It includes hidden objects that it used to skip. Check the list in the dialog and keep a backup of the controller.
+- **NOTE**: **Manual ZIP upgrades require replacing the old package folders.** Use the Creator Companion to update, or replace all three package folders together. Extracting over an older copy leaves retired scripts behind.
+
+### Fixed
+- Follow the active Animator window
+- Select the correct avatar parameter layer
+- Keep avatar selections aligned and preserve nested motion references
+- Use compact layer height when scrolling
+- Preserve contact settings during conversion
+- Keep contact drags stable
+- Protect controller references during removal
+- Preserve built-in parameters when copying layers
+- Finish Ignore Selection when switching inspector tools
+- Keep parameter references and condition targets consistent
+- Protect unapplied PhysBone edits on restart
+- Include synced overrides in parameter edits
+- Preserve transition routes during merge and split
+- Rename generated avatar parameters and respect locked files
+- Protect layer tags, conditions and parameters during controller edits
+- Apply PhysBone edits and Undo to running tests
+- Keep each tool's settings when the other one saves
+- Find hidden unused sub-assets and keep the ones in use
+
+### Internal
+- Simplify editor helpers and remove unused restoration code
+
+**Full Changelog: [v0.3.3 -> v0.3.4](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.3...v0.3.4)**
+
 ## [v0.3.3] - 2026-12-27
 
 ### Fixed
