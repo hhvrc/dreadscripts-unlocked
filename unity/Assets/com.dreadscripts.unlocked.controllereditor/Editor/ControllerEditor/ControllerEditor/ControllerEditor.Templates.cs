@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ParameterRenameWindow -> ParameterRenameWindow, line 3991
+//   ParameterRenameWindow -> ParameterRenameWindow, line 3986
 //     ResolveTests  -> Open
 //     ListTests     -> Unique
-//   RefreshLayerTemplates              -> Templates, line 12244
-//   ShowTemplateParameterRenameWindow  -> OpenLayerTemplate, line 12274
-//   ImportTemplateLayers               -> AddTemplate, line 12294
-//   OnToolbarGUIPost                   -> DrawLayerTemplatePicker, line 15430
-//   AddNewLayerPrefix                  -> dissolved into SetLayerNodePositions, line 15799
+//   RefreshLayerTemplates              -> Templates, line 12239
+//   ShowTemplateParameterRenameWindow  -> OpenLayerTemplate, line 12269
+//   ImportTemplateLayers               -> AddTemplate, line 12289
+//   OnToolbarGUIPost                   -> DrawLayerTemplatePicker, line 15425
+//   AddNewLayerPrefix                  -> dissolved into SetLayerNodePositions, line 15794
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

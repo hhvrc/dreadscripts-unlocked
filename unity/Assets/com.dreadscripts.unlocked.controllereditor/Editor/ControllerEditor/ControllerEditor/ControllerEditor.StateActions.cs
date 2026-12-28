@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   PackIntoStateMachine      -> Pack, line 13324
-//   UnpackStateMachine        -> UnpackContents, line 13381
-//   PasteBehaviours           -> PasteBehaviours, line 13613
-//   CopyBehaviours            -> dissolved into AddStyleAndBehaviourCommands, line 13607
-//   HasCopiedBehaviours       -> dissolved into AddStyleAndBehaviourCommands, line 13638
-//   RemoveBehaviours          -> dissolved into AddStyleAndBehaviourCommands, line 13647
-//   SelectSharedTransitions   -> dissolved into NodeTransitions, line 13942
-//   CalculateMapper           -> dissolved into AddStateCommands and AddNodeSelectionCommands, line 16521
-//   AddBlendTreeBreadcrumb    -> dissolved into AddStateCommands, line 16791
+//   PackIntoStateMachine      -> Pack, line 13319
+//   UnpackStateMachine        -> UnpackContents, line 13376
+//   PasteBehaviours           -> PasteBehaviours, line 13608
+//   CopyBehaviours            -> dissolved into AddStyleAndBehaviourCommands, line 13602
+//   HasCopiedBehaviours       -> dissolved into AddStyleAndBehaviourCommands, line 13633
+//   RemoveBehaviours          -> dissolved into AddStyleAndBehaviourCommands, line 13642
+//   SelectSharedTransitions   -> dissolved into NodeTransitions, line 13937
+//   CalculateMapper           -> dissolved into AddStateCommands and AddNodeSelectionCommands, line 16516
+//   AddBlendTreeBreadcrumb    -> dissolved into AddStateCommands, line 16786
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

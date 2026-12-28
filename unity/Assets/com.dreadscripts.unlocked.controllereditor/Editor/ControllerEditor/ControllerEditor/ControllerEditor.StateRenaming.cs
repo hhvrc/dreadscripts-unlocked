@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   RenameStates -> RenameStates, line 13518
+//   RenameStates -> RenameStates, line 13513
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

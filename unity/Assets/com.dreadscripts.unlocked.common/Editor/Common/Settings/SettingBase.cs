@@ -4,10 +4,10 @@
 //   EditorSettings.SettingBase.Reset -> Reset, line 1157
 //   EditorSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1161
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   ADOSettings.SettingBase -> SettingBase, line 1427
-//   ADOSettings.SettingBase.defaultValue -> defaultValue, line 1429
-//   ADOSettings.SettingBase.QueryCollection -> Reset, line 1431
-//   ADOSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1435
+//   ADOSettings.SettingBase -> SettingBase, line 1417
+//   ADOSettings.SettingBase.defaultValue -> defaultValue, line 1419
+//   ADOSettings.SettingBase.QueryCollection -> Reset, line 1421
+//   ADOSettings.NonSerializedSettingAttribute -> NonSerializedSettingAttribute, line 1425
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

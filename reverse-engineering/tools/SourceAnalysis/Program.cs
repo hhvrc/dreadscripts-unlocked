@@ -22,7 +22,7 @@ internal static class Program
         {
             if (args.Length == 0 || args[0] is "-h" or "--help")
             {
-                Console.Error.WriteLine("Usage: SourceAnalysis <calls|transforms|state-machines|closures|methods|patch-caller-check> --in FILE [--out FILE]");
+                Console.Error.WriteLine("Usage: SourceAnalysis <calls|transforms|state-machines|closed-loops|closures|methods|diagnostics|patch-caller-check> --in FILE [--out FILE]");
                 return args.Length == 0 ? 1 : 0;
             }
 
@@ -33,6 +33,8 @@ internal static class Program
                 "state-machines" => ScanStateMachines(ReadRequiredInput(args, requireOutput: false)),
                 "closures" => ScanClosures(ReadRequiredInput(args, requireOutput: false)),
                 "methods" => ScanMethods(ReadRequiredInput(args, requireOutput: false)),
+                "diagnostics" => Diagnostics(ReadRequiredInput(args, requireOutput: false).Input),
+                "closed-loops" => Diagnostics(ReadRequiredInput(args, requireOutput: false).Input, loops: true),
                 "patch-caller-check" => PatchCallerCheck(ReadRequiredInput(args, requireOutput: true)),
                 _ => Fail($"unknown command: {args[0]}"),
             };
@@ -42,6 +44,185 @@ internal static class Program
             Console.Error.WriteLine($"error: {ex.Message}");
             return 1;
         }
+    }
+
+    private static int Diagnostics(string input, bool loops = false)
+    {
+        using var manifest = JsonDocument.Parse(File.ReadAllBytes(input));
+        var root = manifest.RootElement;
+        var trees = root.GetProperty("sources").EnumerateObject().Select(source =>
+            CSharpSyntaxTree.ParseText(source.Value.GetString()!, path: source.Name));
+        var paths = root.GetProperty("references").EnumerateArray().Select(path => path.GetString()!).ToList();
+        const string unsafeLibrary = "System.Runtime.CompilerServices.Unsafe.dll";
+        if (!paths.Any(path => string.Equals(Path.GetFileName(path), unsafeLibrary, StringComparison.OrdinalIgnoreCase)))
+            paths.Add(Path.Combine(AppContext.BaseDirectory, "references", unsafeLibrary));
+        var references = paths.Select(path => MetadataReference.CreateFromFile(path));
+        var compilation = CSharpCompilation.Create(root.GetProperty("assembly").GetString()!,
+            trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+        if (loops)
+            return ClosedLoops(compilation);
+        if (root.TryGetProperty("sdkReferences", out var sdk) && sdk.GetBoolean())
+        {
+            foreach (var tree in compilation.SyntaxTrees)
+            {
+                var model = compilation.GetSemanticModel(tree);
+                var counts = new Dictionary<string, int>();
+                foreach (var name in tree.GetRoot().DescendantNodes().OfType<SimpleNameSyntax>())
+                {
+                    var symbol = model.GetSymbolInfo(name).Symbol;
+                    if (symbol is IMethodSymbol { ReducedFrom: { } extension }) symbol = extension;
+                    if (symbol is not (IMethodSymbol or INamedTypeSymbol or IFieldSymbol or IPropertySymbol or IEventSymbol)
+                        || symbol.ContainingAssembly?.Name is not string assembly
+                        || !assembly.StartsWith("VRC", StringComparison.OrdinalIgnoreCase)) continue;
+                    var id = assembly + ":" + (symbol.OriginalDefinition.GetDocumentationCommentId() ?? symbol.ToDisplayString());
+                    counts[id] = counts.GetValueOrDefault(id) + 1;
+                }
+                Write(new { file = tree.FilePath, counts });
+            }
+            return 0;
+        }
+        var original = compilation;
+        if (root.TryGetProperty("verifyNames", out var expected))
+            Write(new { missing = RenamePreview.Missing(compilation, expected.Deserialize<string[]>()!) });
+        if (root.TryGetProperty("renamePreview", out var names) && names.ValueKind == JsonValueKind.Object)
+        {
+            var proposed = names.Deserialize<Dictionary<string, string>>()!;
+            compilation = RenamePreview.Apply(compilation, proposed, out var missing);
+            Write(new { missing, rebound = RenamePreview.Rebound(original, compilation, proposed.Values).ToArray() });
+        }
+        if (root.TryGetProperty("previewAccess", out var preview) && preview.GetBoolean())
+            compilation = PreviewGeneratedAccess(compilation);
+        if (root.TryGetProperty("repairBindings", out var repair) && repair.GetBoolean())
+            compilation = PositiveConditions.Rewrite(GeneratedBindings.Repair(compilation));
+        if (root.TryGetProperty("previewDirectory", out var directory) && directory.GetString() is { } output)
+        {
+            int index = 0;
+            foreach (var tree in compilation.SyntaxTrees.Except(original.SyntaxTrees))
+                File.WriteAllText(Path.Combine(output, $"{index++}.json"),
+                    JsonSerializer.Serialize(new { path = tree.FilePath, text = tree.GetText().ToString() }));
+        }
+        // A clean semantic check can still fail during lowering or metadata emission.
+        // Discard the result without loading or executing any compiled source.
+        var diagnostics = compilation.GetDiagnostics();
+        if (!diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
+            diagnostics = compilation.Emit(Stream.Null).Diagnostics;
+        foreach (var diagnostic in diagnostics)
+        {
+            if (diagnostic.Severity != DiagnosticSeverity.Error)
+                continue;
+            var span = diagnostic.Location.GetLineSpan();
+            Write(new { file = span.Path ?? "", line = diagnostic.Location.IsInSource ?
+                span.StartLinePosition.Line + 1 : 0, id = diagnostic.Id,
+                message = diagnostic.GetMessage(CultureInfo.InvariantCulture) });
+        }
+        return 0;
+    }
+
+    // A reachable loop can have no normal exit even if a sibling branch returns.
+    // Calls may throw or block, so these are review candidates, not proof of a hang.
+    private static int ClosedLoops(CSharpCompilation compilation)
+    {
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var model = compilation.GetSemanticModel(tree);
+            foreach (var loop in tree.GetRoot().DescendantNodes().OfType<StatementSyntax>())
+            {
+                var body = loop switch
+                {
+                    WhileStatementSyntax w => w.Statement,
+                    DoStatementSyntax d => d.Statement,
+                    ForStatementSyntax f => f.Statement,
+                    _ => null
+                };
+                if (body == null || loop.ContainsDiagnostics) continue;
+                var flow = model.AnalyzeControlFlow(loop);
+                if (flow is not { Succeeded: true, StartPointIsReachable: true }) continue;
+                if (loop is not WhileStatementSyntax wLoop || !LiteralBackEdge(wLoop))
+                {
+                    if (flow.EndPointIsReachable || flow.ExitPoints.Length != 0) continue;
+                    var bodyFlow = model.AnalyzeControlFlow(body);
+                    if (bodyFlow is not { Succeeded: true } ||
+                        (!bodyFlow.EndPointIsReachable && !bodyFlow.ExitPoints.Any(s => s is ContinueStatementSyntax)))
+                        continue;
+                }
+                if (body.DescendantNodesAndSelf(n => n is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+                    .Any(n => n is ThrowStatementSyntax or ThrowExpressionSyntax or YieldStatementSyntax))
+                    continue;
+                var owner = model.GetEnclosingSymbol(loop.SpanStart);
+                while (owner is IMethodSymbol { MethodKind: MethodKind.AnonymousFunction })
+                    owner = owner.ContainingSymbol;
+                var tokens = string.Join(" ", loop.DescendantTokens().Select(t => t.Text));
+                Write(new {
+                    file = tree.FilePath, line = loop.GetLocation().GetLineSpan().StartLinePosition.Line + 1,
+                    method = owner?.ToDisplayString() ?? EnclosingMethod(loop),
+                    fingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                        System.Text.Encoding.UTF8.GetBytes(tokens))),
+                    snippet = tokens[..Math.Min(tokens.Length, 150)]
+                });
+            }
+        }
+        return 0;
+    }
+
+    // Rebind a hypothetical source edit without changing the export or assembly metadata.
+    private static CSharpCompilation PreviewGeneratedAccess(CSharpCompilation compilation)
+    {
+        static bool Generated(ISymbol symbol) => symbol.GetAttributes().Any(a =>
+            a.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.CompilerGeneratedAttribute");
+
+        var edits = new Dictionary<MethodDeclarationSyntax, SyntaxKind>();
+        foreach (var error in compilation.GetDiagnostics())
+        {
+            if (error.Id is not ("CS0051" or "CS0122") || error.Location.SourceTree is not { } tree)
+                continue;
+            var model = compilation.GetSemanticModel(tree);
+            var node = tree.GetRoot().FindToken(error.Location.SourceSpan.Start).Parent;
+            if (error.Id == "CS0051")
+            {
+                // CS0051 accounts for arrays, type arguments and enclosing type visibility.
+                // Only narrow generated helpers. The export stage rechecks every caller.
+                var declaration = node?.FirstAncestorOrSelf<MethodDeclarationSyntax>();
+                if (declaration != null && model.GetDeclaredSymbol(declaration) is
+                    { IsStatic: true, DeclaredAccessibility: Accessibility.Internal } method &&
+                    Generated(method))
+                    edits[declaration] = SyntaxKind.PrivateKeyword;
+                continue;
+            }
+            // A lifted body in the outer type still calls a nested implementation helper.
+            if (node?.FirstAncestorOrSelf<InvocationExpressionSyntax>() is not { } call)
+                continue;
+            var binding = model.GetSymbolInfo(call);
+            if (binding.CandidateReason != CandidateReason.Inaccessible ||
+                binding.CandidateSymbols.Length != 1 || binding.CandidateSymbols[0] is not
+                IMethodSymbol { IsStatic: true, DeclaredAccessibility: Accessibility.Private } target ||
+                !Generated(target.ContainingType) ||
+                !SymbolEqualityComparer.Default.Equals(target.ContainingType.ContainingType,
+                    model.GetEnclosingSymbol(call.SpanStart)?.ContainingType))
+                continue;
+            if (target.OriginalDefinition.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax()
+                is MethodDeclarationSyntax helper)
+                edits[helper] = SyntaxKind.InternalKeyword;
+        }
+        foreach (var group in edits.Keys.GroupBy(m => m.SyntaxTree))
+        {
+            var tree = group.Key;
+            var root = tree.GetRoot().ReplaceNodes(group, (original, updated) =>
+            {
+                var modifiers = updated.Modifiers;
+                var old = modifiers.FirstOrDefault(t => t.IsKind(SyntaxKind.PrivateKeyword)
+                    || t.IsKind(SyntaxKind.InternalKeyword));
+                var token = SyntaxFactory.Token(edits[original]);
+                if (old.RawKind != 0)
+                    return updated.WithModifiers(modifiers.Replace(old, token.WithTriviaFrom(old)));
+                var first = modifiers.First();
+                return updated.WithModifiers(modifiers.Replace(first, first.WithLeadingTrivia(SyntaxTriviaList.Empty))
+                    .Insert(0, token.WithLeadingTrivia(first.LeadingTrivia).WithTrailingTrivia(SyntaxFactory.Space)));
+            });
+            var text = root.ToFullString();
+            compilation = compilation.ReplaceSyntaxTree(tree,
+                CSharpSyntaxTree.ParseText(text, (CSharpParseOptions)tree.Options, tree.FilePath));
+        }
+        return compilation;
     }
 
     private static (string Input, string? Output) ReadRequiredInput(string[] args, bool requireOutput)
@@ -195,6 +376,33 @@ internal static class Program
     private static bool IsId(ExpressionSyntax expression) =>
         expression is IdentifierNameSyntax { Identifier.ValueText: "id" };
 
+    // A constant switch can jump out of the inner loop and straight back
+    // into it. Both Roslyn loop regions then have syntactic exit points.
+    private static bool LiteralBackEdge(WhileStatementSyntax loop)
+    {
+        if (!loop.Condition.IsKind(SyntaxKind.TrueLiteralExpression) ||
+            loop.Parent is not BlockSyntax parent || loop.Statement is not BlockSyntax body ||
+            body.Statements.SkipWhile(s => s is ExpressionStatementSyntax).FirstOrDefault()
+                is not SwitchStatementSyntax dispatch || !TryInteger(dispatch.Expression, out var state))
+            return false;
+        var labels = dispatch.Sections.SelectMany(s => s.Labels).ToArray();
+        if (labels.Any(l => l is not DefaultSwitchLabelSyntax && LabelValue(l) is not long))
+            return false;
+        var selected = labels.FirstOrDefault(l => LabelValue(l) is long n && n == state)
+            ?? labels.OfType<DefaultSwitchLabelSyntax>().FirstOrDefault();
+        if (selected?.Parent is not SwitchSectionSyntax section ||
+            section.Statements.FirstOrDefault() is not GotoStatementSyntax { Expression: IdentifierNameSyntax target } jump ||
+            !jump.IsKind(SyntaxKind.GotoStatement))
+            return false;
+        foreach (var previous in parent.Statements.TakeWhile(s => s != loop).Reverse())
+        {
+            if (previous is LabeledStatementSyntax { Statement: ExpressionStatementSyntax } label)
+                return label.Identifier.ValueText == target.Identifier.ValueText;
+            if (previous is not ExpressionStatementSyntax) return false;
+        }
+        return false;
+    }
+
     private static int ScanStateMachines((string Input, string? Output) files)
     {
         var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(files.Input), path: files.Input);
@@ -206,21 +414,35 @@ internal static class Program
                 continue;
             }
 
+            static bool DefaultContinues(SwitchStatementSyntax statement) =>
+                statement.Sections.Any(section => section.Labels.Any(label => label is DefaultSwitchLabelSyntax)
+                    && section.Statements is [ContinueStatementSyntax]);
+
             var dispatcher = body.Statements.OfType<SwitchStatementSyntax>()
-                .FirstOrDefault(s => s.Expression is IdentifierNameSyntax);
-            if (dispatcher?.Expression is not IdentifierNameSyntax state)
+                .FirstOrDefault(s => s.Expression is IdentifierNameSyntax || TryInteger(s.Expression, out _)
+                    || DefaultContinues(s));
+            if (dispatcher == null)
                 continue;
 
-            var variable = state.Identifier.ValueText;
-            var seed = FindSeed(loop, variable);
+            var variable = dispatcher.Expression is IdentifierNameSyntax state ? state.Identifier.ValueText :
+                TryInteger(dispatcher.Expression, out _) ? "<literal>" : dispatcher.Expression.ToString();
+            var seed = TryInteger(dispatcher.Expression, out var literal) ? literal : FindSeed(loop, variable);
             var cases = dispatcher.Sections.Select(section => DescribeCase(section, variable)).ToList();
-            var verdict = Classify(cases, seed, out var path);
+            // Falling off a switch that is the entire loop body retries the
+            // same local for every unmatched value. Keep unknown inputs distinct
+            // from machines whose actual initial value proves a loop.
+            var retriesUnmatched = DefaultContinues(dispatcher) || body.Statements.Count == 1 &&
+                dispatcher.Sections.SelectMany(s => s.Labels).All(label =>
+                    label is CaseSwitchLabelSyntax c && TryInteger(c.Value, out _));
+            var verdict = Classify(cases, seed, out var path, retriesUnmatched);
+            if (variable == "<literal>" && LiteralBackEdge(loop)) verdict = "LOOPS";
             var line = tree.GetLineSpan(loop.WhileKeyword.Span).StartLinePosition.Line + 1;
 
             Write(new
             {
                 method = EnclosingMethod(loop),
                 whileLine = line,
+                retriesUnmatched,
                 variable,
                 seed,
                 cases,
@@ -449,7 +671,7 @@ internal static class Program
             _ => "?",
         };
 
-    private static string Classify(IReadOnlyCollection<CaseResult> sections, long? seed, out List<long>? path)
+    private static string Classify(IReadOnlyCollection<CaseResult> sections, long? seed, out List<long>? path, bool retriesUnmatched)
     {
         path = seed is null ? null : [];
         if (seed is null)
@@ -476,6 +698,7 @@ internal static class Program
                 return "LOOPS";
             path!.Add(state);
             var outcome = cases.GetValueOrDefault(state) ?? defaultCase;
+            if (outcome is null && retriesUnmatched) return "LOOPS";
             if (outcome is null || outcome.Outcome == "unknown")
                 return "UNKNOWN";
             if (outcome.Outcome == "exit")

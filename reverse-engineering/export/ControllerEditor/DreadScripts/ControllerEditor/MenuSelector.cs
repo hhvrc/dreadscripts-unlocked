@@ -108,7 +108,7 @@ internal class MenuSelector : EditorWindow
 	}
 
 	[CompilerGenerated]
-	private bool ExcludeRecord(int ident)
+	private bool CannotSelectItem(int ident)
 	{
 		if (!treeView.controlMap.ContainsKey(ident))
 		{
@@ -118,7 +118,7 @@ internal class MenuSelector : EditorWindow
 	}
 
 	[CompilerGenerated]
-	private bool InitRecord(int last_max)
+	private bool CanSelectItem(int last_max)
 	{
 		if (treeView.controlMap.ContainsKey(last_max))
 		{
@@ -128,7 +128,7 @@ internal class MenuSelector : EditorWindow
 	}
 
 	[CompilerGenerated]
-	private void VisitRecord(UnityEngine.Object first)
+	private void OnMenuAssetPicked(UnityEngine.Object first)
 	{
 		TrySelect(first as VRCExpressionsMenu);
 	}

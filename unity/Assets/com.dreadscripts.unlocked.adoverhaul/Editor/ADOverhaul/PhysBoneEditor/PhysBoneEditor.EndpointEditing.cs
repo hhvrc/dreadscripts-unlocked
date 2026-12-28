@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ApplyEndpointOffset -> same, line 4232
-//   OffsetEndpoint -> same, line 4275
-//   EditProperty -> same, line 4287
+//   ApplyEndpointOffset -> same, line 4222
+//   OffsetEndpoint -> same, line 4265
+//   EditProperty -> same, line 4277
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

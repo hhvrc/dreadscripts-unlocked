@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   previewAnimatorField  -> previewAnimatorField, line 6733
-//   liveLinkProperty      -> liveLinkProperty, line 6735
-//   rebuildGraphMethod    -> rebuildGraphMethod, line 7011
-//   showAtPositionMethod  -> showAtPositionMethod, line 7027
-//   advancedPopupMethod   -> advancedPopupMethod, line 7159
+//   previewAnimatorField  -> previewAnimatorField, line 6728
+//   liveLinkProperty      -> liveLinkProperty, line 6730
+//   rebuildGraphMethod    -> rebuildGraphMethod, line 7006
+//   showAtPositionMethod  -> showAtPositionMethod, line 7022
+//   advancedPopupMethod   -> advancedPopupMethod, line 7154
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

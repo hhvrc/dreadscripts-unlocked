@@ -7,7 +7,7 @@ internal class DelegateBinder
 
 	internal static Module manifestModule = typeof(DelegateBinder).Assembly.ManifestModule;
 
-	internal static void FillDescriptor(int typemdt)
+	internal static void BindDelegateFields(int typemdt)
 	{
 		Type type = manifestModule.ResolveType(33554432 + typemdt);
 		FieldInfo[] fields = type.GetFields();

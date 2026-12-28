@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   TestVisitor    -> DrawConditionRow, line 10339
+//   TestVisitor    -> DrawConditionRow, line 10334
 //     _003C_003Ec__DisplayClass285_0 -> dissolved into DrawConditionRow
 //     _IteratorDefinition       -> the local renaming
 //     publisherDefinition       -> the local controlName

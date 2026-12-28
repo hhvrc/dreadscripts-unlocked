@@ -1,14 +1,14 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ReflectVisitor -> DrawTransitionSection, line 11366
-//   CreateVisitor -> DrawTransitionSettings, line 11452
-//   DeleteVisitor -> DrawSelectedTransitionList, line 11381, in ControllerEditor.TransitionList.cs
-//   NewVisitor -> DrawTransitionConditions, line 11509, in ControllerEditor.ConditionSection.cs
-//   DeleteAnnotation -> DrawCollapsibleSection, line 8572, in ControllerEditor.CollapsibleSection.cs
-//   CopyTransitionSettings -> CopyTransitionSettings, line 13868, in ControllerEditor.TransitionCopy.cs
-//   RebuildTransitionInspector -> RebuildTransitionInspector, line 13967, in ControllerEditor.InspectorRefresh.cs
-//   RefreshInspectorProperties -> dissolved into its callers, line 8420, in ControllerEditor.InspectorRefresh.cs
-//   ManageWrapper -> SyncSelection, line 7338, in ControllerEditor.SelectionSync.cs
+//   ReflectVisitor -> DrawTransitionSection, line 11361
+//   CreateVisitor -> DrawTransitionSettings, line 11447
+//   DeleteVisitor -> DrawSelectedTransitionList, line 11376, in ControllerEditor.TransitionList.cs
+//   NewVisitor -> DrawTransitionConditions, line 11504, in ControllerEditor.ConditionSection.cs
+//   DeleteAnnotation -> DrawCollapsibleSection, line 8567, in ControllerEditor.CollapsibleSection.cs
+//   CopyTransitionSettings -> CopyTransitionSettings, line 13863, in ControllerEditor.TransitionCopy.cs
+//   RebuildTransitionInspector -> RebuildTransitionInspector, line 13962, in ControllerEditor.InspectorRefresh.cs
+//   RefreshInspectorProperties -> dissolved into its callers, line 8415, in ControllerEditor.InspectorRefresh.cs
+//   ManageWrapper -> SyncSelection, line 7333, in ControllerEditor.SelectionSync.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

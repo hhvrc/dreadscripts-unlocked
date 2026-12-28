@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteVisitor -> DrawSelectedTransitionList, line 11381
+//   DeleteVisitor -> DrawSelectedTransitionList, line 11376
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

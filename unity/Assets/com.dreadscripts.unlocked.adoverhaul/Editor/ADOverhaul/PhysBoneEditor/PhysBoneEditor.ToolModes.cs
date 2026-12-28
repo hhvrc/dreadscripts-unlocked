@@ -1,23 +1,23 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   editedBindingIndex -> same, line 2793
-//   toolModes -> same, line 2795
-//   toolModeNames -> same, line 2797
-//   activeBinding -> same, line 2810
-//   isEditingProperty -> same, line 2820
-//   isEditingEndpoints -> same, line 2830
-//   SetEditingEndpoints -> isEditingEndpoints, line 2836
-//   isSelectingIgnoreTransforms -> same, line 2842
-//   SetSelectingIgnoreTransforms -> isSelectingIgnoreTransforms, line 2848
-//   isCopyingIgnoreTransforms -> same, line 2854
-//   SetCopyingIgnoreTransforms -> isCopyingIgnoreTransforms, line 2860
-//   isSelectingColliders -> same, line 2866
-//   SetSelectingColliders -> isSelectingColliders, line 2872
-//   isCopyingColliders -> same, line 2878
-//   SetCopyingColliders -> isCopyingColliders, line 2884
-//   SetPropertyEditTarget -> same, line 3857
-//   ExitTool -> same, line 3872
+//   editedBindingIndex -> same, line 2783
+//   toolModes -> same, line 2785
+//   toolModeNames -> same, line 2787
+//   activeBinding -> same, line 2800
+//   isEditingProperty -> same, line 2810
+//   isEditingEndpoints -> same, line 2820
+//   SetEditingEndpoints -> isEditingEndpoints, line 2826
+//   isSelectingIgnoreTransforms -> same, line 2832
+//   SetSelectingIgnoreTransforms -> isSelectingIgnoreTransforms, line 2838
+//   isCopyingIgnoreTransforms -> same, line 2844
+//   SetCopyingIgnoreTransforms -> isCopyingIgnoreTransforms, line 2850
+//   isSelectingColliders -> same, line 2856
+//   SetSelectingColliders -> isSelectingColliders, line 2862
+//   isCopyingColliders -> same, line 2868
+//   SetCopyingColliders -> isCopyingColliders, line 2874
+//   SetPropertyEditTarget -> same, line 3847
+//   ExitTool -> same, line 3862
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

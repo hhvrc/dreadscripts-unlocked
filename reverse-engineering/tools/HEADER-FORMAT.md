@@ -142,3 +142,6 @@ one pass, with the left column left as it was (see above for why).
 A re-snapshot will move numbers again. `port-coverage.py` reports a claim whose line no longer lands
 on a declaration as `stale`, per export file. That count is 0 after the sweep, so any nonzero value
 is new drift to fix, not old debt.
+
+The 2026-12-28 refresh moved the MAP entries again. Line numbers in prose and audit notes were left
+alone and refer to the export at the time they were written.

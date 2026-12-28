@@ -52,23 +52,23 @@ internal class ReflectionAccessor
 		}
 	}
 
-	internal static readonly Dictionary<Type, ReflectionCache> caches = new Dictionary<Type, ReflectionCache>();
+	internal static readonly Dictionary<Type, ReflectionCache> cacheByType = new Dictionary<Type, ReflectionCache>();
 
 	internal readonly object target;
 
-	internal readonly Type type;
+	internal readonly Type targetType;
 
 	internal readonly ReflectionCache reflectionCache;
 
 	internal ReflectionAccessor(object param)
 	{
 		target = param;
-		type = param.GetType();
-		if (caches.TryGetValue(type, out reflectionCache))
+		targetType = param.GetType();
+		if (cacheByType.TryGetValue(targetType, out reflectionCache))
 		{
 			return;
 		}
-		MemberInfo[] members = type.GetMembers(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+		MemberInfo[] members = targetType.GetMembers(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 		Dictionary<string, FieldInfo> fields = members.OfType<FieldInfo>().ToDictionary((FieldInfo f) => f.Name);
 		Dictionary<string, PropertyInfo> properties = members.OfType<PropertyInfo>().ToDictionary((PropertyInfo p) => p.Name);
 		Dictionary<string, List<MethodInfo>> dictionary = new Dictionary<string, List<MethodInfo>>();
@@ -88,26 +88,26 @@ internal class ReflectionAccessor
 			properties = properties,
 			methods = dictionary
 		};
-		caches.Add(type, reflectionCache);
+		cacheByType.Add(targetType, reflectionCache);
 	}
 
 	[SpecialName]
-	public object Item(string key)
+	public object GetValue(string key)
 	{
 		if (TryGetValue(key, out var token))
 		{
 			return token;
 		}
-		Debug.LogError("Member " + key + " not found in " + type.Name);
+		Debug.LogError("Member " + key + " not found in " + targetType.Name);
 		return null;
 	}
 
 	[SpecialName]
-	public void Item(string info, object caller)
+	public void SetValue(string info, object caller)
 	{
 		if (!TrySetValue(info, caller))
 		{
-			Debug.LogError("Member " + info + " not found in " + type.Name);
+			Debug.LogError("Member " + info + " not found in " + targetType.Name);
 		}
 	}
 
@@ -165,30 +165,30 @@ internal class ReflectionAccessor
 			{
 				return value[0].Invoke(target, args);
 			}
-			if (TryMatchByParameterCount(value, args.Length, out var dir))
+			if (TryFilterByParameterCount(value, args.Length, out var dir))
 			{
 				return dir[0].Invoke(target, args);
 			}
-			if (TryMatchByParameterTypes(dir, (from a in args
+			if (TryFilterByParameterTypes(dir, (from a in args
 				where a != null
 				select a.GetType()).ToArray(), out var comp))
 			{
 				return comp[0].Invoke(target, args);
 			}
-			if (cont != null && TryMatchByReturnType(comp, cont, out var state))
+			if (cont != null && TryFilterByReturnType(comp, cont, out var state))
 			{
 				return state[0].Invoke(target, args);
 			}
-			Debug.LogError("Multiple methods named " + spec + " found in " + type.Name);
+			Debug.LogError("Multiple methods named " + spec + " found in " + targetType.Name);
 		}
 		else
 		{
-			Debug.LogError("Method " + spec + " not found in " + type.Name);
+			Debug.LogError("Method " + spec + " not found in " + targetType.Name);
 		}
 		return null;
 	}
 
-	private static bool TryMatchByParameterCount(IEnumerable<MethodInfo> info, int positioncaller, out MethodInfo[] dir)
+	private static bool TryFilterByParameterCount(IEnumerable<MethodInfo> info, int positioncaller, out MethodInfo[] dir)
 	{
 		dir = null;
 		if (info == null)
@@ -199,7 +199,7 @@ internal class ReflectionAccessor
 		return dir.Length == 1;
 	}
 
-	private static bool TryMatchByParameterTypes(IEnumerable<MethodInfo> param, Type[] b, out MethodInfo[] comp)
+	private static bool TryFilterByParameterTypes(IEnumerable<MethodInfo> param, Type[] b, out MethodInfo[] comp)
 	{
 		comp = null;
 		if (param == null)
@@ -210,7 +210,7 @@ internal class ReflectionAccessor
 		return comp.Length == 1;
 	}
 
-	private static bool TryMatchByReturnType(IEnumerable<MethodInfo> config, Type result, out MethodInfo[] state)
+	private static bool TryFilterByReturnType(IEnumerable<MethodInfo> config, Type result, out MethodInfo[] state)
 	{
 		state = null;
 		if (config == null)

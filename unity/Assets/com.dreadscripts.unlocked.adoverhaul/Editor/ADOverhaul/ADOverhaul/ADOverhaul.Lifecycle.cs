@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   MapConfiguration     -> BeginShapeInspectorSession,  line 6091
-//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6099, in ADOverhaul.SceneView.cs
-//   CancelConfiguration  -> SetShapeEditOverlayActive,    line 6107
-//   LogoutConfiguration  -> RefreshAvatarTables,          line 6120
-//   SetupConfiguration   -> RefreshAvatarParameterNames,  line 6137
-//   SelectConfiguration  -> ResetFoldouts,                line 6149
+//   MapConfiguration     -> BeginShapeInspectorSession,  line 6081
+//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6089, in ADOverhaul.SceneView.cs
+//   CancelConfiguration  -> SetShapeEditOverlayActive,    line 6097
+//   LogoutConfiguration  -> RefreshAvatarTables,          line 6110
+//   SetupConfiguration   -> RefreshAvatarParameterNames,  line 6127
+//   SelectConfiguration  -> ResetFoldouts,                line 6139
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

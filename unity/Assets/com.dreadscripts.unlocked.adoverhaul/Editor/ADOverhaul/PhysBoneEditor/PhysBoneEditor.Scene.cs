@@ -1,20 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   _003C_003Ec__DisplayClass120_1 -> dissolved into ApplyScalar, lines 2639-2649
-//   activeEditor -> sceneEditor, line 2667
-//   toolSelectionDragControlId -> sceneClickControl, line 2669
-//   toolSelectionResizeHandle -> selectorResize, line 2671
-//   activeEndpointSlider -> same, line 2799
-//   endpointSliderDirection -> same, line 2801
-//   OnSceneGUI -> same, line 3210
-//   DuringSceneGUI -> DrawSceneOverlay, line 3233
-//   DrawToolSelectionOverlay -> DrawSceneTools, line 3343
-//   CheckGizmosEnabled -> dissolved into DrawSceneTools, line 3422
-//   DrawEditingOverlay -> dissolved into DrawSceneTools, line 3439
-//   DrawEndpointHandles -> same, line 3513
-//   ForEachWeightedNode -> GetNodeWeight, line 3616
-//   AdjustCurveAtNode -> EditCurveAtDepth, line 3630
-//   DrawPropertyHandles -> DrawNodePropertyHandles, line 3703
+//   _003C_003Ec__DisplayClass120_1 -> dissolved into ApplyScalar, lines 2629-2639
+//   activeEditor -> sceneEditor, line 2657
+//   toolSelectionDragControlId -> sceneClickControl, line 2659
+//   toolSelectionResizeHandle -> selectorResize, line 2661
+//   activeEndpointSlider -> same, line 2789
+//   endpointSliderDirection -> same, line 2791
+//   OnSceneGUI -> same, line 3200
+//   DuringSceneGUI -> DrawSceneOverlay, line 3223
+//   DrawToolSelectionOverlay -> DrawSceneTools, line 3333
+//   CheckGizmosEnabled -> dissolved into DrawSceneTools, line 3412
+//   DrawEditingOverlay -> dissolved into DrawSceneTools, line 3429
+//   DrawEndpointHandles -> same, line 3503
+//   ForEachWeightedNode -> GetNodeWeight, line 3606
+//   AdjustCurveAtNode -> EditCurveAtDepth, line 3620
+//   DrawPropertyHandles -> DrawNodePropertyHandles, line 3693
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

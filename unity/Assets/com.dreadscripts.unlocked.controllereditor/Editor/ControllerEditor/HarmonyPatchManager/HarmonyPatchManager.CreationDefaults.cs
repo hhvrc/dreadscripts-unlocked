@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   m_ComparatorVisitor            -> NOT PORTED, line 7103 -- cached MethodInfo of ApplyDefaultStateSettings
-//   ApplyDefaultStateSettings      -> ApplyStateDefaults, line 13530
-//   AddNewLayerPrefix              -> dissolved into SetLayerNodePositions, line 15799, in ControllerEditor.Templates.cs
-//   AddEmptyStatePrefix            -> AddEmptyState, line 16394
-//   HandleObjectDraggingTranspiler -> InjectDefaults, line 16403
-//   StateNodeConnectPost           -> dissolved into InjectDefaults, line 17054
-//   AnyStateNodeConnectPost        -> dissolved into InjectDefaults, line 17093
+//   m_ComparatorVisitor            -> NOT PORTED, line 7098 -- cached MethodInfo of ApplyDefaultStateSettings
+//   ApplyDefaultStateSettings      -> ApplyStateDefaults, line 13525
+//   AddNewLayerPrefix              -> dissolved into SetLayerNodePositions, line 15794, in ControllerEditor.Templates.cs
+//   AddEmptyStatePrefix            -> AddEmptyState, line 16389
+//   HandleObjectDraggingTranspiler -> InjectDefaults, line 16398
+//   StateNodeConnectPost           -> dissolved into InjectDefaults, line 17049
+//   AnyStateNodeConnectPost        -> dissolved into InjectDefaults, line 17088
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

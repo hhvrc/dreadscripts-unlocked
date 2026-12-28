@@ -1,37 +1,37 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   methodAlgo        -> harmonyInstances,   line 2556
-//   _ProxyAlgo        -> patchingFailed,     line 2562
-//   _StateAlgo        -> hasRetried,         line 2568
-//   _GlobalAlgo       -> patchErrorLog,      line 2570
-//   _TaskAlgo         -> patchAppliers,      line 2572
-//   AddTests          -> defaultHarmony,     line 2575
-//   ConnectReg        -> ApplyPatches,       line 2581
-//   CalculateReg      -> RemoveAllPatches,   line 2596
-//   ReflectReg        -> RetryPatching,      line 2770
-//   DeleteReg         -> GetHarmony,         line 2779
+//   methodAlgo        -> harmonyInstances,   line 2551
+//   _ProxyAlgo        -> patchingFailed,     line 2557
+//   _StateAlgo        -> hasRetried,         line 2563
+//   _GlobalAlgo       -> patchErrorLog,      line 2565
+//   _TaskAlgo         -> patchAppliers,      line 2567
+//   AddTests          -> defaultHarmony,     line 2570
+//   ConnectReg        -> ApplyPatches,       line 2576
+//   CalculateReg      -> RemoveAllPatches,   line 2591
+//   ReflectReg        -> RetryPatching,      line 2765
+//   DeleteReg         -> GetHarmony,         line 2774
 //
-//   PatchSwapEntry    -> PatchSwapEntry, line 2403, in HarmonyPatchManager.DeferredPatches.cs
-//   m_SchemaAlgo      -> deferredPatches, line 2558, in HarmonyPatchManager.DeferredPatches.cs
-//   IncludeReg        -> DeferPatch(string, Type, ...), line 2687, in HarmonyPatchManager.DeferredPatches.cs
-//   RunReg            -> DeferPatch(string, MethodInfo, ...), line 2694, in HarmonyPatchManager.DeferredPatches.cs
-//   CloneReg          -> ApplyDeferredPatch, line 2708, in HarmonyPatchManager.DeferredPatches.cs
-//   RefAction<T>      -> RefAction<T>, line 2435, in HarmonyPatchManager.Delegates.cs
+//   PatchSwapEntry    -> PatchSwapEntry, line 2398, in HarmonyPatchManager.DeferredPatches.cs
+//   m_SchemaAlgo      -> deferredPatches, line 2553, in HarmonyPatchManager.DeferredPatches.cs
+//   IncludeReg        -> DeferPatch(string, Type, ...), line 2682, in HarmonyPatchManager.DeferredPatches.cs
+//   RunReg            -> DeferPatch(string, MethodInfo, ...), line 2689, in HarmonyPatchManager.DeferredPatches.cs
+//   CloneReg          -> ApplyDeferredPatch, line 2703, in HarmonyPatchManager.DeferredPatches.cs
+//   RefAction<T>      -> RefAction<T>, line 2430, in HarmonyPatchManager.Delegates.cs
 //
-//   _003C_003Ec       -> NOT PORTED, line 2497 -- compiler-generated closure cache; see NOT PORTED
-//   m_BroadcasterAlgo -> NOT PORTED, line 2560 -- written once at 2775, never read
-//   _StructAlgo       -> NOT PORTED, line 2564 -- auto-retry-pending flag of the unported banner
-//   _ServiceAlgo      -> NOT PORTED, line 2566 -- banner-dismissed flag of the unported banner
-//   TestReg           -> NOT PORTED, line 2617 -- no caller left; see NOT PORTED
-//   MapReg            -> NOT PORTED, line 2630 -- no caller left; see NOT PORTED
-//   ValidateReg       -> NOT PORTED, line 2635 -- no caller left; see NOT PORTED
-//   CustomizeReg      -> NOT PORTED, line 2640 -- no caller left; see NOT PORTED
-//   RateReg           -> NOT PORTED, line 2645 -- no caller left; see NOT PORTED
-//   DestroyReg        -> NOT PORTED, line 2661 -- no caller left; see NOT PORTED
-//   GetReg            -> NOT PORTED, line 2666 -- no caller left; see NOT PORTED
-//   CalcReg           -> NOT PORTED, line 2671 -- no caller left; see NOT PORTED
-//   LoginReg          -> QueueAutomaticRetry, line 2715 -- the banner itself is replaced; see DELIBERATE DEVIATION
-//   CreateReg         -> NOT PORTED, line 2797 -- first of the 44 MethodOf-style helpers; see NOT PORTED
+//   _003C_003Ec       -> NOT PORTED, line 2492 -- compiler-generated closure cache; see NOT PORTED
+//   m_BroadcasterAlgo -> NOT PORTED, line 2555 -- written once at 2775, never read
+//   _StructAlgo       -> NOT PORTED, line 2559 -- auto-retry-pending flag of the unported banner
+//   _ServiceAlgo      -> NOT PORTED, line 2561 -- banner-dismissed flag of the unported banner
+//   TestReg           -> NOT PORTED, line 2612 -- no caller left; see NOT PORTED
+//   MapReg            -> NOT PORTED, line 2625 -- no caller left; see NOT PORTED
+//   ValidateReg       -> NOT PORTED, line 2630 -- no caller left; see NOT PORTED
+//   CustomizeReg      -> NOT PORTED, line 2635 -- no caller left; see NOT PORTED
+//   RateReg           -> NOT PORTED, line 2640 -- no caller left; see NOT PORTED
+//   DestroyReg        -> NOT PORTED, line 2656 -- no caller left; see NOT PORTED
+//   GetReg            -> NOT PORTED, line 2661 -- no caller left; see NOT PORTED
+//   CalcReg           -> NOT PORTED, line 2666 -- no caller left; see NOT PORTED
+//   LoginReg          -> QueueAutomaticRetry, line 2710 -- the banner itself is replaced; see DELIBERATE DEVIATION
+//   CreateReg         -> NOT PORTED, line 2792 -- first of the 44 MethodOf-style helpers; see NOT PORTED
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

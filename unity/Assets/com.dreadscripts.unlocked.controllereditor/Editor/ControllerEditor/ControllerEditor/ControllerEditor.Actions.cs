@@ -1,16 +1,16 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ExecuteSelectedControllerAction -> ApplyControllerAction, line 11876
-//   GetLayersForScope -> dissolved into ApplyControllerAction, line 12001
-//   GetStateMachinesForActionScope -> dissolved into ApplyControllerAction, line 12020
-//   CollectUsedParametersInLayer -> dissolved into CopySelectedLayers, line 12050
-//   CollectUsedParametersInStateMachine -> dissolved into CopySelectedLayers, line 12055
-//   ReplaceParameterInStateMachine -> RewriteParameters, line 12453
-//   ReplaceParameterInParameterDrivers -> RewriteBehaviours, line 12568
-//   RemoveParameterUsagesFromStateMachine -> dissolved into RewriteParameters, line 12626
-//   AppendSuffixToLayerParameters -> dissolved into CopySelectedLayers, line 12730
-//   AssetMapper -> dissolved into ApplyControllerAction, line 17629
-//   UpdateMapper -> dissolved into ApplyControllerAction, line 17643
+//   ExecuteSelectedControllerAction -> ApplyControllerAction, line 11871
+//   GetLayersForScope -> dissolved into ApplyControllerAction, line 11996
+//   GetStateMachinesForActionScope -> dissolved into ApplyControllerAction, line 12015
+//   CollectUsedParametersInLayer -> dissolved into CopySelectedLayers, line 12045
+//   CollectUsedParametersInStateMachine -> dissolved into CopySelectedLayers, line 12050
+//   ReplaceParameterInStateMachine -> RewriteParameters, line 12448
+//   ReplaceParameterInParameterDrivers -> RewriteBehaviours, line 12563
+//   RemoveParameterUsagesFromStateMachine -> dissolved into RewriteParameters, line 12621
+//   AppendSuffixToLayerParameters -> dissolved into CopySelectedLayers, line 12725
+//   AssetMapper -> dissolved into ApplyControllerAction, line 17624
+//   UpdateMapper -> dissolved into ApplyControllerAction, line 17638
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

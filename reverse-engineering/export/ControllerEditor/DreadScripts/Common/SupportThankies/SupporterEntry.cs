@@ -29,7 +29,7 @@ internal class SupporterEntry
 
 	internal readonly string onClickUrl;
 
-	internal readonly object splitterState = EditorLayoutUtils.CreateSplitterState(global::_003CModule_003E.smethod_5<float[]>(1991865236));
+	internal readonly object splitterState = EditorLayoutUtils.CreateSplitterState(1f, 1f, 1f);
 
 	internal Rect cardRect;
 

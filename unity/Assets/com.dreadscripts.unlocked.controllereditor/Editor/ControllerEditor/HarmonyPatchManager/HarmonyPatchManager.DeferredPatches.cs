@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   (nested type ControllerEditor.HarmonyPatchManager)
-//   PatchSwapEntry -> PatchSwapEntry,                      line 2403
-//   m_SchemaAlgo   -> deferredPatches,                     line 2558
-//   IncludeReg     -> DeferPatch(string, Type, ...),       line 2687
-//   RunReg         -> DeferPatch(string, MethodInfo, ...), line 2694
-//   CloneReg       -> ApplyDeferredPatch,                  line 2708
+//   PatchSwapEntry -> PatchSwapEntry,                      line 2398
+//   m_SchemaAlgo   -> deferredPatches,                     line 2553
+//   IncludeReg     -> DeferPatch(string, Type, ...),       line 2682
+//   RunReg         -> DeferPatch(string, MethodInfo, ...), line 2689
+//   CloneReg       -> ApplyDeferredPatch,                  line 2703
 // Line numbers are relative to the decompiled snapshot at the time of the port; the type and
 // member names are the durable reference. See HarmonyPatchManager.cs for the type-level header.
 //

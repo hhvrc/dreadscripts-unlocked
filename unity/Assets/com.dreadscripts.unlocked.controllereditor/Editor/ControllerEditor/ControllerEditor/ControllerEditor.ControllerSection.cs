@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DrawControllerSection -> same, line 10646
-//   CustomizeVisitor -> DrawControllerInventory, line 10789
-//   RateVisitor -> dissolved into DrawControllerInventory, line 10893
-//   VerifyMapper -> CloseInventory, line 17501
-//   FillMapper -> dissolved into DrawControllerInventory, line 17510
-//   WriteMapper -> dissolved into DrawControllerInventory, line 17518
+//   DrawControllerSection -> same, line 10641
+//   CustomizeVisitor -> DrawControllerInventory, line 10784
+//   RateVisitor -> dissolved into DrawControllerInventory, line 10888
+//   VerifyMapper -> CloseInventory, line 17496
+//   FillMapper -> dissolved into DrawControllerInventory, line 17505
+//   WriteMapper -> dissolved into DrawControllerInventory, line 17513
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

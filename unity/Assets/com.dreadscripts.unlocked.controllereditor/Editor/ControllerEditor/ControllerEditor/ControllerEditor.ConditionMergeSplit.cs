@@ -1,11 +1,11 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ConnectAlgo -> MergeTransitions, line 13725
-//   ViewAlgo -> SplitTransitions, line 14192
-//   FlushAlgo -> GroupStateTransitionsBySource, line 13694
-//   AwakeAlgo -> SelectedAnyStateTransitions, line 13667
-//   ResetAlgo -> SelectedEntryTransitions, line 13685
-//   CalculateAlgo -> DuplicateAsStateTransition, line 13827
+//   ConnectAlgo -> MergeTransitions, line 13720
+//   ViewAlgo -> SplitTransitions, line 14187
+//   FlushAlgo -> GroupStateTransitionsBySource, line 13689
+//   AwakeAlgo -> SelectedAnyStateTransitions, line 13662
+//   ResetAlgo -> SelectedEntryTransitions, line 13680
+//   CalculateAlgo -> DuplicateAsStateTransition, line 13822
 //
 // Local functions inside the ConnectAlgo and ViewAlgo ranges above:
 //   PopThread -> MergeRoute

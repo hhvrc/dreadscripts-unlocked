@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   OnDrawLayerPrefix(ref Rect, ref int) -> DrawCompactLayer, line 15510
-//   IsLiveLinkEnabled()                  -> dissolved into LayerWeight, line 8257
-//   GetToolPreviewAnimator()             -> dissolved into LayerWeight, line 8267
+//   OnDrawLayerPrefix(ref Rect, ref int) -> DrawCompactLayer, line 15505
+//   IsLiveLinkEnabled()                  -> dissolved into LayerWeight, line 8252
+//   GetToolPreviewAnimator()             -> dissolved into LayerWeight, line 8262
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

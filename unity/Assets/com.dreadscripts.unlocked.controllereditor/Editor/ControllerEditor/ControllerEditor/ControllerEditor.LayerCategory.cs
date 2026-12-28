@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   GetLayerCategoryTags(AnimatorControllerLayer) -> GetCategoryTags, line 16221
-//   RebuildLayerCategories()                      -> BuildLayerTree, line 15970
-//   GetCategoryBaseName()                         -> dissolved into EditorSettings.Instance reads, line 15307
-//   GetCategoryDelimiter()                        -> dissolved into EditorSettings.Instance reads, line 15353
+//   GetLayerCategoryTags(AnimatorControllerLayer) -> GetCategoryTags, line 16216
+//   RebuildLayerCategories()                      -> BuildLayerTree, line 15965
+//   GetCategoryBaseName()                         -> dissolved into EditorSettings.Instance reads, line 15302
+//   GetCategoryDelimiter()                        -> dissolved into EditorSettings.Instance reads, line 15348
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

@@ -3,8 +3,8 @@
 //   TryGetAnimatorController -> GetPlayableLayerController, line 3638
 //
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   DrawAvatarPopup -> DrawPopup, line 6274
-//   DrawPlayableLayerWarning -> DrawActionLayerWarning, line 6332
+//   DrawAvatarPopup -> DrawPopup, line 6264
+//   DrawPlayableLayerWarning -> DrawActionLayerWarning, line 6322
 //
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/EditorUtils.cs
 //   TryGetPlayableLayerController -> GetPlayableLayerController, line 7431

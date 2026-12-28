@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteAnnotation -> DrawCollapsibleSection, line 8572
+//   DeleteAnnotation -> DrawCollapsibleSection, line 8567
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

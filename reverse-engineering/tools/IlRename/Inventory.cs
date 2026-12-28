@@ -144,12 +144,13 @@ public sealed class Inventory
     // ------------------------------------------------------------------ template
 
     public IEnumerable<RenameMap.TemplateEntry> BuildTemplate(bool allMembers,
-                                                              IReadOnlyList<string> namespaces)
+                                                              IReadOnlyList<string> namespaces,
+                                                              bool compilerGenerated = false)
     {
         foreach (var type in _module.GetTypes().OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
             if (type.IsGlobalModuleType || IsObfuscatorRuntime(type)
-                || !InScope(type, namespaces) || IsCompilerGenerated(type))
+                || !InScope(type, namespaces) || !compilerGenerated && IsCompilerGenerated(type))
                 continue;
             var group = NamespaceOf(type) is { Length: > 0 } ns ? ns : "<no namespace>";
             var kind = type.IsEnum ? "enum" : type.IsInterface ? "interface"
@@ -194,7 +195,7 @@ public sealed class Inventory
                 continue;
             var ps = string.Join(", ", m.Parameters.Where(p => !p.IsHiddenThisParameter)
                                         .Select(p => p.Type.TypeName));
-            var note = m.IsVirtual ? "  [virtual — not renamable, see report]" : "";
+            var note = m.IsVirtual ? "  [virtual — renamed with its overrides]" : "";
             yield return new RenameMap.TemplateEntry(
                 group, $"{type.FullName}::{m.Name}#{Token(m)}", "",
                 $"    method {m.ReturnType.TypeName} {m.Name}({ps}){note}");

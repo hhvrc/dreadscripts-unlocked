@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ConnectAnnotation -> RefreshParameterNames, line 8394
+//   ConnectAnnotation -> RefreshParameterNames, line 8389
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

@@ -120,7 +120,8 @@ findable by compiling — every one of them compiles.
   0x75f78), an XOR-switch state machine whose dispatch gives condition-false → body once → return and
   condition-true → return. The shipped code is a plain `if`; de4dot invented the backward branch. The
   tell is that sibling methods Reactor never flattened decompile to a correct forward branch, and the
-  flattened ones sit at a very different RVA with a `.try`/`catch Object` wrapper.
+  flattened ones sit at a very different RVA with a `.try`/`catch Object` wrapper. The export has the
+  plain `if` since the 2026-12-28 refresh.
 
   So: treat every non-terminating `while` in `export/` as this fault, but confirm each one against
   the original IL or a second build rather than assuming. Where the ported source therefore deviates

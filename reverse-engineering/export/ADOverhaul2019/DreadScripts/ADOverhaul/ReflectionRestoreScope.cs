@@ -34,7 +34,7 @@ internal sealed class ReflectionRestoreScope : IDisposable
 			}
 			else
 			{
-				token = _MessageDic.accessor.Item(s);
+				token = _MessageDic.accessor.GetValue(s);
 			}
 			if (token != null)
 			{
@@ -72,7 +72,7 @@ internal sealed class ReflectionRestoreScope : IDisposable
 		}
 		foreach (KeyValuePair<string, object> savedValue2 in savedValues)
 		{
-			accessor.Item(savedValue2.Key, savedValue2.Value);
+			accessor.SetValue(savedValue2.Key, savedValue2.Value);
 		}
 	}
 }

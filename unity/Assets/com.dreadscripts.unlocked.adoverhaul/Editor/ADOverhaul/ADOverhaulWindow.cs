@@ -1,22 +1,22 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   EasyDynamicsFunctions -> same, lines 37-42
-//   m_Param -> NOT PORTED, line 44 -- no reader in either build
-//   prototype -> NOT PORTED, line 46 -- no reader in either build
-//   banner -> same, line 48
-//   selectedFunction -> same, line 50
-//   m_Issuer -> NOT PORTED, line 52 -- no reader in either build
-//   facade -> NOT PORTED, line 54 -- no reader in either build
-//   m_Composer -> NOT PORTED, line 56 -- no reader in either build
-//   m_Annotation -> NOT PORTED, line 58 -- no reader in either build
-//   editorFoldout -> same, line 60
-//   handlesFoldout -> same, line 62
-//   overlayFoldout -> same, line 64
-//   ShowWindow -> same, line 67
-//   OnGUI -> same, line 72
-//   DrawEasyDynamicsGUI -> same, line 85
-//   DrawSettingsGUI -> same, line 98
-//   OnEnable -> same, line 162
+//   EasyDynamicsFunctions -> same, lines 36-41
+//   m_Param -> NOT PORTED, line 43 -- no reader in either build
+//   prototype -> NOT PORTED, line 45 -- no reader in either build
+//   banner -> same, line 47
+//   selectedFunction -> same, line 49
+//   m_Issuer -> NOT PORTED, line 51 -- no reader in either build
+//   facade -> NOT PORTED, line 53 -- no reader in either build
+//   m_Composer -> NOT PORTED, line 55 -- no reader in either build
+//   m_Annotation -> NOT PORTED, line 57 -- no reader in either build
+//   editorFoldout -> same, line 59
+//   handlesFoldout -> same, line 61
+//   overlayFoldout -> same, line 63
+//   ShowWindow -> same, line 66
+//   OnGUI -> same, line 71
+//   DrawEasyDynamicsGUI -> same, line 84
+//   DrawSettingsGUI -> same, line 97
+//   OnEnable -> same, line 161
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

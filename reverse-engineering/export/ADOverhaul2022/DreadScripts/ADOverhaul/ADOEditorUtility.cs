@@ -473,7 +473,7 @@ internal static class ADOEditorUtility
 		public SceneViewPanel(SceneView ident, string result, float tag, int first2_end, float value3 = 20f, PositionFlag first4 = PositionFlag.BottomRight, ResizeHandle reference5 = null)
 			: this(ident, tag, first2_end + 2, value3, first4, reference5)
 		{
-			GUILayout.Label(result, MapRef().centeredBoldRichLabel);
+			GUILayout.Label(result, styles().centeredBoldRichLabel);
 			Separator(2, 0);
 		}
 
@@ -1684,17 +1684,17 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	private static readonly Queue<Action> _IteratorSerializer = new Queue<Action>();
+	private static readonly Queue<Action> delayedActions = new Queue<Action>();
 
 	internal static string UnityVersion = Application.unityVersion;
 
 	internal static bool IsUnity2022 = UnityVersion.Contains("2022");
 
-	private static readonly Stack<(Rect, MouseCursor)> DeferredCursorRects = new Stack<(Rect, MouseCursor)>();
+	private static readonly Stack<(Rect, MouseCursor)> deferredCursorRects = new Stack<(Rect, MouseCursor)>();
 
 	private static bool deferringCursorRects;
 
-	private static MethodInfo _ClientSerializer;
+	private static MethodInfo textFieldDropDownMethodInstance;
 
 	internal static Color validColor = new Color(0.56f, 0.94f, 0.47f);
 
@@ -1710,39 +1710,39 @@ internal static class ADOEditorUtility
 
 	internal static Color accentColor = new Color(1f, 0.5f, 0.7f);
 
-	internal static Contents factorySerializer;
+	internal static Contents contentsInstance;
 
-	internal static Styles _AttributeSerializer;
+	internal static Styles stylesInstance;
 
-	private static Mesh m_InstanceSerializer;
+	private static Mesh spindleMesh;
 
-	private static Material m_TaskSerializer;
+	private static Material spindleMaterial;
 
-	private static readonly int customerSerializer = Shader.PropertyToID("_Color");
+	private static readonly int colorPropertyId = Shader.PropertyToID("_Color");
 
-	private static readonly int m_DatabaseSerializer = "RadiusHandleHash".GetHashCode();
+	private static readonly int radiusHandleHash = "RadiusHandleHash".GetHashCode();
 
-	internal static MethodInfo helperSerializer;
+	internal static MethodInfo objectSelectorShowMethod;
 
-	internal static Type candidateSerializer;
+	internal static Type objectSelectorType;
 
-	internal static bool readerSerializer;
+	internal static bool objectSelectorTakesEditedObject;
 
-	internal static Type _StubSerializer;
+	internal static Type customEditorAttributesType;
 
-	internal static Type rulesSerializer;
+	internal static Type monoEditorTypeType;
 
-	internal static FieldInfo testsSerializer;
+	internal static FieldInfo customMultiEditorsField;
 
-	internal static FieldInfo _DefinitionSerializer;
+	internal static FieldInfo inspectorTypeField;
 
-	internal static Type _InitializerSerializer;
+	internal static Type inspectorWindowType;
 
-	internal static MethodInfo _TokenSerializer;
+	internal static MethodInfo refreshInspectorsMethod;
 
-	internal static readonly BannerDownloader getterSerializer = new BannerDownloader("https://raw.githubusercontent.com/Dreadrith/DreadScripts/main/Other/DreadBanner.png", addcol: true, "DreadBanner.png");
+	internal static readonly BannerDownloader dreadBanner = new BannerDownloader("https://raw.githubusercontent.com/Dreadrith/DreadScripts/main/Other/DreadBanner.png", addcol: true, "DreadBanner.png");
 
-	private static Texture2D m_ThreadSerializer;
+	private static Texture2D sharedColorTexture;
 
 	internal static readonly string[] reservedAvatarParameters = new string[23]
 	{
@@ -1946,8 +1946,8 @@ internal static class ADOEditorUtility
 
 	internal static void DelayCall(Action i)
 	{
-		bool num = _IteratorSerializer.Count == 0;
-		_IteratorSerializer.Enqueue(i);
+		bool num = delayedActions.Count == 0;
+		delayedActions.Enqueue(i);
 		if (num)
 		{
 			EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedCalls));
@@ -1957,9 +1957,9 @@ internal static class ADOEditorUtility
 
 	private static void RunDelayedCalls()
 	{
-		while (_IteratorSerializer.Count != 0)
+		while (delayedActions.Count != 0)
 		{
-			Action action = _IteratorSerializer.Dequeue();
+			Action action = delayedActions.Dequeue();
 			try
 			{
 				action();
@@ -2198,7 +2198,7 @@ internal static class ADOEditorUtility
 					using (new GUILayout.HorizontalScope())
 					{
 						EditorGUILayout.PropertyField(arrayElementAtIndex, GUIContent.none);
-						if (ClickableButton(CustomizeRef().removeSelection, MapRef().iconButton))
+						if (ClickableButton(contents().removeSelection, styles().iconButton))
 						{
 							asset.DeleteArrayElementAtIndex(i);
 						}
@@ -2213,7 +2213,7 @@ internal static class ADOEditorUtility
 		}
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.ExpandWidth(expand: true));
 		GUIContent content = (hasMultipleDifferentValues ? new GUIContent("Editing Multiple Lists", "Editing multiple lists with different values is not supported.") : new GUIContent("[Drag And Drop Or Click Here]"));
-		GUI.Label(controlRect, content, MapRef().noteCenter);
+		GUI.Label(controlRect, content, styles().noteCenter);
 		if (hasMultipleDifferentValues)
 		{
 			return;
@@ -2647,7 +2647,7 @@ internal static class ADOEditorUtility
 
 	internal static void ClearDeferredCursorRects()
 	{
-		DeferredCursorRects.Clear();
+		deferredCursorRects.Clear();
 	}
 
 	internal static void EndDeferredCursorRects()
@@ -2655,9 +2655,9 @@ internal static class ADOEditorUtility
 		if (Event.current.type == EventType.Repaint)
 		{
 			deferringCursorRects = false;
-			while (DeferredCursorRects.Count > 0)
+			while (deferredCursorRects.Count > 0)
 			{
-				var (screenRect, mouse) = DeferredCursorRects.Pop();
+				var (screenRect, mouse) = deferredCursorRects.Pop();
 				EditorGUIUtility.AddCursorRect(GUIUtility.ScreenToGUIRect(screenRect), mouse);
 			}
 		}
@@ -2678,7 +2678,7 @@ internal static class ADOEditorUtility
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.FG, selection.Value))
 			{
-				bool result = ClickableButton(info, MapRef().toggleLabel, GUILayout.ExpandWidth(expand: false));
+				bool result = ClickableButton(info, styles().toggleLabel, GUILayout.ExpandWidth(expand: false));
 				MarkAsLink(selection);
 				return result;
 			}
@@ -2713,7 +2713,7 @@ internal static class ADOEditorUtility
 		{
 			field = EditorGUIUtility.singleLineHeight;
 		}
-		bool result = GUILayout.Button(item, MapRef().iconButton, GUILayout.Width(cont), GUILayout.Height(field));
+		bool result = GUILayout.Button(item, styles().iconButton, GUILayout.Width(cont), GUILayout.Height(field));
 		AddLinkCursor();
 		return result;
 	}
@@ -2835,7 +2835,7 @@ internal static class ADOEditorUtility
 		{
 			i.y += 46f;
 		}
-		DeferredCursorRects.Push((GUIUtility.GUIToScreenRect(i), selection));
+		deferredCursorRects.Push((GUIUtility.GUIToScreenRect(i), selection));
 	}
 
 	internal static void DrawOverlayLabel(Rect param, string reg, bool dotag = true, float ivk2 = 0f, float ident3 = 0f, bool nopred4 = true, GUIStyle spec5 = null)
@@ -2850,7 +2850,7 @@ internal static class ADOEditorUtility
 			{
 				param.x -= ident3 + 2.5f;
 			}
-			GUI.Label(param, reg, spec5 ?? (nopred4 ? MapRef().noteLeft : MapRef().noteRight));
+			GUI.Label(param, reg, spec5 ?? (nopred4 ? styles().noteLeft : styles().noteRight));
 		}
 	}
 
@@ -2893,13 +2893,13 @@ internal static class ADOEditorUtility
 	[SpecialName]
 	private static MethodInfo textFieldDropDownMethod()
 	{
-		return _ClientSerializer ?? (_ClientSerializer = FlushAdapter(typeof(EditorGUI), "TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, (Binder)null, new Type[4]
+		return textFieldDropDownMethodInstance ?? (textFieldDropDownMethodInstance = typeof(EditorGUI).GetMethod("TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, null, new Type[4]
 		{
 			typeof(Rect),
 			typeof(GUIContent),
 			typeof(string),
 			typeof(string[])
-		}, (ParameterModifier[])null));
+		}, null));
 	}
 
 	internal static string TextFieldDropDown(string var1, string attr, string[] proc, params GUILayoutOption[] layoutOptions)
@@ -2941,15 +2941,15 @@ internal static class ADOEditorUtility
 	}
 
 	[SpecialName]
-	internal static Contents CustomizeRef()
+	internal static Contents contents()
 	{
-		return factorySerializer ?? (factorySerializer = new Contents());
+		return contentsInstance ?? (contentsInstance = new Contents());
 	}
 
 	[SpecialName]
-	internal static Styles MapRef()
+	internal static Styles styles()
 	{
-		return _AttributeSerializer ?? (_AttributeSerializer = new Styles());
+		return stylesInstance ?? (stylesInstance = new Styles());
 	}
 
 	internal static bool CommandIssued(EventCommands ident, string connection = "", bool getc = true)
@@ -3044,21 +3044,21 @@ internal static class ADOEditorUtility
 		{
 			def3 = Color.yellow;
 		}
-		if (m_InstanceSerializer == null)
+		if (spindleMesh == null)
 		{
-			m_InstanceSerializer = CreateSpindleMesh();
+			spindleMesh = CreateSpindleMesh();
 		}
-		if (m_TaskSerializer == null)
+		if (spindleMaterial == null)
 		{
-			m_TaskSerializer = CreateSpindleMaterial();
+			spindleMaterial = CreateSpindleMaterial();
 		}
-		ConfigureHandleMaterial(m_TaskSerializer);
+		ConfigureHandleMaterial(spindleMaterial);
 		float num = Vector3.Distance(reference, selection);
 		Vector3 normalized = (selection - reference).normalized;
 		Matrix4x4 matrix = Matrix4x4.TRS(reference, Quaternion.LookRotation(normalized, rule), new Vector3(num, num, num));
-		m_TaskSerializer.SetColor(customerSerializer, def3.Value);
-		m_TaskSerializer.SetPass(0);
-		Graphics.DrawMeshNow(m_InstanceSerializer, matrix);
+		spindleMaterial.SetColor(colorPropertyId, def3.Value);
+		spindleMaterial.SetPass(0);
+		Graphics.DrawMeshNow(spindleMesh, matrix);
 	}
 
 	private static void DrawSpindle(Vector3 task, Quaternion counter, float control, int row_var12 = -1, Color? item3 = null)
@@ -3076,18 +3076,18 @@ internal static class ADOEditorUtility
 		{
 			temp = Color.yellow;
 		}
-		if (m_InstanceSerializer == null)
+		if (spindleMesh == null)
 		{
-			m_InstanceSerializer = CreateSpindleMesh();
+			spindleMesh = CreateSpindleMesh();
 		}
-		if (m_TaskSerializer == null)
+		if (spindleMaterial == null)
 		{
-			m_TaskSerializer = CreateSpindleMaterial();
+			spindleMaterial = CreateSpindleMaterial();
 		}
-		ConfigureHandleMaterial(m_TaskSerializer);
-		m_TaskSerializer.SetColor(customerSerializer, temp.Value);
-		m_TaskSerializer.SetPass(0);
-		Graphics.DrawMeshNow(m_InstanceSerializer, res);
+		ConfigureHandleMaterial(spindleMaterial);
+		spindleMaterial.SetColor(colorPropertyId, temp.Value);
+		spindleMaterial.SetPass(0);
+		Graphics.DrawMeshNow(spindleMesh, res);
 	}
 
 	private static Mesh CreateSpindleMesh()
@@ -3279,7 +3279,7 @@ internal static class ADOEditorUtility
 		Color color = Handles.color;
 		for (int i = 0; i < 4; i++)
 		{
-			int controlID = GUIUtility.GetControlID(m_DatabaseSerializer, FocusType.Passive);
+			int controlID = GUIUtility.GetControlID(radiusHandleHash, FocusType.Passive);
 			float num4 = Vector3.Angle(array[i], -vector);
 			if (((double)num4 > 5.0 && (double)num4 < 175.0) || GUIUtility.hotControl == controlID)
 			{
@@ -3307,11 +3307,11 @@ internal static class ADOEditorUtility
 
 	internal static void ShowObjectSelector(UnityEngine.Object i, Type ord, UnityEngine.Object comp = null, SerializedProperty reference2 = null, bool requirescol3 = true, List<int> param4 = null, Action<UnityEngine.Object> selection5 = null, Action<UnityEngine.Object> counter6 = null, bool isinstance7 = true)
 	{
-		if (candidateSerializer == null)
+		if (objectSelectorType == null)
 		{
-			candidateSerializer = Type.GetType("UnityEditor.ObjectSelector, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			objectSelectorType = Type.GetType("UnityEditor.ObjectSelector, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		}
-		if (helperSerializer == null)
+		if (objectSelectorShowMethod == null)
 		{
 			Type[] second = new Type[4]
 			{
@@ -3326,9 +3326,9 @@ internal static class ADOEditorUtility
 				typeof(Type),
 				typeof(UnityEngine.Object)
 			}.Concat(second).Concat(new Type[1] { typeof(bool) }).ToArray();
-			helperSerializer = candidateSerializer.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types, null);
-			readerSerializer = helperSerializer != null;
-			if (!readerSerializer)
+			objectSelectorShowMethod = objectSelectorType.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types, null);
+			objectSelectorTakesEditedObject = objectSelectorShowMethod != null;
+			if (!objectSelectorTakesEditedObject)
 			{
 				Type[] types2 = new Type[3]
 				{
@@ -3336,40 +3336,40 @@ internal static class ADOEditorUtility
 					typeof(Type),
 					typeof(SerializedProperty)
 				}.Concat(second).ToArray();
-				helperSerializer = candidateSerializer.GetMethod("Show", BindingFlags.Static | BindingFlags.Public, null, types2, null);
+				objectSelectorShowMethod = objectSelectorType.GetMethod("Show", BindingFlags.Static | BindingFlags.Public, null, types2, null);
 			}
 		}
-		EditorWindow window = EditorWindow.GetWindow(candidateSerializer);
+		EditorWindow window = EditorWindow.GetWindow(objectSelectorType);
 		object[] second2 = new object[4] { requirescol3, param4, selection5, counter6 };
-		second2 = (readerSerializer ? new object[3] { i, ord, comp }.Concat(second2).Concat(new object[1] { isinstance7 }).ToArray() : new object[3] { i, ord, reference2 }.Concat(second2).ToArray());
-		helperSerializer.Invoke(window, second2);
+		second2 = (objectSelectorTakesEditedObject ? new object[3] { i, ord, comp }.Concat(second2).Concat(new object[1] { isinstance7 }).ToArray() : new object[3] { i, ord, reference2 }.Concat(second2).ToArray());
+		objectSelectorShowMethod.Invoke(window, second2);
 	}
 
 	internal static void OverrideCustomEditor(Type config, Type selection)
 	{
-		if (_StubSerializer == null)
+		if (customEditorAttributesType == null)
 		{
-			_StubSerializer = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			rulesSerializer = Type.GetType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			testsSerializer = _StubSerializer.GetField("kSCustomMultiEditors", BindingFlags.Static | BindingFlags.NonPublic);
-			_DefinitionSerializer = rulesSerializer.GetField("m_InspectorType", BindingFlags.Instance | BindingFlags.Public);
+			customEditorAttributesType = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			monoEditorTypeType = Type.GetType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			customMultiEditorsField = customEditorAttributesType.GetField("kSCustomMultiEditors", BindingFlags.Static | BindingFlags.NonPublic);
+			inspectorTypeField = monoEditorTypeType.GetField("m_InspectorType", BindingFlags.Instance | BindingFlags.Public);
 		}
-		IList list = (testsSerializer.GetValue(null) as IDictionary)[config] as IList;
-		_DefinitionSerializer.SetValue(list[0], selection);
+		IList list = (customMultiEditorsField.GetValue(null) as IDictionary)[config] as IList;
+		inspectorTypeField.SetValue(list[0], selection);
 		RefreshInspectors();
 	}
 
 	internal static void RefreshInspectors()
 	{
-		if (_InitializerSerializer == null)
+		if (inspectorWindowType == null)
 		{
-			_InitializerSerializer = Type.GetType("UnityEditor.InspectorWindow, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			_TokenSerializer = _InitializerSerializer.GetMethod("RefreshInspectors", BindingFlags.Static | BindingFlags.NonPublic);
+			inspectorWindowType = Type.GetType("UnityEditor.InspectorWindow, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			refreshInspectorsMethod = inspectorWindowType.GetMethod("RefreshInspectors", BindingFlags.Static | BindingFlags.NonPublic);
 		}
-		_TokenSerializer.Invoke(null, null);
+		refreshInspectorsMethod.Invoke(null, null);
 	}
 
-	internal static MethodInfo OrderVal(this Type info, string token)
+	internal static MethodInfo FindSingleMethod(this Type info, string token)
 	{
 		MethodInfo[] array = (from m in info.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == token
@@ -3387,7 +3387,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static MethodInfo CalculateVal(this Type setup, string counter, Type proc)
+	internal static MethodInfo FindSingleMethod(this Type setup, string counter, Type proc)
 	{
 		MethodInfo[] array = (from m in setup.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == counter && m.GetParameters().Any((ParameterInfo p) => p.ParameterType == proc)
@@ -3405,7 +3405,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static MethodInfo CalcVal(this Type spec, string vis, Type[] pool)
+	internal static MethodInfo FindSingleMethod(this Type spec, string vis, Type[] pool)
 	{
 		MethodInfo[] array = (from m in spec.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == vis && !pool.Except(m.GetParameters().Select(_003C_003Ec.m_SystemMethod.DisableProduct)).Any()
@@ -3423,7 +3423,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static MethodInfo DeleteVal(this Type i, string ivk, int next_third)
+	internal static MethodInfo FindSingleMethod(this Type i, string ivk, int next_third)
 	{
 		MethodInfo[] array = (from m in i.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == ivk && m.GetParameters().Length == next_third
@@ -3510,17 +3510,17 @@ internal static class ADOEditorUtility
 
 	internal static Texture2D SolidColorTexture(Color info)
 	{
-		if (m_ThreadSerializer == null)
+		if (sharedColorTexture == null)
 		{
-			m_ThreadSerializer = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
+			sharedColorTexture = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
 			{
 				filterMode = FilterMode.Point,
 				anisoLevel = 0
 			};
 		}
-		m_ThreadSerializer.SetPixel(0, 0, info);
-		m_ThreadSerializer.Apply();
-		return m_ThreadSerializer;
+		sharedColorTexture.SetPixel(0, 0, info);
+		sharedColorTexture.Apply();
+		return sharedColorTexture;
 	}
 
 	internal static CachedIcon TrimmedIcon(string asset, string ivk, string field = "")
@@ -3534,7 +3534,7 @@ internal static class ADOEditorUtility
 		return new CachedIcon(last, ivk, field);
 	}
 
-	internal static VRCContactSender CompareVal(this VRCContactReceiver init, GameObject vis)
+	internal static VRCContactSender CopyToContactSender(this VRCContactReceiver init, GameObject vis)
 	{
 		VRCContactSender vRCContactSender = Undo.AddComponent<VRCContactSender>(vis);
 		new ShapeSnapshot(init).Apply(vRCContactSender);
@@ -3547,7 +3547,7 @@ internal static class ADOEditorUtility
 		return vRCContactSender;
 	}
 
-	internal static VRCContactSender VerifyVal(this VRCPhysBoneCollider res, GameObject connection)
+	internal static VRCContactSender CopyToContactSender(this VRCPhysBoneCollider res, GameObject connection)
 	{
 		VRCContactSender vRCContactSender = Undo.AddComponent<VRCContactSender>(connection);
 		new ShapeSnapshot(res).Apply(vRCContactSender);
@@ -3559,7 +3559,7 @@ internal static class ADOEditorUtility
 		return vRCContactSender;
 	}
 
-	internal static VRCContactReceiver SetVal(this VRCContactSender first, GameObject result)
+	internal static VRCContactReceiver CopyToContactReceiver(this VRCContactSender first, GameObject result)
 	{
 		VRCContactReceiver vRCContactReceiver = Undo.AddComponent<VRCContactReceiver>(result);
 		new ShapeSnapshot(first).Apply(vRCContactReceiver);
@@ -3572,7 +3572,7 @@ internal static class ADOEditorUtility
 		return vRCContactReceiver;
 	}
 
-	internal static VRCContactReceiver SortVal(this VRCPhysBoneCollider param, GameObject selection)
+	internal static VRCContactReceiver CopyToContactReceiver(this VRCPhysBoneCollider param, GameObject selection)
 	{
 		VRCContactReceiver vRCContactReceiver = Undo.AddComponent<VRCContactReceiver>(selection);
 		new ShapeSnapshot(param).Apply(vRCContactReceiver);
@@ -3584,7 +3584,7 @@ internal static class ADOEditorUtility
 		return vRCContactReceiver;
 	}
 
-	internal static VRCPhysBoneCollider InvokeVal(this VRCContactReceiver setup, GameObject cfg)
+	internal static VRCPhysBoneCollider CopyToPhysBoneCollider(this VRCContactReceiver setup, GameObject cfg)
 	{
 		VRCPhysBoneCollider vRCPhysBoneCollider = Undo.AddComponent<VRCPhysBoneCollider>(cfg);
 		new ShapeSnapshot(setup).Apply(vRCPhysBoneCollider);
@@ -3596,7 +3596,7 @@ internal static class ADOEditorUtility
 		return vRCPhysBoneCollider;
 	}
 
-	internal static VRCPhysBoneCollider CustomizeVal(this VRCContactSender key, GameObject cont)
+	internal static VRCPhysBoneCollider CopyToPhysBoneCollider(this VRCContactSender key, GameObject cont)
 	{
 		VRCPhysBoneCollider vRCPhysBoneCollider = Undo.AddComponent<VRCPhysBoneCollider>(cont);
 		new ShapeSnapshot(key).Apply(vRCPhysBoneCollider);
@@ -3657,10 +3657,5 @@ internal static class ADOEditorUtility
 			reference[numcol] = 1;
 			return true;
 		}
-	}
-
-	static MethodInfo FlushAdapter(Type type_0, string spec, BindingFlags ord, Binder pool, Type[] ivk2, ParameterModifier[] pred3)
-	{
-		return type_0.GetMethod(spec, ord, pool, ivk2, pred3);
 	}
 }

@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ADOSettings                       -> ADOSettings, line 746
-//   [SpecialName] Instance()          -> instance (property), line 1580
-//   private ADOSettings()             -> ADOSettings(), line 1589
-//   [SpecialName] StateColors()       -> StateColors (property), line 1690
+//   ADOSettings                       -> ADOSettings, line 736
+//   [SpecialName] Instance()          -> instance (property), line 1570
+//   private ADOSettings()             -> ADOSettings(), line 1579
+//   [SpecialName] StateColors()       -> StateColors (property), line 1680
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

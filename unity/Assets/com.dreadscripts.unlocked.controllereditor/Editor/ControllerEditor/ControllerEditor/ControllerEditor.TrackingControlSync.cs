@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   MoveAnnotation -> RefreshTrackingControlEditor, line 7889
+//   MoveAnnotation -> RefreshTrackingControlEditor, line 7884
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

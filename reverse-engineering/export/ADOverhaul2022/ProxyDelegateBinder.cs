@@ -7,7 +7,7 @@ internal class ProxyDelegateBinder
 
 	internal static Module manifestModule = typeof(ProxyDelegateBinder).Assembly.ManifestModule;
 
-	internal static void LogoutRule(int typemdt)
+	internal static void BindDelegateFields(int typemdt)
 	{
 		Type type = manifestModule.ResolveType(33554432 + typemdt);
 		FieldInfo[] fields = type.GetFields();

@@ -12,10 +12,9 @@
 //   static ValidateRename(MenuCommand)  -> ValidateRename,              line 2312
 //   static RenameMotion(MenuCommand)    -> RenameMotion(MenuCommand),   line 2323
 //   static RenameMotion(Motion)         -> RenameMotion(Motion),        line 2332
-//   static MarkScenesDirty()            -> NOT PORTED, line 2358 -- one-line wrapper; see item 4
-//   static SanitizeFileName(string)     -> NOT PORTED, line 2363 -- duplicate of EditorUtils.SanitizeFileName; see NOT PORTED
-//   static IsEmbedded(Object)           -> IsEmbedded,                  line 2373
-//   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2387
+//   static SanitizeFileName(string)     -> NOT PORTED, line 2358 -- duplicate of EditorUtils.SanitizeFileName; see NOT PORTED
+//   static IsEmbedded(Object)           -> IsEmbedded,                  line 2368
+//   static GenerateUniqueName(s, s)     -> GenerateUniqueName,          line 2382
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -59,7 +58,7 @@
 // 4. Neither rewrite calls EditorSceneManager.MarkAllScenesDirty or AssetDatabase.Refresh, which
 //    the shipped bodies do at 2256 and 2292-2293. They save the owner with SaveAssetIfDirty. The
 //    edits are to the controller and motion assets, so no scene has to be saved to keep them. For the
-//    same reason MotionRenamerWindow does not call MarkScenesDirty after a rename, as line 3976 does.
+//    same reason MotionRenamerWindow does not call MarkAllScenesDirty after a rename, as line 3971 does.
 // 5. EmbedMotion(AnimatorState) and ExtractMotion(AnimatorState) are internal, not private. The
 //    callers are tests/ControllerDefaultsSmoke.cs and tests/AvatarProjectProbe.cs.
 //

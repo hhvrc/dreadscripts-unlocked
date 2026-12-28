@@ -109,7 +109,7 @@ internal class ReflectionMemberRef<T> where T : MemberInfo
 	}
 
 	[CompilerGenerated]
-	private bool FillRecord(ParameterInfo asset)
+	private bool MatchesFirstParameterType(ParameterInfo asset)
 	{
 		return asset.ParameterType == GetFirstParameterType();
 	}

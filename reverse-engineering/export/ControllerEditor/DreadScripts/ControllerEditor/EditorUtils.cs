@@ -556,24 +556,24 @@ internal static class EditorUtils
 
 		public float bottom;
 
-		private bool _RulesObserver;
+		private bool uniformResize;
 
 		private bool isDoubleClick;
 
 		[SpecialName]
-		public bool ResolveError()
+		public bool GetUniformResize()
 		{
-			return _RulesObserver;
+			return uniformResize;
 		}
 
 		[SpecialName]
-		public void ListError(bool isinit)
+		public void SetUniformResize(bool isinit)
 		{
-			if (_RulesObserver == isinit)
+			if (uniformResize == isinit)
 			{
 				return;
 			}
-			_RulesObserver = isinit;
+			uniformResize = isinit;
 			if (isinit)
 			{
 				if (left != 0f)
@@ -597,7 +597,7 @@ internal static class EditorUtils
 
 		public ResizeHandle(bool usekey = false)
 		{
-			_RulesObserver = usekey;
+			uniformResize = usekey;
 		}
 
 		public void Reset()
@@ -764,7 +764,7 @@ internal static class EditorUtils
 				{
 				case PositionFlag.Bottom:
 					bottom += vector.y;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (!comp.HasFlag(PositionFlag.Left))
 						{
@@ -778,7 +778,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.Top:
 					top -= vector.y;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (!comp.HasFlag(PositionFlag.Left))
 						{
@@ -792,7 +792,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.Right:
 					right += vector.x;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (comp.HasFlag(PositionFlag.Bottom))
 						{
@@ -806,7 +806,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.Left:
 					left -= vector.x;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (comp.HasFlag(PositionFlag.Bottom))
 						{
@@ -820,7 +820,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.TopLeft:
 					left -= vector.x;
-					if (!ResolveError())
+					if (!GetUniformResize())
 					{
 						top -= vector.y;
 					}
@@ -835,7 +835,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.TopRight:
 					right += vector.x;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (!comp.HasFlag(PositionFlag.Left))
 						{
@@ -853,7 +853,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.BottomRight:
 					right += vector.x;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (comp.HasFlag(PositionFlag.Top))
 						{
@@ -871,7 +871,7 @@ internal static class EditorUtils
 					break;
 				case PositionFlag.BottomLeft:
 					left -= vector.x;
-					if (ResolveError())
+					if (GetUniformResize())
 					{
 						if (comp.HasFlag(PositionFlag.Bottom))
 						{
@@ -1114,29 +1114,29 @@ internal static class EditorUtils
 	}
 
 	[DefaultMember("Item")]
-	internal readonly struct ExporterObserver
+	internal readonly struct JsonObject
 	{
-		private readonly string m_IdentifierObserver;
+		private readonly string raw;
 
-		private readonly Dictionary<string, RegistryObserver> m_AttrObserver;
+		private readonly Dictionary<string, JsonValue> values;
 
-		internal readonly bool _DispatcherObserver;
+		internal readonly bool isEmpty;
 
 		internal static object MapCandidate;
 
-		internal ExporterObserver(string ident)
+		internal JsonObject(string ident)
 		{
-			m_IdentifierObserver = ident;
+			raw = ident;
 			MatchCollection matchCollection = Regex.Matches(ident, "\"(.*?)\":(?:(?:\"(.*?)\")|(?:(.*?)[,}]))");
 			int count = matchCollection.Count;
 			if (count == 0)
 			{
-				_DispatcherObserver = true;
-				m_AttrObserver = null;
+				isEmpty = true;
+				values = null;
 				return;
 			}
-			_DispatcherObserver = false;
-			m_AttrObserver = new Dictionary<string, RegistryObserver>();
+			isEmpty = false;
+			values = new Dictionary<string, JsonValue>();
 			for (int i = 0; i < count; i++)
 			{
 				Match match = matchCollection[i];
@@ -1148,32 +1148,32 @@ internal static class EditorUtils
 				}
 				if (!string.IsNullOrEmpty(value))
 				{
-					m_AttrObserver[value] = new RegistryObserver(value2);
+					values[value] = new JsonValue(value2);
 				}
 			}
 		}
 
 		[SpecialName]
-		internal RegistryObserver UpdateError(string def)
+		internal JsonValue Item(string def)
 		{
-			m_AttrObserver.TryGetValue(def, out var value);
+			values.TryGetValue(def, out var value);
 			return value;
 		}
 
 		public override string ToString()
 		{
-			return m_IdentifierObserver;
+			return raw;
 		}
 
-		public string AssetError(bool isident)
+		public string ToString(bool isident)
 		{
 			if (isident)
 			{
 				StringBuilder stringBuilder = new StringBuilder();
 				stringBuilder.AppendLine("{");
-				foreach (KeyValuePair<string, RegistryObserver> item in m_AttrObserver)
+				foreach (KeyValuePair<string, JsonValue> value in values)
 				{
-					stringBuilder.AppendLine($"{item.Key}: {item.Value},");
+					stringBuilder.AppendLine($"{value.Key}: {value.Value},");
 				}
 				stringBuilder.Append("}");
 				return stringBuilder.ToString();
@@ -1187,58 +1187,58 @@ internal static class EditorUtils
 		}
 	}
 
-	internal readonly struct RegistryObserver
+	internal readonly struct JsonValue
 	{
-		internal readonly string _TagObserver;
+		internal readonly string raw;
 
-		internal readonly string importerObserver;
+		internal readonly string stringValue;
 
-		internal readonly bool _RequestObserver;
+		internal readonly bool boolValue;
 
-		internal readonly float _PrinterObserver;
+		internal readonly float floatValue;
 
-		internal readonly bool m_WriterObserver;
+		internal readonly bool hasValue;
 
 		internal static object NewCandidate;
 
-		internal RegistryObserver(string ident)
+		internal JsonValue(string ident)
 		{
-			_TagObserver = ident;
-			m_WriterObserver = true;
+			raw = ident;
+			hasValue = true;
 			if (ident.Length <= 1)
 			{
-				importerObserver = ident;
+				stringValue = ident;
 			}
 			else if (ident.StartsWith("\"") && ident.EndsWith("\""))
 			{
-				importerObserver = ((ident.Length == 2) ? string.Empty : ident.Substring(1, ident.Length - 2));
+				stringValue = ((ident.Length == 2) ? string.Empty : ident.Substring(1, ident.Length - 2));
 			}
 			else
 			{
-				importerObserver = ident;
+				stringValue = ident;
 			}
-			_RequestObserver = importerObserver.ToLower() == "true";
-			float.TryParse(importerObserver, out _PrinterObserver);
+			boolValue = stringValue.ToLower() == "true";
+			float.TryParse(stringValue, out floatValue);
 		}
 
 		public override string ToString()
 		{
-			return importerObserver;
+			return stringValue;
 		}
 
-		public static implicit operator string(RegistryObserver param)
+		public static implicit operator string(JsonValue param)
 		{
-			return param.importerObserver;
+			return param.stringValue;
 		}
 
-		public static implicit operator bool(RegistryObserver reference)
+		public static implicit operator bool(JsonValue reference)
 		{
-			return reference._RequestObserver;
+			return reference.boolValue;
 		}
 
-		public static implicit operator float(RegistryObserver setup)
+		public static implicit operator float(JsonValue setup)
 		{
-			return setup._PrinterObserver;
+			return setup.floatValue;
 		}
 
 		internal static bool LoginCandidate()
@@ -3233,9 +3233,9 @@ internal static class EditorUtils
 		CopyLayerSettings(connection.m_WrapperServer, connection.annotationServer);
 		connection.iteratorObserver = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
 		connection._ProcObserver = new Dictionary<UnityEngine.Object, UnityEngine.Object>();
-		connection.annotationServer.stateMachine = ConnectError(connection.m_WrapperServer.stateMachine, ref connection);
-		CalculateError(connection.annotationServer.stateMachine, ref connection);
-		TestError(connection.annotationServer.stateMachine, ref connection);
+		connection.annotationServer.stateMachine = CloneStateMachineHierarchy(connection.m_WrapperServer.stateMachine, ref connection);
+		CloneStatesRecursive(connection.annotationServer.stateMachine, ref connection);
+		CloneTransitionsRecursive(connection.annotationServer.stateMachine, ref connection);
 		if (row_role < 0 || row_role > connection.m_PublisherObserver.layers.Length - 1)
 		{
 			connection.m_PublisherObserver.AddLayer(connection.annotationServer);
@@ -8118,7 +8118,7 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	private static T InstantiateError<T>(T def, ref _003C_003Ec__DisplayClass128_0 cfg) where T : UnityEngine.Object
+	private static T GetOrCloneObject<T>(T def, ref _003C_003Ec__DisplayClass128_0 cfg) where T : UnityEngine.Object
 	{
 		if (!def)
 		{
@@ -8141,84 +8141,84 @@ internal static class EditorUtils
 	}
 
 	[CompilerGenerated]
-	private static T AwakeError<T>(T setup, ref _003C_003Ec__DisplayClass128_0 counter) where T : Motion
+	private static T CloneEmbeddedBlendTrees<T>(T setup, ref _003C_003Ec__DisplayClass128_0 counter) where T : Motion
 	{
 		if (setup is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
 		{
-			UnityEditor.Animations.BlendTree blendTree2 = InstantiateError(blendTree, ref counter);
-			ChildMotion[] children = blendTree2.children;
-			for (int i = 0; i < blendTree2.children.Length; i++)
+			UnityEditor.Animations.BlendTree orCloneObject = GetOrCloneObject(blendTree, ref counter);
+			ChildMotion[] children = orCloneObject.children;
+			for (int i = 0; i < orCloneObject.children.Length; i++)
 			{
-				children[i].motion = AwakeError(children[i].motion, ref counter);
+				children[i].motion = CloneEmbeddedBlendTrees(children[i].motion, ref counter);
 			}
-			blendTree2.children = children;
-			EditorUtility.SetDirty(blendTree2);
-			setup = blendTree2 as T;
+			orCloneObject.children = children;
+			EditorUtility.SetDirty(orCloneObject);
+			setup = orCloneObject as T;
 		}
 		return setup;
 	}
 
 	[CompilerGenerated]
-	private static T[] ResetError<T>(T[] value, ref _003C_003Ec__DisplayClass128_0 reg) where T : UnityEngine.Object
+	private static T[] CloneObjects<T>(T[] value, ref _003C_003Ec__DisplayClass128_0 reg) where T : UnityEngine.Object
 	{
 		T[] array = new T[value.Length];
 		for (int i = 0; i < value.Length; i++)
 		{
-			array[i] = InstantiateError(value[i], ref reg);
+			array[i] = GetOrCloneObject(value[i], ref reg);
 		}
 		return array;
 	}
 
 	[CompilerGenerated]
-	private static T[] FlushError<T>(T[] v, ref _003C_003Ec__DisplayClass128_0 cont) where T : AnimatorTransitionBase
+	private static T[] CloneTransitions<T>(T[] v, ref _003C_003Ec__DisplayClass128_0 cont) where T : AnimatorTransitionBase
 	{
-		T[] array = ResetError(v, ref cont);
+		T[] array = CloneObjects(v, ref cont);
 		T[] array2 = array;
 		foreach (T val in array2)
 		{
-			val.destinationState = InstantiateError(val.destinationState, ref cont);
-			val.destinationStateMachine = InstantiateError(val.destinationStateMachine, ref cont);
+			val.destinationState = GetOrCloneObject(val.destinationState, ref cont);
+			val.destinationStateMachine = GetOrCloneObject(val.destinationStateMachine, ref cont);
 		}
 		return array;
 	}
 
 	[CompilerGenerated]
-	private static AnimatorStateMachine ConnectError(AnimatorStateMachine key, ref _003C_003Ec__DisplayClass128_0 connection)
+	private static AnimatorStateMachine CloneStateMachineHierarchy(AnimatorStateMachine key, ref _003C_003Ec__DisplayClass128_0 connection)
 	{
-		AnimatorStateMachine animatorStateMachine = InstantiateError(key, ref connection);
-		if ((bool)animatorStateMachine)
+		AnimatorStateMachine orCloneObject = GetOrCloneObject(key, ref connection);
+		if ((bool)orCloneObject)
 		{
-			if (animatorStateMachine.name == connection.m_WrapperServer.name)
+			if (orCloneObject.name == connection.m_WrapperServer.name)
 			{
-				animatorStateMachine.name = connection.annotationServer.name;
+				orCloneObject.name = connection.annotationServer.name;
 			}
-			animatorStateMachine.behaviours = ResetError(key.behaviours, ref connection);
+			orCloneObject.behaviours = CloneObjects(key.behaviours, ref connection);
 			ChildAnimatorStateMachine[] stateMachines = key.stateMachines;
 			for (int i = 0; i < stateMachines.Length; i++)
 			{
-				stateMachines[i].stateMachine = ConnectError(key.stateMachines[i].stateMachine, ref connection);
+				stateMachines[i].stateMachine = CloneStateMachineHierarchy(key.stateMachines[i].stateMachine, ref connection);
 			}
-			animatorStateMachine.stateMachines = stateMachines;
-			return animatorStateMachine;
+			orCloneObject.stateMachines = stateMachines;
+			return orCloneObject;
 		}
 		return null;
 	}
 
 	[CompilerGenerated]
-	private static void CalculateError(AnimatorStateMachine ident, ref _003C_003Ec__DisplayClass128_0 token)
+	private static void CloneStatesRecursive(AnimatorStateMachine ident, ref _003C_003Ec__DisplayClass128_0 token)
 	{
 		AnimatorStateMachine animatorStateMachine = (AnimatorStateMachine)token._ProcObserver[ident];
 		ChildAnimatorState[] states = animatorStateMachine.states;
 		for (int i = 0; i < states.Length; i++)
 		{
-			AnimatorState animatorState = InstantiateError(animatorStateMachine.states[i].state, ref token);
-			if ((bool)animatorState)
+			AnimatorState orCloneObject = GetOrCloneObject(animatorStateMachine.states[i].state, ref token);
+			if ((bool)orCloneObject)
 			{
-				states[i].state = animatorState;
-				animatorState.behaviours = ResetError(animatorState.behaviours, ref token);
-				if (animatorState.motion is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
+				states[i].state = orCloneObject;
+				orCloneObject.behaviours = CloneObjects(orCloneObject.behaviours, ref token);
+				if (orCloneObject.motion is UnityEditor.Animations.BlendTree blendTree && AssetDatabase.LoadMainAssetAtPath(AssetDatabase.GetAssetPath(blendTree)) != blendTree)
 				{
-					animatorState.motion = AwakeError(blendTree, ref token);
+					orCloneObject.motion = CloneEmbeddedBlendTrees(blendTree, ref token);
 				}
 			}
 		}
@@ -8226,33 +8226,33 @@ internal static class EditorUtils
 		ChildAnimatorStateMachine[] stateMachines = ident.stateMachines;
 		foreach (ChildAnimatorStateMachine childAnimatorStateMachine in stateMachines)
 		{
-			CalculateError(childAnimatorStateMachine.stateMachine, ref token);
+			CloneStatesRecursive(childAnimatorStateMachine.stateMachine, ref token);
 		}
 	}
 
 	[CompilerGenerated]
-	private static void TestError(AnimatorStateMachine item, ref _003C_003Ec__DisplayClass128_0 reg)
+	private static void CloneTransitionsRecursive(AnimatorStateMachine item, ref _003C_003Ec__DisplayClass128_0 reg)
 	{
-		item.entryTransitions = FlushError(((AnimatorStateMachine)reg._ProcObserver[item]).entryTransitions, ref reg);
-		item.anyStateTransitions = FlushError(((AnimatorStateMachine)reg._ProcObserver[item]).anyStateTransitions, ref reg);
+		item.entryTransitions = CloneTransitions(((AnimatorStateMachine)reg._ProcObserver[item]).entryTransitions, ref reg);
+		item.anyStateTransitions = CloneTransitions(((AnimatorStateMachine)reg._ProcObserver[item]).anyStateTransitions, ref reg);
 		ChildAnimatorState[] states = item.states;
 		for (int i = 0; i < states.Length; i++)
 		{
 			ChildAnimatorState childAnimatorState = states[i];
-			childAnimatorState.state.transitions = FlushError(((AnimatorState)reg._ProcObserver[childAnimatorState.state]).transitions, ref reg);
+			childAnimatorState.state.transitions = CloneTransitions(((AnimatorState)reg._ProcObserver[childAnimatorState.state]).transitions, ref reg);
 		}
 		ChildAnimatorStateMachine[] stateMachines = item.stateMachines;
 		for (int i = 0; i < stateMachines.Length; i++)
 		{
 			ChildAnimatorStateMachine childAnimatorStateMachine = stateMachines[i];
-			item.SetStateMachineTransitions(childAnimatorStateMachine.stateMachine, FlushError(item.GetStateMachineTransitions(childAnimatorStateMachine.stateMachine), ref reg));
+			item.SetStateMachineTransitions(childAnimatorStateMachine.stateMachine, CloneTransitions(item.GetStateMachineTransitions(childAnimatorStateMachine.stateMachine), ref reg));
 		}
 		stateMachines = item.stateMachines;
 		foreach (ChildAnimatorStateMachine childAnimatorStateMachine2 in stateMachines)
 		{
-			TestError(childAnimatorStateMachine2.stateMachine, ref reg);
+			CloneTransitionsRecursive(childAnimatorStateMachine2.stateMachine, ref reg);
 		}
-		item.defaultState = InstantiateError(((AnimatorStateMachine)reg._ProcObserver[item]).defaultState, ref reg);
+		item.defaultState = GetOrCloneObject(((AnimatorStateMachine)reg._ProcObserver[item]).defaultState, ref reg);
 	}
 
 	[CompilerGenerated]

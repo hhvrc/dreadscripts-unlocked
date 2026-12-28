@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CopyTransitionSettings -> CopyTransitionSettings, line 13868
+//   CopyTransitionSettings -> CopyTransitionSettings, line 13863
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

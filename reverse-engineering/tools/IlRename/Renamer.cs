@@ -29,8 +29,8 @@ public sealed class Diagnostics
 /// call site or a false hit inside an unrelated identifier.
 ///
 /// What metadata does *not* carry by token is handled by the checks below: names spelled inside
-/// string literals (reflection), custom-attribute named arguments, and virtual methods whose
-/// identity is matched by name against a base type in another assembly.
+/// string literals (reflection), custom-attribute named arguments, and virtual methods, whose
+/// identity is matched by name against the base type. A family declared here is renamed as a whole.
 /// </summary>
 public sealed class Renamer
 {
@@ -70,11 +70,12 @@ public sealed class Renamer
                 var actual = FullNameOf(byToken);
                 var expected = key.DisplayName;
                 if (!NameMatches(actual, expected))
-                    _diag.Warnings.Add(
-                        $"{key}: token 0x{key.Token:x8} is now '{actual}', but the key says " +
-                        $"'{expected}'. The token wins. If de4dot's naming changed, update the " +
-                        $"label; if the token drifted, de4dot stopped preserving RIDs and every " +
-                        $"token key in the map needs regenerating.");
+                {
+                    _diag.Errors.Add(
+                        $"{key}: token 0x{key.Token:x8} is now '{actual}', expected '{expected}'. " +
+                        "Refresh the map against this assembly. Skipping the mismatched entry.");
+                    return null;
+                }
             }
             return byToken;
         }
@@ -174,9 +175,30 @@ public sealed class Renamer
     public List<Resolved> Validate(List<Resolved> resolved, bool force)
     {
         var safe = new List<Resolved>();
+        var families = new VirtualFamilies(_module);
+        var requested = resolved.ToDictionary(r => r.Target);
+        var expanded = new HashSet<IMDTokenProvider>();
         foreach (var r in resolved)
         {
             var reason = UnsafeReason(r);
+            if (reason is null && r.Target is MethodDef { IsVirtual: true } method)
+            {
+                var family = families.FamilyOf(method, out reason);
+                if (family is not null)
+                {
+                    foreach (var member in family)
+                    {
+                        if (requested.TryGetValue(member, out var other) &&
+                            Simple(other.Entry.NewName) != Simple(r.Entry.NewName))
+                            _diag.Errors.Add($"{r.OldFullName} -> {r.Entry.NewName}: {other.OldFullName} " +
+                                             $"is in the same override family but maps to {other.Entry.NewName}");
+                        if (expanded.Add(member))
+                            safe.Add(new Resolved(r.Entry, member, FullNameOf(member)));
+                    }
+                    continue;
+                }
+                reason = $"virtual, and {reason}: renaming would detach it";
+            }
             if (reason is not null && !force)
             {
                 _diag.Warnings.Add($"skipped {r.OldFullName} -> {r.Entry.NewName}: {reason}");
@@ -187,6 +209,7 @@ public sealed class Renamer
             safe.Add(r);
         }
         CheckCollisions(safe);
+        CheckCaptures(safe, families);
         CheckStringLiterals(safe);
         CheckAttributeNamedArguments(safe);
         return safe;
@@ -198,15 +221,26 @@ public sealed class Renamer
             return null;
         if (m.IsRuntimeSpecialName || m.IsSpecialName && (m.Name == ".ctor" || m.Name == ".cctor"))
             return "constructors cannot be renamed";
-        if (m.IsVirtual)
-            // A virtual method's identity is matched by name+signature against its base type. If
-            // that base lives in another assembly (UnityEditor.Editor.OnInspectorGUI), renaming
-            // silently detaches the override and the decompiled source stops making sense.
-            return "virtual/override or interface implementation — renaming would detach it from " +
-                   "the member it overrides (use --force if the base type is in this assembly too)";
         if (m.IsPinvokeImpl && string.IsNullOrEmpty(m.ImplMap?.Name))
             return "P/Invoke without an explicit EntryPoint — the name is the native symbol";
         return null;
+    }
+
+    void CheckCaptures(List<Resolved> safe, VirtualFamilies families)
+    {
+        var newNames = safe.ToDictionary(r => r.Target, r => Simple(r.Entry.NewName));
+        string Final(MethodDef m) => newNames.TryGetValue(m, out var n) ? n : m.Name;
+        var seen = new HashSet<MethodDef>();
+        foreach (var r in safe)
+        {
+            if (r.Target is not MethodDef { IsVirtual: true } method || !seen.Add(method) ||
+                families.FamilyOf(method, out _) is not { } family)
+                continue;
+            seen.UnionWith(family);
+            if (families.FindCapture(family, Final(method), Final) is { } other)
+                _diag.Errors.Add($"{r.OldFullName} -> {r.Entry.NewName}: {FullNameOf(other)} would " +
+                                 "become part of the same override family");
+        }
     }
 
     void CheckCollisions(List<Resolved> safe)

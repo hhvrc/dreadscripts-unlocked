@@ -1,5 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class ControllerEditorWindow -> lifted to a top-level type, line 3189
+//   nested class ControllerEditorWindow -> lifted to a top-level type, line 3184
 //
 // Despite the name this is the tool's *settings* window, not its main view: the Controller Editor
 // proper lives entirely in Harmony patches on Unity's own Animator window, and this EditorWindow
@@ -11,63 +11,63 @@
 // own and is mapped by the file that declares it, NodeColor.cs; it is not claimed here.
 //
 // Member mapping, with the decompiled line:
-//   targetAnimator                         -> targetAnimator, line 3202
-//   alwaysUseTargetAnimator                -> alwaysUseTargetAnimator, line 3204
-//   selectedTab                            -> selectedTab, line 3206
-//   tabLabels                              -> tabLabels, line 3208
-//   selectedDefaultsTab                    -> selectedDefaultsTab, line 3210
-//   defaultsTabLabels                      -> defaultsTabLabels, line 3212
-//   emptyDropdownOptions                   -> emptyDropdownOptions, line 3214
-//   stateObject                            -> stateObject, line 3216
-//   stateName                              -> stateName, line 3218
-//   stateSpeed                             -> stateSpeed, line 3220
-//   stateCycleOffset                       -> stateCycleOffset, line 3222
-//   stateIkOnFeet                          -> stateIkOnFeet, line 3224
-//   stateWriteDefaults                     -> stateWriteDefaults, line 3226
-//   stateMirror                            -> stateMirror, line 3228
-//   stateSpeedParameterActive              -> stateSpeedParameterActive, line 3230
-//   stateMirrorParameterActive             -> stateMirrorParameterActive, line 3232
-//   stateCycleOffsetParameterActive        -> stateCycleOffsetParameterActive, line 3234
-//   stateTimeParameterActive               -> stateTimeParameterActive, line 3236
-//   stateMotion                            -> stateMotion, line 3238
-//   stateTag                               -> stateTag, line 3240
-//   stateSpeedParameter                    -> stateSpeedParameter, line 3242
-//   stateMirrorParameter                   -> stateMirrorParameter, line 3244
-//   stateCycleOffsetParameter              -> stateCycleOffsetParameter, line 3246
-//   stateTimeParameter                     -> stateTimeParameter, line 3248
-//   transitionObject                       -> transitionObject, line 3250
-//   transitionSolo                         -> transitionSolo, line 3252
-//   transitionMute                         -> transitionMute, line 3254
-//   transitionDuration                     -> transitionDuration, line 3256
-//   transitionOffset                       -> transitionOffset, line 3258
-//   transitionExitTime                     -> transitionExitTime, line 3260
-//   transitionHasExitTime                  -> transitionHasExitTime, line 3262
-//   transitionHasFixedDuration             -> transitionHasFixedDuration, line 3264
-//   transitionInterruptionSource           -> transitionInterruptionSource, line 3266
-//   transitionOrderedInterruption          -> transitionOrderedInterruption, line 3268
-//   transitionCanTransitionToSelf          -> transitionCanTransitionToSelf, line 3270
-//   scrollPosition                         -> scrollPosition, line 3274
-//   animationWindowExpanded                -> animationWindowExpanded, line 3276
-//   animatorWindowExpanded                 -> animatorWindowExpanded, line 3278
-//   layersExpanded                         -> layersExpanded, line 3280
-//   parametersExpanded                     -> parametersExpanded, line 3282
-//   typeIndicatorExpanded                  -> typeIndicatorExpanded, line 3284
-//   nodesExpanded                          -> nodesExpanded, line 3286
-//   transitionsExpanded                    -> transitionsExpanded, line 3288
-//   graphColorsExpanded                    -> graphColorsExpanded, line 3290
-//   nodeColorsExpanded                     -> nodeColorsExpanded, line 3292
-//   defaultLayerOptionsExpanded            -> defaultLayerOptionsExpanded, line 3294
-//   colorsExpanded                         -> colorsExpanded, line 3296
-//   transitionColorsExpanded               -> transitionColorsExpanded, line 3298
-//   PushTests                              -> IsProSkin (property), line 3301
-//   ShowWindow                             -> ShowWindow, line 3307
-//   OnGUI                                  -> OnGUI, line 3312
+//   targetAnimator                         -> targetAnimator, line 3197
+//   alwaysUseTargetAnimator                -> alwaysUseTargetAnimator, line 3199
+//   selectedTab                            -> selectedTab, line 3201
+//   tabLabels                              -> tabLabels, line 3203
+//   selectedDefaultsTab                    -> selectedDefaultsTab, line 3205
+//   defaultsTabLabels                      -> defaultsTabLabels, line 3207
+//   emptyDropdownOptions                   -> emptyDropdownOptions, line 3209
+//   stateObject                            -> stateObject, line 3211
+//   stateName                              -> stateName, line 3213
+//   stateSpeed                             -> stateSpeed, line 3215
+//   stateCycleOffset                       -> stateCycleOffset, line 3217
+//   stateIkOnFeet                          -> stateIkOnFeet, line 3219
+//   stateWriteDefaults                     -> stateWriteDefaults, line 3221
+//   stateMirror                            -> stateMirror, line 3223
+//   stateSpeedParameterActive              -> stateSpeedParameterActive, line 3225
+//   stateMirrorParameterActive             -> stateMirrorParameterActive, line 3227
+//   stateCycleOffsetParameterActive        -> stateCycleOffsetParameterActive, line 3229
+//   stateTimeParameterActive               -> stateTimeParameterActive, line 3231
+//   stateMotion                            -> stateMotion, line 3233
+//   stateTag                               -> stateTag, line 3235
+//   stateSpeedParameter                    -> stateSpeedParameter, line 3237
+//   stateMirrorParameter                   -> stateMirrorParameter, line 3239
+//   stateCycleOffsetParameter              -> stateCycleOffsetParameter, line 3241
+//   stateTimeParameter                     -> stateTimeParameter, line 3243
+//   transitionObject                       -> transitionObject, line 3245
+//   transitionSolo                         -> transitionSolo, line 3247
+//   transitionMute                         -> transitionMute, line 3249
+//   transitionDuration                     -> transitionDuration, line 3251
+//   transitionOffset                       -> transitionOffset, line 3253
+//   transitionExitTime                     -> transitionExitTime, line 3255
+//   transitionHasExitTime                  -> transitionHasExitTime, line 3257
+//   transitionHasFixedDuration             -> transitionHasFixedDuration, line 3259
+//   transitionInterruptionSource           -> transitionInterruptionSource, line 3261
+//   transitionOrderedInterruption          -> transitionOrderedInterruption, line 3263
+//   transitionCanTransitionToSelf          -> transitionCanTransitionToSelf, line 3265
+//   scrollPosition                         -> scrollPosition, line 3269
+//   animationWindowExpanded                -> animationWindowExpanded, line 3271
+//   animatorWindowExpanded                 -> animatorWindowExpanded, line 3273
+//   layersExpanded                         -> layersExpanded, line 3275
+//   parametersExpanded                     -> parametersExpanded, line 3277
+//   typeIndicatorExpanded                  -> typeIndicatorExpanded, line 3279
+//   nodesExpanded                          -> nodesExpanded, line 3281
+//   transitionsExpanded                    -> transitionsExpanded, line 3283
+//   graphColorsExpanded                    -> graphColorsExpanded, line 3285
+//   nodeColorsExpanded                     -> nodeColorsExpanded, line 3287
+//   defaultLayerOptionsExpanded            -> defaultLayerOptionsExpanded, line 3289
+//   colorsExpanded                         -> colorsExpanded, line 3291
+//   transitionColorsExpanded               -> transitionColorsExpanded, line 3293
+//   PushTests                              -> IsProSkin (property), line 3296
+//   ShowWindow                             -> ShowWindow, line 3302
+//   OnGUI                                  -> OnGUI, line 3307
 //   DrawBehavioursAndCosmeticsTab          -> DrawBehavioursAndCosmeticsTab, line 3335 (ControllerEditorWindow.Cosmetics.cs)
 //   DrawDefaultsTab                        -> DrawDefaultsTab, line 3605 (ControllerEditorWindow.Defaults.cs)
 //   DrawTransitionDefaults                 -> DrawTransitionDefaults, line 3623 (ControllerEditorWindow.Defaults.cs)
 //   DrawStateDefaults                      -> DrawStateDefaults, line 3685 (ControllerEditorWindow.Defaults.cs)
 //   DrawOtherDefaults                      -> DrawOtherDefaults, line 3789 (ControllerEditorWindow.Defaults.cs)
-//   OnEnable                               -> OnEnable, line 3836
+//   OnEnable                               -> OnEnable, line 3831
 //   RebuildTransitionSerializedObject      -> RebuildTransitionSerializedObject, line 3846 (ControllerEditorWindow.SerializedDefaults.cs)
 //   RebuildStateSerializedObject           -> RebuildStateSerializedObject, line 3865 (ControllerEditorWindow.SerializedDefaults.cs)
 //   DrawNodeColorField                     -> DrawNodeColorField, line 3900 (ControllerEditorWindow.Defaults.cs)

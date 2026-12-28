@@ -1,21 +1,20 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   CalculateConfiguration -> DrawShapeEditOverlay,       line 5667
-//   CalcConfiguration      -> DrawShapeEditToggles,       line 5697
-//   DeleteConfiguration    -> DrawTestModeOverlay,        line 5714
-//   DefineConfiguration    -> TickTestSimulation,         line 5794
-//   DestroyConfiguration   -> ResolvePhysBoneReflection,  line 5865
-//   NewConfiguration       -> ToggleTestMode,             line 5881
-//   CompareConfiguration   -> RestartTestMode,            line 5899
-//   VerifyConfiguration    -> StartTestMode,              line 5908
-//   SetConfiguration       -> StopTestMode,               line 5980
-//   SortConfiguration      -> SetShapeCapabilities,       line 6002
-//   CustomizeConfiguration -> DrawCollisionTagElement,    line 6044
-//   ConcatConfiguration    -> DrawCollisionTagsHeader,    line 6085
-//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6099
-//   InsertConfiguration    -> PromptForColliderRestart,   line 6589
-//   ViewIdentifier         -> the local function RecordClonePairs, line 8237
-//   ListAuthentication     -> dissolved into ResolvePhysBoneReflection, line 8519
+//   CalculateConfiguration -> DrawShapeEditOverlay,       line 5657
+//   CalcConfiguration      -> DrawShapeEditToggles,       line 5687
+//   DeleteConfiguration    -> DrawTestModeOverlay,        line 5704
+//   DefineConfiguration    -> TickTestSimulation,         line 5784
+//   DestroyConfiguration   -> ResolvePhysBoneReflection,  line 5855
+//   NewConfiguration       -> ToggleTestMode,             line 5871
+//   CompareConfiguration   -> RestartTestMode,            line 5889
+//   VerifyConfiguration    -> StartTestMode,              line 5898
+//   SetConfiguration       -> StopTestMode,               line 5970
+//   SortConfiguration      -> SetShapeCapabilities,       line 5992
+//   CustomizeConfiguration -> DrawCollisionTagElement,    line 6034
+//   ConcatConfiguration    -> DrawCollisionTagsHeader,    line 6075
+//   OnPlayModeStateChanged -> StopTestModeOnEnteringPlayMode, line 6089
+//   InsertConfiguration    -> PromptForColliderRestart,   line 6579
+//   ViewIdentifier         -> the local function RecordClonePairs, line 8227
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
@@ -31,7 +30,6 @@
 // The fields are in ADOverhaul.State.cs. The shared overlay frame (DrawTitledOverlay 8076,
 // DrawOverlay 8093, DrawSettingsButton 8117) is in ADOverhaul.Menus.cs, and DrawToggleButton,
 // the export's DrawColoredToggleButton (6383), is in ADOverhaul.AvatarSelection.cs.
-// ListAuthentication is a one-line type.GetMethod(name, flags) wrapper with no other caller.
 // _003C_003Ec__DisplayClass54_0 (5171) and the ref parameter of ViewIdentifier are the capture of
 // one local List<Transform>, which is the clonesToSelect local again.
 // TransformHandles receives the same six flags in the same positions as the export (5725).

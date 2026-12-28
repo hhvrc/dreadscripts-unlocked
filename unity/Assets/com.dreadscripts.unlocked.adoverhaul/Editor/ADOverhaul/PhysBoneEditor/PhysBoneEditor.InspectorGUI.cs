@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   _AnnotationIdentifier -> foldouts,                     line 2651
-//   m_CodeIdentifier      -> parameterReadoutSplitState,   line 2653
-//   threadAuthentication  -> parameterReadoutSplitStateBuilt, line 2807
-//   OnInspectorGUI        -> unchanged,                    line 2889
-//   ConcatSingleton       -> HandleShortcuts,              line 3572
-//   CollectSingleton      -> BuildParameterReadoutSplitState, line 4006
-//   OnEnable              -> unchanged,                    line 4020
-//   OnDisable             -> unchanged,                    line 4037
-//   ViewSingleton         -> DrawIntegrationTypeToggle,    line 4155
-//   PostSingleton         -> DrawBindingRow,               line 4170
-//   ListSingleton         -> DrawBindingRowIfPresent,      line 4196
-//   ForgotSingleton       -> NOT PORTED, line 4204 -- DrawPropertyWithCurveAndToggle in the current snapshot, a variant of DrawBindingRow with no caller in either build
-//   UpdateSingleton       -> DrawCurveField,               line 4214
+//   _AnnotationIdentifier -> foldouts,                     line 2641
+//   m_CodeIdentifier      -> parameterReadoutSplitState,   line 2643
+//   threadAuthentication  -> parameterReadoutSplitStateBuilt, line 2797
+//   OnInspectorGUI        -> unchanged,                    line 2879
+//   ConcatSingleton       -> HandleShortcuts,              line 3562
+//   CollectSingleton      -> BuildParameterReadoutSplitState, line 3996
+//   OnEnable              -> unchanged,                    line 4010
+//   OnDisable             -> unchanged,                    line 4027
+//   ViewSingleton         -> DrawIntegrationTypeToggle,    line 4145
+//   PostSingleton         -> DrawBindingRow,               line 4160
+//   ListSingleton         -> DrawBindingRowIfPresent,      line 4186
+//   ForgotSingleton       -> NOT PORTED, line 4194 -- DrawPropertyWithCurveAndToggle in the current snapshot, a variant of DrawBindingRow with no caller in either build
+//   UpdateSingleton       -> DrawCurveField,               line 4204
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

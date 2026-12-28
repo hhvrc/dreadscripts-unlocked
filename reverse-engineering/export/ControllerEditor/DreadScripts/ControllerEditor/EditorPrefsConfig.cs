@@ -296,13 +296,13 @@ internal class EditorPrefsConfig
 			try
 			{
 				values = new Dictionary<string, object>();
-				EditorUtils.ExporterObserver exporterObserver = new EditorUtils.ExporterObserver(ident);
+				EditorUtils.JsonObject jsonObject = new EditorUtils.JsonObject(ident);
 				foreach (KeyValuePair<string, Type> settingType in settingTypes)
 				{
 					string key = settingType.Key;
 					Type value = settingType.Value;
-					EditorUtils.RegistryObserver registryObserver = exporterObserver.UpdateError(key);
-					if (registryObserver.m_WriterObserver)
+					EditorUtils.JsonValue jsonValue = jsonObject.Item(key);
+					if (jsonValue.hasValue)
 					{
 						Type type = value;
 						if ((object)type == null)
@@ -311,22 +311,22 @@ internal class EditorPrefsConfig
 						}
 						if (type == typeof(bool))
 						{
-							values[key] = registryObserver._RequestObserver;
+							values[key] = jsonValue.boolValue;
 						}
 						else if (type == typeof(int))
 						{
-							values[key] = (int)registryObserver._PrinterObserver;
+							values[key] = (int)jsonValue.floatValue;
 						}
 						else if (!(type == typeof(float)))
 						{
 							if (type == typeof(string))
 							{
-								values[key] = registryObserver.importerObserver;
+								values[key] = jsonValue.stringValue;
 							}
 						}
 						else
 						{
-							values[key] = registryObserver._PrinterObserver;
+							values[key] = jsonValue.floatValue;
 						}
 					}
 					else

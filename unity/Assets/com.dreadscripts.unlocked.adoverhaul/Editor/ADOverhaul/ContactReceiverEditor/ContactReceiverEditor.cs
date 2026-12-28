@@ -1,19 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ContactReceiverEditor -> ContactReceiverEditor, lines 1696-1960
-//   sectionFoldouts       -> foldouts, line 1698
-//   editorOverrideEnabled -> Inspector, line 1705
-//   OnInspectorGUI        -> OnInspectorGUI, line 1739
-//   OnSceneGUI            -> OnSceneGUI, line 1798
-//   OnEnable              -> OnEnable, line 1862
-//   ConvertToSender       -> ConvertToSender, line 1874
-//   ConvertToCollider     -> ConvertToCollider, line 1885
-//   ToggleEditor          -> ToggleEditorOverride, line 1896
-//   SetEditorOverride     -> NOT PORTED, line 1901 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
-//   TestPage              -> NOT PORTED, line 1916 -- compiler-generated copy of the "Shape" lambda, drawn by ContactEditor.BeginContactInspector
-//   InsertPage            -> DrawReceiverSection, line 1922
-//   EnablePage            -> NOT PORTED, line 1944 -- compiler-generated copy of the "Filtering" lambda, drawn by ContactEditor.DrawFiltering
-//   AssetPage             -> NOT PORTED, line 1956 -- accessor returning base.target, inlined as target
+//   ContactReceiverEditor -> ContactReceiverEditor, lines 1686-1950
+//   sectionFoldouts       -> foldouts, line 1688
+//   editorOverrideEnabled -> Inspector, line 1695
+//   OnInspectorGUI        -> OnInspectorGUI, line 1729
+//   OnSceneGUI            -> OnSceneGUI, line 1788
+//   OnEnable              -> OnEnable, line 1852
+//   ConvertToSender       -> ConvertToSender, line 1864
+//   ConvertToCollider     -> ConvertToCollider, line 1875
+//   ToggleEditor          -> ToggleEditorOverride, line 1886
+//   SetEditorOverride     -> NOT PORTED, line 1891 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
+//   TestPage              -> NOT PORTED, line 1906 -- compiler-generated copy of the "Shape" lambda, drawn by ContactEditor.BeginContactInspector
+//   InsertPage            -> DrawReceiverSection, line 1912
+//   EnablePage            -> NOT PORTED, line 1934 -- compiler-generated copy of the "Filtering" lambda, drawn by ContactEditor.DrawFiltering
+//   AssetPage             -> NOT PORTED, line 1946 -- accessor returning base.target, inlined as target
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

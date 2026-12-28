@@ -1,19 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //   reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   AlgoAuthentication -> PropertyBinding, lines 2361-2401
-//   roleAuthentication -> label, line 2363
-//   m_VisitorAuthentication -> valueProperty, line 2365
-//   _InvocationAuthentication -> curveProperty, line 2367
-//   m_ListenerAuthentication -> valuePropertyPath, line 2369
-//   m_ParserAuthentication -> curvePropertyPath, line 2371
-//   printerAuthentication -> hasCurve, line 2373
-//   repositoryAuthentication -> minValue, line 2375
-//   _DescriptorAuthentication -> maxValue, line 2377
-//   m_StrategyAuthentication -> handleMode, line 2379
-//   _GlobalAuthentication -> hasValue, line 2381
-//   AlgoAuthentication(SerializedProperty, SerializedProperty) -> PropertyBinding(...), line 2383
-//   AlgoAuthentication(string, SerializedProperty, SerializedProperty) -> PropertyBinding(...), line 2388
+//   AlgoAuthentication -> PropertyBinding, lines 2351-2391
+//   roleAuthentication -> label, line 2353
+//   m_VisitorAuthentication -> valueProperty, line 2355
+//   _InvocationAuthentication -> curveProperty, line 2357
+//   m_ListenerAuthentication -> valuePropertyPath, line 2359
+//   m_ParserAuthentication -> curvePropertyPath, line 2361
+//   printerAuthentication -> hasCurve, line 2363
+//   repositoryAuthentication -> minValue, line 2365
+//   _DescriptorAuthentication -> maxValue, line 2367
+//   m_StrategyAuthentication -> handleMode, line 2369
+//   _GlobalAuthentication -> hasValue, line 2371
+//   AlgoAuthentication(SerializedProperty, SerializedProperty) -> PropertyBinding(...), line 2373
+//   AlgoAuthentication(string, SerializedProperty, SerializedProperty) -> PropertyBinding(...), line 2378
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

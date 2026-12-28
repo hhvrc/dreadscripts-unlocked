@@ -1,9 +1,9 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   ResolveAlgo     -> InvertCondition(AnimatorCondition),       line 14316
-//   ListAlgo        -> InvertCondition(AnimatorCondition, bool), line 14321
-//   CollectAlgo     -> InvertMode,                               line 14303
-//   ResetAnnotation -> FindParameter,                            line 8372
-//   AwakeAnnotation -> NOT PORTED, line 8366 -- FindParameter minus its index; nothing calls it
+//   ResolveAlgo     -> InvertCondition(AnimatorCondition),       line 14311
+//   ListAlgo        -> InvertCondition(AnimatorCondition, bool), line 14316
+//   CollectAlgo     -> InvertMode,                               line 14298
+//   ResetAnnotation -> FindParameter,                            line 8367
+//   AwakeAnnotation -> NOT PORTED, line 8361 -- FindParameter minus its index; nothing calls it
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.
 //

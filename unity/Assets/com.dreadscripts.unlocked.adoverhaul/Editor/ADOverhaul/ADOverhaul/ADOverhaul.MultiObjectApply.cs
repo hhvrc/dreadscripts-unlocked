@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ReadConfiguration    -> DrawTestModeToolbar,        line 6512
-//   TestConfiguration<T> -> ApplyModifiedProperties<T>, line 6566
+//   ReadConfiguration    -> DrawTestModeToolbar,        line 6502
+//   TestConfiguration<T> -> ApplyModifiedProperties<T>, line 6556
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

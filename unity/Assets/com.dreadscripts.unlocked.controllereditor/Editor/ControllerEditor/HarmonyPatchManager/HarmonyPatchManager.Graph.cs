@@ -1,59 +1,59 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   AnimationWindowHierarchyGUIGenerateMenuPost -> AnimationPropertyMenu, line 14588
-//   AnimationWindowHierarchyNodeGUIPrefix   -> AnimationRowDrop, line 14595
-//   AnimationWindowHierarchyNodeGUIPost     -> dissolved into AnimationPropertyMenu, line 14634
-//   AnimationWindowDoAddCurveButtonPost     -> AnimationDrop, line 14749
-//   SelectedTransitionColorPrefix           -> EdgeColor, line 14907
-//   EntryTransitionColorPrefix              -> dissolved into EdgeColor, line 14917
-//   BaseTransitionColorPrefix               -> dissolved into EdgeColor, line 14923
-//   EdgeConstructorPost                     -> dissolved into StyleGraph, line 14929
-//   AddNodePost                             -> NOT PORTED, line 14937 -- empty body in the shipped build
-//   DrawArrowsPrefix                        -> PositionArrows, line 14941
-//   UpdateAlgo                              -> ArrowOffset, line 14966
-//   TryIntersectLines                       -> dissolved into ArrowOffset, line 15015
-//   GraphGUIMajorGridColorPrefix            -> GridColor, line 15029
-//   GraphGUIMinorGridColorPrefix            -> dissolved into GridColor, line 15039
-//   OnGraphGUIPrefix                        -> StyleGraph, line 15118
-//   OnGraphGUIPost                          -> RestoreGraph, line 15153
-//   GraphGUIContextMenuPrefix               -> GraphContext, line 15158
-//   GraphGUIContextMenuPost                 -> AddGraphSelectionItems, line 15238
-//   GraphGUIBottomBarPost                   -> ControllerFooter, line 15249
-//   OnToolbarGUIPrefix                      -> LayerToolbar, line 15386
-//   LayerViewOnGUIPrefix                    -> LayerPanel, line 15475
-//   ShouldDrawUnityLayerList                -> NOT PORTED, line 15493 -- LayerPanel returns false instead
-//   LayerViewOnGUIPost                      -> NOT PORTED, line 15498 -- only cleared the flag ShouldDrawUnityLayerList read
-//   LayerViewInitPost                       -> NOT PORTED, line 15503 -- view and list arrive as arguments of the OnGUI prefix
-//   OnDrawLayerPrefix                       -> DrawCompactLayer, line 15510, in ControllerEditor.LayerBrowser.cs
-//   LayerViewRenameEndPrefix                -> NOT PORTED, line 15612 -- LayerPanel tracks the renamed row index instead
-//   LayerViewRenameEndPost                  -> AfterLayerRename, line 15624
-//   OnSelectLayerPrefix                     -> BeforeLayerSelection, line 15786
-//   OnSelectLayerPost                       -> AfterLayerSelection, line 15791
-//   LayerResetTranspiler                    -> SaveLayerScroll, line 15823
-//   PasteToStateMachineFromPasteboardPrefix -> BeforeStatePaste, line 16252
-//   PasteToStateMachineFromPasteboardPost   -> AfterStatePaste, line 16257
-//   ShowAsContextPost                       -> ExtendGraphMenu, line 16311
-//   CreateNodeFromStatePost                 -> StyleNode, line 16354
-//   CreateNodeFromStateMachinePost          -> dissolved into StyleNode, line 16372
-//   CreateNodesPost                         -> dissolved into StyleNode, line 16380
-//   TreeNodeGUIPrefix                       -> NOT PORTED, line 16627 -- empty body in the shipped build
-//   TreeNodeGUIPost                         -> HandleMotionDrop, line 16631
-//   TreeNodeInputPrefix                     -> NOT PORTED, line 16678 -- right-click test folded into the menu transpiler
-//   TreeNodeInputPost                       -> AddBlendTreeItems, line 16684
-//   StateNodeUIPrefix                       -> NodeGesture, line 16741
-//   MachineNodeUIPrefix                     -> dissolved into NodeGesture, line 16751
-//   EntryStateNodeUIPrefix                  -> dissolved into NodeGesture, line 16761
-//   ExitNodeUIPrefix                        -> ExitContext, line 16771
-//   smethod_5                               -> dissolved into NodeGesture, line 16781
-//   EndSlotDraggingPrefix                   -> NOT PORTED, line 16796 -- only set a flag EndDraggingPost read
-//   EndSlotDraggingPost                     -> ResumeNodeDrag, line 16801
-//   EndDraggingPost                         -> ClearNodeDrag, line 16817
-//   DrawParameterPrefix                     -> ParameterContext, line 17137
-//   AddNewParameterPost                     -> ScrollToParameter, line 17188
-//   ParameterRenameEndPrefix                -> BeforeParameterRename, line 17193
-//   ParameterRenameEndPost                  -> AfterParameterRename, line 17198
-//   IntElementGUIPost                       -> ParameterIndicator, line 17228
-//   FloatElementGUIPost                     -> dissolved into ParameterIndicator, line 17233
+//   AnimationWindowHierarchyGUIGenerateMenuPost -> AnimationPropertyMenu, line 14583
+//   AnimationWindowHierarchyNodeGUIPrefix   -> AnimationRowDrop, line 14590
+//   AnimationWindowHierarchyNodeGUIPost     -> dissolved into AnimationPropertyMenu, line 14629
+//   AnimationWindowDoAddCurveButtonPost     -> AnimationDrop, line 14744
+//   SelectedTransitionColorPrefix           -> EdgeColor, line 14902
+//   EntryTransitionColorPrefix              -> dissolved into EdgeColor, line 14912
+//   BaseTransitionColorPrefix               -> dissolved into EdgeColor, line 14918
+//   EdgeConstructorPost                     -> dissolved into StyleGraph, line 14924
+//   AddNodePost                             -> NOT PORTED, line 14932 -- empty body in the shipped build
+//   DrawArrowsPrefix                        -> PositionArrows, line 14936
+//   UpdateAlgo                              -> ArrowOffset, line 14961
+//   TryIntersectLines                       -> dissolved into ArrowOffset, line 15010
+//   GraphGUIMajorGridColorPrefix            -> GridColor, line 15024
+//   GraphGUIMinorGridColorPrefix            -> dissolved into GridColor, line 15034
+//   OnGraphGUIPrefix                        -> StyleGraph, line 15113
+//   OnGraphGUIPost                          -> RestoreGraph, line 15148
+//   GraphGUIContextMenuPrefix               -> GraphContext, line 15153
+//   GraphGUIContextMenuPost                 -> AddGraphSelectionItems, line 15233
+//   GraphGUIBottomBarPost                   -> ControllerFooter, line 15244
+//   OnToolbarGUIPrefix                      -> LayerToolbar, line 15381
+//   LayerViewOnGUIPrefix                    -> LayerPanel, line 15470
+//   ShouldDrawUnityLayerList                -> NOT PORTED, line 15488 -- LayerPanel returns false instead
+//   LayerViewOnGUIPost                      -> NOT PORTED, line 15493 -- only cleared the flag ShouldDrawUnityLayerList read
+//   LayerViewInitPost                       -> NOT PORTED, line 15498 -- view and list arrive as arguments of the OnGUI prefix
+//   OnDrawLayerPrefix                       -> DrawCompactLayer, line 15505, in ControllerEditor.LayerBrowser.cs
+//   LayerViewRenameEndPrefix                -> NOT PORTED, line 15607 -- LayerPanel tracks the renamed row index instead
+//   LayerViewRenameEndPost                  -> AfterLayerRename, line 15619
+//   OnSelectLayerPrefix                     -> BeforeLayerSelection, line 15781
+//   OnSelectLayerPost                       -> AfterLayerSelection, line 15786
+//   LayerResetTranspiler                    -> SaveLayerScroll, line 15818
+//   PasteToStateMachineFromPasteboardPrefix -> BeforeStatePaste, line 16247
+//   PasteToStateMachineFromPasteboardPost   -> AfterStatePaste, line 16252
+//   ShowAsContextPost                       -> ExtendGraphMenu, line 16306
+//   CreateNodeFromStatePost                 -> StyleNode, line 16349
+//   CreateNodeFromStateMachinePost          -> dissolved into StyleNode, line 16367
+//   CreateNodesPost                         -> dissolved into StyleNode, line 16375
+//   TreeNodeGUIPrefix                       -> NOT PORTED, line 16622 -- empty body in the shipped build
+//   TreeNodeGUIPost                         -> HandleMotionDrop, line 16626
+//   TreeNodeInputPrefix                     -> NOT PORTED, line 16673 -- right-click test folded into the menu transpiler
+//   TreeNodeInputPost                       -> AddBlendTreeItems, line 16679
+//   StateNodeUIPrefix                       -> NodeGesture, line 16736
+//   MachineNodeUIPrefix                     -> dissolved into NodeGesture, line 16746
+//   EntryStateNodeUIPrefix                  -> dissolved into NodeGesture, line 16756
+//   ExitNodeUIPrefix                        -> ExitContext, line 16766
+//   smethod_5                               -> dissolved into NodeGesture, line 16776
+//   EndSlotDraggingPrefix                   -> NOT PORTED, line 16791 -- only set a flag EndDraggingPost read
+//   EndSlotDraggingPost                     -> ResumeNodeDrag, line 16796
+//   EndDraggingPost                         -> ClearNodeDrag, line 16812
+//   DrawParameterPrefix                     -> ParameterContext, line 17132
+//   AddNewParameterPost                     -> ScrollToParameter, line 17183
+//   ParameterRenameEndPrefix                -> BeforeParameterRename, line 17188
+//   ParameterRenameEndPost                  -> AfterParameterRename, line 17193
+//   IntElementGUIPost                       -> ParameterIndicator, line 17223
+//   FloatElementGUIPost                     -> dissolved into ParameterIndicator, line 17228
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

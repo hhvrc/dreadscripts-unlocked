@@ -77,7 +77,7 @@ internal static class AnimatorTypeCache
 				try
 				{
 					property.FindPropertyRelative("source").stringValue = spec;
-					while (!GetDeferApply())
+					if (!GetDeferApply())
 					{
 						driver.Apply();
 					}

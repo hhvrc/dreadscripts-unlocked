@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   SearchVisitor -> Cleanup, line 12165
-//   ForgotMapper -> SetWriteDefaults, line 17526
-//   StopMapper -> ApplyWriteDefaults, line 17538
+//   SearchVisitor -> Cleanup, line 12160
+//   ForgotMapper -> SetWriteDefaults, line 17521
+//   StopMapper -> ApplyWriteDefaults, line 17533
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

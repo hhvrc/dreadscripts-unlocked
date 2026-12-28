@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   membershipStates -> same, line 2665
-//   RefreshColliderStates -> same, line 3898
-//   RefreshIgnoreTransformStates -> same, line 3936
+//   membershipStates -> same, line 2655
+//   RefreshColliderStates -> same, line 3888
+//   RefreshIgnoreTransformStates -> same, line 3926
 //   its cleanup half -> PruneIgnoredTransforms and FinishIgnoreSelection
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;

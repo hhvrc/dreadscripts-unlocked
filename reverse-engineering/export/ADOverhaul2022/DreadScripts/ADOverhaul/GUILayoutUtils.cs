@@ -63,7 +63,7 @@ internal static class GUILayoutUtils
 	{
 		if (endLayoutGroupMethod == null)
 		{
-			endLayoutGroupMethod = VisitIterator(typeof(GUILayoutUtility), "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
+			endLayoutGroupMethod = typeof(GUILayoutUtility).GetMethod("EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
 		}
 		return endLayoutGroupMethod;
 	}
@@ -155,10 +155,5 @@ internal static class GUILayoutUtils
 		reference.height = dic;
 		EditorGUI.DrawRect(reference, pol);
 		GUILayout.Space(dic * 3f);
-	}
-
-	static MethodInfo VisitIterator(Type type_0, string def, BindingFlags pol)
-	{
-		return type_0.GetMethod(def, pol);
 	}
 }

@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   instance -> settingsInstance, line 1447
-//   onCleared -> same, line 1449
-//   Load -> same, line 1628
-//   PromptClear -> same, line 1669
-//   Clear -> same, line 1677
+//   instance -> settingsInstance, line 1437
+//   onCleared -> same, line 1439
+//   Load -> same, line 1618
+//   PromptClear -> same, line 1659
+//   Clear -> same, line 1667
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

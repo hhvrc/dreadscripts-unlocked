@@ -5,10 +5,10 @@
 // window's graph when the cached one has gone stale, and the two change notifications the setters
 // fire. The native layer view maintains its own category tree.
 //
-//   InstantiateAnnotation -> PullControllerFromGraph,         line 8358
-//   DefineAnnotation      -> PullRootStateMachineFromGraph,   line 8310
-//   FlushAnnotation       -> RefreshExitTransitionNames,      line 8387
-//   RestartVisitor        -> RepaintContextViewers,           line 9660
+//   InstantiateAnnotation -> PullControllerFromGraph,         line 8353
+//   DefineAnnotation      -> PullRootStateMachineFromGraph,   line 8305
+//   FlushAnnotation       -> RefreshExitTransitionNames,      line 8382
+//   RestartVisitor        -> RepaintContextViewers,           line 9655
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

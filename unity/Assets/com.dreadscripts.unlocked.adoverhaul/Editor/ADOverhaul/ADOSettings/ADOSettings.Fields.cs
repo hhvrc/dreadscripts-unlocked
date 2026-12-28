@@ -1,8 +1,8 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   a_HasSucceededLastVerification -> NOT PORTED, line 1485 -- licensing-gate remnant, see ADOSettings.cs
-//   a_VerifyOnDisplay -> NOT PORTED, line 1488 -- licensing-gate remnant, see ADOSettings.cs
-//   a_VerifyOnProjectLoad -> NOT PORTED, line 1491 -- licensing-gate remnant, see ADOSettings.cs
+//   a_HasSucceededLastVerification -> NOT PORTED, line 1475 -- licensing-gate remnant, see ADOSettings.cs
+//   a_VerifyOnDisplay -> NOT PORTED, line 1478 -- licensing-gate remnant, see ADOSettings.cs
+//   a_VerifyOnProjectLoad -> NOT PORTED, line 1481 -- licensing-gate remnant, see ADOSettings.cs
 //
 // Every other field of export lines 1451-1560 keeps its decompiled name and its initialiser. The
 // entries below are the only ones whose shape changed:

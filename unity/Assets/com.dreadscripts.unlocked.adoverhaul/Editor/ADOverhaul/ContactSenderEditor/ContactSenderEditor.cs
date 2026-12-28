@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ContactSenderEditor   -> ContactSenderEditor, lines 1962-2159
-//   sectionFoldouts       -> foldouts, line 1964
-//   editorOverrideEnabled -> Inspector, line 1970
-//   OnInspectorGUI        -> OnInspectorGUI, line 1992
-//   OnSceneGUI            -> OnSceneGUI, line 2028
-//   OnEnable              -> OnEnable, line 2086
-//   ConvertToReceiver     -> ConvertToReceiver, line 2098
-//   ConvertToCollider     -> ConvertToCollider, line 2109
-//   ToggleEditor          -> ToggleEditorOverride, line 2120
-//   SetEditorOverride     -> NOT PORTED, line 2125 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
-//   CustomizeProperty     -> NOT PORTED, line 2140 -- compiler-generated copy of the "Shape" lambda, drawn by ContactEditor.BeginContactInspector
-//   ConcatProperty        -> NOT PORTED, line 2146 -- compiler-generated copy of the "Filtering" lambda, drawn by ContactEditor.DrawFiltering
-//   LogoutProperty        -> NOT PORTED, line 2155 -- accessor returning base.target, inlined as target
+//   ContactSenderEditor   -> ContactSenderEditor, lines 1952-2149
+//   sectionFoldouts       -> foldouts, line 1954
+//   editorOverrideEnabled -> Inspector, line 1960
+//   OnInspectorGUI        -> OnInspectorGUI, line 1982
+//   OnSceneGUI            -> OnSceneGUI, line 2018
+//   OnEnable              -> OnEnable, line 2076
+//   ConvertToReceiver     -> ConvertToReceiver, line 2088
+//   ConvertToCollider     -> ConvertToCollider, line 2099
+//   ToggleEditor          -> ToggleEditorOverride, line 2110
+//   SetEditorOverride     -> NOT PORTED, line 2115 -- replaced by InspectorOverride.SetEnabled in ADOverhaul.InspectorInstall.cs
+//   CustomizeProperty     -> NOT PORTED, line 2130 -- compiler-generated copy of the "Shape" lambda, drawn by ContactEditor.BeginContactInspector
+//   ConcatProperty        -> NOT PORTED, line 2136 -- compiler-generated copy of the "Filtering" lambda, drawn by ContactEditor.DrawFiltering
+//   LogoutProperty        -> NOT PORTED, line 2145 -- accessor returning base.target, inlined as target
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

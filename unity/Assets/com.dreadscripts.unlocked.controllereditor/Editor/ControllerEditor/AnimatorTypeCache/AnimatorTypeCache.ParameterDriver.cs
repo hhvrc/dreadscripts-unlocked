@@ -21,20 +21,14 @@
 // Every Get*/Set* pair above is marked [SpecialName] in the shipped assembly - they are property
 // accessors whose property definitions the obfuscator stripped, and they are restored as properties
 // here.
-// DEOBF-BUG(resolved): ParameterEntry.Source's setter deviates from reverse-engineering/export/, which renders it
-// as an infinite `while (!GetDeferApply())` loop (AnimatorTypeCache.cs line 80). The correct form
-// was recovered by tracing the original obfuscated IL, not guessed -- see the comment at the
-// setter. reverse-engineering/export/ will keep showing the loop until de4dot's control-flow recovery is fixed, so
-// do not "restore" it to match.
 //
 // Audit status: VERIFIED -- rechecked 2026-12-27 against the current export, lines 12-238. Compared both
 // types' fields and constructors, the enum, all eight ParameterEntry properties, LocalOnly,
 // GetParameter, RemoveParameter and AddParameter. Since a81abe4 only Apply was removed. Its body was
 // serializedObject.ApplyModifiedProperties(), and every former call now makes that call on the same
 // object under the same DeferApply condition. Type still applies unconditionally, as exported.
-// Source's setter is the sole behavioral difference. The export still shows the while loop described
-// above. The if relies on the original-IL trace recorded in the RE notes, which was not repeated here.
-// Nothing in the export's loop can clear deferApply, and the other deferred setters use an if.
+// The current export has the plain if in Source's setter that the port already had. Earlier exports
+// showed an endless while there, which was a de4dot fault.
 // No package code currently constructs ParameterDriverBinding. StateSection's replacement editor
 // was not reviewed as part of this file.
 
@@ -163,15 +157,6 @@ namespace DreadScripts.ControllerEditor
                         try
                         {
                             property.FindPropertyRelative("source").stringValue = value;
-
-                            // DEOBF-BUG(resolved): reverse-engineering/export/ renders this as `while (!DeferApply)`, never
-                            // terminates -- Apply() cannot clear the flag. That loop is not in the
-                            // shipped product. The original method is a Reactor XOR-switch state
-                            // machine (ControllerEditor.dll, AttrProperty::TestPage, RVA 0x75f78);
-                            // tracing its dispatch gives GetDeferApply() false -> Apply() once ->
-                            // ret, and true -> ret immediately. That is the plain `if` below, and it
-                            // matches all seven sibling setters, which Reactor never flattened and
-                            // whose IL de4dot therefore leaves as a correct forward branch.
                             if (!DeferApply)
                             {
                                 driver.serializedObject.ApplyModifiedProperties();

@@ -31,10 +31,10 @@
 // than the moment a setting actually changes.
 //
 // 2019 vs 2022
-// The 2019 build has the same method under the obfuscator's name CancelProducer, at line 4400 of
+// The 2019 build has the same method, at line 4138 of
 // reverse-engineering/export/ADOverhaul2019/DreadScripts/ADOverhaul/ADOverhaul.cs, passed to the same four settings
-// at lines 1480, 1483, 1522 and 1525 there. PhysBoneEditor.GizmoSettings.cs carries the evidence
-// tying the two together, and the DEOBF-BUG note on what the 2019 decompile of the body loses.
+// at lines 1483, 1486, 1525 and 1528 there. PhysBoneEditor.GizmoSettings.cs carries the evidence
+// tying the two together.
 //
 // Audit status: VERIFIED -- the four initialiser lines, the declaration at 4414 and the whole of
 // the method body at 4414-4426 were read against reverse-engineering/export/ADOverhaul2022 on 2026-08-05, and the

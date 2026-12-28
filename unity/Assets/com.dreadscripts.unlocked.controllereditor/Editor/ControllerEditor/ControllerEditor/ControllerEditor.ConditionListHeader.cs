@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CalculateVisitor -> DrawConditionListHeader, line 10177
+//   CalculateVisitor -> DrawConditionListHeader, line 10172
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

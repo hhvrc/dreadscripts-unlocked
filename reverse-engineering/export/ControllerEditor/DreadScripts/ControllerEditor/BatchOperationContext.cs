@@ -12,9 +12,9 @@ internal struct BatchOperationContext
 
 	internal int totalSteps;
 
-	internal string m_MethodServer;
+	internal string errorPrefix;
 
-	private string _SchemaServer;
+	private string errorContext;
 
 	private string title;
 
@@ -41,10 +41,10 @@ internal struct BatchOperationContext
 		catch (Exception ex)
 		{
 			hasError = true;
-			string text = _SchemaServer + " - " + title + " - " + info + "\n" + ex.Message;
-			if (!string.IsNullOrEmpty(m_MethodServer))
+			string text = errorContext + " - " + title + " - " + info + "\n" + ex.Message;
+			if (!string.IsNullOrEmpty(errorPrefix))
 			{
-				text = m_MethodServer + " - " + text;
+				text = errorPrefix + " - " + text;
 			}
 			errorLog.AppendLine("Error occured at step:\n" + text + "\n\n");
 			if (!continueOnError)
@@ -78,9 +78,9 @@ internal struct BatchOperationContext
 		return this;
 	}
 
-	internal BatchOperationContext MoveContext(string setup)
+	internal BatchOperationContext SetErrorContext(string setup)
 	{
-		_SchemaServer = setup;
+		errorContext = setup;
 		return this;
 	}
 
@@ -99,7 +99,7 @@ internal struct BatchOperationContext
 
 	internal BatchOperationContext Reset()
 	{
-		title = (info = (_SchemaServer = string.Empty));
+		title = (info = (errorContext = string.Empty));
 		currentStep = 0;
 		errorLog.Clear();
 		hasError = false;

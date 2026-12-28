@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   ContactReceiverEditor.DrawCollisionTag       -> DrawCollisionTagRow, line 1803
-//   ContactReceiverEditor.UpdateShapeCapabilities -> dissolved into BeginContactSession, line 1808
-//   ContactReceiverEditor.CacheProperties        -> dissolved into BeginContactInspector, line 1840
-//   ContactReceiverEditor.OnDisable              -> OnDisable, line 1868
-//   ContactSenderEditor.DrawCollisionTag         -> DrawCollisionTagRow, line 2033
-//   ContactSenderEditor.UpdateShapeCapabilities  -> dissolved into BeginContactSession, line 2038
-//   ContactSenderEditor.CacheProperties          -> dissolved into BeginContactInspector, line 2070
-//   ContactSenderEditor.OnDisable                -> OnDisable, line 2092
+//   ContactReceiverEditor.DrawCollisionTag       -> DrawCollisionTagRow, line 1793
+//   ContactReceiverEditor.UpdateShapeCapabilities -> dissolved into BeginContactSession, line 1798
+//   ContactReceiverEditor.CacheProperties        -> dissolved into BeginContactInspector, line 1830
+//   ContactReceiverEditor.OnDisable              -> OnDisable, line 1858
+//   ContactSenderEditor.DrawCollisionTag         -> DrawCollisionTagRow, line 2023
+//   ContactSenderEditor.UpdateShapeCapabilities  -> dissolved into BeginContactSession, line 2028
+//   ContactSenderEditor.CacheProperties          -> dissolved into BeginContactInspector, line 2060
+//   ContactSenderEditor.OnDisable                -> OnDisable, line 2082
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

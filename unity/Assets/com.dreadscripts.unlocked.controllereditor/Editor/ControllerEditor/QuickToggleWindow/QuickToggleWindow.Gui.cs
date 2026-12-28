@@ -1,6 +1,6 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //   nested class QuickToggleWindow, line 4144
-//   UtilityWindowBase<QuickToggleWindow>.OnCustomGUI -> OnCustomGUI, line 4650
+//   UtilityWindowBase<QuickToggleWindow>.OnCustomGUI -> OnCustomGUI, line 4645
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member name is
 // the durable reference.
 //

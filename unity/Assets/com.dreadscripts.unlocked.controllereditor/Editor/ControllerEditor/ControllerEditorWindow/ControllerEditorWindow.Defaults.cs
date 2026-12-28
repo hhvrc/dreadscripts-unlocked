@@ -1,10 +1,10 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   RunTests     -> DrawDefaultsTab, line 3605
-//   CloneTests   -> DrawTransitionDefaults, line 3623
-//   LoginTests   -> DrawStateDefaults, line 3685
-//   ReflectTests -> DrawOtherDefaults, line 3789
-//   NewTests     -> DrawNodeColorField, line 3900
+//   RunTests     -> DrawDefaultsTab, line 3600
+//   CloneTests   -> DrawTransitionDefaults, line 3618
+//   LoginTests   -> DrawStateDefaults, line 3680
+//   ReflectTests -> DrawOtherDefaults, line 3784
+//   NewTests     -> DrawNodeColorField, line 3895
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

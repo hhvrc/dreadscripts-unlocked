@@ -63,7 +63,7 @@ internal static class GUILayoutUtils
 	{
 		if (endLayoutGroupMethod == null)
 		{
-			endLayoutGroupMethod = DestroyMapping(typeof(GUILayoutUtility), "EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
+			endLayoutGroupMethod = typeof(GUILayoutUtility).GetMethod("EndLayoutGroup", BindingFlags.Static | BindingFlags.NonPublic);
 		}
 		return endLayoutGroupMethod;
 	}
@@ -155,10 +155,5 @@ internal static class GUILayoutUtils
 		init.height = dir;
 		EditorGUI.DrawRect(init, attr);
 		GUILayout.Space(dir * 3f);
-	}
-
-	static MethodInfo DestroyMapping(Type type_0, string instance, BindingFlags vis)
-	{
-		return type_0.GetMethod(instance, vis);
 	}
 }

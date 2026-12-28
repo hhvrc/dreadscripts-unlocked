@@ -656,7 +656,7 @@ internal static class AnimatorGraphReflection
 		}
 
 		[CompilerGenerated]
-		private TransitionEditionInfo MoveSerializer(object setup)
+		private TransitionEditionInfo CreateTransitionInfo(object setup)
 		{
 			return new TransitionEditionInfo(setup, this);
 		}

@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   PatchAlgo()        -> RequestAnimatorRebuild, line 15292
-//   RebuildGraph(bool) -> RebuildAnimatorGraph, line 15297
+//   PatchAlgo()        -> RequestAnimatorRebuild, line 15287
+//   RebuildGraph(bool) -> RebuildAnimatorGraph, line 15292
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

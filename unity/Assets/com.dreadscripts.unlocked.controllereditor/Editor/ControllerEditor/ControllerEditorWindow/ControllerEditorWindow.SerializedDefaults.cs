@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   DeleteTests -> RebuildTransitionSerializedObject, line 3846
-//   CreateTests -> RebuildStateSerializedObject, line 3865
+//   DeleteTests -> RebuildTransitionSerializedObject, line 3841
+//   CreateTests -> RebuildStateSerializedObject, line 3860
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

@@ -1,12 +1,12 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   InterruptWrapper -> ShowWindow, line 7240
-//   OnGUI            -> OnGUI, line 7245
-//   OnFocus          -> OnFocus, line 7473
-//   PrintWrapper     -> OnUndoRedo, line 7478
-//   OnDisable        -> OnDisable, line 7484
-//   ResetTransitionModes -> dissolved into OnDisable through CancelGraphEdit, line 7492
-//   OnEnable         -> OnEnable, line 7499
+//   InterruptWrapper -> ShowWindow, line 7235
+//   OnGUI            -> OnGUI, line 7240
+//   OnFocus          -> OnFocus, line 7468
+//   PrintWrapper     -> OnUndoRedo, line 7473
+//   OnDisable        -> OnDisable, line 7479
+//   ResetTransitionModes -> dissolved into OnDisable through CancelGraphEdit, line 7487
+//   OnEnable         -> OnEnable, line 7494
 //
 // Line numbers are relative to the decompiled snapshot audited on 2026-12-27; the member names are
 // the durable reference.

@@ -1,7 +1,7 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   CopyConditions -> CopyConditions, line 11845
-//   PasteConditions -> PasteConditions, line 11850
+//   CopyConditions -> CopyConditions, line 11840
+//   PasteConditions -> PasteConditions, line 11845
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

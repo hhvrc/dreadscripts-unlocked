@@ -233,7 +233,7 @@ internal static class ADOEditorUtility
 					pred = MouseCursor.ResizeHorizontal;
 					break;
 				}
-				CallManager(resizeZone.rect, pred);
+				AddCursorRect(resizeZone.rect, pred);
 				Rect rect = resizeZone.rect;
 				if (IsUnity2022)
 				{
@@ -459,7 +459,7 @@ internal static class ADOEditorUtility
 		public SceneViewPanel(SceneView spec, string second, float consumer, int key2, float setup3 = 20f, PositionFlag col4 = PositionFlag.BottomRight, ResizeHandle def5 = null)
 			: this(spec, consumer, key2 + 2, setup3, col4, def5)
 		{
-			GUILayout.Label(second, ManageRequest().centeredBoldRichLabel);
+			GUILayout.Label(second, styles().centeredBoldRichLabel);
 			Separator(2, 0);
 		}
 
@@ -1206,9 +1206,9 @@ internal static class ADOEditorUtility
 
 	internal struct ShapeSnapshot
 	{
-		internal readonly UnityEngine.Object target;
+		internal readonly UnityEngine.Object source;
 
-		internal bool isCollider;
+		internal bool isPhysBoneCollider;
 
 		internal readonly Transform rootTransform;
 
@@ -1226,8 +1226,8 @@ internal static class ADOEditorUtility
 
 		internal ShapeSnapshot(VRCPhysBoneColliderBase item)
 		{
-			target = item;
-			isCollider = true;
+			source = item;
+			isPhysBoneCollider = true;
 			rootTransform = item.GetRootTransform();
 			shapeType = (int)item.shapeType;
 			radius = item.radius;
@@ -1238,8 +1238,8 @@ internal static class ADOEditorUtility
 
 		internal ShapeSnapshot(ContactBase config)
 		{
-			target = config;
-			isCollider = false;
+			source = config;
+			isPhysBoneCollider = false;
 			rootTransform = config.GetRootTransform();
 			shapeType = (int)config.shapeType;
 			radius = config.radius;
@@ -1250,9 +1250,9 @@ internal static class ADOEditorUtility
 
 		internal void Apply()
 		{
-			if (!isCollider)
+			if (!isPhysBoneCollider)
 			{
-				ContactBase obj = (ContactBase)target;
+				ContactBase obj = (ContactBase)source;
 				obj.radius = radius;
 				obj.height = height;
 				obj.position = position;
@@ -1261,7 +1261,7 @@ internal static class ADOEditorUtility
 			}
 			else
 			{
-				VRCPhysBoneColliderBase obj2 = (VRCPhysBoneColliderBase)target;
+				VRCPhysBoneColliderBase obj2 = (VRCPhysBoneColliderBase)source;
 				obj2.radius = radius;
 				obj2.height = height;
 				obj2.position = position;
@@ -1269,7 +1269,7 @@ internal static class ADOEditorUtility
 			}
 		}
 
-		internal void ApplyTo(ContactBase v)
+		internal void Apply(ContactBase v)
 		{
 			v.radius = radius;
 			v.height = height;
@@ -1278,7 +1278,7 @@ internal static class ADOEditorUtility
 			v.shapeType = (ContactBase.ShapeType)shapeType;
 		}
 
-		internal void ApplyTo(VRCPhysBoneCollider ident)
+		internal void Apply(VRCPhysBoneCollider ident)
 		{
 			ident.radius = radius;
 			ident.height = height;
@@ -1336,8 +1336,8 @@ internal static class ADOEditorUtility
 					list.Add(child2);
 				}
 			}
-			bool isLeaf;
-			if (!(isLeaf = list.Count == 0))
+			bool isEndBone;
+			if (!(isEndBone = list.Count == 0))
 			{
 				if (list.Count > 1)
 				{
@@ -1354,11 +1354,11 @@ internal static class ADOEditorUtility
 						boneNode2 = (child = new BoneNode
 						{
 							tree = this,
-							rootTransform = rootTransform,
+							root = rootTransform,
 							matrix = Matrix4x4.TRS(zero, q, def.lossyScale),
 							depth = pred_Y + 1,
 							isVirtual = true,
-							isLeaf = true,
+							isEndBone = true,
 							parent = boneNode
 						});
 					}
@@ -1382,11 +1382,11 @@ internal static class ADOEditorUtility
 				BoneNode obj = new BoneNode
 				{
 					tree = this,
-					rootTransform = rootTransform,
+					root = rootTransform,
 					matrix = Matrix4x4.TRS(pos, q, def.lossyScale),
 					depth = pred_Y + 1,
 					isVirtual = true,
-					isLeaf = true,
+					isEndBone = true,
 					parent = boneNode
 				};
 				child = obj;
@@ -1395,14 +1395,14 @@ internal static class ADOEditorUtility
 			if (!flag)
 			{
 				boneNode.tree = this;
-				boneNode.rootTransform = rootTransform;
+				boneNode.root = rootTransform;
 				boneNode.transform = def;
 				boneNode.matrix = Matrix4x4.TRS(def.position, q, def.lossyScale);
 				boneNode.depth = pred_Y;
-				boneNode.isLeaf = isLeaf;
+				boneNode.isEndBone = isEndBone;
 				boneNode.child = child;
 				BoneNode boneNode3 = nodes.LastOrDefault();
-				if (boneNode3 != null && !boneNode3.isLeaf && boneNode3.child == null)
+				if (boneNode3 != null && !boneNode3.isEndBone && boneNode3.child == null)
 				{
 					boneNode3.child = boneNode;
 					boneNode.parent = boneNode3;
@@ -1443,7 +1443,7 @@ internal static class ADOEditorUtility
 	{
 		internal BoneChainTree tree;
 
-		internal Transform rootTransform;
+		internal Transform root;
 
 		internal Transform transform;
 
@@ -1451,7 +1451,7 @@ internal static class ADOEditorUtility
 
 		internal bool isVirtual;
 
-		internal bool isLeaf;
+		internal bool isEndBone;
 
 		internal int depth;
 
@@ -1466,7 +1466,7 @@ internal static class ADOEditorUtility
 		}
 
 		[SpecialName]
-		internal float GetScale()
+		internal float GetMaxScale()
 		{
 			return Mathf.Max(matrix.lossyScale.x, matrix.lossyScale.y, matrix.lossyScale.z);
 		}
@@ -1771,17 +1771,17 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	private static readonly Queue<Action> m_RequestTemplate = new Queue<Action>();
+	private static readonly Queue<Action> delayedActions = new Queue<Action>();
 
 	internal static string UnityVersion = Application.unityVersion;
 
 	internal static bool IsUnity2022 = UnityVersion.Contains("2022");
 
-	private static readonly Stack<(Rect, MouseCursor)> m_MappingTemplate = new Stack<(Rect, MouseCursor)>();
+	private static readonly Stack<(Rect, MouseCursor)> deferredCursorRects = new Stack<(Rect, MouseCursor)>();
 
 	private static bool deferringCursorRects;
 
-	private static MethodInfo m_DefinitionTemplate;
+	private static MethodInfo textFieldDropDownMethodInstance;
 
 	internal static Color validColor = new Color(0.56f, 0.94f, 0.47f);
 
@@ -1797,55 +1797,55 @@ internal static class ADOEditorUtility
 
 	internal static Color accentColor = new Color(1f, 0.5f, 0.7f);
 
-	internal static Contents _PropertyTemplate;
+	internal static Contents contentsInstance;
 
-	internal static Styles m_DescriptorTemplate;
+	internal static Styles stylesInstance;
 
-	private static Mesh m_FactoryTemplate;
+	private static Mesh spindleMesh;
 
-	private static Material _TagTemplate;
+	private static Material spindleMaterial;
 
-	private static readonly int configurationTemplate = Shader.PropertyToID("_Color");
+	private static readonly int colorPropertyId = Shader.PropertyToID("_Color");
 
-	private static readonly int m_ParamsTemplate = "RadiusHandleHash".GetHashCode();
+	private static readonly int radiusHandleHash = "RadiusHandleHash".GetHashCode();
 
-	internal static MethodInfo m_SerializerTemplate;
+	internal static MethodInfo objectSelectorShowMethod;
 
-	internal static Type m_InterceptorTemplate;
+	internal static Type objectSelectorType;
 
-	internal static bool _DatabaseTemplate;
+	internal static bool objectSelectorTakesEditedObject;
 
-	internal static Type m_ValTemplate;
+	internal static Type customEditorAttributesType;
 
-	internal static Type m_MerchantTemplate;
+	internal static Type monoEditorTypeType;
 
-	internal static FieldInfo _ClassTemplate;
+	internal static FieldInfo customMultiEditorsField;
 
-	internal static FieldInfo m_PredicateTemplate;
+	internal static FieldInfo inspectorTypeField;
 
-	internal static Type m_ServerTemplate;
+	internal static Type inspectorWindowType;
 
-	internal static MethodInfo _RuleTemplate;
+	internal static MethodInfo refreshInspectorsMethod;
 
-	internal static readonly BannerDownloader m_RoleTemplate = new BannerDownloader("https://raw.githubusercontent.com/Dreadrith/DreadScripts/main/Other/DreadBanner.png", requiresvisitor: true, "DreadBanner.png");
+	internal static readonly BannerDownloader dreadBanner = new BannerDownloader("https://raw.githubusercontent.com/Dreadrith/DreadScripts/main/Other/DreadBanner.png", requiresvisitor: true, "DreadBanner.png");
 
-	private static Texture2D registryTemplate;
+	private static Texture2D sharedColorTexture;
 
-	internal static readonly string[] strategyTemplate = new string[23]
+	internal static readonly string[] reservedAvatarParameters = new string[23]
 	{
 		"IsLocal", "Viseme", "Voice", "GestureLeft", "GestureRight", "GestureLeftWeight", "GestureRightWeight", "AngularY", "VelocityX", "VelocityY",
 		"VelocityZ", "VelocityMagnitude", "Upright", "Grounded", "Seated", "AFK", "TrackingType", "VRMode", "MuteSelf", "InStation",
 		"Earmuffs", "IsOnFriendsList", "AvatarVersion"
 	};
 
-	internal static readonly string[] m_IndexerTemplate = new string[23]
+	internal static readonly string[] defaultCollisionTags = new string[23]
 	{
 		"Head", "Torso", "Hand", "Foot", "Finger", "FingerIndex", "FingerMiddle", "FingerRing", "FingerLittle", "HandL",
 		"FootL", "FingerL", "FingerIndexL", "FingerMiddleL", "FingerRingL", "FingerLittleL", "HandR", "FootR", "FingerR", "FingerIndexR",
 		"FingerMiddleR", "FingerRingR", "FingerLittleR"
 	};
 
-	internal static PhysBoneParameter[] _BroadcasterTemplate = new PhysBoneParameter[5]
+	internal static PhysBoneParameter[] physBoneParameters = new PhysBoneParameter[5]
 	{
 		new PhysBoneParameter("_IsGrabbed", AnimatorControllerParameterType.Bool, "param_IsGrabbedValue"),
 		new PhysBoneParameter("_IsPosed", AnimatorControllerParameterType.Bool, "param_IsPosedValue"),
@@ -1944,7 +1944,7 @@ internal static class ADOEditorUtility
 		return result;
 	}
 
-	internal static bool QueryAccount(this AnimationCurve res, float visitor, out Keyframe state, out Keyframe selection2)
+	internal static bool TryGetSurroundingKeyframes(this AnimationCurve res, float visitor, out Keyframe state, out Keyframe selection2)
 	{
 		state = default(Keyframe);
 		selection2 = default(Keyframe);
@@ -1986,7 +1986,7 @@ internal static class ADOEditorUtility
 	internal static bool TryEvaluateTangent(this AnimationCurve init, float map, out float template)
 	{
 		template = 0f;
-		if (!init.QueryAccount(map, out var state, out var selection))
+		if (!init.TryGetSurroundingKeyframes(map, out var state, out var selection))
 		{
 			return false;
 		}
@@ -2040,8 +2040,8 @@ internal static class ADOEditorUtility
 
 	internal static void DelayCall(Action last)
 	{
-		bool num = m_RequestTemplate.Count == 0;
-		m_RequestTemplate.Enqueue(last);
+		bool num = delayedActions.Count == 0;
+		delayedActions.Enqueue(last);
 		if (num)
 		{
 			EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedCalls));
@@ -2051,9 +2051,9 @@ internal static class ADOEditorUtility
 
 	private static void RunDelayedCalls()
 	{
-		while (m_RequestTemplate.Count != 0)
+		while (delayedActions.Count != 0)
 		{
-			Action action = m_RequestTemplate.Dequeue();
+			Action action = delayedActions.Dequeue();
 			try
 			{
 				action();
@@ -2066,7 +2066,7 @@ internal static class ADOEditorUtility
 		EditorApplication.delayCall = (EditorApplication.CallbackFunction)Delegate.Remove(EditorApplication.delayCall, new EditorApplication.CallbackFunction(RunDelayedCalls));
 	}
 
-	internal static async Task<T> PublishAccount<T>(this Task<T> spec, Action<T> ivk, Action<Exception> c = null, Action ident2 = null, Action item3 = null, Action ident4 = null)
+	internal static async Task<T> HandleTask<T>(this Task<T> spec, Action<T> ivk, Action<Exception> c = null, Action ident2 = null, Action item3 = null, Action ident4 = null)
 	{
 		object obj;
 		try
@@ -2209,29 +2209,29 @@ internal static class ADOEditorUtility
 
 	internal static PositionFlag AnchorPicker(PositionFlag asset, Rect ivk, PositionFlag third = PositionFlag.All)
 	{
-		CallManager(ivk, MouseCursor.Pan);
+		AddCursorRect(ivk, MouseCursor.Pan);
 		float num = ivk.width / 3f;
 		float num2 = ivk.height / 3f;
-		foreach (PositionFlag item in PositionFlag.All.ListManager())
+		foreach (PositionFlag flag in PositionFlag.All.GetFlags())
 		{
-			if (item == (PositionFlag)0 || (item & (item - 1)) != 0)
+			if (flag == (PositionFlag)0 || (flag & (flag - 1)) != 0)
 			{
 				continue;
 			}
 			Rect rect = ivk;
-			if (item.IsRight())
+			if (flag.IsRight())
 			{
 				rect.x += num * 2f;
 			}
-			else if (!item.IsLeft())
+			else if (!flag.IsLeft())
 			{
 				rect.x += num;
 			}
-			if (item.IsBottom())
+			if (flag.IsBottom())
 			{
 				rect.y += num2 * 2f;
 			}
-			else if (!item.IsTop())
+			else if (!flag.IsTop())
 			{
 				rect.y += num2;
 			}
@@ -2245,7 +2245,7 @@ internal static class ADOEditorUtility
 			v.width -= num3;
 			v.height -= num3;
 			DrawBorderedRect(v, Color.clear, Color.grey);
-			if (third.HasFlag(item))
+			if (third.HasFlag(flag))
 			{
 				if (Event.current.type == EventType.Repaint)
 				{
@@ -2254,7 +2254,7 @@ internal static class ADOEditorUtility
 						DrawBorderedRect(rect, new Color(0.5f, 0.5f, 0.5f, 0.3f), Color.clear);
 						continue;
 					}
-					asset = item;
+					asset = flag;
 					DrawBorderedRect(rect, new Color(0.5f, 1f, 0.5f, 0.33f), Color.clear);
 				}
 			}
@@ -2287,7 +2287,7 @@ internal static class ADOEditorUtility
 				using (new GUILayout.HorizontalScope())
 				{
 					EditorGUILayout.PropertyField(arrayElementAtIndex, GUIContent.none);
-					if (ClickableButton(PrepareRequest().removeSelection, ManageRequest().iconButton))
+					if (ClickableButton(contents().removeSelection, styles().iconButton))
 					{
 						setup.DeleteArrayElementAtIndex(i);
 					}
@@ -2296,7 +2296,7 @@ internal static class ADOEditorUtility
 		}
 		Rect controlRect = EditorGUILayout.GetControlRect(GUILayout.ExpandWidth(expand: true));
 		GUIContent content = (hasMultipleDifferentValues ? new GUIContent("Editing Multiple Lists", "Editing multiple lists with different values is not supported.") : new GUIContent("[Drag And Drop Or Click Here]"));
-		GUI.Label(controlRect, content, ManageRequest().noteCenter);
+		GUI.Label(controlRect, content, styles().noteCenter);
 		if (hasMultipleDifferentValues)
 		{
 			return;
@@ -2306,14 +2306,14 @@ internal static class ADOEditorUtility
 		{
 			ShowObjectSelector(null, typeof(T), null, null, createitem3: true, null, delegate(UnityEngine.Object o)
 			{
-				setup.SetManager<T>(o.CastOrGetComponent<T>());
+				setup.AddToArray<T>(o.CastOrGetComponent<T>());
 			});
 		}
 	}
 
-	internal static void SetManager<T>(this SerializedProperty last, params T[] elements) where T : UnityEngine.Object
+	internal static void AddToArray<T>(this SerializedProperty last, params T[] elements) where T : UnityEngine.Object
 	{
-		last.AddToArray(elements);
+		last.AddToArray((IEnumerable<T>)elements);
 	}
 
 	internal static void AddToArray<T>(this SerializedProperty setup, IEnumerable<T> ord) where T : UnityEngine.Object
@@ -2335,9 +2335,9 @@ internal static class ADOEditorUtility
 		});
 	}
 
-	internal static void NewManager<T>(this SerializedProperty asset, params T[] elements) where T : UnityEngine.Object
+	internal static void RemoveFromArray<T>(this SerializedProperty asset, params T[] elements) where T : UnityEngine.Object
 	{
-		asset.RemoveFromArray(elements);
+		asset.RemoveFromArray((IEnumerable<T>)elements);
 	}
 
 	internal static void RemoveFromArray<T>(this SerializedProperty var1, IEnumerable<T> vis) where T : UnityEngine.Object
@@ -2360,12 +2360,12 @@ internal static class ADOEditorUtility
 		});
 	}
 
-	internal static void RunManager<T>(this SerializedProperty first, bool acceptivk, params T[] elements) where T : UnityEngine.Object
+	internal static void AddOrRemoveFromArray<T>(this SerializedProperty first, bool acceptivk, params T[] elements) where T : UnityEngine.Object
 	{
-		first.StopManager(elements, acceptivk);
+		first.AddOrRemoveFromArray(elements, acceptivk);
 	}
 
-	internal static void StopManager<T>(this SerializedProperty first, IEnumerable<T> cont, bool istemplate) where T : UnityEngine.Object
+	internal static void AddOrRemoveFromArray<T>(this SerializedProperty first, IEnumerable<T> cont, bool istemplate) where T : UnityEngine.Object
 	{
 		if (istemplate)
 		{
@@ -2463,7 +2463,7 @@ internal static class ADOEditorUtility
 		return obj.GetComponent<T>();
 	}
 
-	internal static IEnumerable<T> ListManager<T>(this T task) where T : Enum
+	internal static IEnumerable<T> GetFlags<T>(this T task) where T : Enum
 	{
 		return Enum.GetValues(typeof(T)).Cast<T>().Where(delegate(T value)
 		{
@@ -2481,12 +2481,12 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	public static Func<T, bool> ReadManager<T>(this Func<T, bool> first, Func<T, bool> col)
+	public static Func<T, bool> And<T>(this Func<T, bool> first, Func<T, bool> col)
 	{
 		return (T arg) => first(arg) && col(arg);
 	}
 
-	internal static Type ResolveManager(string asset)
+	internal static Type FindType(string asset)
 	{
 		Type type = Type.GetType(asset);
 		if (!(type != null))
@@ -2512,7 +2512,7 @@ internal static class ADOEditorUtility
 		return type;
 	}
 
-	internal static Dictionary<Transform, Transform> VerifyManager(Transform ident, Transform ivk, bool ignoreutil, params Transform[] transformsToFind)
+	internal static Dictionary<Transform, Transform> MapTransforms(Transform ident, Transform ivk, bool ignoreutil, params Transform[] transformsToFind)
 	{
 		Dictionary<Transform, Transform> dictionary = new Dictionary<Transform, Transform>();
 		foreach (Transform transform in transformsToFind)
@@ -2534,7 +2534,7 @@ internal static class ADOEditorUtility
 		return dictionary;
 	}
 
-	internal static Dictionary<T, T> ConnectManager<T>(Transform var1, Transform result, bool isrole, params T[] componentsToFind) where T : Component
+	internal static Dictionary<T, T> MapComponents<T>(Transform var1, Transform result, bool isrole, params T[] componentsToFind) where T : Component
 	{
 		Dictionary<T, T> dictionary = new Dictionary<T, T>();
 		foreach (T val in componentsToFind)
@@ -2724,7 +2724,7 @@ internal static class ADOEditorUtility
 
 	internal static void ClearDeferredCursorRects()
 	{
-		m_MappingTemplate.Clear();
+		deferredCursorRects.Clear();
 	}
 
 	internal static void EndDeferredCursorRects()
@@ -2732,9 +2732,9 @@ internal static class ADOEditorUtility
 		if (Event.current.type == EventType.Repaint)
 		{
 			deferringCursorRects = false;
-			while (m_MappingTemplate.Count > 0)
+			while (deferredCursorRects.Count > 0)
 			{
-				var (screenRect, mouse) = m_MappingTemplate.Pop();
+				var (screenRect, mouse) = deferredCursorRects.Pop();
 				EditorGUIUtility.AddCursorRect(GUIUtility.ScreenToGUIRect(screenRect), mouse);
 			}
 		}
@@ -2755,7 +2755,7 @@ internal static class ADOEditorUtility
 		{
 			using (new GUIColorScope(GUIColorScope.ColoringType.FG, reg.Value))
 			{
-				bool result = ClickableButton(key, ManageRequest().toggleLabel, GUILayout.ExpandWidth(expand: false));
+				bool result = ClickableButton(key, styles().toggleLabel, GUILayout.ExpandWidth(expand: false));
 				MarkAsLink(reg);
 				return result;
 			}
@@ -2790,7 +2790,7 @@ internal static class ADOEditorUtility
 		{
 			dic = EditorGUIUtility.singleLineHeight;
 		}
-		bool result = GUILayout.Button(ident, ManageRequest().iconButton, GUILayout.Width(pol), GUILayout.Height(dic));
+		bool result = GUILayout.Button(ident, styles().iconButton, GUILayout.Width(pol), GUILayout.Height(dic));
 		AddLinkCursor();
 		return result;
 	}
@@ -2890,11 +2890,11 @@ internal static class ADOEditorUtility
 			{
 				first = GUILayoutUtility.GetLastRect();
 			}
-			CallManager(first, MouseCursor.Link, isord);
+			AddCursorRect(first, MouseCursor.Link, isord);
 		}
 	}
 
-	internal static void CallManager(Rect i, MouseCursor pred, bool isstate = false)
+	internal static void AddCursorRect(Rect i, MouseCursor pred, bool isstate = false)
 	{
 		if (!GUI.enabled && !isstate)
 		{
@@ -2906,7 +2906,7 @@ internal static class ADOEditorUtility
 			{
 				i.y += 46f;
 			}
-			m_MappingTemplate.Push((GUIUtility.GUIToScreenRect(i), pred));
+			deferredCursorRects.Push((GUIUtility.GUIToScreenRect(i), pred));
 		}
 		else if (Event.current.type == EventType.Repaint)
 		{
@@ -2926,7 +2926,7 @@ internal static class ADOEditorUtility
 			{
 				init.x -= item3 + 2.5f;
 			}
-			GUI.Label(init, attr, vis5 ?? (calckey4 ? ManageRequest().noteLeft : ManageRequest().noteRight));
+			GUI.Label(init, attr, vis5 ?? (calckey4 ? styles().noteLeft : styles().noteRight));
 		}
 	}
 
@@ -2969,13 +2969,13 @@ internal static class ADOEditorUtility
 	[SpecialName]
 	private static MethodInfo textFieldDropDownMethod()
 	{
-		return m_DefinitionTemplate ?? (m_DefinitionTemplate = QueryEvent(typeof(EditorGUI), "TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, (Binder)null, new Type[4]
+		return textFieldDropDownMethodInstance ?? (textFieldDropDownMethodInstance = typeof(EditorGUI).GetMethod("TextFieldDropDown", BindingFlags.Static | BindingFlags.NonPublic, null, new Type[4]
 		{
 			typeof(Rect),
 			typeof(GUIContent),
 			typeof(string),
 			typeof(string[])
-		}, (ParameterModifier[])null));
+		}, null));
 	}
 
 	internal static string TextFieldDropDown(string res, string cust, string[] c, params GUILayoutOption[] layoutOptions)
@@ -3017,15 +3017,15 @@ internal static class ADOEditorUtility
 	}
 
 	[SpecialName]
-	internal static Contents PrepareRequest()
+	internal static Contents contents()
 	{
-		return _PropertyTemplate ?? (_PropertyTemplate = new Contents());
+		return contentsInstance ?? (contentsInstance = new Contents());
 	}
 
 	[SpecialName]
-	internal static Styles ManageRequest()
+	internal static Styles styles()
 	{
-		return m_DescriptorTemplate ?? (m_DescriptorTemplate = new Styles());
+		return stylesInstance ?? (stylesInstance = new Styles());
 	}
 
 	internal static bool CommandIssued(EventCommands info, string pol = "", bool outputtemplate = true)
@@ -3120,21 +3120,21 @@ internal static class ADOEditorUtility
 		{
 			counter3 = Color.yellow;
 		}
-		if (m_FactoryTemplate == null)
+		if (spindleMesh == null)
 		{
-			m_FactoryTemplate = CreateSpindleMesh();
+			spindleMesh = CreateSpindleMesh();
 		}
-		if (_TagTemplate == null)
+		if (spindleMaterial == null)
 		{
-			_TagTemplate = CreateSpindleMaterial();
+			spindleMaterial = CreateSpindleMaterial();
 		}
-		ConfigureHandleMaterial(_TagTemplate);
+		ConfigureHandleMaterial(spindleMaterial);
 		float num = Vector3.Distance(def, map);
 		Vector3 normalized = (map - def).normalized;
 		Matrix4x4 matrix = Matrix4x4.TRS(def, Quaternion.LookRotation(normalized, serv), new Vector3(num, num, num));
-		_TagTemplate.SetColor(configurationTemplate, counter3.Value);
-		_TagTemplate.SetPass(0);
-		Graphics.DrawMeshNow(m_FactoryTemplate, matrix);
+		spindleMaterial.SetColor(colorPropertyId, counter3.Value);
+		spindleMaterial.SetPass(0);
+		Graphics.DrawMeshNow(spindleMesh, matrix);
 	}
 
 	private static void DrawSpindle(Vector3 v, Quaternion cfg, float util, int int_0 = -1, Color? token3 = null)
@@ -3152,18 +3152,18 @@ internal static class ADOEditorUtility
 		{
 			helper = Color.yellow;
 		}
-		if (m_FactoryTemplate == null)
+		if (spindleMesh == null)
 		{
-			m_FactoryTemplate = CreateSpindleMesh();
+			spindleMesh = CreateSpindleMesh();
 		}
-		if (_TagTemplate == null)
+		if (spindleMaterial == null)
 		{
-			_TagTemplate = CreateSpindleMaterial();
+			spindleMaterial = CreateSpindleMaterial();
 		}
-		ConfigureHandleMaterial(_TagTemplate);
-		_TagTemplate.SetColor(configurationTemplate, helper.Value);
-		_TagTemplate.SetPass(0);
-		Graphics.DrawMeshNow(m_FactoryTemplate, item);
+		ConfigureHandleMaterial(spindleMaterial);
+		spindleMaterial.SetColor(colorPropertyId, helper.Value);
+		spindleMaterial.SetPass(0);
+		Graphics.DrawMeshNow(spindleMesh, item);
 	}
 
 	private static Mesh CreateSpindleMesh()
@@ -3355,7 +3355,7 @@ internal static class ADOEditorUtility
 		Color color = Handles.color;
 		for (int i = 0; i < 4; i++)
 		{
-			int controlID = GUIUtility.GetControlID(m_ParamsTemplate, FocusType.Passive);
+			int controlID = GUIUtility.GetControlID(radiusHandleHash, FocusType.Passive);
 			float num4 = Vector3.Angle(array[i], -vector);
 			if ((!((double)num4 <= 5.0) && !((double)num4 >= 175.0)) || GUIUtility.hotControl == controlID)
 			{
@@ -3383,11 +3383,11 @@ internal static class ADOEditorUtility
 
 	internal static void ShowObjectSelector(UnityEngine.Object task, Type cust, UnityEngine.Object dir = null, SerializedProperty config2 = null, bool createitem3 = true, List<int> result4 = null, Action<UnityEngine.Object> setup5 = null, Action<UnityEngine.Object> cust6 = null, bool isvisitor7 = true)
 	{
-		if (m_InterceptorTemplate == null)
+		if (objectSelectorType == null)
 		{
-			m_InterceptorTemplate = Type.GetType("UnityEditor.ObjectSelector, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			objectSelectorType = Type.GetType("UnityEditor.ObjectSelector, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
 		}
-		if (m_SerializerTemplate == null)
+		if (objectSelectorShowMethod == null)
 		{
 			Type[] second = new Type[4]
 			{
@@ -3402,9 +3402,9 @@ internal static class ADOEditorUtility
 				typeof(Type),
 				typeof(UnityEngine.Object)
 			}.Concat(second).Concat(new Type[1] { typeof(bool) }).ToArray();
-			m_SerializerTemplate = m_InterceptorTemplate.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types, null);
-			_DatabaseTemplate = m_SerializerTemplate != null;
-			if (!_DatabaseTemplate)
+			objectSelectorShowMethod = objectSelectorType.GetMethod("Show", BindingFlags.Instance | BindingFlags.NonPublic, null, types, null);
+			objectSelectorTakesEditedObject = objectSelectorShowMethod != null;
+			if (!objectSelectorTakesEditedObject)
 			{
 				Type[] types2 = new Type[3]
 				{
@@ -3412,40 +3412,40 @@ internal static class ADOEditorUtility
 					typeof(Type),
 					typeof(SerializedProperty)
 				}.Concat(second).ToArray();
-				m_SerializerTemplate = m_InterceptorTemplate.GetMethod("Show", BindingFlags.Static | BindingFlags.Public, null, types2, null);
+				objectSelectorShowMethod = objectSelectorType.GetMethod("Show", BindingFlags.Static | BindingFlags.Public, null, types2, null);
 			}
 		}
-		EditorWindow window = EditorWindow.GetWindow(m_InterceptorTemplate);
+		EditorWindow window = EditorWindow.GetWindow(objectSelectorType);
 		object[] second2 = new object[4] { createitem3, result4, setup5, cust6 };
-		second2 = (_DatabaseTemplate ? new object[3] { task, cust, dir }.Concat(second2).Concat(new object[1] { isvisitor7 }).ToArray() : new object[3] { task, cust, config2 }.Concat(second2).ToArray());
-		m_SerializerTemplate.Invoke(window, second2);
+		second2 = (objectSelectorTakesEditedObject ? new object[3] { task, cust, dir }.Concat(second2).Concat(new object[1] { isvisitor7 }).ToArray() : new object[3] { task, cust, config2 }.Concat(second2).ToArray());
+		objectSelectorShowMethod.Invoke(window, second2);
 	}
 
 	internal static void OverrideCustomEditor(Type value, Type connection)
 	{
-		if (m_ValTemplate == null)
+		if (customEditorAttributesType == null)
 		{
-			m_ValTemplate = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			m_MerchantTemplate = Type.GetType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			_ClassTemplate = m_ValTemplate.GetField("kSCustomMultiEditors", BindingFlags.Static | BindingFlags.NonPublic);
-			m_PredicateTemplate = m_MerchantTemplate.GetField("m_InspectorType", BindingFlags.Instance | BindingFlags.Public);
+			customEditorAttributesType = Type.GetType("UnityEditor.CustomEditorAttributes, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			monoEditorTypeType = Type.GetType("UnityEditor.CustomEditorAttributes+MonoEditorType, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			customMultiEditorsField = customEditorAttributesType.GetField("kSCustomMultiEditors", BindingFlags.Static | BindingFlags.NonPublic);
+			inspectorTypeField = monoEditorTypeType.GetField("m_InspectorType", BindingFlags.Instance | BindingFlags.Public);
 		}
-		IList list = (_ClassTemplate.GetValue(null) as IDictionary)[value] as IList;
-		m_PredicateTemplate.SetValue(list[0], connection);
+		IList list = (customMultiEditorsField.GetValue(null) as IDictionary)[value] as IList;
+		inspectorTypeField.SetValue(list[0], connection);
 		RefreshInspectors();
 	}
 
 	internal static void RefreshInspectors()
 	{
-		if (m_ServerTemplate == null)
+		if (inspectorWindowType == null)
 		{
-			m_ServerTemplate = Type.GetType("UnityEditor.InspectorWindow, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
-			_RuleTemplate = m_ServerTemplate.GetMethod("RefreshInspectors", BindingFlags.Static | BindingFlags.NonPublic);
+			inspectorWindowType = Type.GetType("UnityEditor.InspectorWindow, UnityEditor, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null");
+			refreshInspectorsMethod = inspectorWindowType.GetMethod("RefreshInspectors", BindingFlags.Static | BindingFlags.NonPublic);
 		}
-		_RuleTemplate.Invoke(null, null);
+		refreshInspectorsMethod.Invoke(null, null);
 	}
 
-	internal static MethodInfo CountParam(this Type i, string pol)
+	internal static MethodInfo FindSingleMethod(this Type i, string pol)
 	{
 		MethodInfo[] array = (from m in i.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == pol
@@ -3463,7 +3463,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static MethodInfo SetParam(this Type res, string visitor, Type helper)
+	internal static MethodInfo FindSingleMethod(this Type res, string visitor, Type helper)
 	{
 		MethodInfo[] array = (from m in res.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == visitor && m.GetParameters().Any((ParameterInfo p) => p.ParameterType == helper)
@@ -3481,7 +3481,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static MethodInfo DeleteParam(this Type instance, string visitor, Type[] res)
+	internal static MethodInfo FindSingleMethod(this Type instance, string visitor, Type[] res)
 	{
 		MethodInfo[] array = (from m in instance.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == visitor && !res.Except(m.GetParameters().Select(_003C_003Ec.advisorDic.RemoveAlgo)).Any()
@@ -3499,7 +3499,7 @@ internal static class ADOEditorUtility
 		}
 	}
 
-	internal static MethodInfo NewParam(this Type var1, string connection, int dic_max)
+	internal static MethodInfo FindSingleMethod(this Type var1, string connection, int dic_max)
 	{
 		MethodInfo[] array = (from m in var1.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			where m.Name == connection && m.GetParameters().Length == dic_max
@@ -3584,17 +3584,17 @@ internal static class ADOEditorUtility
 
 	internal static Texture2D SolidColorTexture(Color init)
 	{
-		if (registryTemplate == null)
+		if (sharedColorTexture == null)
 		{
-			registryTemplate = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
+			sharedColorTexture = new Texture2D(1, 1, TextureFormat.RGBAFloat, mipChain: false)
 			{
 				filterMode = FilterMode.Point,
 				anisoLevel = 0
 			};
 		}
-		registryTemplate.SetPixel(0, 0, init);
-		registryTemplate.Apply();
-		return registryTemplate;
+		sharedColorTexture.SetPixel(0, 0, init);
+		sharedColorTexture.Apply();
+		return sharedColorTexture;
 	}
 
 	internal static CachedIcon TrimmedIcon(string setup, string token, string comp = "")
@@ -3608,10 +3608,10 @@ internal static class ADOEditorUtility
 		return new CachedIcon(i, token, comp);
 	}
 
-	internal static VRCContactSender WriteParam(this VRCContactReceiver def, GameObject vis)
+	internal static VRCContactSender CopyToContactSender(this VRCContactReceiver def, GameObject vis)
 	{
 		VRCContactSender vRCContactSender = Undo.AddComponent<VRCContactSender>(vis);
-		new ShapeSnapshot(def).ApplyTo(vRCContactSender);
+		new ShapeSnapshot(def).Apply(vRCContactSender);
 		vRCContactSender.collisionTags = def.collisionTags;
 		vRCContactSender.rootTransform = def.rootTransform;
 		if (vRCContactSender.rootTransform == vRCContactSender.transform)
@@ -3621,10 +3621,10 @@ internal static class ADOEditorUtility
 		return vRCContactSender;
 	}
 
-	internal static VRCContactSender DefineParam(this VRCPhysBoneCollider v, GameObject ivk)
+	internal static VRCContactSender CopyToContactSender(this VRCPhysBoneCollider v, GameObject ivk)
 	{
 		VRCContactSender vRCContactSender = Undo.AddComponent<VRCContactSender>(ivk);
-		new ShapeSnapshot(v).ApplyTo(vRCContactSender);
+		new ShapeSnapshot(v).Apply(vRCContactSender);
 		vRCContactSender.rootTransform = v.rootTransform;
 		if (vRCContactSender.rootTransform == vRCContactSender.transform)
 		{
@@ -3633,10 +3633,10 @@ internal static class ADOEditorUtility
 		return vRCContactSender;
 	}
 
-	internal static VRCContactReceiver PushParam(this VRCContactSender i, GameObject vis)
+	internal static VRCContactReceiver CopyToContactReceiver(this VRCContactSender i, GameObject vis)
 	{
 		VRCContactReceiver vRCContactReceiver = Undo.AddComponent<VRCContactReceiver>(vis);
-		new ShapeSnapshot(i).ApplyTo(vRCContactReceiver);
+		new ShapeSnapshot(i).Apply(vRCContactReceiver);
 		vRCContactReceiver.collisionTags = i.collisionTags;
 		vRCContactReceiver.rootTransform = i.rootTransform;
 		if (vRCContactReceiver.rootTransform == vRCContactReceiver.transform)
@@ -3646,10 +3646,10 @@ internal static class ADOEditorUtility
 		return vRCContactReceiver;
 	}
 
-	internal static VRCContactReceiver UpdateParam(this VRCPhysBoneCollider init, GameObject vis)
+	internal static VRCContactReceiver CopyToContactReceiver(this VRCPhysBoneCollider init, GameObject vis)
 	{
 		VRCContactReceiver vRCContactReceiver = Undo.AddComponent<VRCContactReceiver>(vis);
-		new ShapeSnapshot(init).ApplyTo(vRCContactReceiver);
+		new ShapeSnapshot(init).Apply(vRCContactReceiver);
 		vRCContactReceiver.rootTransform = init.rootTransform;
 		if (vRCContactReceiver.rootTransform == vRCContactReceiver.transform)
 		{
@@ -3658,10 +3658,10 @@ internal static class ADOEditorUtility
 		return vRCContactReceiver;
 	}
 
-	internal static VRCPhysBoneCollider InsertParam(this VRCContactReceiver task, GameObject cfg)
+	internal static VRCPhysBoneCollider CopyToPhysBoneCollider(this VRCContactReceiver task, GameObject cfg)
 	{
 		VRCPhysBoneCollider vRCPhysBoneCollider = Undo.AddComponent<VRCPhysBoneCollider>(cfg);
-		new ShapeSnapshot(task).ApplyTo(vRCPhysBoneCollider);
+		new ShapeSnapshot(task).Apply(vRCPhysBoneCollider);
 		vRCPhysBoneCollider.rootTransform = task.rootTransform;
 		if (vRCPhysBoneCollider.rootTransform == vRCPhysBoneCollider.transform)
 		{
@@ -3670,10 +3670,10 @@ internal static class ADOEditorUtility
 		return vRCPhysBoneCollider;
 	}
 
-	internal static VRCPhysBoneCollider PrepareParam(this VRCContactSender first, GameObject ivk)
+	internal static VRCPhysBoneCollider CopyToPhysBoneCollider(this VRCContactSender first, GameObject ivk)
 	{
 		VRCPhysBoneCollider vRCPhysBoneCollider = Undo.AddComponent<VRCPhysBoneCollider>(ivk);
-		new ShapeSnapshot(first).ApplyTo(vRCPhysBoneCollider);
+		new ShapeSnapshot(first).Apply(vRCPhysBoneCollider);
 		vRCPhysBoneCollider.rootTransform = first.rootTransform;
 		if (vRCPhysBoneCollider.rootTransform == vRCPhysBoneCollider.transform)
 		{
@@ -3717,7 +3717,7 @@ internal static class ADOEditorUtility
 		return tag != null;
 	}
 
-	internal static bool ReadParam(byte[] info, int vis_end, bool moverole = true)
+	internal static bool CycleToggleState(byte[] info, int vis_end, bool moverole = true)
 	{
 		switch (info[vis_end])
 		{
@@ -3731,10 +3731,5 @@ internal static class ADOEditorUtility
 			info[vis_end] = (moverole ? ((byte)0) : ((byte)1));
 			return moverole;
 		}
-	}
-
-	static MethodInfo QueryEvent(Type type_0, string info, BindingFlags pol, Binder serv, Type[] res2, ParameterModifier[] cont3)
-	{
-		return type_0.GetMethod(info, pol, serv, res2, cont3);
 	}
 }

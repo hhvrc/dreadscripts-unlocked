@@ -1,19 +1,19 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   ToggleMakeMultipleTransitionsMode -> StartMultiple, line 13232
-//   ApplyMakeMultipleTransitions -> FinishGraphEdit, line 13247
-//   ToggleSelectAllStates -> ToggleGraphSelection, line 13506
-//   CopyTransitionData -> dissolved into FinishGraphEdit, line 13837
-//   CloneAsAnyStateTransition -> AddMatchingAnyTransition, line 13853
-//   CloneAsEntryTransition -> AddMatchingEntryTransition, line 13861
-//   ToggleSelectAllTransitions -> ToggleGraphSelection, line 13892
-//   ToggleReplaceTransitionsDefault -> dissolved into TransitionMenu, line 13986
-//   ToggleRedirectTransitionsMode -> StartGraphEdit, line 13991
-//   ApplyRedirectTransitions -> FinishGraphEdit, line 14003
-//   ReverseTransitions -> same, line 14065
-//   ToggleReplicateTransitionsMode -> StartGraphEdit, line 14114
-//   ApplyReplicateTransitions -> FinishGraphEdit, line 14126
-//   ConvertFromToAnyStateTransitions -> ToggleAny, line 14152
+//   ToggleMakeMultipleTransitionsMode -> StartMultiple, line 13227
+//   ApplyMakeMultipleTransitions -> FinishGraphEdit, line 13242
+//   ToggleSelectAllStates -> ToggleGraphSelection, line 13501
+//   CopyTransitionData -> dissolved into FinishGraphEdit, line 13832
+//   CloneAsAnyStateTransition -> AddMatchingAnyTransition, line 13848
+//   CloneAsEntryTransition -> AddMatchingEntryTransition, line 13856
+//   ToggleSelectAllTransitions -> ToggleGraphSelection, line 13887
+//   ToggleReplaceTransitionsDefault -> dissolved into TransitionMenu, line 13981
+//   ToggleRedirectTransitionsMode -> StartGraphEdit, line 13986
+//   ApplyRedirectTransitions -> FinishGraphEdit, line 13998
+//   ReverseTransitions -> same, line 14060
+//   ToggleReplicateTransitionsMode -> StartGraphEdit, line 14109
+//   ApplyReplicateTransitions -> FinishGraphEdit, line 14121
+//   ConvertFromToAnyStateTransitions -> ToggleAny, line 14147
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

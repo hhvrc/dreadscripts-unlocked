@@ -1,30 +1,30 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   shapeFoldout -> same, line 2163
-//   editorOverrideEnabled -> Inspector, line 2168
-//   rootTransform -> dissolved into ADOverhaul.DrawShapeProperties, line 2170
-//   shapeType -> dissolved into ADOverhaul.DrawShapeProperties, line 2172
-//   insideBounds -> dissolved into ADOverhaul.DrawShapeProperties, line 2174
-//   bonesAsSpheres -> dissolved into ADOverhaul.DrawShapeProperties, line 2176
-//   radius -> dissolved into ADOverhaul.DrawShapeProperties, line 2178
-//   height -> dissolved into ADOverhaul.DrawShapeProperties, line 2180
-//   position -> dissolved into ADOverhaul.DrawShapeProperties, line 2182
-//   rotation -> dissolved into ADOverhaul.DrawShapeProperties, line 2184
-//   colliderType -> Inspector, line 2186
-//   sdkColliderEditorType -> Inspector, line 2188
-//   OnInspectorGUI -> same, line 2190
-//   OnSceneGUI -> same, line 2227
-//   MoveToEmpty -> same, line 2233
-//   ConvertToSender -> same, line 2251
-//   ConvertToReceiver -> same, line 2262
-//   ToggleEditorOverride -> same, line 2273
-//   InstallEditorOverride -> InspectorOverride.SetEnabled, line 2278, in ADOverhaul.InspectorInstall.cs
-//   RecomputeShapeCapabilities -> SetShapeCapabilities, line 2292, in ADOverhaul.SceneView.cs
-//   CacheProperties -> dissolved into ADOverhaul.DrawShapeProperties, line 2324
-//   OnEnable -> same, line 2336
-//   OnDisable -> same, line 2342
-//   DisableProperty -> the Shape foldout lambda in OnInspectorGUI, line 2348
-//   RestartProperty -> the inherited target property, line 2353
+//   shapeFoldout -> same, line 2153
+//   editorOverrideEnabled -> Inspector, line 2158
+//   rootTransform -> dissolved into ADOverhaul.DrawShapeProperties, line 2160
+//   shapeType -> dissolved into ADOverhaul.DrawShapeProperties, line 2162
+//   insideBounds -> dissolved into ADOverhaul.DrawShapeProperties, line 2164
+//   bonesAsSpheres -> dissolved into ADOverhaul.DrawShapeProperties, line 2166
+//   radius -> dissolved into ADOverhaul.DrawShapeProperties, line 2168
+//   height -> dissolved into ADOverhaul.DrawShapeProperties, line 2170
+//   position -> dissolved into ADOverhaul.DrawShapeProperties, line 2172
+//   rotation -> dissolved into ADOverhaul.DrawShapeProperties, line 2174
+//   colliderType -> Inspector, line 2176
+//   sdkColliderEditorType -> Inspector, line 2178
+//   OnInspectorGUI -> same, line 2180
+//   OnSceneGUI -> same, line 2217
+//   MoveToEmpty -> same, line 2223
+//   ConvertToSender -> same, line 2241
+//   ConvertToReceiver -> same, line 2252
+//   ToggleEditorOverride -> same, line 2263
+//   InstallEditorOverride -> InspectorOverride.SetEnabled, line 2268, in ADOverhaul.InspectorInstall.cs
+//   RecomputeShapeCapabilities -> SetShapeCapabilities, line 2282, in ADOverhaul.SceneView.cs
+//   CacheProperties -> dissolved into ADOverhaul.DrawShapeProperties, line 2314
+//   OnEnable -> same, line 2326
+//   OnDisable -> same, line 2332
+//   DisableProperty -> the Shape foldout lambda in OnInspectorGUI, line 2338
+//   RestartProperty -> the inherited target property, line 2343
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

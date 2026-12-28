@@ -1,24 +1,24 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
-//   nested class QuickToggleWindow -> lifted to a top-level type, line 4144
+//   nested class QuickToggleWindow -> lifted to a top-level type, line 4139
 //
-//   m_WrapperInitializer        -> root, line 4433
-//   annotationInitializer       -> targets, line 4435
-//   _VisitorInitializer         -> states, line 4437
-//   _AlgoInitializer            -> targetList, line 4439
-//   _MapperInitializer          -> mergeModeColors, line 4441
-//   _InitializerInitializer     -> mergeMode, line 4448
-//   definitionInitializer       -> existingClipCount, line 4450
-//   regInitializer              -> mergePerState, line 4452
-//   testsInitializer            -> hasExistingClips, line 4454
-//   propertyInitializer         -> existingClipsExpanded, line 4456
-//   _ProcessorInitializer       -> labels, line 4458
-//   UtilityWindowBase<>.title   -> Title, line 4466
-//   UpdateTests                 -> CalculateWindowSize, line 4791
-//   ChangeTests                 -> RefreshMergeMode, line 4796
-//   SortTests                   -> ShowAt(Vector2), line 4801
-//   AssetTests                  -> CreateFor, line 4492, in QuickToggleWindow.ClipWriting.cs
-//   UtilityWindowBase<>.OnCustomGUI -> OnCustomGUI, line 4650, in QuickToggleWindow.Gui.cs
-//   OnCustomConfirm             -> same, line 4740, in QuickToggleWindow.ClipWriting.cs
+//   m_WrapperInitializer        -> root, line 4428
+//   annotationInitializer       -> targets, line 4430
+//   _VisitorInitializer         -> states, line 4432
+//   _AlgoInitializer            -> targetList, line 4434
+//   _MapperInitializer          -> mergeModeColors, line 4436
+//   _InitializerInitializer     -> mergeMode, line 4443
+//   definitionInitializer       -> existingClipCount, line 4445
+//   regInitializer              -> mergePerState, line 4447
+//   testsInitializer            -> hasExistingClips, line 4449
+//   propertyInitializer         -> existingClipsExpanded, line 4451
+//   _ProcessorInitializer       -> labels, line 4453
+//   UtilityWindowBase<>.title   -> Title, line 4461
+//   UpdateTests                 -> CalculateWindowSize, line 4786
+//   ChangeTests                 -> RefreshMergeMode, line 4791
+//   SortTests                   -> ShowAt(Vector2), line 4796
+//   AssetTests                  -> CreateFor, line 4487, in QuickToggleWindow.ClipWriting.cs
+//   UtilityWindowBase<>.OnCustomGUI -> OnCustomGUI, line 4645, in QuickToggleWindow.Gui.cs
+//   OnCustomConfirm             -> same, line 4735, in QuickToggleWindow.ClipWriting.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

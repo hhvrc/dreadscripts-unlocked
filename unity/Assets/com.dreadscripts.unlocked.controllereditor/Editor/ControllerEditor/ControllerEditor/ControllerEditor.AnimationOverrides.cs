@@ -1,25 +1,25 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   GetAnimationWindow -> ActiveAnimationWindow, line 14361
-//   GetAnimationWindowState -> WindowState, line 14376
-//   SelectInitializer -> dissolved into AnimationBindingRoot, line 14405
-//   GetAnimationRootGameObject -> AnimationBindingRoot, line 14410
-//   GetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14424
-//   SetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14438
-//   GetPreviewAnimator -> dissolved into SetAnimationControllerFor, line 14444
-//   SetOverrideAnimationController -> SetAnimationControllerFor, line 14454
-//   PrimeAnimationWindowReflection -> dissolved into InstallAnimationOverrides, line 14477
-//   ApplyAnimationWindowFieldsPatch -> EnableAnimationFields, line 14494
-//   PatchAnimationWindow -> InstallAnimationOverrides, line 14502
-//   PlayControlsOnGUIPrefix -> DrawAnimationOverrides, line 14518
-//   InterruptIfOverridingControllerPrefix -> AllowAnimationPlayback, line 14837
-//   ShouldUpdateAnimationSelectionPrefix -> AllowAnimationSelection, line 14842
-//   GetEditorCurveValueTypePost -> EndAnimationBinding, line 14847
-//   CurvesPopupFetchDataPost -> EndAnimationBinding, line 14852
-//   GetEditorCurveValueTypePrefix -> BeginAnimationBinding, line 14857
-//   CurvesPopupFetchDataPrefix -> BeginPopupBinding, line 14862
-//   ShouldUpdateGameObjectSelectionPrefix -> AllowAnimationSelection, line 14867
-//   AnimationWindowSelectionItemGetRootGameObjectPrefix -> UseAnimationRoot, line 14877
+//   GetAnimationWindow -> ActiveAnimationWindow, line 14356
+//   GetAnimationWindowState -> WindowState, line 14371
+//   SelectInitializer -> dissolved into AnimationBindingRoot, line 14400
+//   GetAnimationRootGameObject -> AnimationBindingRoot, line 14405
+//   GetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14419
+//   SetPreviewRoot -> dissolved into SetAnimationControllerFor, line 14433
+//   GetPreviewAnimator -> dissolved into SetAnimationControllerFor, line 14439
+//   SetOverrideAnimationController -> SetAnimationControllerFor, line 14449
+//   PrimeAnimationWindowReflection -> dissolved into InstallAnimationOverrides, line 14472
+//   ApplyAnimationWindowFieldsPatch -> EnableAnimationFields, line 14489
+//   PatchAnimationWindow -> InstallAnimationOverrides, line 14497
+//   PlayControlsOnGUIPrefix -> DrawAnimationOverrides, line 14513
+//   InterruptIfOverridingControllerPrefix -> AllowAnimationPlayback, line 14832
+//   ShouldUpdateAnimationSelectionPrefix -> AllowAnimationSelection, line 14837
+//   GetEditorCurveValueTypePost -> EndAnimationBinding, line 14842
+//   CurvesPopupFetchDataPost -> EndAnimationBinding, line 14847
+//   GetEditorCurveValueTypePrefix -> BeginAnimationBinding, line 14852
+//   CurvesPopupFetchDataPrefix -> BeginPopupBinding, line 14857
+//   ShouldUpdateGameObjectSelectionPrefix -> AllowAnimationSelection, line 14862
+//   AnimationWindowSelectionItemGetRootGameObjectPrefix -> UseAnimationRoot, line 14872
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

@@ -1,18 +1,18 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   AssetTests         -> CreateFor, line 4492
-//   ConcatProperty     -> DrawTargetHeader, line 4248
-//   CallProperty       -> the add callback in CreateFor, line 4263
-//   CancelProperty     -> DrawTarget, line 4268
-//   CountProperty      -> the property picker callback in DrawTargetValue, line 4386
-//   DisableProperty    -> the selection callback in PickComponent, line 4392
-//   InsertProperty     -> the drop branch in DrawTarget, line 4398
-//   QueryProperty      -> the scroll branch in DrawTarget, line 4408
-//   OnCustomConfirm    -> same, line 4740
-//   RegisterTests      -> NOT PORTED, line 4469 -- reads advancedQuickToggle, now read directly
-//   LogoutTests        -> NOT PORTED, line 4475 -- writes advancedQuickToggle, now set directly
-//   InterruptTests     -> NOT PORTED, line 4481 -- reads mergeQuickToggle, now read directly
-//   ManageTests        -> NOT PORTED, line 4487 -- writes mergeQuickToggle, now set directly
+//   AssetTests         -> CreateFor, line 4487
+//   ConcatProperty     -> DrawTargetHeader, line 4243
+//   CallProperty       -> the add callback in CreateFor, line 4258
+//   CancelProperty     -> DrawTarget, line 4263
+//   CountProperty      -> the property picker callback in DrawTargetValue, line 4381
+//   DisableProperty    -> the selection callback in PickComponent, line 4387
+//   InsertProperty     -> the drop branch in DrawTarget, line 4393
+//   QueryProperty      -> the scroll branch in DrawTarget, line 4403
+//   OnCustomConfirm    -> same, line 4735
+//   RegisterTests      -> NOT PORTED, line 4464 -- reads advancedQuickToggle, now read directly
+//   LogoutTests        -> NOT PORTED, line 4470 -- writes advancedQuickToggle, now set directly
+//   InterruptTests     -> NOT PORTED, line 4476 -- reads mergeQuickToggle, now read directly
+//   ManageTests        -> NOT PORTED, line 4482 -- writes mergeQuickToggle, now set directly
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port; the member names
 // are the durable reference.

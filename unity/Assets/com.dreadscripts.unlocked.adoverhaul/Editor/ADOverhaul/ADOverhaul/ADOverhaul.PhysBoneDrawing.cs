@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
 //
-//   RunConfiguration    -> DrawShapeProperties, line 5358
-//   OrderConfiguration  -> DrawShapeHandles,    line 5453
-//   InvokeConfiguration -> dissolved into DrawShapeProperties, line 6021
-//   CollectIdentifier   -> the local function RadiusGrip, line 8126
-//   PrintIdentifier     -> the local function ResizeToRadius, line 8179
-//   InterruptIdentifier -> the local function HeightGrip, line 8193
-//   SearchConfiguration -> DrawPropertyWithEditToggle, line 6365, in ADOverhaul.AvatarSelection.cs
-//   LoginConfiguration  -> DrawIconToggle, line 6374, in ADOverhaul.AvatarSelection.cs
+//   RunConfiguration    -> DrawShapeProperties, line 5348
+//   OrderConfiguration  -> DrawShapeHandles,    line 5443
+//   InvokeConfiguration -> dissolved into DrawShapeProperties, line 6011
+//   CollectIdentifier   -> the local function RadiusGrip, line 8116
+//   PrintIdentifier     -> the local function ResizeToRadius, line 8169
+//   InterruptIdentifier -> the local function HeightGrip, line 8183
+//   SearchConfiguration -> DrawPropertyWithEditToggle, line 6355, in ADOverhaul.AvatarSelection.cs
+//   LoginConfiguration  -> DrawIconToggle, line 6364, in ADOverhaul.AvatarSelection.cs
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

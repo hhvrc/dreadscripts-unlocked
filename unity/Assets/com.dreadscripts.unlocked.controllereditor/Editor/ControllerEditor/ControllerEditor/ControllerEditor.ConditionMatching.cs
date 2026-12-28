@@ -1,13 +1,13 @@
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/ControllerEditor.cs
 //
-//   WriteVisitor   -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 11693
-//   ForgotVisitor  -> NOT PORTED, line 11739 -- a three-argument wrapper that discards the out array; its callers pass `out _` to the four-argument form
-//   StopVisitor    -> CurrentConditionEditors, line 11745
-//   CheckVisitor   -> IntersectConditionEditors, line 11758
-//   PrepareVisitor -> BuildConditionEditors, line 11785
-//   AssetVisitor   -> BuildSharedConditionEditors, line 11795
-//   UpdateVisitor  -> RefreshSharedConditions, line 11820
-//   ChangeVisitor  -> RebuildAllConditionEditors, line 11826
+//   WriteVisitor   -> ConditionsMatch(AnimatorCondition, AnimatorCondition, bool, out bool[]), line 11688
+//   ForgotVisitor  -> NOT PORTED, line 11734 -- a three-argument wrapper that discards the out array; its callers pass `out _` to the four-argument form
+//   StopVisitor    -> CurrentConditionEditors, line 11740
+//   CheckVisitor   -> IntersectConditionEditors, line 11753
+//   PrepareVisitor -> BuildConditionEditors, line 11780
+//   AssetVisitor   -> BuildSharedConditionEditors, line 11790
+//   UpdateVisitor  -> RefreshSharedConditions, line 11815
+//   ChangeVisitor  -> RebuildAllConditionEditors, line 11821
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

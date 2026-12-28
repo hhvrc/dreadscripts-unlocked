@@ -16,8 +16,7 @@ namespace IlRename;
 ///
 ///   <c>"DreadScripts.ADOverhaul.Foo/Nested#0x02000060"</c>
 ///       Name plus metadata token. This is what <c>template</c> emits and the form to prefer. The
-///       token identifies the entity; the name is a label that the tool verifies and reports on if
-///       it has drifted, which is how a re-export that shuffled de4dot's generated names shows up.
+///       name must match the entity at that token in the input assembly.
 ///
 ///   <c>"0x02000060"</c>
 ///       Token only. Unambiguous but unreadable; useful when de4dot's name is genuinely useless.
@@ -26,12 +25,7 @@ namespace IlRename;
 ///       Name only. Readable and easy to hand-write, but a de4dot upgrade that renames the entity
 ///       silently orphans the entry — the report flags it as unresolved rather than guessing.
 ///
-/// Tokens survive the de4dot step because de4dot preserves RIDs from the original binary: measured
-/// on ADOverhaul2022, every TypeDef, Method and Field token in the deobfuscated output is also
-/// present in binaries/ADOverhaul2022.dll. Do not add <c>--preserve-tokens</c> or
-/// <c>--preserve-table</c> to force the issue — when those actually take effect the resulting
-/// module can no longer be rewritten by dnlib. Nothing relies on that preservation holding
-/// silently: the name label in each key is checked against the token, so drift is reported.
+/// Adding or removing members may reassign an existing token to a different member.
 /// </summary>
 public class RenameMap
 {
@@ -160,8 +154,7 @@ public enum TokenTable : byte
 }
 
 /// <summary>
-/// A parsed map key. Either a token, a name, or both — when both are present the token wins and
-/// the name is kept so drift can be reported.
+/// A parsed map key. When both a token and a name are supplied, both must match.
 /// </summary>
 public readonly record struct EntityKey(
     uint Token, string TypeName, string MemberName, string Signature, string Raw)

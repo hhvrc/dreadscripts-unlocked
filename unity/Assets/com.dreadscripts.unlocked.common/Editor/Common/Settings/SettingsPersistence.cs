@@ -9,15 +9,15 @@
 //   EditorSettings.SetDeferred -> SetDeferred, line 1474
 //   EditorSettings.SaveSettings (deferral half) -> Save, line 1501
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/ADOverhaul.cs
-//   ADOSettings.SettingsChangeScope -> SettingsChangeScope, line 748
-//   ADOSettings.SettingsChangeScope.IsChanged -> changed, line 757
-//   ADOSettings.SettingsDeferScope -> SettingsDeferScope, line 788
-//   ADOSettings._ProxyIdentifier -> suppressSave, line 1439
-//   ADOSettings.savePending -> pendingSave, line 1441
-//   ADOSettings.deferred -> deferred, line 1443
-//   ADOSettings.IsDeferred -> deferred, line 1563
-//   ADOSettings.SetDeferred -> SetDeferred, line 1569
-//   ADOSettings.Save (deferral half) -> Save, line 1596
+//   ADOSettings.SettingsChangeScope -> SettingsChangeScope, line 738
+//   ADOSettings.SettingsChangeScope.IsChanged -> changed, line 747
+//   ADOSettings.SettingsDeferScope -> SettingsDeferScope, line 778
+//   ADOSettings._ProxyIdentifier -> suppressSave, line 1429
+//   ADOSettings.savePending -> pendingSave, line 1431
+//   ADOSettings.deferred -> deferred, line 1433
+//   ADOSettings.IsDeferred -> deferred, line 1553
+//   ADOSettings.SetDeferred -> SetDeferred, line 1559
+//   ADOSettings.Save (deferral half) -> Save, line 1586
 //
 // Line numbers are relative to the decompiled snapshot at the time of the port;
 // the member names are the durable reference.

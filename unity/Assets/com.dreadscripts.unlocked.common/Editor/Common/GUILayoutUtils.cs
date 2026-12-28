@@ -1,5 +1,5 @@
 // Reconstructed from: reverse-engineering/export/ADOverhaul2022/DreadScripts/ADOverhaul/GUILayoutUtils.cs
-//   GUILayoutUtils -> GUILayoutUtils, lines 9-164
+//   GUILayoutUtils -> GUILayoutUtils, lines 9-159
 //   defaultLineColor -> separatorColor
 //   splitterGUILayoutType -> unchanged
 //   splitterStateType -> unchanged
@@ -21,7 +21,6 @@
 //   DrawVerticalLine -> DrawVerticalSeparator, line 114
 //   DrawHorizontalLine -> DrawHorizontalSeparator, line 129
 //   DrawUnderline -> DrawUnderline, line 144
-//   VisitIterator -> NOT PORTED, line 160 -- GetMethod wrapper inlined into EndLayoutGroupMethod
 // Reconstructed from: reverse-engineering/export/ControllerEditor/DreadScripts/ControllerEditor/SplitterGUIUtils.cs
 //   SplitterGUIUtils -> GUILayoutUtils, lines 9-159
 //
@@ -29,8 +28,7 @@
 // the member names are the durable reference.
 //
 // NOTES
-// ControllerEditor has the same members at the same lines, but calls GetMethod directly and has no
-// VisitIterator. Nothing else in its export references SplitterGUIUtils. The reflection accessors
+// ControllerEditor has the same members at the same lines. Nothing else in its export references SplitterGUIUtils. The reflection accessors
 // became private properties, and splitterGUILayoutType became private. Neither has outside callers.
 //
 // Audit status: VERIFIED -- both copies diffed statement by statement. Type names, reflected signatures
