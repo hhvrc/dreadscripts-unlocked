@@ -1,3 +1,10 @@
+## [v0.3.6] - 2026-12-28
+
+### Fixed
+- Match more of the original menus and node layout
+
+**Full Changelog: [v0.3.5 -> v0.3.6](https://github.com/hhvrc/dreadscripts-unlocked/compare/v0.3.5...v0.3.6)**
+
 ## [v0.3.5] - 2026-12-28
 
 ### Fixed
